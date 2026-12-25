@@ -1,0 +1,1518 @@
+{
+  "data_origin": "synthetic",
+  "version": "1.0.0",
+  "requirements_sha256": "16fc94c6d5ca405b52e493a35b52f1a329615282dc62c74efee527361e022e1a",
+  "manifests": {
+    "land": "51f412fcaac1df5bd0f48d2c1618c5708793758838f5bcf8f75e77e32f67d356",
+    "air": "37b07da4541f90d679f08869aa3a66ad9fe06f4c03fcd13325d5a9ddc499f213",
+    "harbour": "28606e44ccdcc7aff6728f27fe796dd9aa841b196c1c8fe1baa09f55fa21ee7b"
+  },
+  "summary": {
+    "expected": 136,
+    "present": 6,
+    "missing": 130,
+    "tested": 6,
+    "proxy_only": 0,
+    "approved": 0
+  },
+  "minimum_by_exercise": {
+    "EX-YARD-01": {
+      "people": 14,
+      "vehicles": 12,
+      "buildings": 10,
+      "equipment": 15,
+      "facilities": 1,
+      "terrain": 1
+    },
+    "EX-AIR-01": {
+      "people": 8,
+      "aircraft": 8,
+      "equipment": 12,
+      "facilities": 11,
+      "inset": 1
+    },
+    "EX-PORT-01": {
+      "people": 8,
+      "vessels": 8,
+      "deck_aircraft": 1,
+      "facilities": 13,
+      "terrain": 1
+    },
+    "EX-LANTERN-01": {
+      "people": 8,
+      "vehicles": 4
+    }
+  },
+  "separate_readiness": {
+    "exercise": "EX-NORTH-01",
+    "owner": "Application lead",
+    "areas": 3,
+    "records": 10,
+    "contribution_from_visual_actors": 0
+  },
+  "budgets": {
+    "land": {
+      "low": {
+        "triangles": 1444,
+        "draw_calls": 18,
+        "texture_edge": 4,
+        "resident_bytes": 107360,
+        "people": 1,
+        "movers": 0,
+        "first_view_bytes": 157874
+      },
+      "medium": {
+        "triangles": 3548,
+        "draw_calls": 21,
+        "texture_edge": 4,
+        "resident_bytes": 264032,
+        "people": 1,
+        "movers": 0,
+        "first_view_bytes": 316206
+      },
+      "high": {
+        "triangles": 5632,
+        "draw_calls": 22,
+        "texture_edge": 4,
+        "resident_bytes": 437600,
+        "people": 1,
+        "movers": 0,
+        "first_view_bytes": 490586
+      }
+    },
+    "air": {
+      "low": {
+        "triangles": 664,
+        "draw_calls": 11,
+        "texture_edge": 4,
+        "resident_bytes": 64348,
+        "people": 0,
+        "movers": 1,
+        "first_view_bytes": 92499
+      },
+      "medium": {
+        "triangles": 1312,
+        "draw_calls": 13,
+        "texture_edge": 4,
+        "resident_bytes": 126556,
+        "people": 0,
+        "movers": 1,
+        "first_view_bytes": 156395
+      },
+      "high": {
+        "triangles": 2352,
+        "draw_calls": 14,
+        "texture_edge": 4,
+        "resident_bytes": 226396,
+        "people": 0,
+        "movers": 1,
+        "first_view_bytes": 257107
+      }
+    },
+    "harbour": {
+      "low": {
+        "triangles": 1218,
+        "draw_calls": 14,
+        "texture_edge": 4,
+        "resident_bytes": 117536,
+        "people": 1,
+        "movers": 1,
+        "first_view_bytes": 168378
+      },
+      "medium": {
+        "triangles": 3102,
+        "draw_calls": 15,
+        "texture_edge": 4,
+        "resident_bytes": 298400,
+        "people": 1,
+        "movers": 1,
+        "first_view_bytes": 350034
+      },
+      "high": {
+        "triangles": 5746,
+        "draw_calls": 16,
+        "texture_edge": 4,
+        "resident_bytes": 552224,
+        "people": 1,
+        "movers": 1,
+        "first_view_bytes": 604674
+      }
+    }
+  },
+  "families": [
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "people",
+      "family": "team-member",
+      "expected": 6,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 6,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "people",
+      "family": "inspector",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "people",
+      "family": "mechanic",
+      "expected": 2,
+      "present": 1,
+      "tested": 1,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": [
+        {
+          "actor": "GY-MEC-01",
+          "role": "Mechanic",
+          "exercise_ref": "GY-MEC-01",
+          "package": "EX-YARD-01-ART",
+          "scene": "glass-yard-01",
+          "area": "glass-yard",
+          "model": "yard-mechanic",
+          "revision": "1.0.0",
+          "source": "source/yard-mechanic.json",
+          "rights": "original-local-trial",
+          "levels": {
+            "near": {
+              "path": "models/yard-mechanic-near.glb",
+              "bytes": 341524,
+              "sha256": "0678ac5a9bd96c0f8b53f7849b2e29a4097e8c734c599f04fc0a72a99742917e"
+            },
+            "medium": {
+              "path": "models/yard-mechanic-medium.glb",
+              "bytes": 193652,
+              "sha256": "642ca295e50c6abc5a312cea23be46da8b9b948f1994c1fe5e6d9615932b0262"
+            },
+            "far": {
+              "path": "models/yard-mechanic-far.glb",
+              "bytes": 81488,
+              "sha256": "56134e2da2ee45a97d6dd4b2c02f7eaf87d1255e50b65308404b6ef1383d9770"
+            },
+            "proxy": {
+              "path": "models/yard-mechanic-proxy.glb",
+              "bytes": 2876,
+              "sha256": "0d7330cdac79a0d62dd4e58f03a203284ec9aa3ab33f1cab5209072db6ec0bc4"
+            }
+          },
+          "basis": "scripted",
+          "bindings": {
+            "scripted": {
+              "kind": "cue",
+              "source_ref": "GY-CUE-03"
+            }
+          },
+          "test_id": "DR-15.T1",
+          "automated_trial": "offline GLB and rig checks",
+          "approval": "pending"
+        }
+      ]
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "people",
+      "family": "medic",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "people",
+      "family": "driver",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "vehicles",
+      "family": "tracked-tank",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "vehicles",
+      "family": "personnel-carrier",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "vehicles",
+      "family": "utility-jeep",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "vehicles",
+      "family": "cargo-truck",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "vehicles",
+      "family": "fuel-tanker",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "vehicles",
+      "family": "ambulance",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "vehicles",
+      "family": "maintenance-van",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "vehicles",
+      "family": "forklift",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "buildings",
+      "family": "headquarters",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "buildings",
+      "family": "training-hall",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "buildings",
+      "family": "barracks",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "buildings",
+      "family": "equipment-store",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "buildings",
+      "family": "workshop",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "buildings",
+      "family": "clinic",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "buildings",
+      "family": "garage",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "buildings",
+      "family": "gatehouse",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "buildings",
+      "family": "observation-tower",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "equipment",
+      "family": "portable-generator",
+      "expected": 2,
+      "present": 2,
+      "tested": 2,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 0,
+      "instances": [
+        {
+          "actor": "GY-GEN-01",
+          "role": "Portable generator 1",
+          "exercise_ref": "GY-GEN-01",
+          "package": "EX-YARD-01-ART",
+          "scene": "glass-yard-01",
+          "area": "glass-yard",
+          "model": "yard-generator",
+          "revision": "1.0.0",
+          "source": "source/yard-generator.json",
+          "rights": "original-local-trial",
+          "levels": {
+            "near": {
+              "path": "models/yard-generator-near.glb",
+              "bytes": 110596,
+              "sha256": "0d73ebd23f2a53fe01cce6f60d9f12f1000e1049040dfc9ef732d4bc57749c68"
+            },
+            "medium": {
+              "path": "models/yard-generator-medium.glb",
+              "bytes": 84088,
+              "sha256": "d5ea79544aa8316461d57615bff875e74a4c4831ff7063a8c7aba4380901b89e"
+            },
+            "far": {
+              "path": "models/yard-generator-far.glb",
+              "bytes": 37920,
+              "sha256": "21ca2495a93bb6c1944df70a20f97294f689d80614f66476b5d00117b5719d77"
+            },
+            "proxy": {
+              "path": "models/yard-generator-proxy.glb",
+              "bytes": 2724,
+              "sha256": "ae7724d3da5effdb6e877bd6f43cbbaeef38e446b0bbf4f2941a46811339a628"
+            }
+          },
+          "basis": "recorded",
+          "bindings": {
+            "recorded": {
+              "kind": "report",
+              "source_ref": "GY-OBS-01"
+            },
+            "projected": {
+              "kind": "activity",
+              "source_ref": "SERVICE-GEN-01"
+            }
+          },
+          "test_id": "DR-15.T1",
+          "automated_trial": "offline GLB and rig checks",
+          "approval": "pending"
+        },
+        {
+          "actor": "GY-GEN-02",
+          "role": "Portable generator 2",
+          "exercise_ref": "GY-GEN-02",
+          "package": "EX-YARD-01-ART",
+          "scene": "glass-yard-01",
+          "area": "glass-yard",
+          "model": "yard-generator",
+          "revision": "1.0.0",
+          "source": "source/yard-generator.json",
+          "rights": "original-local-trial",
+          "levels": {
+            "near": {
+              "path": "models/yard-generator-near.glb",
+              "bytes": 110596,
+              "sha256": "0d73ebd23f2a53fe01cce6f60d9f12f1000e1049040dfc9ef732d4bc57749c68"
+            },
+            "medium": {
+              "path": "models/yard-generator-medium.glb",
+              "bytes": 84088,
+              "sha256": "d5ea79544aa8316461d57615bff875e74a4c4831ff7063a8c7aba4380901b89e"
+            },
+            "far": {
+              "path": "models/yard-generator-far.glb",
+              "bytes": 37920,
+              "sha256": "21ca2495a93bb6c1944df70a20f97294f689d80614f66476b5d00117b5719d77"
+            },
+            "proxy": {
+              "path": "models/yard-generator-proxy.glb",
+              "bytes": 2724,
+              "sha256": "ae7724d3da5effdb6e877bd6f43cbbaeef38e446b0bbf4f2941a46811339a628"
+            }
+          },
+          "basis": "scripted",
+          "bindings": {
+            "scripted": {
+              "kind": "cue",
+              "source_ref": "GY-CUE-02"
+            }
+          },
+          "test_id": "DR-15.T1",
+          "automated_trial": "offline GLB and rig checks",
+          "approval": "pending"
+        }
+      ]
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "equipment",
+      "family": "control-cabinet",
+      "expected": 3,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 3,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "equipment",
+      "family": "mobile-light-tower",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "equipment",
+      "family": "crate",
+      "expected": 6,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 6,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "equipment",
+      "family": "supply-pallet",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "equipment",
+      "family": "service-cart",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "facilities",
+      "family": "bridge",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-YARD-01",
+      "owner": "3D artist",
+      "category": "terrain",
+      "family": "yard-landscape",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "people",
+      "family": "pilot",
+      "expected": 3,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 3,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "people",
+      "family": "marshal",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "people",
+      "family": "technician",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "people",
+      "family": "drone-operator",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "aircraft",
+      "family": "training-jet",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "aircraft",
+      "family": "transport-aircraft",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "aircraft",
+      "family": "utility-helicopter",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "aircraft",
+      "family": "rescue-helicopter",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "aircraft",
+      "family": "fixed-wing-drone",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "aircraft",
+      "family": "quadcopter",
+      "expected": 2,
+      "present": 1,
+      "tested": 1,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": [
+        {
+          "actor": "CF-QUAD-01",
+          "role": "Survey model",
+          "exercise_ref": "CF-QUAD-01",
+          "package": "EX-AIR-01-ART",
+          "scene": "cloud-field-01",
+          "area": "cloud-field",
+          "model": "field-quadcopter",
+          "revision": "1.0.0",
+          "source": "source/field-quadcopter.json",
+          "rights": "original-local-trial",
+          "levels": {
+            "near": {
+              "path": "models/field-quadcopter-near.glb",
+              "bytes": 239668,
+              "sha256": "bfd450b9cba827a5159859f1839b18fb50143d8f2fd9101abe15dcd5425e50e8"
+            },
+            "medium": {
+              "path": "models/field-quadcopter-medium.glb",
+              "bytes": 138956,
+              "sha256": "34f57ccbbd4db15683f85752ac8284cb05f4e9467c02f18c0a03e867e32f703f"
+            },
+            "far": {
+              "path": "models/field-quadcopter-far.glb",
+              "bytes": 75060,
+              "sha256": "e51597f29fa134a88fa3e470a82dca4afd2cddd1a7085d439ab7fb183b12d768"
+            },
+            "proxy": {
+              "path": "models/field-quadcopter-proxy.glb",
+              "bytes": 2680,
+              "sha256": "83efdb1f43e2f29d05236990c267a033d503e9f28094c6ddfcb4f60074b1ece6"
+            }
+          },
+          "basis": "scripted",
+          "bindings": {
+            "scripted": {
+              "kind": "cue",
+              "source_ref": "CF-CUE-01"
+            }
+          },
+          "test_id": "DR-16.T1",
+          "automated_trial": "offline GLB and rig checks",
+          "approval": "pending"
+        }
+      ]
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "equipment",
+      "family": "rotating-radar",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "equipment",
+      "family": "fixed-radar",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "equipment",
+      "family": "communications-tower",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "equipment",
+      "family": "ground-dish",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "equipment",
+      "family": "observation-post",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "equipment",
+      "family": "ground-sensor",
+      "expected": 3,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 3,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "equipment",
+      "family": "operator-console",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "runway",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "taxiway-network",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "apron",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "hangar",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "helipad",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "control-tower",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "weather-station",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "drone-pad",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "ground-cart",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "owner": "Animation lead",
+      "category": "inset",
+      "family": "satellite-illustration",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "people",
+      "family": "deck-crew",
+      "expected": 4,
+      "present": 1,
+      "tested": 1,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 3,
+      "instances": [
+        {
+          "actor": "BQ-DECK-01",
+          "role": "Deck crew",
+          "exercise_ref": "BQ-DECK-01",
+          "package": "EX-PORT-01-ART",
+          "scene": "blue-quay-01",
+          "area": "blue-quay",
+          "model": "quay-deckhand",
+          "revision": "1.0.0",
+          "source": "source/quay-deckhand.json",
+          "rights": "original-local-trial",
+          "levels": {
+            "near": {
+              "path": "models/quay-deckhand-near.glb",
+              "bytes": 341524,
+              "sha256": "11449453493db2bb2df7cf49f5b7ddb8ec7cbc7dd9b9a9b66fdbef1f589737d3"
+            },
+            "medium": {
+              "path": "models/quay-deckhand-medium.glb",
+              "bytes": 193652,
+              "sha256": "2a9eb2babaf1fd5f6d49e50958dcb3e4cb1536729b347d338dbaf23dee0e8656"
+            },
+            "far": {
+              "path": "models/quay-deckhand-far.glb",
+              "bytes": 81488,
+              "sha256": "8bf7bdc300f496d7d9755b5ecdb882f1e6699563aac4bae589ed29b49beb754d"
+            },
+            "proxy": {
+              "path": "models/quay-deckhand-proxy.glb",
+              "bytes": 2876,
+              "sha256": "abe7793f8d22f52cd46bc3e3f4bfa96d5497d4d785edd09b1afcf62e9f86390b"
+            }
+          },
+          "basis": "scripted",
+          "bindings": {
+            "scripted": {
+              "kind": "cue",
+              "source_ref": "BQ-CUE-02"
+            }
+          },
+          "test_id": "DR-17.T1",
+          "automated_trial": "offline GLB and rig checks",
+          "approval": "pending"
+        }
+      ]
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "people",
+      "family": "dock-worker",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "people",
+      "family": "vessel-officer",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "people",
+      "family": "harbour-dispatcher",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "vessels",
+      "family": "naval-training-ship",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "vessels",
+      "family": "support-ship",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "vessels",
+      "family": "patrol-boat",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "vessels",
+      "family": "tug",
+      "expected": 1,
+      "present": 1,
+      "tested": 1,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 0,
+      "instances": [
+        {
+          "actor": "BQ-TUG-01",
+          "role": "Tug",
+          "exercise_ref": "BQ-TUG-01",
+          "package": "EX-PORT-01-ART",
+          "scene": "blue-quay-01",
+          "area": "blue-quay",
+          "model": "quay-tug",
+          "revision": "1.0.0",
+          "source": "source/quay-tug.json",
+          "rights": "original-local-trial",
+          "levels": {
+            "near": {
+              "path": "models/quay-tug-near.glb",
+              "bytes": 225848,
+              "sha256": "ea13335f8bca0ed2e8ec3078e19d43f4930fc9885a4223fd739772594e5dff4d"
+            },
+            "medium": {
+              "path": "models/quay-tug-medium.glb",
+              "bytes": 119080,
+              "sha256": "fc6b6300e58c2b3a5733d53a40c5a07bba1fadb6435f5dcb0b043b787b746b91"
+            },
+            "far": {
+              "path": "models/quay-tug-far.glb",
+              "bytes": 49588,
+              "sha256": "ad7ffcc6e32c190b8fa6cebef6e4a9978814d72ba0c97f2a8fe34d2a9e52d666"
+            },
+            "proxy": {
+              "path": "models/quay-tug-proxy.glb",
+              "bytes": 2788,
+              "sha256": "2c27479dec58c311e976ac09d05676e530c921c74834685850d1dab03c9c56a5"
+            }
+          },
+          "basis": "scripted",
+          "bindings": {
+            "scripted": {
+              "kind": "cue",
+              "source_ref": "BQ-CUE-01"
+            }
+          },
+          "test_id": "DR-17.T1",
+          "automated_trial": "offline GLB and rig checks",
+          "approval": "pending"
+        }
+      ]
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "vessels",
+      "family": "cargo-vessel",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "vessels",
+      "family": "aircraft-carrier",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "vessels",
+      "family": "submarine",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "deck_aircraft",
+      "family": "parked-deck-aircraft",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "naval-base",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "harbour-office",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "warehouse",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "pier",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "dry-dock",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "crane",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "lighthouse",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "coastal-observation-station",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "facilities",
+      "family": "buoy",
+      "expected": 4,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 4,
+      "instances": []
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "owner": "Animation lead",
+      "category": "terrain",
+      "family": "coast-water",
+      "expected": 1,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 1,
+      "instances": []
+    },
+    {
+      "exercise": "EX-LANTERN-01",
+      "owner": "3D artist",
+      "category": "people",
+      "family": "luma",
+      "expected": 3,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 3,
+      "instances": []
+    },
+    {
+      "exercise": "EX-LANTERN-01",
+      "owner": "3D artist",
+      "category": "people",
+      "family": "vale",
+      "expected": 3,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 3,
+      "instances": []
+    },
+    {
+      "exercise": "EX-LANTERN-01",
+      "owner": "3D artist",
+      "category": "people",
+      "family": "dusk-crew",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-LANTERN-01",
+      "owner": "3D artist",
+      "category": "vehicles",
+      "family": "sunbird-carrier",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    },
+    {
+      "exercise": "EX-LANTERN-01",
+      "owner": "3D artist",
+      "category": "vehicles",
+      "family": "dusk-vehicle",
+      "expected": 2,
+      "present": 0,
+      "tested": 0,
+      "approved": 0,
+      "proxy_only": 0,
+      "missing": 2,
+      "instances": []
+    }
+  ],
+  "review": {
+    "status": "pending",
+    "role": "Asset lead",
+    "reviewer": null,
+    "reviewed_at": null,
+    "release": "hold"
+  },
+  "trial_sha256": "b3cd0c6f4aa5096435543b0682996db3e964c458bd15b1f7e71c38a931b43e39",
+  "view_sha256": "b290dfa083eda43804d0401997ff4f9ebcc09702ffe5843cd93d54d1f73020ee"
+}

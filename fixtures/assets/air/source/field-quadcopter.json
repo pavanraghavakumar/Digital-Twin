@@ -1,0 +1,611 @@
+{
+  "data_origin": "synthetic",
+  "model_key": "field-quadcopter",
+  "revision": "1.0.0",
+  "axes": "ENU metres -> glTF (east, up, -north)",
+  "palette": {
+    "steel": "394657",
+    "black": "192432",
+    "white": "ebe9db",
+    "signal": "ffc445",
+    "glass": "458da6",
+    "paint": "22a9ac"
+  },
+  "shapes": [
+    {
+      "form": "ellipsoid",
+      "center": [
+        0.0,
+        0.0,
+        0.205
+      ],
+      "size": [
+        0.42,
+        0.47,
+        0.184
+      ],
+      "colour": "paint",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "ellipsoid",
+      "center": [
+        0.0,
+        0.13,
+        0.116
+      ],
+      "size": [
+        0.14,
+        0.155,
+        0.128
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        0.0,
+        0.204,
+        0.12
+      ],
+      "size": [
+        0.088,
+        0.036,
+        0.088
+      ],
+      "colour": "glass",
+      "joint": "root",
+      "axis": "north",
+      "detail": "medium"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.0,
+        0.015,
+        0.294
+      ],
+      "size": [
+        0.139,
+        0.176,
+        0.017
+      ],
+      "colour": "white",
+      "joint": "root",
+      "axis": "up",
+      "detail": "medium"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.145,
+        -0.28,
+        0.205
+      ],
+      "size": [
+        0.3,
+        0.042,
+        0.04
+      ],
+      "colour": "steel",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        -0.29,
+        -0.28,
+        0.228
+      ],
+      "size": [
+        0.087,
+        0.087,
+        0.097
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        -0.29,
+        -0.28,
+        0.279
+      ],
+      "size": [
+        0.085,
+        0.085,
+        0.013
+      ],
+      "colour": "white",
+      "joint": "root",
+      "axis": "up",
+      "detail": "near"
+    },
+    {
+      "form": "ellipsoid",
+      "center": [
+        -0.29,
+        -0.28,
+        0.305
+      ],
+      "size": [
+        0.422,
+        0.046,
+        0.014
+      ],
+      "colour": "black",
+      "joint": "rotor1",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        -0.29,
+        -0.28,
+        0.315
+      ],
+      "size": [
+        0.04,
+        0.04,
+        0.026
+      ],
+      "colour": "paint",
+      "joint": "rotor1",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.145,
+        0.28,
+        0.205
+      ],
+      "size": [
+        0.3,
+        0.042,
+        0.04
+      ],
+      "colour": "steel",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        -0.29,
+        0.28,
+        0.228
+      ],
+      "size": [
+        0.087,
+        0.087,
+        0.097
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        -0.29,
+        0.28,
+        0.279
+      ],
+      "size": [
+        0.085,
+        0.085,
+        0.013
+      ],
+      "colour": "signal",
+      "joint": "root",
+      "axis": "up",
+      "detail": "near"
+    },
+    {
+      "form": "ellipsoid",
+      "center": [
+        -0.29,
+        0.28,
+        0.305
+      ],
+      "size": [
+        0.422,
+        0.046,
+        0.014
+      ],
+      "colour": "black",
+      "joint": "rotor2",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        -0.29,
+        0.28,
+        0.315
+      ],
+      "size": [
+        0.04,
+        0.04,
+        0.026
+      ],
+      "colour": "paint",
+      "joint": "rotor2",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.1566,
+        0.0,
+        0.205
+      ],
+      "size": [
+        0.05,
+        0.57,
+        0.04
+      ],
+      "colour": "steel",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.145,
+        0.0,
+        0.081
+      ],
+      "size": [
+        0.03,
+        0.035,
+        0.162
+      ],
+      "colour": "steel",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        -0.145,
+        0.0,
+        0.012
+      ],
+      "size": [
+        0.024,
+        0.36,
+        0.024
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "north",
+      "detail": "far"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.145,
+        -0.28,
+        0.205
+      ],
+      "size": [
+        0.3,
+        0.042,
+        0.04
+      ],
+      "colour": "steel",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        0.29,
+        -0.28,
+        0.228
+      ],
+      "size": [
+        0.087,
+        0.087,
+        0.097
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        0.29,
+        -0.28,
+        0.279
+      ],
+      "size": [
+        0.085,
+        0.085,
+        0.013
+      ],
+      "colour": "white",
+      "joint": "root",
+      "axis": "up",
+      "detail": "near"
+    },
+    {
+      "form": "ellipsoid",
+      "center": [
+        0.29,
+        -0.28,
+        0.305
+      ],
+      "size": [
+        0.422,
+        0.046,
+        0.014
+      ],
+      "colour": "black",
+      "joint": "rotor3",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        0.29,
+        -0.28,
+        0.315
+      ],
+      "size": [
+        0.04,
+        0.04,
+        0.026
+      ],
+      "colour": "paint",
+      "joint": "rotor3",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.145,
+        0.28,
+        0.205
+      ],
+      "size": [
+        0.3,
+        0.042,
+        0.04
+      ],
+      "colour": "steel",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        0.29,
+        0.28,
+        0.228
+      ],
+      "size": [
+        0.087,
+        0.087,
+        0.097
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        0.29,
+        0.28,
+        0.279
+      ],
+      "size": [
+        0.085,
+        0.085,
+        0.013
+      ],
+      "colour": "signal",
+      "joint": "root",
+      "axis": "up",
+      "detail": "near"
+    },
+    {
+      "form": "ellipsoid",
+      "center": [
+        0.29,
+        0.28,
+        0.305
+      ],
+      "size": [
+        0.422,
+        0.046,
+        0.014
+      ],
+      "colour": "black",
+      "joint": "rotor4",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        0.29,
+        0.28,
+        0.315
+      ],
+      "size": [
+        0.04,
+        0.04,
+        0.026
+      ],
+      "colour": "paint",
+      "joint": "rotor4",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.1566,
+        0.0,
+        0.205
+      ],
+      "size": [
+        0.05,
+        0.57,
+        0.04
+      ],
+      "colour": "steel",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.145,
+        0.0,
+        0.081
+      ],
+      "size": [
+        0.03,
+        0.035,
+        0.162
+      ],
+      "colour": "steel",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        0.145,
+        0.0,
+        0.012
+      ],
+      "size": [
+        0.024,
+        0.36,
+        0.024
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "north",
+      "detail": "far"
+    }
+  ],
+  "anchors": {
+    "camera": [
+      0.0,
+      0.209,
+      0.12
+    ],
+    "pad": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "joints": {
+    "rotor1": [
+      -0.29,
+      -0.28,
+      0.305
+    ],
+    "rotor2": [
+      -0.29,
+      0.28,
+      0.305
+    ],
+    "rotor3": [
+      0.29,
+      -0.28,
+      0.305
+    ],
+    "rotor4": [
+      0.29,
+      0.28,
+      0.305
+    ]
+  },
+  "clips": {
+    "survey": {
+      "seconds": 1.0,
+      "motions": [
+        {
+          "joint": "rotor1",
+          "axis": "up",
+          "degrees": [
+            0.0,
+            90.0,
+            180.0,
+            270.0,
+            360.0
+          ]
+        },
+        {
+          "joint": "rotor2",
+          "axis": "up",
+          "degrees": [
+            0.0,
+            -90.0,
+            -180.0,
+            -270.0,
+            -360.0
+          ]
+        },
+        {
+          "joint": "rotor3",
+          "axis": "up",
+          "degrees": [
+            0.0,
+            -90.0,
+            -180.0,
+            -270.0,
+            -360.0
+          ]
+        },
+        {
+          "joint": "rotor4",
+          "axis": "up",
+          "degrees": [
+            0.0,
+            90.0,
+            180.0,
+            270.0,
+            360.0
+          ]
+        }
+      ]
+    }
+  }
+}

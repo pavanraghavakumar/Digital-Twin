@@ -147,14 +147,35 @@ def start(home: Path, web: Path, port: int, timeout: float):
                 test.bind(("127.0.0.1", port))
             except OSError as exc:
                 raise RuntimeError(f"API port {port} is occupied. Choose another local port.") from exc
+        from aimi.core.admin.provision import MARKER
         from aimi.core.db import REVISION, initialize
+        from aimi.core.permissions import SERVICE_ID
         from aimi.core.recovery import recover_pending
         from aimi.dt.fixture.repository import seed
 
+        from .seed import seed as provision
+
         db = home / "aimi.sqlite"
-        with closing(initialize(db)):
-            pass
+        with closing(initialize(db)) as store:
+            fresh = store.execute("SELECT 1 FROM core_user LIMIT 1").fetchone() is None
+            provisioned = store.execute(
+                "SELECT 1 FROM core_audit_event WHERE action=? LIMIT 1", (MARKER,)
+            ).fetchone()
+            service_blocked = store.execute(
+                "SELECT 1 FROM core_user WHERE id=? AND (status='disabled' OR locked_until_at>?)",
+                (SERVICE_ID, time.time_ns() // 1_000_000),
+            ).fetchone()
         recover_pending(db)
+        if fresh:
+            provision(home)
+        credentials = home / "service-credentials.json"
+        if not credentials.is_file() or credentials.is_symlink():
+            if fresh or provisioned:
+                raise RuntimeError(
+                    "The protected service credential file is unavailable. Restore the matching private "
+                    "file from your secure backup. Repeat setup cannot recover a service password."
+                )
+            raise RuntimeError("Missing service credentials. Run aimi seed for an unprovisioned store.")
         seed(db)
         run = uuid4().hex
         heartbeat = home / ("worker-" + run + ".json")
@@ -198,7 +219,7 @@ def start(home: Path, web: Path, port: int, timeout: float):
                 "api", "aimi.cli.server", "--db", db, "--port", port, "--web", web, "--heartbeat", heartbeat
             )
             spawn("worker", "aimi.worker", "--db", db, "--heartbeat", heartbeat)
-            spawn("feed", "aimi.feed", "--port", port)
+            spawn("feed", "aimi.feed", "--port", port, "--credentials", credentials)
             until = time.monotonic() + timeout
             url = f"http://127.0.0.1:{port}"
             detail = "API not responding"
@@ -214,9 +235,14 @@ def start(home: Path, web: Path, port: int, timeout: float):
                         if (
                             probe["database"] == "ok"
                             and probe["schema"] == REVISION
-                            and probe["feed"] != "offline"
+                            and (probe["feed"] != "offline" or service_blocked)
                             and probe["worker"] == "running"
                         ):
+                            if probe["feed"] == "offline":
+                                print(
+                                    "Feed sign-in is disabled or temporarily locked. Administration is available.",
+                                    file=sys.stderr,
+                                )
                             return url
                         detail = ", ".join(
                             k + "=" + str(probe[k]) for k in ("database", "schema", "worker", "feed")

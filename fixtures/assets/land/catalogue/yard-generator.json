@@ -1,0 +1,197 @@
+{
+  "data_origin": "synthetic",
+  "model_key": "yard-generator",
+  "revision": "1.0.0",
+  "family": "portable-generator",
+  "category": "equipment",
+  "owner": "3D artist",
+  "source": "source/yard-generator.json",
+  "provenance": "Original procedural geometry and woven surface from tools/assets_build.py",
+  "usage_rights": "original-local-trial",
+  "approval": "pending",
+  "variant": "amber",
+  "damage_variants": {},
+  "units": "metres",
+  "axes": "ENU metres -> glTF (east, up, -north)",
+  "dimensions": [
+    1.68,
+    1.81,
+    1.135
+  ],
+  "pivot": [
+    0,
+    0,
+    0
+  ],
+  "bounds": [
+    [
+      -0.84,
+      -1.34,
+      0.0
+    ],
+    [
+      0.84,
+      0.47,
+      1.135
+    ]
+  ],
+  "anchors": {
+    "seat": [
+      0.0,
+      -1.17,
+      0.48
+    ],
+    "handle": [
+      0.0,
+      -0.7,
+      0.79
+    ],
+    "base": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "rig": {
+    "fan": [
+      -0.38,
+      -0.47,
+      0.7
+    ]
+  },
+  "clips": {
+    "cooling": 2.0
+  },
+  "poster": {
+    "caption": "Amber generator with a folding service seat",
+    "camera": [
+      1.8643,
+      -3.1138,
+      1.8888
+    ],
+    "target": [
+      0.0,
+      -0.435,
+      0.5675
+    ],
+    "seconds": 0
+  },
+  "fallback_label": "Amber generator with a folding service seat",
+  "levels": {
+    "near": {
+      "path": "models/yard-generator-near.glb",
+      "sha256": "0d73ebd23f2a53fe01cce6f60d9f12f1000e1049040dfc9ef732d4bc57749c68",
+      "bytes": 110596,
+      "triangles": 1080,
+      "draw_calls": 7,
+      "buffer_bytes": 103900,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "steel",
+        "paint",
+        "black",
+        "glass",
+        "signal",
+        "white"
+      ],
+      "bounds": [
+        [
+          -0.84,
+          -1.34,
+          0.0
+        ],
+        [
+          0.84,
+          0.47,
+          1.135
+        ]
+      ]
+    },
+    "medium": {
+      "path": "models/yard-generator-medium.glb",
+      "sha256": "d5ea79544aa8316461d57615bff875e74a4c4831ff7063a8c7aba4380901b89e",
+      "bytes": 84088,
+      "triangles": 804,
+      "draw_calls": 7,
+      "buffer_bytes": 77404,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "steel",
+        "paint",
+        "black",
+        "glass",
+        "signal",
+        "white"
+      ],
+      "bounds": [
+        [
+          -0.84,
+          -1.34,
+          0.0
+        ],
+        [
+          0.84,
+          0.47,
+          1.135
+        ]
+      ]
+    },
+    "far": {
+      "path": "models/yard-generator-far.glb",
+      "sha256": "21ca2495a93bb6c1944df70a20f97294f689d80614f66476b5d00117b5719d77",
+      "bytes": 37920,
+      "triangles": 332,
+      "draw_calls": 6,
+      "buffer_bytes": 32092,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "steel",
+        "paint",
+        "black",
+        "glass",
+        "white"
+      ],
+      "bounds": [
+        [
+          -0.84,
+          -1.34,
+          0.0
+        ],
+        [
+          0.84,
+          0.47,
+          1.135
+        ]
+      ]
+    },
+    "proxy": {
+      "path": "models/yard-generator-proxy.glb",
+      "sha256": "ae7724d3da5effdb6e877bd6f43cbbaeef38e446b0bbf4f2941a46811339a628",
+      "bytes": 2724,
+      "triangles": 12,
+      "draw_calls": 1,
+      "buffer_bytes": 1272,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "steel"
+      ],
+      "bounds": [
+        [
+          -0.84,
+          -1.34,
+          0.0
+        ],
+        [
+          0.84,
+          0.47,
+          1.135
+        ]
+      ]
+    }
+  },
+  "proxy_only": false
+}

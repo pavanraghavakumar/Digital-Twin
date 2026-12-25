@@ -1,0 +1,78 @@
+<h2 mat-dialog-title>{{ action === 'edit' ? 'Edit user' : label }}</h2>
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content>
+    <div class="stack">
+      @if (target(); as target) {
+        <div><strong>{{ target.display_name }} · {{ target.username }}</strong>
+          <span class="secondary">{{ target.id }} · Version {{ target.version }}</span>
+        </div>
+      }
+      @if (profile) {
+        <label>Username
+          <input formControlName="username" [readOnly]="target()?.service_account" autocomplete="off" required>
+          <app-field-error [control]="fields.username" name="username" [problem]="problem()" hint="Use 1–64 letters, digits, periods, underscores or hyphens." />
+        </label>
+        <label>Display name
+          <input formControlName="display_name" autocomplete="off" required>
+          <app-field-error [control]="fields.display_name" name="display_name" [problem]="problem()" hint="Enter a display name of up to 120 characters." />
+        </label>
+      }
+      @if (action === 'create') {
+        <label>Temporary password
+          <input formControlName="password" type="password" autocomplete="new-password" required>
+          <app-field-error [control]="fields.password" name="password" [problem]="problem()" hint="Use 10 to 256 characters." />
+        </label>
+        <span class="muted">Share the temporary password securely. This user must change it at first sign-in. Assign roles separately.</span>
+      }
+      @if (action === 'grant') {
+        <label>Role
+          <select formControlName="role_code" required>
+            <option value="">Choose a role</option>
+            @for (role of roles; track role) { <option [value]="role">{{ role }}</option> }
+          </select>
+          <app-field-error [control]="fields.role_code" name="role_code" [problem]="problem()" hint="Choose a role." />
+        </label>
+        @if (scoped()) {
+          <label>Exercise scope
+            <select formControlName="scope_id" required>
+              <option value="">Choose an exercise</option>
+              @for (scope of data.scopes; track scope.id) { <option [value]="scope.id">{{ scope.code }} · {{ scope.name }}</option> }
+            </select>
+            <app-field-error [control]="fields.scope_id" name="scope_id" [problem]="problem()" hint="Choose an exercise." />
+          </label>
+          @if (!data.scopes.length) { <span class="warning" role="status">No exercise scopes are available yet.</span> }
+        } @else if (fields.role_code.value) { <span>Scope · Global</span> }
+        @if (duplicate()) { <span class="field-error" role="alert">This user already has this role in that scope.</span> }
+      }
+      @if (grant) {
+        <div>Remove <strong>{{ grant.role_code }}</strong> · {{ scopeName(grant.scope_id, data.scopes) }}</div>
+      }
+      @if (action === 'grant' || action === 'revoke' || action === 'disable') {
+        <span class="warning">This action immediately ends all sessions for {{ target()?.username }}.</span>
+      }
+      @if (action === 'enable') { <span>Existing grants will be available again at the next sign-in.</span> }
+      <label>Reason
+        <textarea formControlName="reason" rows="2" required></textarea>
+        <app-field-error [control]="fields.reason" name="reason" [problem]="problem()" hint="Enter a reason of up to 500 characters." />
+      </label>
+      @if (problem(); as p) { <app-problem-panel [problem]="p" /> }
+      @if (conflict()) {
+        @if (latest(); as item) {
+          <div class="warning">
+            Current version {{ item.version }} · {{ item.display_name }} ({{ item.username }}) · {{ item.status }}
+            @for (role of item.grants; track role.id) { <div>{{ role.role_code }} · {{ scopeName(role.scope_id,data.scopes) }}</div> }
+            @if (canReconcile()) {
+              <button type="button" class="quiet" (click)="reconcile()">Keep my entry against version {{ item.version }}</button>
+            } @else { <p>Access or account status changed. Cancel and refresh the directory.</p> }
+          </div>
+        } @else {
+          <button class="quiet" type="button" [disabled]="busy()" (click)="compare()">Review latest version</button>
+        }
+      }
+    </div>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button type="button" class="quiet" mat-dialog-close [disabled]="busy()">Cancel</button>
+    <button type="submit" class="primary" [disabled]="busy() || conflict() || duplicate()">{{ busy() ? 'Checking…' : label }}</button>
+  </mat-dialog-actions>
+</form>

@@ -1,6 +1,6 @@
 # AIMI Digital Twin · offline foundation
 
-This workspace implements the Wave 1 foundation of the [v2.4 implementation plan](documentation/IMPLEMENTATION_PLAN_Digital_Twin_v2.4_FINAL.md). All data is synthetic. Read the [phase decision and verification record](docs/phase-reviews/wave-1.md) before scheduling a demonstration. See [the latest Wave 1 regression results](docs/phase-reviews/qa-results.md) for reproduced defects, fixes and open verification. The [seven-wave plan](documentation/IMPLEMENTATION_WAVES.md) remains the sequencing authority.
+This workspace implements the offline foundation, identity and administration features of the [v2.4 implementation plan](documentation/IMPLEMENTATION_PLAN_Digital_Twin_v2.4_FINAL.md). All data is synthetic. Read the [Wave 2 review](docs/phase-reviews/wave-2.md), [asset inventory](docs/assets/README.md) and [Phase 0 decision](docs/phase-reviews/wave-1.md) before scheduling a demonstration. The [seven-wave plan](documentation/IMPLEMENTATION_WAVES.md) defines the release gates.
 
 ## Run on Windows
 
@@ -25,7 +25,9 @@ Once built, the single start command works offline.
 
 Open the printed [login address](http://127.0.0.1:8765/login) and choose the [system overview](http://127.0.0.1:8765/). The status page displays the live API, worker and feed state alongside scripted API examples. The first two records have 75 and 120 staff-minutes. Open their detail views to see 1.25 and 2.00 staff-hours. Missing effort stays unknown. The initial feed is paused. View [health](http://127.0.0.1:8765/health) or the [served API schema](http://127.0.0.1:8765/api/v1/openapi.json) on the same origin.
 
-Wave 1 has no default credentials. Identity provisioning, sign-in and real exercise data come in later waves. Protected writes and recovery are tested with disposable, explicitly authorised sessions. The feed process authenticates over HTTP and preserves saved run intent. It does not submit synthetic batch parts or advance an exercise clock. The worker runs a bounded probe workload until domain handlers are added.
+On a fresh store, startup provisions six human identities and one unattended service. There is no shared password. Open the owner-only `credentials.json` under the private home directory to retrieve the initial credentials. Sign in as `admin`, change the password and sign in again. Use **Users** to manage access and **Settings** to change page sizes. Use `auditor` for read-only history. Complete every human password change before rehearsal. A fresh store has no exercises, so the four exercise users need a scoped assignment after import. See [account setup and administration](docs/administration.md) and the [client guide](frontend/README.md).
+
+For a pre-existing store without demo accounts, stop the stack and run `./backend/.venv/Scripts/aimi.exe seed` with the same `--home`. Check the intended exercise scopes before seeding. Repeat setup preserves changed passwords and revoked assignments. Keep the separate `service-credentials.json` private. The feed signs in over loopback, renews expired sessions and observes running intent only for assigned exercises. Batch publication and the product exercise pages belong to later waves.
 
 ~~~powershell
 .\backend\.venv\Scripts\aimi.exe demo stop
@@ -45,7 +47,8 @@ $python = '.\backend\.venv\Scripts\python.exe'
 ~~~
 
 - `check.py` runs lint, dependency boundaries, pytest with branch measurement, API and generated type comparisons, fixture and loader checks, frontend tests, a production build and browser smoke. Stages `backend`, `contracts`, `packages`, `frontend` and `smoke` can be run separately. The [CI workflow](.github/workflows/checks.yml) uses the same driver. A failing stage returns a nonzero exit code.
-- `session_smoke.py` runs in the smoke stage after Playwright. It creates five temporary authenticated server sessions on a separate supervised stack and tests concurrent edits, cross-session CSRF, retries, revocation, redaction and persistence. No operator data is used.
+- `session_smoke.py` runs in the smoke stage after Playwright. It signs five disposable users in through the actual bootstrap and login endpoints on a separate supervised stack and tests concurrent edits, cross-session CSRF, retries, revocation, redaction and persistence. No operator data is used.
+- `check.py packages` checks the three offline asset samples and the versioned inventory. Follow the [asset review procedure](docs/assets/README.md) to repeat the browser trial or validate a signed receipt. Passing the automated checks leaves the manual release gate in place.
 - `rebuild.py` installs twice in separate clean temporary trees with `uv sync --locked --offline` and `npm ci --offline`. It compares resolved versions, contract hashes and every compiled browser file, then records timings and hashes in `artifacts/rebuild.json`. Warm both dependency caches first. Missing packages require preparation before disconnecting.
 - `rehearse.py` runs in the packages stage. It constructs a disposable two-exercise legacy fixture, samples disk usage during conversion, verifies six captures and five retained snapshots, restores both scopes and checks retry and restart. See `artifacts/rehearsal.json`.
 - `graphics.py` opens a local, isolated Three.js trial in Chrome. Review `artifacts/graphics` against the [reference measurements](docs/graphics-budget/README.md). Keep the first run if a budget fails. Rerun after reducing optional detail and record both reports.

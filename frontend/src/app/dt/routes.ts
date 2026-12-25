@@ -1,15 +1,22 @@
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink, type Routes } from '@angular/router';
-import { legacyRedirect, requireAccess } from '../core/session';
+import { AuthService, legacyRedirect, requireAccess } from '../core/session';
 import { EmptyStateComponent } from '../shared/primitives';
 
 @Component({
   selector: 'app-exercise-outlet', imports: [EmptyStateComponent, RouterLink],
   template: `<section class="panel account"><h1>{{ route.snapshot.data['title'] }}</h1>
-    <app-empty-state message="No verified exercise data is available for this view." />
+    @if (route.snapshot.data['title'] === 'Exercises' && auth.store.session()?.assignments?.length) {
+      <p class="muted">Your exercise assignments</p>
+      <dl class="records">
+        @for (item of auth.store.session()?.assignments; track item.scope) {
+          <div><dt>{{ item.scope }}</dt><dd>{{ item.roles.join(' · ') }}</dd></div>
+        }
+      </dl>
+    } @else { <app-empty-state message="No verified exercise data is available for this view." /> }
     <a routerLink="/">Return to system overview</a></section>`,
 })
-export class ExerciseOutletComponent { readonly route = inject(ActivatedRoute); }
+export class ExerciseOutletComponent { readonly auth = inject(AuthService); readonly route = inject(ActivatedRoute); }
 
 // Individual features replace their outlet as their server contracts become available.
 export const dtRoutes: Routes = [

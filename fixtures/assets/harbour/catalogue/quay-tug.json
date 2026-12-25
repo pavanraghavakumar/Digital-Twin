@@ -1,0 +1,203 @@
+{
+  "data_origin": "synthetic",
+  "model_key": "quay-tug",
+  "revision": "1.0.0",
+  "family": "tug",
+  "category": "vessels",
+  "owner": "Animation lead",
+  "source": "source/quay-tug.json",
+  "provenance": "Original procedural geometry and woven surface from tools/assets_build.py",
+  "usage_rights": "original-local-trial",
+  "approval": "pending",
+  "variant": "red",
+  "damage_variants": {},
+  "units": "metres",
+  "axes": "ENU metres -> glTF (east, up, -north)",
+  "dimensions": [
+    4.82,
+    10.54,
+    6.0
+  ],
+  "pivot": [
+    0,
+    0,
+    0
+  ],
+  "bounds": [
+    [
+      -2.41,
+      -5.27,
+      -1.26
+    ],
+    [
+      2.41,
+      5.27,
+      4.74
+    ]
+  ],
+  "anchors": {
+    "waterline": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "deck": [
+      0.0,
+      -2.6,
+      1.045
+    ],
+    "seat": [
+      0.0,
+      -1.95,
+      1.525
+    ],
+    "handle": [
+      0.0,
+      -1.48,
+      1.835
+    ]
+  },
+  "rig": {
+    "screw": [
+      0.0,
+      -4.69,
+      -0.57
+    ]
+  },
+  "clips": {
+    "underway": 2.0
+  },
+  "poster": {
+    "caption": "Tug at its marked waterline",
+    "camera": [
+      10.8562,
+      -15.5992,
+      9.4342
+    ],
+    "target": [
+      0.0,
+      0.0,
+      1.74
+    ],
+    "seconds": 0
+  },
+  "fallback_label": "Tug at its marked waterline",
+  "levels": {
+    "near": {
+      "path": "models/quay-tug-near.glb",
+      "sha256": "ea13335f8bca0ed2e8ec3078e19d43f4930fc9885a4223fd739772594e5dff4d",
+      "bytes": 225848,
+      "triangles": 2274,
+      "draw_calls": 8,
+      "buffer_bytes": 218524,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "paint",
+        "steel",
+        "white",
+        "glass",
+        "signal",
+        "black"
+      ],
+      "bounds": [
+        [
+          -2.41,
+          -5.27,
+          -1.26
+        ],
+        [
+          2.41,
+          5.27,
+          4.74
+        ]
+      ]
+    },
+    "medium": {
+      "path": "models/quay-tug-medium.glb",
+      "sha256": "fc6b6300e58c2b3a5733d53a40c5a07bba1fadb6435f5dcb0b043b787b746b91",
+      "bytes": 119080,
+      "triangles": 1162,
+      "draw_calls": 8,
+      "buffer_bytes": 111772,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "paint",
+        "steel",
+        "white",
+        "glass",
+        "signal",
+        "black"
+      ],
+      "bounds": [
+        [
+          -2.385,
+          -5.27,
+          -1.26
+        ],
+        [
+          2.385,
+          5.27,
+          4.74
+        ]
+      ]
+    },
+    "far": {
+      "path": "models/quay-tug-far.glb",
+      "sha256": "ad7ffcc6e32c190b8fa6cebef6e4a9978814d72ba0c97f2a8fe34d2a9e52d666",
+      "bytes": 49588,
+      "triangles": 438,
+      "draw_calls": 8,
+      "buffer_bytes": 42268,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "paint",
+        "steel",
+        "white",
+        "glass",
+        "signal",
+        "black"
+      ],
+      "bounds": [
+        [
+          -2.33,
+          -5.27,
+          -1.26
+        ],
+        [
+          2.33,
+          5.27,
+          4.74
+        ]
+      ]
+    },
+    "proxy": {
+      "path": "models/quay-tug-proxy.glb",
+      "sha256": "2c27479dec58c311e976ac09d05676e530c921c74834685850d1dab03c9c56a5",
+      "bytes": 2788,
+      "triangles": 12,
+      "draw_calls": 1,
+      "buffer_bytes": 1272,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "steel"
+      ],
+      "bounds": [
+        [
+          -2.41,
+          -5.27,
+          -1.26
+        ],
+        [
+          2.41,
+          5.27,
+          4.74
+        ]
+      ]
+    }
+  },
+  "proxy_only": false
+}

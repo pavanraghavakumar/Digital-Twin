@@ -69,10 +69,11 @@ def audit(
     """Append the audit entry to the caller's transaction. Never capture request bodies."""
     if not db.in_transaction:
         raise ValueError("Audit must be inside a transaction")
+    from aimi.core.history import safe
 
     def encode(value):
         return (
-            json.dumps(value, separators=(",", ":"), allow_nan=False, sort_keys=True)
+            json.dumps(safe(value, object_type), separators=(",", ":"), allow_nan=False, sort_keys=True)
             if value is not None
             else None
         )
@@ -93,7 +94,7 @@ def audit(
             object_type,
             object_id,
             generation,
-            reason,
+            safe(reason),
             encode(previous),
             encode(new),
             correlation_id,
@@ -110,6 +111,7 @@ class AccessScope:
     generation: str
     correlation_id: str
     operation_id: str
+    assignment_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -129,9 +131,28 @@ def resolve(
     db, *, actor: str, role: str, scope_id: str, permission: str, correlation_id: str, operation_id: str
 ) -> AccessScope:
     """Only call with the actor and effective role supplied by the authenticated session."""
+    from aimi.core.permissions.migration import BINDINGS, MATRIX, ROLES, allowed_identity
+
+    if permission.startswith("core."):
+        # Platform rights never authorize an operational exercise repository.
+        raise Conflict("PERMISSION_DENIED", correlation_id, status=403)
+    if not allowed_identity(actor, role) or (
+        (role in ROLES or permission in MATRIX) and (role, permission) not in BINDINGS
+    ):
+        raise Conflict("NOT_FOUND", correlation_id, status=404)
+    if (
+        permission == "dt.decision.record"
+        and db.execute(
+            """SELECT 1 FROM core_role_assignment WHERE user_id=? AND role_code='PLATFORM_ADMIN'
+           AND scope_id IS NULL AND revoked_at IS NULL""",
+            (actor,),
+        ).fetchone()
+    ):
+        raise Conflict("PERMISSION_DENIED", correlation_id, status=403)
     row = db.execute(
-        """SELECT s.active_id
+        """SELECT s.active_id,r.scope_kind,a.id
         FROM dt_exercise_scope s JOIN core_role_assignment a ON a.user_id=?
+        JOIN dt_exercise e ON e.id=s.active_id AND e.scope_id=s.id
         JOIN core_user u ON u.id=a.user_id AND u.status='active'
         JOIN core_role r ON r.code=a.role_code
         JOIN core_role_permission p ON p.role_code=r.code
@@ -140,9 +161,9 @@ def resolve(
                OR (r.scope_kind='global' AND a.scope_id IS NULL))""",
         (actor, scope_id, role, permission),
     ).fetchone()
-    if row is None:
+    if row is None or (role in ROLES and row[1] != ROLES[role][1]):
         raise Conflict("NOT_FOUND", correlation_id, status=404)
-    return AccessScope(actor, role, permission, scope_id, row[0], correlation_id, operation_id)
+    return AccessScope(actor, role, permission, scope_id, row[0], correlation_id, operation_id, row[2])
 
 
 def publication_paused(db, scope_id: str) -> bool:
@@ -165,8 +186,13 @@ def _verify_access(db, scope: AccessScope, *, publishing: bool = True):
         operation_id=scope.operation_id,
         correlation_id=scope.correlation_id,
     )
+    # A revoke and later regrant creates a new authorization, even if all other values match.
+    if active.assignment_id != scope.assignment_id:
+        raise Conflict("NOT_FOUND", scope.correlation_id, status=404)
     if active.generation != scope.generation:
         raise Conflict("STALE_GENERATION", scope.correlation_id)
+    if publishing and scope.permission == "dt.exercise.read":
+        raise Conflict("PERMISSION_DENIED", scope.correlation_id, status=403)
     if publishing and publication_paused(db, scope.scope_id):
         raise Conflict("DEMO_RESETTING", scope.correlation_id, status=503)
 
@@ -202,6 +228,17 @@ def receipt_history(db, scope: AccessScope, *, generation: str | None = None):
         db.execute("BEGIN")
     try:
         _verify_access(db, scope, publishing=False)
+        if scope.permission.startswith("dt.") and scope.permission != "dt.exercise.read":
+            # Ingest and management capabilities do not confer access to recorded evidence.
+            resolve(
+                db,
+                actor=scope.actor,
+                role=scope.role,
+                permission="dt.exercise.read",
+                scope_id=scope.scope_id,
+                correlation_id=scope.correlation_id,
+                operation_id=scope.operation_id,
+            )
         return db.execute(
             """SELECT r.* FROM dt_receipt_order r JOIN dt_exercise e ON e.id=r.exercise_id
                WHERE e.scope_id=? AND e.id=? ORDER BY r.received_xt,r.seq""",
@@ -254,6 +291,17 @@ def write[T](
             check_lease(c, lease, scope.generation, now(), scope.correlation_id)
         result = callback(c)
         _verify_access(c, scope)
+        if scope.permission == "dt.decision.record":
+            from aimi.core.permissions import check_approval
+
+            decision = c.execute(
+                """SELECT option_version_id FROM dt_decision
+                WHERE id=? AND exercise_id=? AND decided_by=?""",
+                (object_id, scope.generation, scope.actor),
+            ).fetchone()
+            if not decision:
+                raise Conflict("PERMISSION_DENIED", scope.correlation_id, status=403)
+            check_approval(c, scope, decision[0])
         if expected_version is not None:
             if (
                 c.execute(

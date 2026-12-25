@@ -1,0 +1,44 @@
+{
+  "data_origin": "synthetic",
+  "package": "EX-AIR-01-ART",
+  "revision": "1.0.0",
+  "exercise": "EX-AIR-01",
+  "scene_id": "cloud-field-01",
+  "area": "cloud-field",
+  "domain": "air",
+  "format_version": "aimi-assets-1",
+  "files": {
+    "source/field-quadcopter.json": {
+      "sha256": "c8852fee2774b26c9308d25bcfe442d0c89347ace33a37c045c2633eed8a1a8d",
+      "bytes": 9601
+    },
+    "models/field-quadcopter-near.glb": {
+      "sha256": "bfd450b9cba827a5159859f1839b18fb50143d8f2fd9101abe15dcd5425e50e8",
+      "bytes": 239668
+    },
+    "models/field-quadcopter-medium.glb": {
+      "sha256": "34f57ccbbd4db15683f85752ac8284cb05f4e9467c02f18c0a03e867e32f703f",
+      "bytes": 138956
+    },
+    "models/field-quadcopter-far.glb": {
+      "sha256": "e51597f29fa134a88fa3e470a82dca4afd2cddd1a7085d439ab7fb183b12d768",
+      "bytes": 75060
+    },
+    "models/field-quadcopter-proxy.glb": {
+      "sha256": "83efdb1f43e2f29d05236990c267a033d503e9f28094c6ddfcb4f60074b1ece6",
+      "bytes": 2680
+    },
+    "catalogue/field-quadcopter.json": {
+      "sha256": "6b275503bcd098ac9e6b6c4838361b58319b67692216ea97b0ac50995546d877",
+      "bytes": 3738
+    },
+    "scene.json": {
+      "sha256": "26fca78c0c653cc58c285ae9dd58f946dcffda11dc0625d3fa43d4d6cda6c14f",
+      "bytes": 2721
+    }
+  },
+  "catalogue": [
+    "catalogue/field-quadcopter.json"
+  ],
+  "scene": "scene.json"
+}

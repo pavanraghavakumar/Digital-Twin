@@ -280,7 +280,10 @@ def test_retries_recheck_session_expiry_and_credential_state(client):
     ):
         db.execute(update)
         denied = patch(c, 0)
-        assert denied.status_code == 401 and denied.json()["code"] == "SESSION_EXPIRED"
+        if "must_change_password" in update:
+            assert denied.status_code == 403 and denied.json()["code"] == "PASSWORD_CHANGE_REQUIRED"
+        else:
+            assert denied.status_code == 401 and denied.json()["code"] == "SESSION_EXPIRED"
         stamp = time.time_ns() // 1_000_000
         db.execute("UPDATE core_user SET must_change_password=0,locked_until_at=NULL")
         db.execute(

@@ -44,6 +44,7 @@ if __name__ == "__main__":
     if stage in ("all", "contracts", "frontend"):
         run(FE, NPM, "run", "check:api")
     if stage in ("all", "packages"):
+        run(ROOT, PY, "tools/assets.py", "check")
         run(ROOT, PY, "tools/validate.py")
         run(ROOT, PY, "tools/rehearse.py")
     if stage in ("all", "frontend"):

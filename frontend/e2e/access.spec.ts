@@ -1,0 +1,384 @@
+import { test, expect, type Page } from '@playwright/test';
+import { AxeBuilder } from '@axe-core/playwright';
+import { randomBytes } from 'node:crypto';
+
+// Only the bundled, isolated webServer receives these temporary accounts.
+// Traces and screenshots must never capture authentication request bodies.
+test.skip(!!process.env['AIMI_BASE_URL'], 'Access tests require the disposable Playwright database.');
+test.use({trace:'off', screenshot:'off', video:'off', actionTimeout:10_000});
+const secret = process.env['AIMI_E2E_SECRET'] ?? '';
+const button = (page:Page, name:string) => page.getByRole('button',{name,exact:true});
+const link = (page:Page, name:string) => page.getByRole('link',{name,exact:true});
+const heading = (page:Page, name:string) => page.getByRole('heading',{name,exact:true});
+
+async function enter(page: Page, name: string, password = secret) {
+  await page.getByLabel('Username').fill(name);
+  await page.getByLabel('Password').fill(password);
+  await expect(button(page,'Sign in')).toBeEnabled();
+  await page.getByLabel('Password').press('Enter');
+}
+
+async function login(page:Page, name:string, title:string) {
+  await page.goto('/login');
+  await enter(page,name);
+  await expect(heading(page,title)).toBeVisible();
+  await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeVisible();
+}
+
+async function narrow(page:Page) {
+  for (const width of [720,360]) {
+    await page.setViewportSize({width,height:800});
+    const violations = await page.evaluate(() => ({
+      overflows:document.documentElement.scrollWidth > window.innerWidth,
+      small: [...document.querySelectorAll('button,a,input,select,textarea')]
+        .filter(el => el.getBoundingClientRect().height > 0 && el.getBoundingClientRect().height < 40)
+        .map(el => el.tagName),
+    }));
+    expect(violations).toEqual({overflows:false, small:[]});
+  }
+  const audit = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+  expect(audit.violations.map(v => [v.id,v.nodes.map(n=>n.target)])).toEqual([]);
+}
+
+test('real bootstrap, lockout, replacement challenge and neutral rejection', async ({page}) => {
+  let requests = 0;
+  page.on('request',request => {if (request.url().endsWith('/auth/bootstrap')) requests++;});
+  await page.goto('/login');
+  await enter(page,'unrecognised','wrong');
+  await expect(page.getByRole('alert')).toContainText('Sign-in failed');
+  for (let attempt=1; attempt<=5; attempt++) {
+    const status = page.waitForResponse(r => r.url().endsWith('/auth/login'));
+    await enter(page,'locked-test','wrong');
+    expect((await status).status()).toBe(attempt === 5 ? 429 : 401);
+    await expect(button(page,'Sign in')).toBeEnabled();
+  }
+  await expect(page.getByRole('alert')).toContainText(/Try again in \d+ seconds/);
+  expect(requests).toBe(7);
+  await enter(page,'unassigned');
+  await expect(heading(page,'Access unavailable')).toBeVisible();
+  await expect(link(page,'Users')).toHaveCount(0);
+});
+
+test('first-use password gate, field errors, keyboard change, reload and sign out', async ({page}) => {
+  await login(page,'first-use','Change password');
+  await expect(link(page,'Users')).toHaveCount(0);
+  await page.goto('/admin/users');
+  await expect(page).toHaveURL(/account\/password$/);
+  await narrow(page);
+  const next = randomBytes(18).toString('hex');
+  await page.getByLabel('Current password').fill('wrong');
+  await page.locator('input[formcontrolname="new_password"]').fill('short');
+  await page.getByLabel('Confirm new password').fill('mismatch');
+  await button(page,'Change password and sign out').click();
+  await expect(page.getByText('Enter the same new password in both fields.')).toBeVisible();
+  await page.locator('input[formcontrolname="new_password"]').fill(next);
+  await page.getByLabel('Confirm new password').fill(next);
+  await button(page,'Change password and sign out').click();
+  await expect(page.getByText('Check the current password.')).toBeVisible();
+  await page.getByLabel('Current password').fill(secret);
+  await expect(page.getByText('Check the current password.')).toHaveCount(0);
+  await page.getByLabel('Confirm new password').press('Enter');
+  await expect(heading(page,'Sign in')).toBeVisible();
+  await enter(page,'first-use',next);
+  await expect(heading(page,'Users')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.directory')).toBeVisible();
+  await button(page,'Sign out').click();
+  await expect(heading(page,'Sign in')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('.directory')).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(localStorage).concat(Object.keys(sessionStorage)))).toEqual([]);
+});
+
+test('a different administrator or a changed grant cannot recover a prior settings draft', async ({page, browser, baseURL}) => {
+  await page.clock.install();
+  await login(page, 'manager', 'Users');
+  const size = page.locator('app-setting').last().getByRole('spinbutton');
+  const expireDraft = async () => {
+    await size.fill('49');
+    await page.clock.setFixedTime(new Date(Date.now() + 61 * 60_000));
+    await expect(heading(page, 'Sign in')).toBeVisible();
+    await expect(size).toHaveCount(0);
+    await page.clock.setFixedTime(new Date());
+  };
+  await link(page, 'Settings').click();
+  await expect(size).toBeVisible();
+  const saved = await size.inputValue();
+  await expireDraft();
+  await enter(page, 'second-manager');
+  await link(page, 'Settings').click();
+  await expect(size).toHaveValue(saved);
+  await expect(page.getByText(/Unsaved entry recovered/)).toHaveCount(0);
+  await expireDraft();
+  const independent = await browser.newContext({baseURL});
+  try {
+    const manager = await independent.newPage();
+    await login(manager, 'manager', 'Users');
+    const me = await (await manager.request.get('/api/v1/auth/me')).json();
+    // Keep this change in exercise B so the separate exercise A audit example remains isolated.
+    const directory = await (await manager.request.get('/api/v1/admin/users')).json();
+    const exerciseB = directory.scopes.find((s: {code: string}) => s.code === 'EX-B');
+    expect(exerciseB).toBeDefined();
+    const response = await manager.request.post('/api/v1/admin/users/second-manager/role-assignments', {
+      headers: {'X-CSRF-Token': me.csrf_token, 'If-Match': '"1"'},
+      data: {role_code: 'DT_VIEWER', scope_id: exerciseB.id, reason: 'Allow a single exercise'},
+    });
+    expect(response.status()).toBe(201);
+  } finally {
+    await independent.close();
+  }
+  await enter(page, 'second-manager');
+  await expect(link(page, 'Exercises')).toBeVisible();
+  await link(page, 'Settings').click();
+  await expect(size).toHaveValue(saved);
+  await expect(page.getByText(/Unsaved entry recovered/)).toHaveCount(0);
+});
+
+for (const [username,role] of [
+  ['planner-a','DT_PLANNER'],['decision-owner','DT_DECISION_OWNER'],['reviewer','DT_REVIEWER'],['viewer','DT_VIEWER'],
+]) {
+  test(username + ' has only its allowed assignments and no administrative data', async ({page}) => {
+    const calls: string[] = [];
+    page.on('request',req => {if (req.url().includes('/api/v1/admin/')) calls.push(req.url());});
+    await login(page,username,'Exercises');
+    await expect(page.getByText(role,{exact:true})).toBeVisible();
+    await expect(page.locator('main .records > div')).toHaveCount(username === 'planner-a' ? 2 : 1);
+    if (username === 'planner-a') await expect(page.getByText('DT_VIEWER',{exact:true})).toBeVisible();
+    for (const name of ['Users','Audit history','Settings']) await expect(link(page,name)).toHaveCount(0);
+    await page.goto('/admin/users');
+    await expect(heading(page,'Access unavailable')).toBeVisible();
+    expect(calls).toEqual([]);
+    await expect(page.locator('tbody tr')).toHaveCount(0);
+  });
+}
+
+test('service credentials cannot be used for human sign-in', async ({page}) => {
+  await page.goto('/login');
+  await enter(page,'ingest');
+  await expect(page.getByRole('alert')).toContainText('Sign-in failed');
+  await expect(page.locator('nav.areas')).toHaveCount(0);
+});
+
+
+test('an administrator manages accounts, and auditor links and data remain unavailable', async ({page}) => {
+  const auditCalls:string[] = [];
+  page.on('request',req => {if (req.url().includes('/api/v1/admin/audit')) auditCalls.push(req.url());});
+  await login(page,'manager','Users');
+  await expect(page.locator('.directory')).toBeVisible();
+  await expect(link(page,'Audit history')).toHaveCount(0);
+  await expect(link(page,'Exercises')).toHaveCount(0);
+  await narrow(page);
+  const create = button(page,'Create user');
+  await create.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(create).toBeFocused();
+  await create.click();
+  await dialog.getByLabel('Username').fill('MANAGER');
+  await dialog.getByLabel('Display name').fill('Demo operator');
+  await dialog.getByLabel('Temporary password').fill(randomBytes(20).toString('hex'));
+  await dialog.getByLabel('Reason').fill('Requested for rehearsal');
+  await dialog.getByRole('button',{name:'Create user'}).click();
+  await expect(dialog.getByText(/Names are case-insensitive/)).toBeVisible();
+  await dialog.getByLabel('Username').fill('new-person');
+  await dialog.getByRole('button',{name:'Create user'}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('.directory')).toContainText('new-person');
+  await button(page,'Edit new-person').click();
+  await dialog.getByLabel('Display name').fill('Renamed operator');
+  await dialog.getByLabel('Reason').fill('Name corrected');
+  await button(page,'Save changes').click();
+  await expect(page.locator('.directory')).toContainText('Renamed operator');
+  await button(page,'Disable new-person').click();
+  await expect(dialog).toContainText('immediately ends all sessions');
+  await dialog.getByLabel('Reason').fill('Rehearsal finished');
+  await button(page,'Disable user').click();
+  await expect(button(page,'Enable new-person')).toBeVisible();
+  await page.getByLabel('Find a user').fill('no-such-result');
+  await button(page,'Search').click();
+  await expect(page.getByText(/No matching users/)).toBeVisible();
+  await button(page,'Clear').click();
+  await expect(page.locator('.directory')).toBeVisible();
+  await page.goto('/admin/audit');
+  await expect(heading(page,'Access unavailable')).toBeVisible();
+  await expect(page.locator('tbody tr')).toHaveCount(0);
+  expect(auditCalls).toEqual([]);
+  expect((await page.request.get('/api/v1/admin/audit')).status()).toBe(403);
+});
+
+test('grant and revoke affect live sessions and produce searchable immutable evidence', async ({page,browser,baseURL}) => {
+  const other = await browser.newContext({baseURL});
+  const recipient = await other.newPage();
+  await login(recipient,'recipient','Access unavailable');
+  await login(page,'manager','Users');
+  await button(page,'Grant role to recipient').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Role').selectOption('DT_PLANNER');
+  await dialog.getByLabel('Exercise scope').selectOption('scope');
+  await dialog.getByLabel('Reason').fill('Approved for A');
+  await dialog.getByRole('button',{name:'Grant role',exact:true}).click();
+  const revoke = page.getByRole('button',{name:/Revoke DT_PLANNER for recipient/});
+  await expect(revoke).toBeVisible();
+  await recipient.reload();
+  await expect(heading(recipient,'Sign in')).toBeVisible();
+  await enter(recipient,'recipient');
+  await expect(recipient.getByText('DT_PLANNER')).toBeVisible();
+  await revoke.click();
+  await button(page,'Revoke role').click();
+  await expect(dialog.getByText(/Enter a reason/)).toBeVisible();
+  await dialog.getByLabel('Reason').fill('Assignment completed');
+  await button(page,'Revoke role').click();
+  await expect(revoke).toHaveCount(0);
+  await recipient.reload();
+  await expect(heading(recipient,'Sign in')).toBeVisible();
+  await expect(recipient.locator('body')).not.toContainText('DT_PLANNER');
+  await other.close();
+  await button(page,'Sign out').click();
+  await enter(page,'auditor');
+  await expect(heading(page,'Audit history')).toBeVisible();
+  await expect(link(page,'Settings')).toHaveCount(0);
+  await expect(link(page,'Users')).toHaveCount(0);
+  await page.getByLabel('Actor ID').fill('manager');
+  await page.getByLabel('Scope ID').fill('scope');
+  await button(page,'Search history').click();
+  await expect(page.locator('.audit tbody tr')).toHaveCount(2);
+  await expect(page.locator('.audit')).toContainText('role.granted');
+  await expect(page.locator('.audit')).toContainText('role.revoked');
+  await narrow(page);
+  const inspect = page.getByRole('button',{name:/Inspect event/}).first();
+  await inspect.focus();
+  await page.keyboard.press('Enter');
+  for (const text of ['PLATFORM_ADMIN','scope','gen','Operation ID','Assignment completed','DT_PLANNER','Before','After']) {
+    await expect(dialog).toContainText(text);
+  }
+  await expect(dialog.getByRole('button')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(inspect).toBeFocused();
+  await page.getByLabel('Action').fill('missing.action');
+  await button(page,'Search history').click();
+  await expect(page.getByText(/No events match/)).toBeVisible();
+  await button(page,'Clear filters').click();
+  await page.getByLabel('Results per page').selectOption('10');
+  await button(page,'Search history').click();
+  await expect(page.locator('.audit tbody tr')).toHaveCount(10);
+  await button(page,'Next').click();
+  await expect(page.locator('.paging')).toContainText('Page 2');
+  await button(page,'Previous').click();
+  await expect(page.locator('.paging')).toContainText('Page 1');
+  await page.goto('/admin/settings');
+  await expect(heading(page,'Access unavailable')).toBeVisible();
+  await expect(page.locator('app-setting, .audit')).toHaveCount(0);
+});
+
+
+test('settings reject partial values, preserve snapshots on disconnect and reconcile real 409 writes', async ({page,browser,baseURL}) => {
+  await login(page,'manager','Users');
+  await link(page,'Settings').click();
+  const panel = page.locator('app-setting').first();
+  const size = panel.getByRole('spinbutton');
+  await expect(size).toHaveValue('50');
+  await narrow(page);
+  await size.fill('12.5');
+  await button(page,'Save default page size').click();
+  await expect(panel.getByText(/Enter a whole number/)).toBeVisible();
+  await size.fill('27');
+  await page.route('**/api/v1/admin/settings/default_page_size',route => route.abort('failed'),{times:1});
+  await panel.getByRole('button',{name:'Refresh'}).click();
+  await expect(panel.getByRole('alert')).toContainText('Last verified snapshot');
+  await expect(size).toHaveValue('27');
+  await expect(panel.getByText(/Last verified/).first()).toBeVisible();
+  await panel.getByRole('button',{name:'Retry'}).click();
+  await expect(panel.getByRole('alert')).toHaveCount(0);
+  const other = await browser.newContext({baseURL});
+  const winner = await other.newPage();
+  await login(winner,'manager','Users');
+  await link(winner,'Settings').click();
+  await winner.locator('app-setting').first().getByRole('spinbutton').fill('26');
+  await button(winner,'Save default page size').click();
+  await expect(winner.getByText('Saved version 2.')).toBeVisible();
+  await other.close();
+  const write = page.waitForResponse(r => r.request().method() === 'PUT');
+  await button(page,'Save default page size').click();
+  expect((await write).status()).toBe(409);
+  await expect(panel).toContainText('Current value 26 · Version 2');
+  await expect(size).toHaveValue('27');
+  await expect(button(page,'Save default page size')).toBeDisabled();
+  await button(page,'Keep my entry against version 2').click();
+  await button(page,'Save default page size').click();
+  await expect(panel.getByText('Saved version 3.')).toBeVisible();
+  await page.goBack();
+  await expect(heading(page,'Users')).toBeVisible();
+  await page.goForward();
+  await expect(size).toHaveValue('27');
+});
+
+test('warning, expiry and same-user recovery protect drafts in memory only', async ({page}) => {
+  await page.clock.install();
+  await login(page,'manager','Users');
+  await link(page,'Settings').click();
+  const audit = page.locator('app-setting').last().getByRole('spinbutton');
+  await expect(audit).toBeVisible();
+  const original = await audit.inputValue();
+  await audit.fill('47');
+  await page.clock.setFixedTime(new Date(Date.now() + 59*60_000));
+  await expect(page.getByRole('alert')).toContainText('less than two minutes');
+  await page.clock.setFixedTime(new Date(Date.now() + 61*60_000));
+  await expect(heading(page,'Sign in')).toBeVisible();
+  await expect(page.locator('app-setting,.directory,.audit,.mat-mdc-dialog-container')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText('Test manager');
+  await page.clock.setFixedTime(new Date());
+  await enter(page,'manager');
+  await expect(heading(page,'Users')).toBeVisible();
+  await link(page,'Settings').click();
+  await expect(audit).toHaveValue('47');
+  await expect(page.getByText(/Unsaved entry recovered/)).toBeVisible();
+  await button(page,'Sign out').click();
+  await expect(heading(page,'Sign in')).toBeVisible();
+  await enter(page,'manager');
+  await link(page,'Settings').click();
+  await expect(audit).toHaveValue(original);
+  expect(await page.evaluate(() => Object.keys(localStorage).concat(Object.keys(sessionStorage)))).toEqual([]);
+});
+
+test('cross-tab sign-in removes credentials typed into another open form', async ({page,context}) => {
+  await page.goto('/login');
+  await page.getByLabel('Username').fill('unfinished-account');
+  await page.getByLabel('Password').fill('unfinished-entry');
+  const other = await context.newPage();
+  await login(other,'manager','Users');
+  await expect(page.getByText(/sign-in changed in another tab/)).toBeVisible();
+  await expect(page.locator('.welcome input')).toHaveCount(0);
+  await link(page,'Reload sign-in').click();
+  await expect(heading(page,'Users')).toBeVisible();
+  await button(other,'Sign out').click();
+  await expect(heading(page,'Sign in')).toBeVisible();
+  await expect(page.locator('.directory,nav.areas')).toHaveCount(0);
+});
+
+test('self grant invalidates other tabs and clears their unsaved setting and authenticated navigation', async ({page,context}) => {
+  await login(page,'tab-manager','Users');
+  const other = await context.newPage();
+  await other.goto('/admin/settings');
+  const input = other.locator('app-setting').last().getByRole('spinbutton');
+  await expect(input).toBeVisible();
+  const original = await input.inputValue();
+  await input.fill('46');
+  await button(page,'Grant role to tab-manager').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Role').selectOption('DT_VIEWER');
+  await dialog.getByLabel('Exercise scope').selectOption('scope');
+  await dialog.getByLabel('Reason').fill('Scope assignment for this operator');
+  await dialog.getByRole('button',{name:'Grant role',exact:true}).click();
+  await expect(heading(page,'Sign in')).toBeVisible();
+  await expect(heading(other,'Sign in')).toBeVisible({timeout:5_000});
+  await expect(other.locator('app-setting,nav.areas')).toHaveCount(0);
+  await expect(other.locator('body')).not.toContainText('Test tab-manager');
+  await other.reload();
+  await enter(other,'tab-manager');
+  await link(other,'Settings').click();
+  await expect(input).toHaveValue(original);
+  await expect(other.getByText(/Unsaved entry recovered/)).toHaveCount(0);
+});

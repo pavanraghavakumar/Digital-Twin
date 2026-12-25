@@ -1,0 +1,119 @@
+{
+  "data_origin": "synthetic",
+  "package": "EX-AIR-01-ART",
+  "revision": "1.0.0",
+  "exercise": "EX-AIR-01",
+  "scene_id": "cloud-field-01",
+  "area": "cloud-field",
+  "domain": "air",
+  "banners": [
+    "SYNTHETIC DATA · DEMONSTRATION",
+    "SYNTHETIC DATA · FICTIONAL SCENARIO"
+  ],
+  "grid": "local ENU metres",
+  "environment": "Local daylight calibration with fixed shadows",
+  "overview": "cloud-field · labelled trial markers",
+  "actors": [
+    {
+      "data_origin": "synthetic",
+      "package": "EX-AIR-01-ART",
+      "revision": "1.0.0",
+      "exercise": "EX-AIR-01",
+      "scene_id": "cloud-field-01",
+      "area": "cloud-field",
+      "domain": "air",
+      "actor_key": "CF-QUAD-01",
+      "model_key": "field-quadcopter",
+      "model_revision": "1.0.0",
+      "exercise_ref": "CF-QUAD-01",
+      "role": "Survey model",
+      "basis": "scripted",
+      "bindings": {
+        "scripted": {
+          "kind": "cue",
+          "source_ref": "CF-CUE-01"
+        }
+      },
+      "pose": {
+        "enu": [
+          1,
+          3,
+          0
+        ],
+        "heading": 0
+      },
+      "parent": null,
+      "attachment": null,
+      "state": "ready",
+      "test_id": "DR-16.T1",
+      "approval": "pending"
+    }
+  ],
+  "tracks": [
+    {
+      "data_origin": "synthetic",
+      "actor_key": "CF-QUAD-01",
+      "revision": "1.0.0",
+      "basis": "scripted",
+      "source_ref": "CF-CUE-01",
+      "states": [
+        {
+          "at": 0,
+          "duration": 8,
+          "clip": "survey",
+          "pose": "ready",
+          "visible": true,
+          "parent": null,
+          "attachment": null,
+          "caption": "Prepared ascent over the pad",
+          "still": "CF-QUAD-01 · Prepared ascent over the pad",
+          "start": {
+            "enu": [
+              1,
+              3,
+              0
+            ],
+            "heading": 0
+          },
+          "end": {
+            "enu": [
+              1,
+              3,
+              4
+            ],
+            "heading": 0
+          },
+          "variant": "teal"
+        },
+        {
+          "at": 8,
+          "duration": 4,
+          "clip": null,
+          "pose": "held",
+          "visible": true,
+          "parent": null,
+          "attachment": null,
+          "caption": "Hold at the last position",
+          "still": "CF-QUAD-01 · Hold at the last position",
+          "start": {
+            "enu": [
+              1,
+              3,
+              4
+            ],
+            "heading": 0
+          },
+          "end": {
+            "enu": [
+              1,
+              3,
+              4
+            ],
+            "heading": 0
+          },
+          "variant": "teal"
+        }
+      ]
+    }
+  ]
+}

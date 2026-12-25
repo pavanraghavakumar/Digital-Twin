@@ -68,6 +68,8 @@ def test_launcher_with_real_children(tmp_path):
             db.executescript(
                 (Path(__file__).parents[2] / "fixtures/db/evidence.sql").read_text(encoding="utf8")
             )
+            db.execute("""INSERT INTO core_role_assignment(id,user_id,role_code,scope_id,granted_at)
+                SELECT 'feed-grant',id,'INGEST_SERVICE','scope',0 FROM core_user WHERE username='ingest'""")
             db.execute("UPDATE core_feed SET state='running' WHERE exercise_id='gen'")
             db.execute("""INSERT INTO core_feed_batch(id,exercise_id,batch_no,attempt,from_xt,to_xt,
                 lease_owner,lease_token,lease_until_at,expected_parts,expected_count,manifest_json,digest,state)
@@ -132,6 +134,86 @@ def test_launcher_with_real_children(tmp_path):
     finally:
         stop(home)
     assert not (home / "processes.json").exists()
+
+
+def test_missing_service_credential_recovers_only_from_private_backup(tmp_path):
+    from aimi.cli.seed import seed
+
+    web = make_web(tmp_path)
+    home = tmp_path / "private"
+    assert seed(home)
+    credentials = home / "service-credentials.json"
+    credentials.rename(home / "private-backup.json")
+    assert not seed(home)
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    with pytest.raises(RuntimeError, match="secure backup"):
+        start(home, web, port, 20)
+    assert not credentials.exists() and not (home / "processes.json").exists()
+
+
+def test_disabled_feed_allows_administration_after_restart_and_reauthenticates(tmp_path):
+    import secrets
+
+    from aimi.cli.seed import seed
+    from aimi.core.auth import hash_password
+    from aimi.core.permissions import SERVICE_ID
+
+    web = make_web(tmp_path)
+    home = tmp_path / "isolated"
+    assert seed(home)
+    admin = secrets.token_urlsafe(24)
+    with closing(connect(home / "aimi.sqlite")) as db:
+        db.execute("UPDATE core_user SET status='disabled' WHERE id=?", (SERVICE_ID,))
+        db.execute(
+            "UPDATE core_user SET password_hash=?,must_change_password=0 WHERE username='admin'",
+            (hash_password(admin),),
+        )
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    try:
+        url = start(home, web, port, 45)
+        with httpx.Client(base_url=url, timeout=10, trust_env=False) as client:
+            first = client.get("/health").json()
+            assert first["status"] == "degraded" and first["feed"] == "offline"
+            assert first["worker"] == "running"
+            token = client.get("/api/v1/auth/bootstrap").json()["csrf_token"]
+            me = (
+                client.post(
+                    "/api/v1/auth/login",
+                    headers={"X-CSRF-Token": token},
+                    json={"username": "admin", "password": admin},
+                )
+                .raise_for_status()
+                .json()
+            )
+            for version, state, expected in [
+                (1, "active", "paused"),
+                (2, "disabled", "offline"),
+                (3, "active", "paused"),
+            ]:
+                client.patch(
+                    "/api/v1/admin/users/" + SERVICE_ID,
+                    headers={"If-Match": f'"{version}"', "X-CSRF-Token": me["csrf_token"]},
+                    json={"status": state, "reason": "Exercise recovery"},
+                ).raise_for_status()
+                until = time.monotonic() + 25
+                while time.monotonic() < until:
+                    if client.get("/health").json()["feed"] == expected:
+                        break
+                    time.sleep(0.25)
+                assert client.get("/health").json()["feed"] == expected
+                if state == "disabled":
+                    with closing(connect(home / "aimi.sqlite")) as db:
+                        assert not db.execute(
+                            "SELECT 1 FROM core_session WHERE user_id=? AND revoked_at IS NULL", (SERVICE_ID,)
+                        ).fetchone()
+                    time.sleep(1.5)
+            assert client.get("/health").json()["status"] == "ok"
+    finally:
+        stop(home)
 
 
 def test_invalid_registry_cannot_remove_another_file(tmp_path):

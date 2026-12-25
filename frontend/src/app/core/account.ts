@@ -1,69 +1,110 @@
-import { Component, DestroyRef, inject } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { ApiClient, ProblemHandler, Snapshot } from './api';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ApiClient, Problem, ProblemHandler, Snapshot } from './api';
+import { AuthService } from './session';
 import type { Health } from './openapi';
 import { ServiceMapComponent } from '../shared/service-map';
 import { ProblemPanelComponent } from '../shared/primitives';
+import { FieldErrorComponent, passwordLength, requiredText } from '../shared/validation';
 
 @Component({
   selector: 'app-account',
-  imports: [RouterLink, ServiceMapComponent, ProblemPanelComponent, DatePipe],
-  template: `
-    @if (title === 'Sign in') {
-      <div class="entry">
-        <div class="intro">
-          <div>
-            <div class="eyebrow">AIMI Labs · Local workspace</div>
-            <h1>Digital Twin</h1>
-          </div>
-          @if (health.checked(); as checked) {
-            <span class="muted">Last checked <time>{{ checked | date:'HH:mm:ss' }}</time></span>
-          }
-        </div>
-        <div class="split">
-          <section class="panel topology" aria-labelledby="service-title">
-            <div class="panel-heading">
-              <h2 id="service-title">Local services</h2>
-              @if (health.value(); as h) {
-                <span class="status" [class.warning]="h.status !== 'ok' || health.state() === 'stale'">
-                  {{ health.state() === 'stale' ? 'Last known' : h.status === 'ok' ? 'Operational' : 'Degraded' }}
-                </span>
-              }
-            </div>
-            @if (health.problem(); as p) {
-              <app-problem-panel [problem]="p" [stale]="health.state() === 'stale'" />
-            }
-            @if (health.value(); as h) { <app-service-map [health]="h" /> }
-            @else if (health.busy()) { <p role="status" class="empty">Checking local services…</p> }
-            @if (health.problem() || health.value()?.status === 'degraded') {
-              <button class="quiet" type="button" [disabled]="health.busy()" (click)="refresh()">Check again</button>
-            }
-          </section>
-          <section class="panel welcome" aria-labelledby="sign-in">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 15v2"/></svg>
-            <h2 id="sign-in">Sign in</h2>
-            <p>Account sign-in becomes available in the access phase. You can check local services and inspect synthetic API examples now.</p>
-            <a class="primary" routerLink="/">Open system overview <span aria-hidden="true">→</span></a>
-          </section>
-        </div>
-      </div>
-    } @else {
-      <section class="panel account">
-        <h1>{{ title }}</h1>
-        <p>{{ title === 'Access unavailable' ? 'This page is unavailable for your account.' : 'Account services are unavailable on this build.' }}</p>
-        <a routerLink="/">Open system overview</a>
-      </section>
-    }`,
+  imports: [RouterLink, ServiceMapComponent, ProblemPanelComponent, DatePipe, ReactiveFormsModule, FieldErrorComponent],
+  templateUrl: './account.html',
 })
 export class AccountComponent {
   readonly title = inject(ActivatedRoute).snapshot.data['title'];
   private readonly api = inject(ApiClient);
-  readonly health = new Snapshot<Health>(inject(ProblemHandler));
+  private readonly router = inject(Router);
+  private readonly destroy = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder).nonNullable;
+  private readonly problems = inject(ProblemHandler);
+  readonly auth = inject(AuthService);
+  readonly health = new Snapshot<Health>(this.problems);
+  readonly error = signal<Problem | null>(null);
+  readonly bootstrapFailure = signal<Problem | null>(null);
+  readonly token = signal('');
+  readonly busy = signal(false);
+  readonly login = this.fb.group({ username: ['', [...requiredText,Validators.maxLength(64)]], password: ['', Validators.required] });
+  readonly password = this.fb.group({
+    current_password: ['', Validators.required],
+    new_password: ['', [Validators.required, passwordLength]],
+    confirm: ['', Validators.required],
+  });
 
   constructor() {
-    if (this.title === 'Sign in') this.refresh();
-    inject(DestroyRef).onDestroy(() => this.health.clear());
+    if (this.title === 'Sign in') {
+      this.refresh();
+      if (!this.auth.changedElsewhere()) this.prepare();
+      effect(() => {
+        if (this.auth.changedElsewhere()) {
+          this.login.reset();
+          this.token.set('');
+          this.error.set(null);
+          this.bootstrapFailure.set(null);
+        }
+      });
+    }
+    this.destroy.onDestroy(() => {
+      this.health.clear();
+      this.login.reset();
+      this.password.reset();
+      this.token.set('');
+    });
   }
+
   refresh() { this.health.load(this.api.health()); }
+
+  prepare() {
+    if (this.auth.changedElsewhere()) return;
+    this.bootstrapFailure.set(null);
+    this.auth.bootstrap().pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: token => this.token.set(token),
+      error: (err: unknown) => this.bootstrapFailure.set(this.problems.explain(err)),
+    });
+  }
+
+  signIn() {
+    this.login.markAllAsTouched();
+    const token = this.token();
+    if (!token || this.auth.changedElsewhere() || this.busy() || this.login.invalid) return;
+    this.token.set('');
+    this.busy.set(true);
+    this.error.set(null);
+    this.auth.notice.set('');
+    const { username, password } = this.login.getRawValue();
+    this.auth.login({username:username.trim(), password}, token).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: () => {
+        this.login.reset();
+        void this.router.navigateByUrl(this.auth.landing(), { replaceUrl: true });
+      },
+      error: (err: unknown) => {
+        this.error.set(this.problems.explain(err));
+        this.busy.set(false);
+        this.login.controls.password.reset();
+        this.prepare();
+      },
+    });
+  }
+
+  changePassword() {
+    this.password.markAllAsTouched();
+    const { current_password, new_password, confirm } = this.password.getRawValue();
+    if (this.busy() || this.password.invalid || new_password !== confirm) return;
+    this.busy.set(true);
+    this.error.set(null);
+    this.auth.password({ current_password, new_password }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: () => {
+        this.password.reset();
+        void this.router.navigateByUrl('/login', { replaceUrl: true });
+      },
+      error: (err: unknown) => {
+        this.error.set(this.problems.explain(err));
+        this.busy.set(false);
+      },
+    });
+  }
 }

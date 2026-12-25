@@ -1,0 +1,495 @@
+{
+  "wave": 2,
+  "phase": 1,
+  "data_origin": "synthetic",
+  "recorded_utc": "2026-12-25T15:36:25.208404+00:00",
+  "reviewer": "Codex automated integration review",
+  "independent_recheck": "Parallel Codex review of authentication, launch, scope, revocation, administration, audit, browser and asset regressions",
+  "human_sign_off": null,
+  "release": "hold",
+  "prerequisites": [
+    "Phase 0 approval",
+    "Human R1 review",
+    "Signed asset inventory, visual and rights review"
+  ],
+  "git_parent": "28a80f74871f204d8ecf1b126047bcfbc405d5bd",
+  "candidate_sha256": "48aa28ecb1befbad8acc4e4a6a750ec3ffe2f61ddf0628cc87c628c9b86bdfdf",
+  "fingerprint_method": "Use the Git blobs in the tested commit under .github, backend, contracts, fixtures, frontend and tools. Sort slash-separated relative paths, concatenate UTF-8 path, TAB, lowercase SHA-256 hex of the blob bytes and LF for each, then SHA-256 the sequence. Pins also refer to Git blob bytes.",
+  "file_count": 205,
+  "pins": {
+    "docs/phase-reviews/wave-2/audit.png": "a8748b4d2df429af15b6eb0352cd247d1968c93948a34c6df639635d760d67f3",
+    "docs/phase-reviews/wave-2/login.png": "8c4f2fdf6fa968c2566e037e0fe659c6f020f25a8c0b0d29a2eb365fa2854f38",
+    "docs/phase-reviews/wave-2/settings.png": "83df4efece63e6a1bb3fd5c5f575b1064733afb5f7b7c75ab38d1e43cbaac440",
+    "docs/phase-reviews/wave-2/users.png": "a0b94f319ee64eb3525906c1a4467a91bf22ce4533f9d4b492a1844f73168543",
+    "docs/assets/inventory-v1.json": "48320c63fd6e96d1ad839b1db7f30bac1b16858ad28b8208c170e2c8ac45a880",
+    "docs/assets/trial.json": "b3cd0c6f4aa5096435543b0682996db3e964c458bd15b1f7e71c38a931b43e39",
+    "docs/assets/trial.png": "b290dfa083eda43804d0401997ff4f9ebcc09702ffe5843cd93d54d1f73020ee",
+    "documentation/IMPLEMENTATION_WAVES.md": "83d377efb72c3ae3913e624e697eba1e28ff85a50985372e17c7113f5a4e532d",
+    "documentation/IMPLEMENTATION_PLAN_Digital_Twin_v2.4_FINAL.md": "fd53fcf3658aae5063841bfe7cf95c6642a27d75d68766805e59d6f91b2165f6",
+    "frontend/package-lock.json": "76f320b1e4038750af9a6ce0d204a347b8a8dd29b6b265c8554d5d31abea16c8",
+    "backend/uv.lock": "08f4dbd6ed3216a0d84f1d2244c700da136dd2fbdc32d4acb7426bebc917c787",
+    "ruff.toml": "14acfc7e797b97a6ba93fd51bff20f174495663b8a673050538274246baa1720",
+    "contracts/openapi.json": "3eadcdc98a242b4b3870d720c1739c624d9414710d5254d37b048d5ce9cc7792",
+    "frontend/src/app/core/openapi.ts": "8d31588ce684fb6224451a138eae18610befeea30670dd28fb9364fd4b5a6669",
+    "fixtures/db/evidence.sql": "159cc736e9ba53aed213bb134922a6e9603048d2e9192b22dddbd76b014b2dfd",
+    "fixtures/assets/air/manifest.json": "37b07da4541f90d679f08869aa3a66ad9fe06f4c03fcd13325d5a9ddc499f213",
+    "fixtures/assets/harbour/manifest.json": "28606e44ccdcc7aff6728f27fe796dd9aa841b196c1c8fe1baa09f55fa21ee7b",
+    "fixtures/assets/land/manifest.json": "51f412fcaac1df5bd0f48d2c1618c5708793758838f5bcf8f75e77e32f67d356",
+    "docs/phase-reviews/wave-2.md": "216e5deaa2a7e689bea9dc70aa852d3b71e5815013dbb98bab9d65bbd30655cf",
+    "docs/administration.md": "9db0e8d955d1a2d34c0362f44858ab1d60dc096ad4f62d555950a16cd30b3c2e",
+    "docs/assets/README.md": "9df76b43e2639eb6e0924d7d2a61c97b776e6e0facce92ec81a63d9b58b61e93",
+    "frontend/README.md": "869f1de5aadc07e528956f3288158f603a6f3e39e1d22e33a72ed348d0cbd028",
+    "docs/assets/receipt-template.json": "8cdc58dc56f36561a5b728c4ca226f67cc1be4bb65fc1053dd3ef2fe27803a67"
+  },
+  "verification": {
+    "integrated_command": "backend/.venv/Scripts/python.exe tools/check.py all",
+    "integrated_exit_status": 0,
+    "backend_pytest": 367,
+    "angular_unit": 49,
+    "chrome_browser": 23,
+    "edge_browser": 23,
+    "browser_cases": [
+      "real bootstrap, lockout, replacement challenge and neutral rejection",
+      "first-use password gate, field errors, keyboard change, reload and sign out",
+      "a different administrator or a changed grant cannot recover a prior settings draft",
+      "planner-a has only its allowed assignments and no administrative data",
+      "decision-owner has only its allowed assignments and no administrative data",
+      "reviewer has only its allowed assignments and no administrative data",
+      "viewer has only its allowed assignments and no administrative data",
+      "service credentials cannot be used for human sign-in",
+      "an administrator manages accounts, and auditor links and data remain unavailable",
+      "grant and revoke affect live sessions and produce searchable immutable evidence",
+      "settings reject partial values, preserve snapshots on disconnect and reconcile real 409 writes",
+      "warning, expiry and same-user recovery protect drafts in memory only",
+      "cross-tab sign-in removes credentials typed into another open form",
+      "self grant invalidates other tabs and clears their unsaved setting and authenticated navigation",
+      "local health and API examples, keyboard, charts and focus restoration",
+      "360px, 200% equivalent and projector layouts preserve labels without page overflow",
+      "cold failure, recovery, stale refresh, revocation and empty state",
+      "protected deep links return to the marked login screen and recover to the public shell",
+      "automated WCAG A and AA checks on the loaded overview",
+      "five independent English browser contexts use separate, non-persistent state",
+      "skip link keeps the login route and its marked service status",
+      "failed page turn retains rows, cursor and checked time until retry succeeds",
+      "broken evidence and an unavailable database never manufacture a successful result"
+    ],
+    "chrome_session_race": {
+      "browser": "159.0.8154.113",
+      "sessions": 5,
+      "single_commit": true,
+      "conflicts": 4,
+      "cross_session_csrf": 403,
+      "replayed": true,
+      "changed_retry": 409,
+      "revoked_session": 401,
+      "unaffected_sessions": 4,
+      "nonlocal_page_requests": 0,
+      "data_origin": "synthetic",
+      "session_source": "bootstrap and login with disposable accounts",
+      "secret_free_logs": true,
+      "reopened_version": 2
+    },
+    "edge_version": "159.0.4402.78",
+    "firefox_esr": {
+      "version": "153.9.0",
+      "native_zoom_percent": 200,
+      "checks": [
+        "PASS Firefox ESR 153.9.0 English shell, synthetic origin, null, effort details, loopback-only resources and normal-width layout.",
+        "PASS native 200% zoom, dialog and table at 1366 to 683 CSS px.",
+        "PASS Firefox ESR 200% zoom, keyboard sign-in, role visibility, users, settings, audit detail and sign-out."
+      ]
+    },
+    "supervised": {
+      "median_failure_ms": {
+        "unknown": 94.18,
+        "incorrect": 95.66
+      },
+      "observations": {
+        "unknown": [
+          75.88,
+          81.84,
+          86.95,
+          101.4,
+          105.97,
+          108.42
+        ],
+        "incorrect": [
+          75.06,
+          87.01,
+          87.22,
+          107.93,
+          104.1,
+          104.81
+        ]
+      },
+      "browser": "159.0.8154.113",
+      "nonlocal": 0,
+      "page_errors": 0
+    },
+    "browser_test_correction": "The added account-switch example originally wrote a grant to exercise A. The live audit correctly returned three entries. Repeating it with an exercise B grant preserved the exact two-entry assertion for exercise A. The complete browser and session stage was repeated after this correction. The final passes also check cross-tab revocation, delayed authentication and public health after denial.",
+    "matrix": {
+      "live_method_path_entries": 26,
+      "profiles": 10,
+      "permissions": 20,
+      "roles": 7,
+      "checks": "Every registered method exercised against each identity. Verify only the current route set and extend on registration."
+    },
+    "asset_recheck": {
+      "changes": "Use repository line endings for asset requirements, regenerate the trial and register, and run checks from git checkout-index.",
+      "rendered_variants": 20,
+      "rechecked_asset_tests": 59,
+      "included_in_backend_total": true,
+      "register_sha256": "48320c63fd6e96d1ad839b1db7f30bac1b16858ad28b8208c170e2c8ac45a880",
+      "approved_for_production": 0
+    }
+  },
+  "issues": [
+    {
+      "issue": 15,
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/15",
+      "title": "Implement local sign-in, CSRF protection and session revocation",
+      "updated_at": "2026-12-25T12:25:21Z",
+      "body_sha256_lf": "e27ece080ccf18a8e61710d6b82b3fc87e8a0f714c454deb56e1dead22f17d94",
+      "evidence": [
+        "backend/tests/access/test_auth.py",
+        "backend/tests/access/test_rehearsal.py",
+        "backend/tests/test_launcher.py"
+      ],
+      "criteria": [
+        {
+          "criterion": 1,
+          "requirement": "Unknown account and wrong password produce indistinguishable messages and similar timing. Five failures lock for one minute. Test expiry and 429 retry guidance.",
+          "result": "Six wrong-password and six unknown-account attempts returned the same neutral response. Median loopback login times were 95.66 and 94.18 ms respectively. The [authentication suite](../../backend/tests/access/test_auth.py) checks one verification with equivalent Argon2id parameters per attempt. Attempt five returns 429 with 60 seconds remaining, the final millisecond returns one second and the exact unlock boundary accepts a valid password.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 2,
+          "requirement": "Missing, replayed or wrong-context CSRF tokens fail. Login replaces pre-login tokens. Logout, password change, disablement and role changes invalidate affected sessions transactionally.",
+          "result": "A 120-second bootstrap challenge is bound to an HttpOnly, SameSite Strict cookie. Reuse, a wrong cookie, a missing header, malformed input and a two-client race cannot create an extra session. Password change, disablement and grant changes invalidate all affected sessions. Sign-out invalidates its own session.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 3,
+          "requirement": "Sign-ins, lockouts and denials produce redacted logs and history. Session responses expose only current permissions and scopes.",
+          "result": "Stored session and CSRF credentials are digests. Unknown actors stay unknown. Successful identity events retain the sole applicable assignment when unambiguous. Multiple assignments are never combined into an invented acting role. First-use users see no operational permissions.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 4,
+          "requirement": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "result": "The [contract](../../contracts/openapi.json) declares pre-login, session and CSRF requirements. The [access matrix](../../backend/tests/access/test_route_matrix.py) checks synthetic headers and bodies, missing credentials, wrong-context writes and redacted rejection history.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 5,
+          "requirement": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "result": "The injected clock expires a session at exactly 60 idle minutes and at 12 hours despite continued use. The stored timestamp, header and body remain consistent on clock correction. Failed password changes and an injected history failure preserve the former password and both active sessions. A disabled account cannot complete an in-flight login.",
+          "status": "automated_pass"
+        }
+      ]
+    },
+    {
+      "issue": 16,
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/16",
+      "title": "Seed the permission matrix and enforce exercise-scoped access",
+      "updated_at": "2026-12-25T12:25:22Z",
+      "body_sha256_lf": "66f3fd114208bbafadeb9277dbef452a9e6f0b4491ff6bed092809883f0d8303",
+      "evidence": [
+        "backend/tests/test_permissions.py",
+        "backend/tests/access/test_route_matrix.py"
+      ],
+      "criteria": [
+        {
+          "criterion": 1,
+          "requirement": "An assigned user gets identical 404s for nonexistent and foreign records. No totals, search, files, streams, tasks or cached responses leak across exercises.",
+          "result": "[Permission tests](../../backend/tests/test_permissions.py) compare missing and foreign IDs, mismatched parents, asset references, tasks, event positions and cached replies. The SQL filter runs before counts, search and pagination.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 2,
+          "requirement": "Demonstrate multi-role access limited to each grant, administrator-only first assignment, scoped planner controls, service-only feed work and auditor-only full history.",
+          "result": "The data-only migration covers 7 roles and 20 capabilities. A planner in A who is a viewer in B can read both and reset only A. Administrators can make the first assignment and see management metadata. Only the auditor can search full history. Only the provisioned service can run a feed.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 3,
+          "requirement": "A role change is effective immediately. A reset retains the logical assignment and blocks writes against the old generation.",
+          "result": "Revocation blocks the next request. Reset preserves logical membership, changes the resolved generation and invalidates stale writes. The old callback cannot run.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 4,
+          "requirement": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "result": "Synthetic origin and unchanged denied-write state are asserted on every protected operation. Public contract examples are confined to 51 scripted records and cannot expose unrelated settings.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 5,
+          "requirement": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "result": "A wrong child/parent pair and an absent record both return 404. Duplicate live grants are rejected and revoked rows survive re-grant. The option author cannot approve the same option after losing planning access. A separate decision owner can approve it.",
+          "status": "automated_pass"
+        }
+      ]
+    },
+    {
+      "issue": 17,
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/17",
+      "title": "Record and search append-only decision history",
+      "updated_at": "2026-12-25T13:02:23Z",
+      "body_sha256_lf": "bd01919c34aca3821911e313f4490ba864270c6cf23164aba8b0fda41d51ef7d",
+      "evidence": [
+        "backend/tests/test_history.py",
+        "backend/tests/test_archives.py",
+        "backend/tests/test_admin.py"
+      ],
+      "criteria": [
+        {
+          "criterion": 1,
+          "requirement": "Forcing an audit failure rolls back the business change. A denied action leaves one rejection entry and no domain mutation.",
+          "result": "Forced history insertion failure rolls back account version, role grant and revocation. A denied operation appends one rejection after rollback and leaves domain rows and stream positions unchanged.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 2,
+          "requirement": "Only SECURITY_AUDITOR can search full history by object, exercise, time or operation. History stays read-only, ordered and searchable through reset and restore.",
+          "result": "[History tests](../../backend/tests/test_history.py) cover read-only search, actor, action, object, time bounds, scope, generation and operation. Descending keyset pages preserve their initial high-water mark. The [archive suite](../../backend/tests/test_archives.py) and restore rehearsal check preserved history across activation.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 3,
+          "requirement": "The recorded role and scope remain the original values after later grant changes. Passwords, session tokens and report bodies are absent.",
+          "result": "Later role changes leave recorded role, scope and exercise time intact. Nested reports, passwords and tokens are removed from historical payloads and error responses.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 4,
+          "requirement": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "result": "The auditor can read the endpoint. An administrator acting only as administrator gets 403. An anonymous reader gets 401. The response uses ISO timestamps and a synthetic origin.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 5,
+          "requirement": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "result": "The planner history example remains searchable after revocation and reset. Unknown sign-in failures preserve correlation without an attributed account. Re-activation appends history without rewriting earlier generations.",
+          "status": "automated_pass"
+        }
+      ]
+    },
+    {
+      "issue": 18,
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/18",
+      "title": "Provision demo identities and manage accounts, grants and settings",
+      "updated_at": "2026-12-25T13:02:22Z",
+      "body_sha256_lf": "4980df4f5bf768e68e5e6dec09db7d7c06fadf23e94082d710ab461b1d704a9a",
+      "evidence": [
+        "backend/tests/test_admin.py",
+        "backend/tests/access/test_rehearsal.py",
+        "backend/tests/test_launcher.py"
+      ],
+      "criteria": [
+        {
+          "criterion": 1,
+          "requirement": "Re-running setup preserves changed credentials and existing grants. Complete first-use changes before rehearsal and verify service renewal after restart.",
+          "result": "The [rehearsal](../../backend/tests/access/test_rehearsal.py) changed all six initial passwords, reopened the database, repeated setup and reauthenticated with only the replacements. The [launcher](../../backend/tests/test_launcher.py) restarted the unattended service. Idle expiry and grant revocation both trigger fresh authentication.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 2,
+          "requirement": "Duplicate grants, wrong scope kinds, blank revocation reasons, stale versions and invalid settings fail without partial writes.",
+          "result": "[Administration tests](../../backend/tests/test_admin.py) reject duplicate live grants, wrong scope kinds, case-only name collisions, empty revocation reasons, invalid setting values and stale versions without partial updates.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 3,
+          "requirement": "Only the correct global management permissions succeed. Every change is audited and prior sessions cease to work immediately.",
+          "result": "Correct global permissions are checked again in the committing transaction. Role changes and disablement invalidate the target's sessions. Unrelated users retain access. File creation uses a protected owner ACL on Windows or mode 0600 on POSIX.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 4,
+          "requirement": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "result": "Writes use a quoted current version and return the saved version. Conflict responses carry the current version and correlation ID. The two configurable settings are user-list and history page sizes, each defaulting to 50 with a 1–200 range. The plan did not name setting keys.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 5,
+          "requirement": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "result": "Repeating setup preserves renamed accounts, revoked assignments and changed credentials. Restart with a missing service file stops before spawning a process. Restoring the matching protected file allowed a clean launch. Recovery never prints or regenerates a password.",
+          "status": "automated_pass"
+        }
+      ]
+    },
+    {
+      "issue": 19,
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/19",
+      "title": "Build sign-in, password change and protected session recovery",
+      "updated_at": "2026-12-25T13:02:22Z",
+      "body_sha256_lf": "591df702f59e6212e86e95d545e497f12e8565019be778506c96caeee6107684",
+      "evidence": [
+        "frontend/src/app/core/identity.spec.ts",
+        "frontend/e2e/access.spec.ts",
+        "frontend/e2e/firefox-esr.mjs"
+      ],
+      "criteria": [
+        {
+          "criterion": 1,
+          "requirement": "Sign-in and password pages display the synthetic banner and work by keyboard. Exercise forced password changes, errors and expiry for each role.",
+          "result": "[Browser tests](../../frontend/e2e/access.spec.ts) submit with Enter, check the synthetic banner, show neutral failure and retry guidance, and require a password change before opening protected pages. [Identity tests](../../frontend/src/app/core/identity.spec.ts) exercise first use and expiry across all six human roles. The service cannot sign in interactively.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 2,
+          "requirement": "Only the same still-authorised user can resume compatible in-memory state. Revocation, reset or user change discards sensitive state. No operational browser storage remains.",
+          "result": "The store retains eligible drafts only in memory. It checks the actor, account version, roles, permissions, generation and pinned package. A different administrator or a changed grant cannot recover another session's text. The reset and changed-package cases use the client identity adapter and the server generation tests. There is no reset page yet.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 3,
+          "requirement": "A failed refresh retains permitted last-known data with its time and warning. Successful logout clears protected state.",
+          "result": "On a failed settings refresh, the last verified value and time remain visible with a warning. Sign-out clears state and a delayed response cannot restore it. Browser storage checks find no operational keys.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 4,
+          "requirement": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "result": "The [client guide](../../frontend/README.md) covers login, keyboard operation, empty and failed states and recovery. The narrow tests check for page overflow, control size and automated accessibility violations.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 5,
+          "requirement": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "result": "With the audit page size draft at 47, advancing the browser clock shows the two-minute warning and then a login screen with no protected elements. Reauthentication under the same unchanged identity restores the draft with a warning. Explicit logout discards it. Token refresh after a rejected login and role changes during the interruption are covered separately.",
+          "status": "automated_pass"
+        }
+      ]
+    },
+    {
+      "issue": 20,
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/20",
+      "title": "Build the users, settings and read-only audit pages",
+      "updated_at": "2026-12-25T13:02:22Z",
+      "body_sha256_lf": "be666d106f72c6dd9ab8b9b75e32568c1d7e8d59da9aebbf0db4d1b8836f32b6",
+      "evidence": [
+        "frontend/e2e/access.spec.ts",
+        "frontend/e2e/firefox-esr.mjs",
+        "backend/tests/test_admin.py"
+      ],
+      "criteria": [
+        {
+          "criterion": 1,
+          "requirement": "Granting or revoking access terminates affected sessions. Invalid settings and concurrent changes retain form input with actionable feedback.",
+          "result": "A grant and a reasoned revocation each force the affected browser to sign in again. A competing settings edit saved 26 at version 2. The other browser preserved 27, reported 409 and disabled resubmission until the user reconciled the value. It then saved version 3.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 2,
+          "requirement": "An administrator can manage users and settings but cannot read full audit history through that role. The auditor can inspect history without edit actions.",
+          "result": "An administrator can create, edit, disable and grant access. History is absent from that navigation. An auditor sees read-only history and inspection details without user or settings actions.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 3,
+          "requirement": "Back, cancel, deep links, denied access, keyboard and narrow layout pass on all three pages.",
+          "result": "Enter opens the creation and audit dialogs. Escape closes them and returns focus. Back and Forward retain the current saved settings. Direct denied links remove the old content without fetching the restricted list.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 4,
+          "requirement": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "result": "The browser suite checks keyboard, narrow screens, search, empty lists, page changes, stale reads, field errors, cancellation and retry. [Screens and usage](../../frontend/README.md) are documented.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 5,
+          "requirement": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "result": "In the two-context example, filtering by administrator and scope returns exactly the grant and revocation. Inspecting the latter shows the reason, original role, before and after values, generation and operation ID. Direct API attempts remain subject to authorization independently of the hidden controls.",
+          "status": "automated_pass"
+        }
+      ]
+    },
+    {
+      "issue": 21,
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/21",
+      "title": "Enforce R1 identity and scope coverage on every route",
+      "updated_at": "2026-12-25T13:02:22Z",
+      "body_sha256_lf": "0bd5d01978ec55bef403f4fb7358312d29cc28a72ac37ab2a4bb450360e49d6c",
+      "evidence": [
+        "backend/tests/access/test_route_matrix.py",
+        "backend/tests/test_permissions.py",
+        "frontend/e2e/access.spec.ts",
+        "tools/session_smoke.py"
+      ],
+      "criteria": [
+        {
+          "criterion": 1,
+          "requirement": "Test each available endpoint and UI action against permitted and denied roles. Distinguish unauthenticated, denied, missing and out-of-scope responses without disclosing existence.",
+          "result": "The [route test](../../backend/tests/access/test_route_matrix.py) enumerates 26 live method/path entries, including hidden routes, the SPA, both health endpoints and OpenAPI HEAD. It exercises every entry for all seven roles, a planner/viewer, an unassigned account and an anonymous client. Public reads and bootstrap are explicit exceptions. Unauthorized, forbidden and concealed records are checked separately.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 2,
+          "requirement": "Verify scope filtering before counts and cache replay. Inspect effective role, operation and scope in accepted and rejected audit records.",
+          "result": "The matrix supplies forged identity headers, omits CSRF on every management write, checks one rejection per denial and compares business tables and stream positions before and after rejection. A service scoped to A sees paused when only B runs. Replayed responses are authorized again before return.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 3,
+          "requirement": "Publish Phase 1 results and re-run the expanding matrix at later phase gates.",
+          "result": "This report records the Phase 1 software run. The default CI driver includes the route matrix and browser suite. An extra hidden route introduced by a regression test fails classification. Later exercise, stream, playback, file and report routes must add real positive and negative cases as they land.",
+          "status": "recorded_repeat_at_each_gate"
+        },
+        {
+          "criterion": 4,
+          "requirement": "**R1 · Identity and scope** — Verify pre-login and session tokens, role change, service renewal, cross-exercise rejection, planner versus approver, visible controls, archive access and recorded acting role.",
+          "result": "R1 software checks passed for tokens, role changes, service renewal, access boundaries, separation of duties, controls, archives and acting role. Automated checks cover only currently implemented operations. The remaining product features stay assigned to later waves.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 5,
+          "requirement": "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open.",
+          "result": "**Human review open.** The pinned evidence and independent automated review cover the two-exercise example, foreign IDs and direct requests for hidden actions. Operator and reviewer acceptance must be recorded by the designated people. No human identity has been supplied as a signatory.",
+          "status": "awaiting_human_review"
+        }
+      ]
+    },
+    {
+      "issue": 22,
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/22",
+      "title": "Define the versioned asset register and validate local rig packages",
+      "updated_at": "2026-12-25T12:25:24Z",
+      "body_sha256_lf": "4d9826635e9326b649395dc851c2ec117e414cbf5d65769d43a23261edc73dd2",
+      "evidence": [
+        "backend/tests/test_assets.py",
+        "docs/assets/inventory-v1.json",
+        "docs/assets/trial.json",
+        "docs/assets/trial.png"
+      ],
+      "criteria": [
+        {
+          "criterion": 1,
+          "requirement": "Validate an offline package per land, air and harbour domain. Reject unsafe links, broken hierarchies, missing licences, wrong units, duplicate keys, failed hashes and unmatched clips.",
+          "result": "[Asset tests](../../backend/tests/test_assets.py) validate one offline sample each for land, air and harbour. Rejection cases include unsafe references, malformed and cyclic attachments, bad units, missing rights metadata, duplicate identifiers, altered bytes and incompatible animation clips. Failed intake leaves the store unchanged.",
+          "status": "automated_pass"
+        },
+        {
+          "criterion": 2,
+          "requirement": "Review proportions, pivots, feet, seats, hands, rig transitions and material variants including near/far views. A proxy cannot pass the close-up inspection.",
+          "result": "**Visual approval open.** The [browser trial](../assets/trial.png) loaded 20 GLBs across five families. Joint motion, attachment transforms, hand grips, boots, seating, near, medium, far and proxy exports have automated evidence. A proxy cannot pass close-up inspection. Proportions, appearance and full motion still require the asset lead's review.",
+          "status": "awaiting_human_review"
+        },
+        {
+          "criterion": 3,
+          "requirement": "A signed register compares expected, present, tested and missing by family. Reconcile 30 training people plus 8 chapter figures, 12 land vehicles, 8 airbase aircraft, 8 vessels, separate parked deck aircraft and 4 chapter vehicles.",
+          "result": "**Signature open.** The [inventory](../assets/inventory-v1.json) counts 136 required placements or grouped surfaces, six tested, 130 outstanding and zero approved for production. It separates 30 training figures and 8 chapter figures, 12 yard vehicles, 8 airbase aircraft, 8 vessels, parked deck aircraft and 4 chapter vehicles. The complete production catalogue spans later waves. A matching human receipt is still required for this inventory.",
+          "status": "awaiting_human_review"
+        },
+        {
+          "criterion": 4,
+          "requirement": "Attach the versioned inventory or review report, including the worked example, both failure cases and any remaining proxy, rights or quality gaps.",
+          "result": "The [handover](../assets/README.md) records the two generators' independent state and shared family. Invalid parents, clips and external links stop validation. A missing report yields Unknown even when scripted cues exist. The trial preserves the evidence or activity source for each mode.",
+          "status": "automated_pass"
+        }
+      ]
+    }
+  ]
+}

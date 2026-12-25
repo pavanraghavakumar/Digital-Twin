@@ -1,0 +1,93 @@
+@if (title === 'Sign in') {
+  <div class="entry">
+    <div class="intro">
+      <div>
+        <div class="eyebrow">AIMI Labs · Local workspace</div>
+        <h1>Digital Twin</h1>
+      </div>
+      @if (health.checked(); as checked) {
+        <span class="muted">Last checked <time>{{ checked | date:'HH:mm:ss' }}</time></span>
+      }
+    </div>
+    <div class="split">
+      <section class="panel topology" aria-labelledby="service-title">
+        <div class="panel-heading">
+          <h2 id="service-title">Local services</h2>
+          @if (health.value(); as h) {
+            <span class="status" [class.warning]="h.status !== 'ok' || health.state() === 'stale'">
+              {{ health.state() === 'stale' ? 'Last known' : h.status === 'ok' ? 'Operational' : 'Degraded' }}
+            </span>
+          }
+        </div>
+        @if (health.problem(); as p) {
+          <app-problem-panel [problem]="p" [stale]="health.state() === 'stale'" />
+        }
+        @if (health.value(); as h) { <app-service-map [health]="h" /> }
+        @else if (health.busy()) { <p role="status" class="empty">Checking local services…</p> }
+        @if (health.problem() || health.value()?.status === 'degraded') {
+          <button class="quiet" type="button" [disabled]="health.busy()" (click)="refresh()">Check again</button>
+        }
+      </section>
+      <section class="panel welcome" aria-labelledby="sign-in">
+        <h2 id="sign-in">Sign in</h2>
+        @if (auth.notice()) { <p role="status">{{ auth.notice() }}</p> }
+        @if (auth.changedElsewhere()) {
+          <a class="primary" href="/login">Reload sign-in</a>
+        } @else {
+          @if (bootstrapFailure(); as error) {
+            <app-problem-panel [problem]="error" />
+            <button class="quiet" type="button" (click)="prepare()">Retry sign-in setup</button>
+          }
+          @if (error(); as p) { <app-problem-panel [problem]="p" /> }
+          <form class="stack" [formGroup]="login" (ngSubmit)="signIn()">
+            <label>Username
+              <input formControlName="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+              <app-field-error [control]="login.controls.username" name="username" [problem]="error()" hint="Enter your username (up to 64 characters)." />
+            </label>
+            <label>Password
+              <input formControlName="password" type="password" autocomplete="current-password" required>
+              <app-field-error [control]="login.controls.password" name="password" [problem]="error()" hint="Enter your password." />
+            </label>
+            <button class="primary" [disabled]="busy() || !token()">
+              {{ busy() ? 'Signing in…' : !token() && !bootstrapFailure() ? 'Preparing sign-in…' : 'Sign in' }}
+            </button>
+          </form>
+        }
+        <a routerLink="/">Open system overview <span aria-hidden="true">→</span></a>
+      </section>
+    </div>
+  </div>
+} @else if (title === 'Change password') {
+  <section class="panel account password">
+    <div class="eyebrow">Account · {{ auth.store.session()?.username }}</div>
+    <h1>Change password</h1>
+    @if (auth.store.session()?.forced) { <p class="warning">Set a new password before opening your workspace.</p> }
+    <p>Changing your password signs you out on every device. Sign in again with your new password.</p>
+    @if (error(); as p) { <app-problem-panel [problem]="p" /> }
+    <form class="stack" [formGroup]="password" (ngSubmit)="changePassword()">
+      <label>Current password
+        <input formControlName="current_password" type="password" autocomplete="current-password" required>
+        <app-field-error [control]="password.controls.current_password" name="current_password" [problem]="error()" hint="Enter your current password." />
+      </label>
+      <label>New password
+        <input formControlName="new_password" type="password" autocomplete="new-password" required aria-describedby="requirements">
+        <span id="requirements" class="muted">Use 10 to 256 characters.</span>
+        <app-field-error [control]="password.controls.new_password" name="new_password" [problem]="error()" hint="Use 10 to 256 characters." />
+      </label>
+      <label>Confirm new password
+        <input formControlName="confirm" type="password" autocomplete="new-password" required>
+        @if (password.controls.confirm.touched && (!password.controls.confirm.value || password.controls.confirm.value !== password.controls.new_password.value)) {
+          <span class="field-error" role="alert">Enter the same new password in both fields.</span>
+        }
+      </label>
+      <button class="primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Change password and sign out' }}</button>
+      @if (!auth.store.session()?.forced) { <a [routerLink]="auth.landing()">Cancel</a> }
+    </form>
+  </section>
+} @else {
+  <section class="panel account">
+    <h1>Access unavailable</h1>
+    <p>This page is unavailable for your account. Ask your administrator if you need access.</p>
+    <a routerLink="/">Open system overview</a>
+  </section>
+}

@@ -1,0 +1,146 @@
+{
+  "data_origin": "synthetic",
+  "version": "1.0.0",
+  "plans": {
+    "EX-YARD-01": {
+      "owner": "3D artist",
+      "groups": {
+        "people": {
+          "team-member": 6,
+          "inspector": 2,
+          "mechanic": 2,
+          "medic": 2,
+          "driver": 2
+        },
+        "vehicles": {
+          "tracked-tank": 2,
+          "personnel-carrier": 2,
+          "utility-jeep": 2,
+          "cargo-truck": 2,
+          "fuel-tanker": 1,
+          "ambulance": 1,
+          "maintenance-van": 1,
+          "forklift": 1
+        },
+        "buildings": {
+          "headquarters": 1,
+          "training-hall": 1,
+          "barracks": 2,
+          "equipment-store": 1,
+          "workshop": 1,
+          "clinic": 1,
+          "garage": 1,
+          "gatehouse": 1,
+          "observation-tower": 1
+        },
+        "equipment": {
+          "portable-generator": 2,
+          "control-cabinet": 3,
+          "mobile-light-tower": 1,
+          "crate": 6,
+          "supply-pallet": 2,
+          "service-cart": 1
+        },
+        "facilities": {
+          "bridge": 1
+        },
+        "terrain": {
+          "yard-landscape": 1
+        }
+      }
+    },
+    "EX-AIR-01": {
+      "owner": "Animation lead",
+      "groups": {
+        "people": {
+          "pilot": 3,
+          "marshal": 2,
+          "technician": 2,
+          "drone-operator": 1
+        },
+        "aircraft": {
+          "training-jet": 2,
+          "transport-aircraft": 1,
+          "utility-helicopter": 1,
+          "rescue-helicopter": 1,
+          "fixed-wing-drone": 1,
+          "quadcopter": 2
+        },
+        "equipment": {
+          "rotating-radar": 1,
+          "fixed-radar": 1,
+          "communications-tower": 2,
+          "ground-dish": 1,
+          "observation-post": 2,
+          "ground-sensor": 3,
+          "operator-console": 2
+        },
+        "facilities": {
+          "runway": 1,
+          "taxiway-network": 1,
+          "apron": 1,
+          "hangar": 2,
+          "helipad": 2,
+          "control-tower": 1,
+          "weather-station": 1,
+          "drone-pad": 1,
+          "ground-cart": 1
+        },
+        "inset": {
+          "satellite-illustration": 1
+        }
+      }
+    },
+    "EX-PORT-01": {
+      "owner": "Animation lead",
+      "groups": {
+        "people": {
+          "deck-crew": 4,
+          "dock-worker": 2,
+          "vessel-officer": 1,
+          "harbour-dispatcher": 1
+        },
+        "vessels": {
+          "naval-training-ship": 1,
+          "support-ship": 1,
+          "patrol-boat": 2,
+          "tug": 1,
+          "cargo-vessel": 1,
+          "aircraft-carrier": 1,
+          "submarine": 1
+        },
+        "deck_aircraft": {
+          "parked-deck-aircraft": 1
+        },
+        "facilities": {
+          "naval-base": 1,
+          "harbour-office": 1,
+          "warehouse": 1,
+          "pier": 2,
+          "dry-dock": 1,
+          "crane": 1,
+          "lighthouse": 1,
+          "coastal-observation-station": 1,
+          "buoy": 4
+        },
+        "terrain": {
+          "coast-water": 1
+        }
+      }
+    },
+    "EX-LANTERN-01": {
+      "owner": "3D artist",
+      "groups": {
+        "people": {
+          "luma": 3,
+          "vale": 3,
+          "dusk-crew": 2
+        },
+        "vehicles": {
+          "sunbird-carrier": 2,
+          "dusk-vehicle": 2
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,333 @@
+"""R1. Every registered HTTP method needs a real example, including hidden routes."""
+
+import secrets
+from contextlib import closing
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+
+from aimi.app import create_app
+from aimi.core.auth import hash_password
+from aimi.core.db import create_exercise, immediate, initialize
+from aimi.core.permissions import ROLES, SERVICE_ID, migrate
+from aimi.dt.fixture.repository import seed
+
+API = "/api/v1"
+ADMIN = "PLATFORM_ADMIN"
+AUDIT = "SECURITY_AUDITOR"
+SERVICE = "INGEST_SERVICE"
+MIXED = "planner A + viewer B"
+ACTORS = (*ROLES, MIXED, "no grants", "anonymous")
+PASSWORD = secrets.token_urlsafe(24)
+ENCODED = hash_password(PASSWORD)
+# Deliberately independent of the application permission table. This is the expected policy.
+POLICY = {
+    "GET /health": "public",
+    "GET /api/v1/health": "public",
+    "GET /api/v1/openapi.json": "contract",
+    "HEAD /api/v1/openapi.json": "contract",
+    "GET /{asset:path}": "shell",
+    "GET /api/v1/fixture": "public",
+    "GET /api/v1/fixture/{id}": "public",
+    "GET /api/v1/auth/bootstrap": "pre-login",
+    "POST /api/v1/auth/login": "challenge",
+    "GET /api/v1/auth/me": "signed in",
+    "POST /api/v1/auth/password": "human",
+    "POST /api/v1/auth/logout": "signed in",
+    "GET /api/v1/internal/feed/heartbeat": SERVICE,
+    "GET /api/v1/admin/users": ADMIN,
+    "POST /api/v1/admin/users": ADMIN,
+    "PATCH /api/v1/admin/users/{id}": ADMIN,
+    "POST /api/v1/admin/users/{id}/role-assignments": ADMIN,
+    "POST /api/v1/admin/role-assignments/{id}/revoke": ADMIN,
+    "GET /api/v1/admin/settings/{key}": ADMIN,
+    "PUT /api/v1/admin/settings/{key}": ADMIN,
+    "GET /api/v1/admin/audit": AUDIT,
+    "PATCH /api/v1/fixture/{id}": ADMIN,
+    "GET /api/v1/admin/archives": ADMIN,
+    "POST /api/v1/admin/archives": ADMIN,
+    "POST /api/v1/admin/archives/{id}/verify": ADMIN,
+    "POST /api/v1/admin/archives/{id}/restore": ADMIN,
+}
+
+
+def routes(app):
+    for route in app.routes:
+        # FastAPI now includes nested routers lazily. Include their effective prefixes and hidden methods.
+        contexts = (
+            route.effective_route_contexts() if hasattr(route, "effective_route_contexts") else (route,)
+        )
+        for item in contexts:
+            assert getattr(item, "methods", None), f"Classify non-HTTP route {item!r}"
+            for method in item.methods:
+                yield f"{method} {item.path}"
+
+
+def assert_coverage(app):
+    registered = list(routes(app))
+    assert len(registered) == len(set(registered)), "Shadowed HTTP operation"
+    assert set(registered) == set(POLICY), f"Unclassified or removed routes: {set(registered) ^ set(POLICY)}"
+
+
+def test_unclassified_route_fails_even_outside_generated_openapi(tmp_path):
+    app = create_app(tmp_path / "empty.sqlite")
+    assert_coverage(app)
+    app.post("/new/{id}", include_in_schema=False)(lambda: None)
+    with pytest.raises(AssertionError, match="POST /new/"):
+        assert_coverage(app)
+
+
+def prepare(path, role):
+    with closing(initialize(path)) as db:
+        db.executescript(
+            (Path(__file__).resolve().parents[3] / "fixtures/db/evidence.sql").read_text(encoding="utf8")
+        )
+        migrate(db)
+        foreign, generation = immediate(
+            db,
+            lambda c: create_exercise(
+                c,
+                code="B",
+                name="Synthetic test",
+                package_id="pkg",
+                snapshot="other",
+                context="corps_division",
+                start_xt=100,
+                operation_id="second",
+                now=100,
+            ),
+        )
+        db.execute(
+            "INSERT INTO core_feed(exercise_id,scenario_code,scenario_seed,state) VALUES(?,'B',7,'running')",
+            (generation,),
+        )
+        user = SERVICE_ID if role == SERVICE else "person"
+        db.executemany(
+            """INSERT INTO core_user(id,username,display_name,password_hash,must_change_password,created_at)
+            VALUES(?,?,?, ?,0,0)""",
+            [(user, "actor", "Account", ENCODED), ("target", "target", "Target", ENCODED)],
+        )
+        assigned = []
+        if role in ROLES:
+            assigned = [(role, None if ROLES[role][1] == "global" else "scope")]
+        elif role == MIXED:
+            assigned = [("DT_PLANNER", "scope"), ("DT_VIEWER", foreign)]
+        for grant, scope in assigned:
+            db.execute(
+                """INSERT INTO core_role_assignment(id,user_id,role_code,scope_id,granted_at)
+            VALUES(?,?,?,?,0)""",
+                (str(uuid4()), user, grant, scope),
+            )
+    seed(path)
+    return user, foreign, generation
+
+
+def footprint(db):
+    # Authentication timestamps and rejection history may change. Domain state and stream positions may not.
+    return tuple(
+        tuple(tuple(row) for row in db.execute(f"SELECT * FROM {table} ORDER BY rowid"))
+        for table in (
+            "core_user",
+            "core_role_assignment",
+            "core_setting",
+            "core_change_event",
+            "core_archive",
+            "core_task",
+            "core_idempotency",
+            "dt_exercise_scope",
+            "dt_exercise",
+            "core_feed",
+        )
+    )
+
+
+@pytest.mark.parametrize("role", ACTORS)
+def test_all_operations(tmp_path, role):
+    path = tmp_path / "aimi.sqlite"
+    user, foreign, generation = prepare(path, role)
+    web = tmp_path / "web"
+    web.mkdir()
+    (web / "index.html").write_text("<app-root></app-root>", encoding="utf8")
+    launch = secrets.token_urlsafe()
+    app = create_app(path, web, feed_token=launch)
+    assert_coverage(app)
+    visited = set()
+    signed = role != "anonymous"
+    csrf = ""
+    with TestClient(app, base_url="http://127.0.0.1") as client, closing(initialize(path)) as db:
+        if role == SERVICE:
+            client.headers["Authorization"] = "Bearer " + launch
+
+        def call(operation, *, replacements=None, body=None, version=1, expected=200, omit_csrf=False):
+            visited.add(operation)
+            method, template = operation.split(" ", 1)
+            url = template
+            for marker, value in (replacements or {}).items():
+                url = url.replace("{" + marker + "}", value)
+            assert "{" not in url
+            cid = str(uuid4())
+            headers = {
+                "X-Correlation-ID": cid,
+                "If-Match": f'"{version}"',
+                "Idempotency-Key": "matrix",
+                "X-Role": ADMIN,
+                "X-User": "admin",
+            }
+            if csrf and not omit_csrf:
+                headers["X-CSRF-Token"] = csrf
+            prior = footprint(db) if expected in (401, 403) else None
+            result = client.request(method, url, headers=headers, json=body)
+            assert result.status_code == expected, (role, operation, result.status_code, result.text[:160])
+            assert result.headers["x-data-origin"] == "synthetic"
+            if POLICY[operation] not in ("contract", "shell") and expected != 204:
+                assert result.json()["data_origin"] == "synthetic"
+            if prior is not None:
+                assert prior == footprint(db), (role, operation)
+                assert result.headers["content-type"].startswith("application/problem+json")
+                assert result.json()["correlation_id"] == cid
+                entries = db.execute(
+                    "SELECT * FROM core_audit_event WHERE correlation_id=?", (cid,)
+                ).fetchall()
+                assert (
+                    len(entries) == 1
+                    and entries[0]["operation_id"]
+                    and entries[0]["action"].startswith("security.")
+                )
+                if signed and POLICY[operation] in (ADMIN, AUDIT):
+                    assert entries[0]["actor_user_id"] == user
+                    assert entries[0]["actor_role_code"] == (role if role in ROLES else None)
+                    if role in ROLES and ROLES[role][1] == "exercise":
+                        assert entries[0]["scope_id"] == "scope" and entries[0]["exercise_id"] == "gen"
+                        assert entries[0]["exercise_xt"] == 5000
+            return result
+
+        def authenticate(password):
+            nonlocal csrf
+            pair = call("GET /api/v1/auth/bootstrap").json()
+            csrf = pair["csrf_token"] if signed else ""
+            response = call(
+                "POST /api/v1/auth/login",
+                body={"username": "actor", "password": password},
+                expected=200 if signed else 403,
+            )
+            if signed:
+                csrf = response.json()["csrf_token"]
+
+        authenticate(PASSWORD)
+        if signed:
+            logged = db.execute(
+                "SELECT * FROM core_audit_event WHERE action='auth.signed_in' AND actor_user_id=?",
+                (user,),
+            ).fetchone()
+            assert logged["actor_role_code"] == (role if role in ROLES else None)
+            if role in ROLES and ROLES[role][1] == "exercise":
+                assert (logged["scope_id"], logged["exercise_id"], logged["exercise_xt"]) == (
+                    "scope",
+                    "gen",
+                    5000,
+                )
+        for operation, category in POLICY.items():
+            if category in ("contract", "public", "shell"):
+                call(operation, replacements={"id": "001", "asset:path": "login"})
+        who = call("GET /api/v1/auth/me", expected=200 if signed else 401).json()
+        if signed:
+            assert who["user_id"] == user and "password_hash" not in who
+            assert (foreign in who["scopes"]) == (role == MIXED)
+            if role == MIXED:
+                assert {g["scope_id"]: g["generation"] for g in who["grants"]} == {
+                    "scope": "gen",
+                    foreign: generation,
+                }
+                assert all(
+                    ("dt.exercise.reset" in g["permissions"]) == (g["scope_id"] == "scope")
+                    for g in who["grants"]
+                )
+        pulse = call("GET /api/v1/internal/feed/heartbeat", expected=200 if role == SERVICE else 403)
+        if role == SERVICE:
+            assert pulse.json()["intent"] == "paused"  # Only B runs, service holds A.
+            db.execute("UPDATE core_feed SET state='running' WHERE exercise_id='gen'")
+            assert call("GET /api/v1/internal/feed/heartbeat").json()["intent"] == "running"
+            # A stale service session cannot carry a removed permission into the next poll.
+            db.execute(
+                "DELETE FROM core_role_permission WHERE role_code=? AND permission_code='dt.feed.run'",
+                (SERVICE,),
+            )
+            assert call("GET /api/v1/internal/feed/heartbeat").json()["intent"] == "paused"
+            db.execute(
+                "INSERT INTO core_role_permission(role_code,permission_code) VALUES(?,'dt.feed.run')",
+                (SERVICE,),
+            )
+
+        def protected(operation, code=200, **kw):
+            if signed and not operation.startswith("GET "):
+                response = call(operation, expected=403, omit_csrf=True, **kw)
+                assert response.json()["code"] == "CSRF_FAILED"
+            allowed = POLICY[operation] == role
+            return call(operation, expected=code if allowed else 403 if signed else 401, **kw)
+
+        users = protected("GET /api/v1/admin/users")
+        if role == ADMIN:
+            assert {s["id"] for s in users.json()["scopes"]} == {"scope", foreign}
+            assert all(set(s) == {"id", "code", "name"} for s in users.json()["scopes"])
+        protected(
+            "POST /api/v1/admin/users",
+            201,
+            body={"username": "created", "display_name": "New user", "password": secrets.token_urlsafe()},
+        )
+        protected(
+            "PATCH /api/v1/admin/users/{id}", replacements={"id": "target"}, body={"display_name": "Revised"}
+        )
+        granted = protected(
+            "POST /api/v1/admin/users/{id}/role-assignments",
+            201,
+            replacements={"id": "target"},
+            version=2,
+            body={"role_code": "DT_VIEWER", "scope_id": "scope"},
+        )
+        grant_id = granted.json()["grants"][0]["id"] if role == ADMIN else "grant"
+        protected(
+            "POST /api/v1/admin/role-assignments/{id}/revoke",
+            replacements={"id": grant_id},
+            version=3,
+            body={"reason": "End trial access"},
+        )
+        protected("GET /api/v1/admin/settings/{key}", replacements={"key": "default_page_size"})
+        protected(
+            "PUT /api/v1/admin/settings/{key}", replacements={"key": "default_page_size"}, body={"value": 22}
+        )
+        protected("GET /api/v1/admin/audit")
+        protected("PATCH /api/v1/fixture/{id}", replacements={"id": "001"}, body={"staff_minutes": 72})
+        protected("GET /api/v1/admin/archives")
+        snapshot = protected("POST /api/v1/admin/archives", 201, body={"scope_id": "scope"})
+        key = snapshot.json()["id"] if role == ADMIN else str(uuid4())
+        protected("POST /api/v1/admin/archives/{id}/verify", replacements={"id": key})
+        protected(
+            "POST /api/v1/admin/archives/{id}/restore", replacements={"id": key}, body={"confirm": False}
+        )
+        if role == ADMIN:
+            entries = db.execute(
+                """SELECT * FROM core_audit_event WHERE action IN ('role.granted','role.revoked')
+                                  AND actor_user_id=? ORDER BY seq""",
+                (user,),
+            ).fetchall()
+            assert len(entries) == 2 and all(
+                r["actor_role_code"] == ADMIN
+                and r["scope_id"] == "scope"
+                and r["exercise_id"] == "gen"
+                and r["object_id"] == grant_id
+                and r["operation_id"]
+                for r in entries
+            )
+        replacement = secrets.token_urlsafe()
+        call(
+            "POST /api/v1/auth/password",
+            body={"current_password": PASSWORD, "new_password": replacement},
+            expected=401 if not signed else 403 if role == SERVICE else 204,
+        )
+        if signed and role != SERVICE:
+            authenticate(replacement)
+        call("POST /api/v1/auth/logout", expected=204 if signed else 401)
+        call("GET /api/v1/auth/me", expected=401)
+        assert visited == set(POLICY)

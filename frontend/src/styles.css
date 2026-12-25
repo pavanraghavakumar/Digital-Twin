@@ -1,4 +1,5 @@
 @import '@angular/material/prebuilt-themes/cyan-orange.css';
+@import './access.css';
 
 :root {
   color-scheme: dark;

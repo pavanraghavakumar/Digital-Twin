@@ -1,0 +1,772 @@
+{
+  "data_origin": "synthetic",
+  "model_key": "yard-generator",
+  "revision": "1.0.0",
+  "axes": "ENU metres -> glTF (east, up, -north)",
+  "palette": {
+    "steel": "394657",
+    "black": "192432",
+    "white": "ebe9db",
+    "signal": "ffc445",
+    "glass": "458da6",
+    "paint": "e78b34"
+  },
+  "shapes": [
+    {
+      "form": "box",
+      "center": [
+        0.0,
+        0.0,
+        0.16
+      ],
+      "size": [
+        1.68,
+        0.94,
+        0.19
+      ],
+      "colour": "steel",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.0,
+        0.0,
+        0.66
+      ],
+      "size": [
+        1.54,
+        0.82,
+        0.84
+      ],
+      "colour": "paint",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.0,
+        0.0,
+        1.105
+      ],
+      "size": [
+        1.62,
+        0.88,
+        0.06
+      ],
+      "colour": "steel",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        -0.63,
+        -0.32,
+        0.05
+      ],
+      "size": [
+        0.18,
+        0.18,
+        0.1
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        -0.63,
+        0.32,
+        0.05
+      ],
+      "size": [
+        0.18,
+        0.18,
+        0.1
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        0.63,
+        -0.32,
+        0.05
+      ],
+      "size": [
+        0.18,
+        0.18,
+        0.1
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        0.63,
+        0.32,
+        0.05
+      ],
+      "size": [
+        0.18,
+        0.18,
+        0.1
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.0,
+        -0.82,
+        0.24
+      ],
+      "size": [
+        0.08,
+        0.88,
+        0.08
+      ],
+      "colour": "steel",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        0.0,
+        -1.17,
+        0.24
+      ],
+      "size": [
+        0.09,
+        0.09,
+        0.46
+      ],
+      "colour": "steel",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.0,
+        -1.17,
+        0.45
+      ],
+      "size": [
+        0.41,
+        0.34,
+        0.06
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.41,
+        -0.423,
+        0.76
+      ],
+      "size": [
+        0.53,
+        0.044,
+        0.4
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.41,
+        -0.455,
+        0.83
+      ],
+      "size": [
+        0.37,
+        0.03,
+        0.13
+      ],
+      "colour": "glass",
+      "joint": "root",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        0.245,
+        -0.465,
+        0.66
+      ],
+      "size": [
+        0.047,
+        0.04,
+        0.047
+      ],
+      "colour": "signal",
+      "joint": "root",
+      "axis": "north",
+      "detail": "medium"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        0.34,
+        -0.465,
+        0.66
+      ],
+      "size": [
+        0.047,
+        0.04,
+        0.047
+      ],
+      "colour": "signal",
+      "joint": "root",
+      "axis": "north",
+      "detail": "medium"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        0.435,
+        -0.465,
+        0.66
+      ],
+      "size": [
+        0.047,
+        0.04,
+        0.047
+      ],
+      "colour": "signal",
+      "joint": "root",
+      "axis": "north",
+      "detail": "medium"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        0.53,
+        -0.465,
+        0.66
+      ],
+      "size": [
+        0.047,
+        0.04,
+        0.047
+      ],
+      "colour": "signal",
+      "joint": "root",
+      "axis": "north",
+      "detail": "medium"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.22,
+        -0.56,
+        0.79
+      ],
+      "size": [
+        0.03,
+        0.3,
+        0.035
+      ],
+      "colour": "steel",
+      "joint": "root",
+      "axis": "up",
+      "detail": "medium"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.22,
+        -0.56,
+        0.79
+      ],
+      "size": [
+        0.03,
+        0.3,
+        0.035
+      ],
+      "colour": "steel",
+      "joint": "root",
+      "axis": "up",
+      "detail": "medium"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        0.0,
+        -0.7,
+        0.79
+      ],
+      "size": [
+        0.55,
+        0.04,
+        0.04
+      ],
+      "colour": "steel",
+      "joint": "root",
+      "axis": "east",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        -0.38,
+        -0.43,
+        0.7
+      ],
+      "size": [
+        0.6,
+        0.05,
+        0.6
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "north",
+      "detail": "far"
+    },
+    {
+      "form": "cylinder",
+      "center": [
+        -0.38,
+        -0.495,
+        0.7
+      ],
+      "size": [
+        0.122,
+        0.046,
+        0.122
+      ],
+      "colour": "white",
+      "joint": "fan",
+      "axis": "north",
+      "detail": "far"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.38,
+        -0.47,
+        0.7
+      ],
+      "size": [
+        0.48,
+        0.024,
+        0.065
+      ],
+      "colour": "steel",
+      "joint": "fan",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.38,
+        -0.47,
+        0.7
+      ],
+      "size": [
+        0.065,
+        0.024,
+        0.48
+      ],
+      "colour": "steel",
+      "joint": "fan",
+      "axis": "up",
+      "detail": "far"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.38,
+        -0.531,
+        0.5
+      ],
+      "size": [
+        0.49,
+        0.009,
+        0.009
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "near"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.38,
+        -0.531,
+        0.57
+      ],
+      "size": [
+        0.49,
+        0.009,
+        0.009
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "near"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.38,
+        -0.531,
+        0.64
+      ],
+      "size": [
+        0.49,
+        0.009,
+        0.009
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "near"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.38,
+        -0.531,
+        0.71
+      ],
+      "size": [
+        0.49,
+        0.009,
+        0.009
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "near"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.38,
+        -0.531,
+        0.78
+      ],
+      "size": [
+        0.49,
+        0.009,
+        0.009
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "near"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.38,
+        -0.531,
+        0.85
+      ],
+      "size": [
+        0.49,
+        0.009,
+        0.009
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "near"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.38,
+        -0.531,
+        0.92
+      ],
+      "size": [
+        0.49,
+        0.009,
+        0.009
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "near"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.775,
+        0.04,
+        0.49
+      ],
+      "size": [
+        0.02,
+        0.47,
+        0.025
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "medium"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.775,
+        0.04,
+        0.57
+      ],
+      "size": [
+        0.02,
+        0.47,
+        0.025
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "medium"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.775,
+        0.04,
+        0.65
+      ],
+      "size": [
+        0.02,
+        0.47,
+        0.025
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "medium"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.775,
+        0.04,
+        0.73
+      ],
+      "size": [
+        0.02,
+        0.47,
+        0.025
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "medium"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.775,
+        0.04,
+        0.81
+      ],
+      "size": [
+        0.02,
+        0.47,
+        0.025
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "medium"
+    },
+    {
+      "form": "box",
+      "center": [
+        -0.775,
+        0.04,
+        0.89
+      ],
+      "size": [
+        0.02,
+        0.47,
+        0.025
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "medium"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.775,
+        0.04,
+        0.49
+      ],
+      "size": [
+        0.02,
+        0.47,
+        0.025
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "medium"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.775,
+        0.04,
+        0.57
+      ],
+      "size": [
+        0.02,
+        0.47,
+        0.025
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "medium"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.775,
+        0.04,
+        0.65
+      ],
+      "size": [
+        0.02,
+        0.47,
+        0.025
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "medium"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.775,
+        0.04,
+        0.73
+      ],
+      "size": [
+        0.02,
+        0.47,
+        0.025
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "medium"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.775,
+        0.04,
+        0.81
+      ],
+      "size": [
+        0.02,
+        0.47,
+        0.025
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "medium"
+    },
+    {
+      "form": "box",
+      "center": [
+        0.775,
+        0.04,
+        0.89
+      ],
+      "size": [
+        0.02,
+        0.47,
+        0.025
+      ],
+      "colour": "black",
+      "joint": "root",
+      "axis": "up",
+      "detail": "medium"
+    }
+  ],
+  "anchors": {
+    "seat": [
+      0.0,
+      -1.17,
+      0.48
+    ],
+    "handle": [
+      0.0,
+      -0.7,
+      0.79
+    ],
+    "base": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "joints": {
+    "fan": [
+      -0.38,
+      -0.47,
+      0.7
+    ]
+  },
+  "clips": {
+    "cooling": {
+      "seconds": 2.0,
+      "motions": [
+        {
+          "joint": "fan",
+          "axis": "north",
+          "degrees": [
+            0.0,
+            90.0,
+            180.0,
+            270.0,
+            360.0
+          ]
+        }
+      ]
+    }
+  }
+}

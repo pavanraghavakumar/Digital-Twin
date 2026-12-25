@@ -1,0 +1,499 @@
+{
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A78) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "rows": [
+    {
+      "domain": "land",
+      "key": "yard-generator",
+      "level": "near",
+      "triangles": 1080,
+      "calls": 7,
+      "clips": [
+        "cooling"
+      ],
+      "materials": [
+        "black",
+        "glass",
+        "paint",
+        "signal",
+        "steel",
+        "white"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "seat",
+        "handle",
+        "base"
+      ]
+    },
+    {
+      "domain": "land",
+      "key": "yard-generator",
+      "level": "medium",
+      "triangles": 804,
+      "calls": 7,
+      "clips": [
+        "cooling"
+      ],
+      "materials": [
+        "black",
+        "glass",
+        "paint",
+        "signal",
+        "steel",
+        "white"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "seat",
+        "handle",
+        "base"
+      ]
+    },
+    {
+      "domain": "land",
+      "key": "yard-generator",
+      "level": "far",
+      "triangles": 332,
+      "calls": 6,
+      "clips": [
+        "cooling"
+      ],
+      "materials": [
+        "black",
+        "glass",
+        "paint",
+        "steel",
+        "white"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "seat",
+        "handle",
+        "base"
+      ]
+    },
+    {
+      "domain": "land",
+      "key": "yard-generator",
+      "level": "proxy",
+      "triangles": 12,
+      "calls": 1,
+      "clips": [],
+      "materials": [
+        "steel"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "seat",
+        "handle",
+        "base"
+      ]
+    },
+    {
+      "domain": "land",
+      "key": "yard-mechanic",
+      "level": "near",
+      "triangles": 3472,
+      "calls": 8,
+      "clips": [
+        "look"
+      ],
+      "materials": [
+        "black",
+        "glass",
+        "paint",
+        "signal",
+        "skin",
+        "steel",
+        "white"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "seat",
+        "hand-left",
+        "hand-right",
+        "sole-left",
+        "sole-right"
+      ]
+    },
+    {
+      "domain": "land",
+      "key": "yard-mechanic",
+      "level": "medium",
+      "triangles": 1940,
+      "calls": 7,
+      "clips": [
+        "look"
+      ],
+      "materials": [
+        "black",
+        "paint",
+        "signal",
+        "skin",
+        "steel",
+        "white"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "seat",
+        "hand-left",
+        "hand-right",
+        "sole-left",
+        "sole-right"
+      ]
+    },
+    {
+      "domain": "land",
+      "key": "yard-mechanic",
+      "level": "far",
+      "triangles": 780,
+      "calls": 6,
+      "clips": [
+        "look"
+      ],
+      "materials": [
+        "black",
+        "paint",
+        "signal",
+        "skin",
+        "steel"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "seat",
+        "hand-left",
+        "hand-right",
+        "sole-left",
+        "sole-right"
+      ]
+    },
+    {
+      "domain": "land",
+      "key": "yard-mechanic",
+      "level": "proxy",
+      "triangles": 12,
+      "calls": 1,
+      "clips": [],
+      "materials": [
+        "steel"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "seat",
+        "hand-left",
+        "hand-right",
+        "sole-left",
+        "sole-right"
+      ]
+    },
+    {
+      "domain": "air",
+      "key": "field-quadcopter",
+      "level": "near",
+      "triangles": 2352,
+      "calls": 14,
+      "clips": [
+        "survey"
+      ],
+      "materials": [
+        "black",
+        "glass",
+        "paint",
+        "signal",
+        "steel",
+        "white"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "camera",
+        "pad"
+      ]
+    },
+    {
+      "domain": "air",
+      "key": "field-quadcopter",
+      "level": "medium",
+      "triangles": 1312,
+      "calls": 13,
+      "clips": [
+        "survey"
+      ],
+      "materials": [
+        "black",
+        "glass",
+        "paint",
+        "steel",
+        "white"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "camera",
+        "pad"
+      ]
+    },
+    {
+      "domain": "air",
+      "key": "field-quadcopter",
+      "level": "far",
+      "triangles": 664,
+      "calls": 11,
+      "clips": [
+        "survey"
+      ],
+      "materials": [
+        "black",
+        "paint",
+        "steel"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "camera",
+        "pad"
+      ]
+    },
+    {
+      "domain": "air",
+      "key": "field-quadcopter",
+      "level": "proxy",
+      "triangles": 12,
+      "calls": 1,
+      "clips": [],
+      "materials": [
+        "steel"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "camera",
+        "pad"
+      ]
+    },
+    {
+      "domain": "harbour",
+      "key": "quay-tug",
+      "level": "near",
+      "triangles": 2274,
+      "calls": 8,
+      "clips": [
+        "underway"
+      ],
+      "materials": [
+        "black",
+        "glass",
+        "paint",
+        "signal",
+        "steel",
+        "white"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "waterline",
+        "deck",
+        "seat",
+        "handle"
+      ]
+    },
+    {
+      "domain": "harbour",
+      "key": "quay-tug",
+      "level": "medium",
+      "triangles": 1162,
+      "calls": 8,
+      "clips": [
+        "underway"
+      ],
+      "materials": [
+        "black",
+        "glass",
+        "paint",
+        "signal",
+        "steel",
+        "white"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "waterline",
+        "deck",
+        "seat",
+        "handle"
+      ]
+    },
+    {
+      "domain": "harbour",
+      "key": "quay-tug",
+      "level": "far",
+      "triangles": 438,
+      "calls": 8,
+      "clips": [
+        "underway"
+      ],
+      "materials": [
+        "black",
+        "glass",
+        "paint",
+        "signal",
+        "steel",
+        "white"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "waterline",
+        "deck",
+        "seat",
+        "handle"
+      ]
+    },
+    {
+      "domain": "harbour",
+      "key": "quay-tug",
+      "level": "proxy",
+      "triangles": 12,
+      "calls": 1,
+      "clips": [],
+      "materials": [
+        "steel"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "waterline",
+        "deck",
+        "seat",
+        "handle"
+      ]
+    },
+    {
+      "domain": "harbour",
+      "key": "quay-deckhand",
+      "level": "near",
+      "triangles": 3472,
+      "calls": 8,
+      "clips": [
+        "look"
+      ],
+      "materials": [
+        "black",
+        "glass",
+        "paint",
+        "signal",
+        "skin",
+        "steel",
+        "white"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "seat",
+        "hand-left",
+        "hand-right",
+        "sole-left",
+        "sole-right"
+      ]
+    },
+    {
+      "domain": "harbour",
+      "key": "quay-deckhand",
+      "level": "medium",
+      "triangles": 1940,
+      "calls": 7,
+      "clips": [
+        "look"
+      ],
+      "materials": [
+        "black",
+        "paint",
+        "signal",
+        "skin",
+        "steel",
+        "white"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "seat",
+        "hand-left",
+        "hand-right",
+        "sole-left",
+        "sole-right"
+      ]
+    },
+    {
+      "domain": "harbour",
+      "key": "quay-deckhand",
+      "level": "far",
+      "triangles": 780,
+      "calls": 6,
+      "clips": [
+        "look"
+      ],
+      "materials": [
+        "black",
+        "paint",
+        "signal",
+        "skin",
+        "steel"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "seat",
+        "hand-left",
+        "hand-right",
+        "sole-left",
+        "sole-right"
+      ]
+    },
+    {
+      "domain": "harbour",
+      "key": "quay-deckhand",
+      "level": "proxy",
+      "triangles": 12,
+      "calls": 1,
+      "clips": [],
+      "materials": [
+        "steel"
+      ],
+      "texture_edge": 4,
+      "anchors": [
+        "seat",
+        "hand-left",
+        "hand-right",
+        "sole-left",
+        "sole-right"
+      ]
+    }
+  ],
+  "data_origin": "synthetic",
+  "browser": "159.0.8154.113",
+  "screenshot_sha256": "b290dfa083eda43804d0401997ff4f9ebcc09702ffe5843cd93d54d1f73020ee",
+  "manifests": {
+    "land": "51f412fcaac1df5bd0f48d2c1618c5708793758838f5bcf8f75e77e32f67d356",
+    "air": "37b07da4541f90d679f08869aa3a66ad9fe06f4c03fcd13325d5a9ddc499f213",
+    "harbour": "28606e44ccdcc7aff6728f27fe796dd9aa841b196c1c8fe1baa09f55fa21ee7b"
+  },
+  "external_requests": 0,
+  "review": "automated only",
+  "source_sha256": {
+    "three.module.js": "39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d",
+    "three.core.js": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7",
+    "loaders/GLTFLoader.js": "717f702725ebd3b22b5af22f89695b6389b4e0d9c8b5c30ac2a1031f1ed4a671",
+    "utils/BufferGeometryUtils.js": "fd5a27dce7880979e264b79395d35f123a86835a9ef5b90dc5b4db697abc40c6",
+    "utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f",
+    "trial.mjs": "69805eba25f2bcf966b7b32df41c48d0dc6d70794d6a8ecd02c86dc47b3e1216",
+    "land/models/yard-generator-near.glb": "0d73ebd23f2a53fe01cce6f60d9f12f1000e1049040dfc9ef732d4bc57749c68",
+    "land/models/yard-generator-medium.glb": "d5ea79544aa8316461d57615bff875e74a4c4831ff7063a8c7aba4380901b89e",
+    "land/models/yard-generator-far.glb": "21ca2495a93bb6c1944df70a20f97294f689d80614f66476b5d00117b5719d77",
+    "land/models/yard-generator-proxy.glb": "ae7724d3da5effdb6e877bd6f43cbbaeef38e446b0bbf4f2941a46811339a628",
+    "land/models/yard-mechanic-near.glb": "0678ac5a9bd96c0f8b53f7849b2e29a4097e8c734c599f04fc0a72a99742917e",
+    "land/models/yard-mechanic-medium.glb": "642ca295e50c6abc5a312cea23be46da8b9b948f1994c1fe5e6d9615932b0262",
+    "land/models/yard-mechanic-far.glb": "56134e2da2ee45a97d6dd4b2c02f7eaf87d1255e50b65308404b6ef1383d9770",
+    "land/models/yard-mechanic-proxy.glb": "0d7330cdac79a0d62dd4e58f03a203284ec9aa3ab33f1cab5209072db6ec0bc4",
+    "air/models/field-quadcopter-near.glb": "bfd450b9cba827a5159859f1839b18fb50143d8f2fd9101abe15dcd5425e50e8",
+    "air/models/field-quadcopter-medium.glb": "34f57ccbbd4db15683f85752ac8284cb05f4e9467c02f18c0a03e867e32f703f",
+    "air/models/field-quadcopter-far.glb": "e51597f29fa134a88fa3e470a82dca4afd2cddd1a7085d439ab7fb183b12d768",
+    "air/models/field-quadcopter-proxy.glb": "83efdb1f43e2f29d05236990c267a033d503e9f28094c6ddfcb4f60074b1ece6",
+    "harbour/models/quay-tug-near.glb": "ea13335f8bca0ed2e8ec3078e19d43f4930fc9885a4223fd739772594e5dff4d",
+    "harbour/models/quay-tug-medium.glb": "fc6b6300e58c2b3a5733d53a40c5a07bba1fadb6435f5dcb0b043b787b746b91",
+    "harbour/models/quay-tug-far.glb": "ad7ffcc6e32c190b8fa6cebef6e4a9978814d72ba0c97f2a8fe34d2a9e52d666",
+    "harbour/models/quay-tug-proxy.glb": "2c27479dec58c311e976ac09d05676e530c921c74834685850d1dab03c9c56a5",
+    "harbour/models/quay-deckhand-near.glb": "11449453493db2bb2df7cf49f5b7ddb8ec7cbc7dd9b9a9b66fdbef1f589737d3",
+    "harbour/models/quay-deckhand-medium.glb": "2a9eb2babaf1fd5f6d49e50958dcb3e4cb1536729b347d338dbaf23dee0e8656",
+    "harbour/models/quay-deckhand-far.glb": "8bf7bdc300f496d7d9755b5ecdb882f1e6699563aac4bae589ed29b49beb754d",
+    "harbour/models/quay-deckhand-proxy.glb": "abe7793f8d22f52cd46bc3e3f4bfa96d5497d4d785edd09b1afcf62e9f86390b"
+  }
+}

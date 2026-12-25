@@ -1,6 +1,12 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { verifiedIdentity, InvalidPayload } from './identity';
+import type {
+  BootstrapData, BootstrapResponse, LoginData, LoginResponse, GetCurrentUserData, GetCurrentUserResponse,
+  ChangePasswordData, LogoutData,
+} from './openapi';
 import { CanActivateFn, Router } from '@angular/router';
-import { Subject } from 'rxjs';
+import { Subject, catchError, map, of, tap, timeout } from 'rxjs';
 
 export interface ScopeGrant {
   exercise: string;
@@ -14,6 +20,13 @@ export interface ScopeGrant {
 
 export interface Session {
   actor: string;
+  displayName?: string;
+  username?: string;
+  forced?: boolean;
+  userVersion?: number;
+  roleKey?: string;
+  absolute?: number;
+  assignments?: { scope: string; roles: string[] }[];
   expiresAt: number;
   csrf: string;
   permissions: readonly string[];
@@ -23,7 +36,7 @@ export interface Session {
 export interface Draft { key: string; text: string; version: number }
 
 function fingerprint(s: Session) {
-  return JSON.stringify([s.actor, s.permissions, s.grants.map((g) =>
+  return JSON.stringify([s.actor, s.userVersion, s.roleKey, s.forced, s.permissions, s.grants.map((g) =>
     [g.exercise, g.generation, g.version, g.permissions])]);
 }
 
@@ -32,20 +45,24 @@ function fingerprint(s: Session) {
 export class SessionStore {
   private readonly active = signal<Session | null>(null);
   private readonly current = signal<string | null>(null);
-  private readonly note = signal<Draft | null>(null);
+  private readonly notes = signal(new Map<string,Draft>());
   private previous = '';
   private epoch = 0;
   private readonly lost = new Subject<void>();
   readonly accessLost = this.lost.asObservable();
   get revision() { return this.epoch; }
   readonly session = this.active.asReadonly();
-  readonly draft = computed(() => this.session() ? this.note() : null);
+  readonly draft = computed(() => this.session() && !this.session()?.forced
+    ? [...this.notes().values()].at(-1) ?? null : null);
+  recall(key: string) {
+    return this.session() && !this.session()?.forced ? this.notes().get(key) : undefined;
+  }
   readonly warning = signal(false);
   readonly scope = computed(() =>
     this.session()?.grants.find((g) => g.exercise === this.current()) ?? null);
   readonly links = computed(() => {
     const g = this.scope();
-    if (!g || !g.permissions.includes('dt.exercise.read')) return [];
+    if (this.session()?.forced || !g || !g.permissions.includes('dt.exercise.read')) return [];
     const paths = [
       ['picture', 'Site picture', 'picture'],
       ['compare', 'Compare', 'comparisons'],
@@ -70,9 +87,20 @@ export class SessionStore {
     }
     const key = fingerprint(next);
     if (this.previous !== key) this.clear();
-    this.epoch++;
+    if (this.active()?.csrf !== next.csrf) this.epoch++;
     this.previous = key;
     this.active.set(next);
+    this.tick(now);
+  }
+
+  updateIdle(iso: string | null, now = Date.now()) {
+    const current = this.active();
+    if (!current?.absolute || !iso) return;
+    const idle = Date.parse(iso);
+    if (!Number.isFinite(idle)) return;
+    // Concurrent reads may arrive out of order. The absolute lifetime can never move.
+    const expiresAt = Math.min(current.absolute, Math.max(current.expiresAt, idle));
+    this.active.set({ ...current, expiresAt });
     this.tick(now);
   }
 
@@ -84,13 +112,26 @@ export class SessionStore {
     }
     if (this.current() !== exercise) {
       this.epoch++;
-      this.note.set(null);
+      this.notes.set(new Map());
     }
     this.current.set(exercise);
     return true;
   }
 
-  remember(draft: Draft) { if (this.session()) this.note.set(draft); }
+  remember(draft: Draft) {
+    if (this.session() && !this.session()?.forced) {
+      const notes = new Map(this.notes());
+      notes.delete(draft.key);
+      notes.set(draft.key, draft);
+      this.notes.set(notes);
+    }
+  }
+
+  forget(key: string) {
+    const notes = new Map(this.notes());
+    notes.delete(key);
+    this.notes.set(notes);
+  }
 
   tick(now: number) {
     const expires = this.session()?.expiresAt;
@@ -111,7 +152,7 @@ export class SessionStore {
   clearSelection() {
     if (this.current()) this.epoch++;
     this.current.set(null);
-    this.note.set(null);
+    this.notes.set(new Map());
   }
 
   invalidateScope() {
@@ -120,7 +161,10 @@ export class SessionStore {
     this.clearSelection();
     if (session && selected) {
       // The old grant can no longer authorise another lookup or restore a draft.
-      const next = { ...session, grants: session.grants.filter((g) => g.exercise !== selected) };
+      const next = {
+        ...session, grants: session.grants.filter((g) => g.exercise !== selected),
+        assignments: session.assignments?.filter(item => item.scope !== selected),
+      };
       this.previous = fingerprint(next);
       this.active.set(next);
       this.lost.next();
@@ -128,6 +172,8 @@ export class SessionStore {
   }
 
   clear() {
+    // A signed-out tab may still have a login or a session restore in flight.
+    if (!this.active()) this.epoch++;
     this.previous = '';
     this.clearSelection();
     this.expire();
@@ -137,20 +183,132 @@ export class SessionStore {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   readonly store = inject(SessionStore);
+  private readonly http = inject(HttpClient);
+  readonly notice = signal('');
+  readonly changedElsewhere = signal(false);
+  private readonly channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('aimi-auth');
+
+  constructor() {
+    if (this.channel) {
+      // Cookies are shared across tabs. Broadcast only a signal, never an identity or a credential.
+      this.channel.onmessage = () => {
+        this.changedElsewhere.set(true);
+        this.store.clear();
+        this.notice.set('Your sign-in changed in another tab. Reload to verify the current account.');
+      };
+      inject(DestroyRef).onDestroy(() => this.channel?.close());
+    }
+  }
+
+  bootstrap() {
+    return this.http.get<BootstrapResponse>('/api/v1/auth/bootstrap' satisfies BootstrapData['url']).pipe(
+      timeout(10_000), map(response => {
+        if (response?.data_origin !== 'synthetic' || !response.csrf_token?.trim()) throw new InvalidPayload();
+        return response.csrf_token;
+      }),
+    );
+  }
+
+  login(body: LoginData['body'], token: string) {
+    return this.http.post<LoginResponse>('/api/v1/auth/login' satisfies LoginData['url'], body,
+      { headers: { 'X-CSRF-Token': token } }).pipe(
+      timeout(15_000), map(user => verifiedIdentity(user)), tap(user => {
+        this.store.establish(user);
+        this.notice.set('');
+        this.channel?.postMessage('changed');
+      }),
+    );
+  }
+
+  refresh() {
+    return this.http.get<GetCurrentUserResponse>('/api/v1/auth/me' satisfies GetCurrentUserData['url']).pipe(
+      timeout(10_000), map(user => verifiedIdentity(user)), tap(user => {
+        const previous = this.store.session();
+        // A missed tab notification may leave a different cookie on this origin.
+        // A refresh must never transfer a mounted workspace to another identity.
+        if (previous && (previous.csrf !== user.csrf || fingerprint(previous) !== fingerprint(user))) {
+          this.store.clear();
+          this.notice.set('Your access changed. Sign in again to continue.');
+          throw new InvalidPayload();
+        }
+        this.store.establish(user);
+        this.notice.set('');
+      }),
+    );
+  }
+
+  restore() {
+    if (!document.querySelector('app-root[data-has-session="true"]')) return;
+    return this.refresh().pipe(catchError((err: unknown) => {
+      this.store.clear();
+      this.notice.set(err instanceof HttpErrorResponse && err.status === 401
+        ? 'Your session ended. Sign in again to continue.'
+        : 'Could not verify the current account. Reload to try again or sign in.');
+      return of(null);
+    }));
+  }
+
+  password(body: ChangePasswordData['body']) {
+    return this.http.post<void>('/api/v1/auth/password' satisfies ChangePasswordData['url'], body).pipe(
+      timeout(15_000), tap(() => this.end('Password changed. Sign in with your new password.')),
+    );
+  }
+
+  logout() {
+    return this.http.post<void>('/api/v1/auth/logout' satisfies LogoutData['url'], null).pipe(
+      timeout(10_000),
+      catchError((err: unknown) => {
+        // The server already ended this session. An explicit logout still discards suspended drafts.
+        if (err instanceof HttpErrorResponse && err.status === 401) return of(undefined);
+        throw err;
+      }),
+      tap(() => this.end('You signed out.')),
+    );
+  }
+
+  accessChanged() {
+    this.end('Your access changed. Sign in again to continue.');
+  }
+
+  private end(message: string) {
+    this.store.clear();
+    this.notice.set(message);
+    this.channel?.postMessage('changed');
+  }
+
+  landing() {
+    if (!this.store.session()) return '/login';
+    if (this.store.session()?.forced) return '/account/password';
+    if (this.allowed('core.user.manage')) return '/admin/users';
+    if (this.allowed('core.audit.read')) return '/admin/audit';
+    if (this.allowed('core.config.manage')) return '/admin/settings';
+    if (this.allowed('dt.exercise.read')) return '/dt/exercises';
+    return '/denied';
+  }
+
   allowed(permission: string) {
     const s = this.store.session();
     if (!s) return false;
     if (permission === 'signed-in') return true;
+    if (s.forced) return false;
     return s.permissions.includes(permission) ||
-      (permission === 'dt.exercise.read' && s.grants.some((g) => g.permissions.includes(permission)));
+      (permission === 'dt.exercise.read' && (!!s.assignments?.length ||
+        s.grants.some((g) => g.permissions.includes(permission))));
   }
 }
+
+export const signedOut: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  auth.store.tick(Date.now());
+  return !auth.store.session() || inject(Router).parseUrl(auth.landing());
+};
 
 export const requireAccess: CanActivateFn = (route) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   auth.store.tick(Date.now());
   if (!auth.store.session()) return router.parseUrl('/login');
+  if (auth.store.session()?.forced && route.data['permission'] !== 'signed-in') return router.parseUrl('/account/password');
   if (!auth.allowed(route.data['permission'])) return router.parseUrl('/denied');
   const xid = route.paramMap.get('xid');
   if (!xid) {
@@ -172,6 +330,7 @@ export const legacyRedirect: CanActivateFn = (route) => {
   const router = inject(Router);
   store.tick(Date.now());
   if (!store.session()) return router.parseUrl('/login');
+  if (store.session()?.forced) return router.parseUrl('/account/password');
   const kind: 'options' | 'decisions' = route.data['kind'];
   const id = route.paramMap.get('id')!;
   const matches = store.session()!.grants.filter((g) =>

@@ -88,7 +88,9 @@ test('protected deep links return to the marked login screen and recover to the 
   await expect(page.locator('body')).not.toContainText('private');
   await expect(page.getByRole('heading',{name:'Sign in'})).toBeVisible();
   await expect(page.locator('app-service-map')).toContainText('Database');
-  await expect(page.locator('input')).toHaveCount(0);
+  await expect(page.getByLabel('Username')).toBeVisible();
+  await expect(page.getByLabel('Password')).toHaveAttribute('type','password');
+  await expect(page.getByRole('button',{name:'Sign in'})).toBeEnabled();
   await page.getByRole('link', {name: 'Open system overview'}).click();
   await expect(page.getByText('Contract example 001',{exact:true})).toBeVisible();
 });

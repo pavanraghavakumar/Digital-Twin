@@ -10,6 +10,14 @@ from pathlib import Path
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "seed":
+        from .seed import main as command
+
+        return command(argv[1:])
+    if argv and argv[0] == "create-admin":
+        from .create_admin import main as command
+
+        return command(argv[1:])
     if argv and argv[0] == "backup":
         from .backup import main as command
 
@@ -23,7 +31,8 @@ def main(argv=None):
     from .preflight import inventory
 
     parser = argparse.ArgumentParser(
-        prog="aimi", description="Offline synthetic demonstration. Additional commands: backup, migrate."
+        prog="aimi",
+        description="Offline synthetic demonstration. Additional commands: backup, migrate, seed, create-admin.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     demo = commands.add_parser("demo")

@@ -1,0 +1,208 @@
+{
+  "data_origin": "synthetic",
+  "model_key": "quay-deckhand",
+  "revision": "1.0.0",
+  "family": "deck-crew",
+  "category": "people",
+  "owner": "Animation lead",
+  "source": "source/quay-deckhand.json",
+  "provenance": "Original procedural geometry and woven surface from tools/assets_build.py",
+  "usage_rights": "original-local-trial",
+  "approval": "pending",
+  "variant": "orange",
+  "damage_variants": {},
+  "units": "metres",
+  "axes": "ENU metres -> glTF (east, up, -north)",
+  "dimensions": [
+    0.519,
+    0.736,
+    1.45
+  ],
+  "pivot": [
+    0,
+    0,
+    0
+  ],
+  "bounds": [
+    [
+      -0.2595,
+      -0.15,
+      -0.48
+    ],
+    [
+      0.2595,
+      0.586,
+      0.97
+    ]
+  ],
+  "anchors": {
+    "seat": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "hand-left": [
+      -0.192,
+      0.47,
+      0.31
+    ],
+    "hand-right": [
+      0.192,
+      0.47,
+      0.31
+    ],
+    "sole-left": [
+      -0.116,
+      0.442,
+      -0.48
+    ],
+    "sole-right": [
+      0.116,
+      0.442,
+      -0.48
+    ]
+  },
+  "rig": {
+    "neck": [
+      0.0,
+      0.0,
+      0.655
+    ]
+  },
+  "clips": {
+    "look": 4.0
+  },
+  "poster": {
+    "caption": "Deck crew seated aft in an orange jacket",
+    "camera": [
+      1.45,
+      2.538,
+      1.0715
+    ],
+    "target": [
+      0.0,
+      0.218,
+      0.245
+    ],
+    "seconds": 0
+  },
+  "fallback_label": "Deck crew seated aft in an orange jacket",
+  "levels": {
+    "near": {
+      "path": "models/quay-deckhand-near.glb",
+      "sha256": "11449453493db2bb2df7cf49f5b7ddb8ec7cbc7dd9b9a9b66fdbef1f589737d3",
+      "bytes": 341524,
+      "triangles": 3472,
+      "draw_calls": 8,
+      "buffer_bytes": 333532,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "steel",
+        "paint",
+        "skin",
+        "signal",
+        "glass",
+        "white",
+        "black"
+      ],
+      "bounds": [
+        [
+          -0.2595,
+          -0.15,
+          -0.48
+        ],
+        [
+          0.2595,
+          0.586,
+          0.97
+        ]
+      ]
+    },
+    "medium": {
+      "path": "models/quay-deckhand-medium.glb",
+      "sha256": "2a9eb2babaf1fd5f6d49e50958dcb3e4cb1536729b347d338dbaf23dee0e8656",
+      "bytes": 193652,
+      "triangles": 1940,
+      "draw_calls": 7,
+      "buffer_bytes": 186460,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "steel",
+        "paint",
+        "skin",
+        "signal",
+        "white",
+        "black"
+      ],
+      "bounds": [
+        [
+          -0.2595,
+          -0.15,
+          -0.48
+        ],
+        [
+          0.2595,
+          0.586,
+          0.97
+        ]
+      ]
+    },
+    "far": {
+      "path": "models/quay-deckhand-far.glb",
+      "sha256": "8bf7bdc300f496d7d9755b5ecdb882f1e6699563aac4bae589ed29b49beb754d",
+      "bytes": 81488,
+      "triangles": 780,
+      "draw_calls": 6,
+      "buffer_bytes": 75100,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "steel",
+        "paint",
+        "skin",
+        "signal",
+        "black"
+      ],
+      "bounds": [
+        [
+          -0.2595,
+          -0.15,
+          -0.48
+        ],
+        [
+          0.2595,
+          0.586,
+          0.97
+        ]
+      ]
+    },
+    "proxy": {
+      "path": "models/quay-deckhand-proxy.glb",
+      "sha256": "abe7793f8d22f52cd46bc3e3f4bfa96d5497d4d785edd09b1afcf62e9f86390b",
+      "bytes": 2876,
+      "triangles": 12,
+      "draw_calls": 1,
+      "buffer_bytes": 1272,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "steel"
+      ],
+      "bounds": [
+        [
+          -0.2595,
+          -0.15,
+          -0.48
+        ],
+        [
+          0.2595,
+          0.586,
+          0.97
+        ]
+      ]
+    }
+  },
+  "proxy_only": false
+}

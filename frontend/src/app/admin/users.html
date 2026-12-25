@@ -1,0 +1,75 @@
+<div class="intro">
+  <div><div class="eyebrow">Administration</div><h1>Users</h1></div>
+  <button class="primary" type="button" [disabled]="records.state() !== 'ready'" (click)="open('create')">Create user</button>
+</div>
+<section class="panel" aria-label="User directory">
+  <form class="toolbar" [formGroup]="form" (ngSubmit)="find()">
+    <label>Find a user
+      <input formControlName="search" type="search" placeholder="Username, display name or ID" autocomplete="off">
+      @if (search.invalid && search.touched) { <span class="field-error" role="alert">Use at most 120 characters.</span> }
+    </label>
+    <button class="primary" [disabled]="records.busy()">Search</button>
+    <button class="quiet" type="button" (click)="search.reset(); find()" [disabled]="records.busy()">Clear</button>
+    <button class="quiet" type="button" [disabled]="records.busy()" (click)="records.problem() ? directory.retry() : directory.refresh()">
+      {{ records.problem() ? 'Retry' : 'Refresh' }}
+    </button>
+  </form>
+  @if (message()) { <p class="status inset" role="status">{{ message() }}</p> }
+  <app-load-status [state]="records" />
+  @if (records.value(); as page) {
+    @if (page.items.length) {
+      <table class="comparison directory">
+        <caption class="sr-only">Accounts, active role assignments and management actions</caption>
+        <thead><tr><th>User</th><th>Account</th><th>Active roles and scopes</th><th>Actions</th></tr></thead>
+        <tbody>
+          @for (user of page.items; track user.id) {
+            <tr>
+              <th scope="row">
+                <strong>{{ user.display_name }}</strong>
+                <span class="secondary">{{ user.username }}</span>
+                <span class="secondary code">{{ user.id }}</span>
+              </th>
+              <td>
+                <span class="status" [class.warning]="user.status === 'disabled'">{{ user.status === 'active' ? 'Active' : 'Disabled' }}</span>
+                @if (user.must_change_password) { <span class="secondary">Password change due</span> }
+                <span class="secondary">Version {{ user.version }}</span>
+              </td>
+              <td>
+                @for (grant of user.grants; track grant.id) {
+                  <div class="grant">
+                    <div><strong>{{ grant.role_code }}</strong>
+                      <span class="secondary">{{ scopeName(grant.scope_id, page.scopes) }}</span>
+                    </div>
+                    @if (auth.allowed('core.role.manage')) {
+                      <button class="quiet" type="button" [disabled]="records.state() !== 'ready'"
+                        [attr.aria-label]="'Revoke ' + grant.role_code + ' for ' + user.username + ' in ' + scopeName(grant.scope_id, page.scopes)"
+                        (click)="open('revoke',user,grant)">Revoke</button>
+                    }
+                  </div>
+                } @empty { <span class="muted">No active roles</span> }
+              </td>
+              <td>
+                <div class="actions">
+                  <button type="button" class="quiet" [disabled]="records.state() !== 'ready'"
+                    [attr.aria-label]="'Edit ' + user.username" (click)="open('edit',user)">Edit</button>
+                  @if (auth.allowed('core.role.manage') && user.status === 'active') {
+                    <button type="button" class="quiet" [disabled]="records.state() !== 'ready'"
+                      [attr.aria-label]="'Grant role to ' + user.username" (click)="open('grant',user)">Grant role</button>
+                  }
+                  @if (user.status === 'active') {
+                    <button type="button" class="danger" [disabled]="records.state() !== 'ready'"
+                      [attr.aria-label]="'Disable ' + user.username" (click)="open('disable',user)">Disable</button>
+                  } @else {
+                    <button type="button" class="quiet" [disabled]="records.state() !== 'ready'"
+                      [attr.aria-label]="'Enable ' + user.username" (click)="open('enable',user)">Enable</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else { <p class="empty" role="status">No matching users. Clear the search to see all accounts.</p> }
+    <app-pager [results]="directory" />
+  }
+</section>

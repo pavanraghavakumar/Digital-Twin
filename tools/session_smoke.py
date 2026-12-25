@@ -10,56 +10,57 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import httpx
 from playwright.async_api import async_playwright
 
 from aimi.app import DEFAULT_WEB, ROOT
 from aimi.cli.demo import start, stop
+from aimi.cli.seed import seed
+from aimi.core.auth import hash_password
 from aimi.core.db import connect, initialize
-from aimi.core.http import digest
 
 
 def provision(path: Path):
-    # Identity provisioning is a later feature. The server receives only token hashes.
-    credentials = [
-        (secrets.token_urlsafe(32), secrets.token_urlsafe(32)) for _ in range(5)
-    ]
+    seed(path.parent)
+    credentials = [(f"synthetic-{n}", secrets.token_urlsafe(32)) for n in range(5)]
+    hashes = [hash_password(password) for _, password in credentials]
     now = time.time_ns() // 1_000_000
     with closing(initialize(path)) as db:
         db.execute("BEGIN IMMEDIATE")
-        db.execute(
-            "INSERT INTO core_role VALUES ('PLATFORM_ADMIN','Test admin','global')"
-        )
-        for name in ("core.config.manage", "core.archive.manage"):
-            db.execute("INSERT INTO core_permission VALUES (?,?)", (name, name))
-            db.execute(
-                "INSERT INTO core_role_permission VALUES ('PLATFORM_ADMIN',?)", (name,)
-            )
-        for n, (session, csrf) in enumerate(credentials):
-            user = f"synthetic-{n}"
+        for (user, _), encoded in zip(credentials, hashes, strict=True):
             db.execute(
                 """INSERT INTO core_user(id,username,display_name,password_hash,must_change_password,created_at)
-                   VALUES(?,?,?,'no-password-login',0,?)""",
-                (user, user, user, now),
+                   VALUES(?,?,?,?,0,?)""",
+                (user, user, user, encoded, now),
             )
             db.execute(
                 """INSERT INTO core_role_assignment(id,user_id,role_code,granted_by,granted_at)
                    VALUES(?,?,'PLATFORM_ADMIN',?,?)""",
                 (user, user, user, now),
             )
-            db.execute(
-                "INSERT INTO core_session VALUES(?,?,?,NULL,?,?,?,NULL)",
-                (digest(session), user, digest(csrf), now, now, now + 3600000),
-            )
         db.commit()
     return credentials
+
+
+def authenticate(url, user, password):
+    with httpx.Client(base_url=url, trust_env=False, timeout=15) as client:
+        bootstrap = client.get("/api/v1/auth/bootstrap").raise_for_status().json()
+        auth = (
+            client.post(
+                "/api/v1/auth/login",
+                json={"username": user, "password": password},
+                headers={"X-CSRF-Token": bootstrap["csrf_token"]},
+            )
+            .raise_for_status()
+            .json()
+        )
+        return client.cookies["aimi_session"], auth["csrf_token"]
 
 
 async def trial(url, path, credentials, channel):
     violations = []
     async with async_playwright() as pw:
-        browser = await pw.chromium.launch(
-            channel=channel, args=["--disable-background-networking"]
-        )
+        browser = await pw.chromium.launch(channel=channel, args=["--disable-background-networking"])
         try:
 
             async def local(route):
@@ -70,9 +71,7 @@ async def trial(url, path, credentials, channel):
                     await route.abort()
 
             async def profile(token):
-                context = await browser.new_context(
-                    locale="en-US", service_workers="block"
-                )
+                context = await browser.new_context(locale="en-US", service_workers="block")
                 await context.route("**/*", local)
                 await context.add_cookies(
                     [
@@ -87,9 +86,7 @@ async def trial(url, path, credentials, channel):
                 )
                 page = await context.new_page()
                 await page.goto(url)
-                await page.get_by_text(
-                    "Contract example 001", exact=True
-                ).first.wait_for(timeout=60000)
+                await page.get_by_text("Contract example 001", exact=True).first.wait_for(timeout=60000)
                 assert "aimi_session" not in await page.evaluate("document.cookie")
                 return page
 
@@ -125,32 +122,23 @@ async def trial(url, path, credentials, channel):
             winner = next(n for n, r in enumerate(answers) if r["status"] == 200)
             assert answers[winner]["body"]["value"]["version"] == 2
             assert all(
-                r["body"]["code"] == "VERSION_CONFLICT"
-                and r["body"]["current_version"] == 2
+                r["body"]["code"] == "VERSION_CONFLICT" and r["body"]["current_version"] == 2
                 for n, r in enumerate(answers)
                 if n != winner
             )
             assert await edit(winner) == answers[winner]
             changed = await edit(winner, amount=121)
-            assert (
-                changed["status"] == 409
-                and changed["body"]["code"] == "IDEMPOTENCY_MISMATCH"
-            )
+            assert changed["status"] == 409 and changed["body"]["code"] == "IDEMPOTENCY_MISMATCH"
             with closing(connect(path)) as db:
                 db.execute(
                     "UPDATE core_session SET revoked_at=? WHERE user_id=?",
                     (time.time_ns() // 1_000_000, f"synthetic-{winner}"),
                 )
             revoked = await edit(winner)
-            assert (
-                revoked["status"] == 401
-                and revoked["body"]["code"] == "SESSION_EXPIRED"
-            )
+            assert revoked["status"] == 401 and revoked["body"]["code"] == "SESSION_EXPIRED"
 
             async def archive_status(page):
-                return await page.evaluate(
-                    "async () => (await fetch('/api/v1/admin/archives')).status"
-                )
+                return await page.evaluate("async () => (await fetch('/api/v1/admin/archives')).status")
 
             statuses = await asyncio.gather(*(archive_status(page) for page in pages))
             assert statuses[winner] == 401 and statuses.count(200) == 4
@@ -175,43 +163,33 @@ async def trial(url, path, credentials, channel):
 
 def run(home: Path, channel):
     path = home / "aimi.sqlite"
-    credentials = provision(path)
+    accounts = provision(path)
     with socket.socket() as unused:
         unused.bind(("127.0.0.1", 0))
         port = unused.getsockname()[1]
     url = start(home, DEFAULT_WEB, port, 150)
     try:
+        credentials = [authenticate(url, user, password) for user, password in accounts]
         report = asyncio.run(trial(url, path, credentials, channel))
     finally:
         stop(home)
     assert not (home / "processes.json").exists()
     with closing(initialize(path)) as db:
+        assert db.execute("SELECT count(*) FROM core_change_event WHERE topic='fixture'").fetchone()[0] == 1
         assert (
-            db.execute(
-                "SELECT count(*) FROM core_change_event WHERE topic='fixture'"
-            ).fetchone()[0]
-            == 1
-        )
-        assert (
-            db.execute(
-                "SELECT count(*) FROM core_audit_event WHERE action='fixture.edit'"
-            ).fetchone()[0]
-            == 1
+            db.execute("SELECT count(*) FROM core_audit_event WHERE action='fixture.edit'").fetchone()[0] == 1
         )
         assert db.execute("SELECT count(*) FROM core_idempotency").fetchone()[0] == 1
         assert tuple(
-            db.execute(
-                "SELECT value_json,version FROM core_setting WHERE key='probe.staff.001'"
-            ).fetchone()
+            db.execute("SELECT value_json,version FROM core_setting WHERE key='probe.staff.001'").fetchone()
         ) == ("120", 2)
-    logs = "".join(
-        p.read_text(encoding="utf8") for p in (home / "logs").glob("*.jsonl*")
-    )
+    logs = "".join(p.read_text(encoding="utf8") for p in (home / "logs").glob("*.jsonl*"))
     assert logs and not any(value in logs for pair in credentials for value in pair)
+    assert not any(password in logs for _, password in accounts)
     report.update(
         {
             "data_origin": "synthetic",
-            "session_source": "disposable test records",
+            "session_source": "bootstrap and login with disposable accounts",
             "secret_free_logs": True,
             "reopened_version": 2,
         }
@@ -223,9 +201,7 @@ if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Run with Python assertions enabled.")
     args = argparse.ArgumentParser()
-    args.add_argument(
-        "--channel", default="chrome", choices=["chrome", "msedge", "chromium"]
-    )
+    args.add_argument("--channel", default="chrome", choices=["chrome", "msedge", "chromium"])
     with TemporaryDirectory(prefix="aimi-sessions-") as directory:
         observations = run(Path(directory), args.parse_args().channel)
     output = ROOT / "artifacts/sessions.json"

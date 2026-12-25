@@ -1,0 +1,208 @@
+{
+  "data_origin": "synthetic",
+  "model_key": "yard-mechanic",
+  "revision": "1.0.0",
+  "family": "mechanic",
+  "category": "people",
+  "owner": "3D artist",
+  "source": "source/yard-mechanic.json",
+  "provenance": "Original procedural geometry and woven surface from tools/assets_build.py",
+  "usage_rights": "original-local-trial",
+  "approval": "pending",
+  "variant": "teal",
+  "damage_variants": {},
+  "units": "metres",
+  "axes": "ENU metres -> glTF (east, up, -north)",
+  "dimensions": [
+    0.519,
+    0.736,
+    1.45
+  ],
+  "pivot": [
+    0,
+    0,
+    0
+  ],
+  "bounds": [
+    [
+      -0.2595,
+      -0.15,
+      -0.48
+    ],
+    [
+      0.2595,
+      0.586,
+      0.97
+    ]
+  ],
+  "anchors": {
+    "seat": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "hand-left": [
+      -0.192,
+      0.47,
+      0.31
+    ],
+    "hand-right": [
+      0.192,
+      0.47,
+      0.31
+    ],
+    "sole-left": [
+      -0.116,
+      0.442,
+      -0.48
+    ],
+    "sole-right": [
+      0.116,
+      0.442,
+      -0.48
+    ]
+  },
+  "rig": {
+    "neck": [
+      0.0,
+      0.0,
+      0.655
+    ]
+  },
+  "clips": {
+    "look": 4.0
+  },
+  "poster": {
+    "caption": "Mechanic seated with both hands on the rail",
+    "camera": [
+      1.45,
+      2.538,
+      1.0715
+    ],
+    "target": [
+      0.0,
+      0.218,
+      0.245
+    ],
+    "seconds": 0
+  },
+  "fallback_label": "Mechanic seated with both hands on the rail",
+  "levels": {
+    "near": {
+      "path": "models/yard-mechanic-near.glb",
+      "sha256": "0678ac5a9bd96c0f8b53f7849b2e29a4097e8c734c599f04fc0a72a99742917e",
+      "bytes": 341524,
+      "triangles": 3472,
+      "draw_calls": 8,
+      "buffer_bytes": 333532,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "steel",
+        "paint",
+        "skin",
+        "signal",
+        "glass",
+        "white",
+        "black"
+      ],
+      "bounds": [
+        [
+          -0.2595,
+          -0.15,
+          -0.48
+        ],
+        [
+          0.2595,
+          0.586,
+          0.97
+        ]
+      ]
+    },
+    "medium": {
+      "path": "models/yard-mechanic-medium.glb",
+      "sha256": "642ca295e50c6abc5a312cea23be46da8b9b948f1994c1fe5e6d9615932b0262",
+      "bytes": 193652,
+      "triangles": 1940,
+      "draw_calls": 7,
+      "buffer_bytes": 186460,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "steel",
+        "paint",
+        "skin",
+        "signal",
+        "white",
+        "black"
+      ],
+      "bounds": [
+        [
+          -0.2595,
+          -0.15,
+          -0.48
+        ],
+        [
+          0.2595,
+          0.586,
+          0.97
+        ]
+      ]
+    },
+    "far": {
+      "path": "models/yard-mechanic-far.glb",
+      "sha256": "56134e2da2ee45a97d6dd4b2c02f7eaf87d1255e50b65308404b6ef1383d9770",
+      "bytes": 81488,
+      "triangles": 780,
+      "draw_calls": 6,
+      "buffer_bytes": 75100,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "steel",
+        "paint",
+        "skin",
+        "signal",
+        "black"
+      ],
+      "bounds": [
+        [
+          -0.2595,
+          -0.15,
+          -0.48
+        ],
+        [
+          0.2595,
+          0.586,
+          0.97
+        ]
+      ]
+    },
+    "proxy": {
+      "path": "models/yard-mechanic-proxy.glb",
+      "sha256": "0d7330cdac79a0d62dd4e58f03a203284ec9aa3ab33f1cab5209072db6ec0bc4",
+      "bytes": 2876,
+      "triangles": 12,
+      "draw_calls": 1,
+      "buffer_bytes": 1272,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "steel"
+      ],
+      "bounds": [
+        [
+          -0.2595,
+          -0.15,
+          -0.48
+        ],
+        [
+          0.2595,
+          0.586,
+          0.97
+        ]
+      ]
+    }
+  },
+  "proxy_only": false
+}

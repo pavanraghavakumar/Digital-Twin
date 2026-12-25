@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createServer } from 'node:net';
 
+const { AIMI_ESR_ADMIN_PASSWORD: adminPassword, AIMI_ESR_AUDITOR_PASSWORD: auditorPassword, ...driverEnv } = process.env;
 const url = process.env.AIMI_BASE_URL;
 const binary = process.env.FIREFOX_ESR;
 const executable = process.env.GECKODRIVER;
@@ -20,7 +21,7 @@ await new Promise((ok) => probe.listen(0, '127.0.0.1', ok));
 const port = String(probe.address().port);
 await new Promise((ok) => probe.close(ok));
 const driver = spawn(executable, ['--host', '127.0.0.1', '--port', port, '--log', 'error'], {
-  windowsHide: true, stdio: 'inherit',
+  windowsHide: true, stdio: 'inherit', env: driverEnv,
 });
 async function call(path, data, method = data ? 'POST' : 'GET') {
   const response = await fetch('http://127.0.0.1:' + port + path, {
@@ -108,6 +109,70 @@ try {
   await waitFor("!document.querySelector('[role=dialog]')");
   assert(await run('return document.documentElement.scrollWidth <= window.innerWidth'));
   console.log('PASS native 200% zoom, dialog and table at', initial[0], 'to', zoomed[0], 'CSS px.');
+
+  if (adminPassword && auditorPassword) {
+    // Send credentials as WebDriver field input, never as script text or diagnostics.
+    const origin = new URL(url).origin;
+    const local = async () => assert.equal(await run('return location.origin'), origin);
+    const type = async (selector, text) => {
+      await local();
+      const element = await call(session + '/element', {using:'css selector', value:selector});
+      const id = element['element-6066-11e4-a52e-4f735466cecf'];
+      try {
+        await call(session + '/element/' + id + '/value', {text});
+      } catch {
+        throw new Error('Could not enter a sign-in field.');
+      }
+    };
+    const press = async value => call(session + '/actions', {actions:[{type:'key', id:'keyboard', actions:[
+      {type:'keyDown',value}, {type:'keyUp',value},
+    ]}]});
+    const checkLayout = async () => {
+      await local();
+      assert(await run("return document.body.innerText.includes('SYNTHETIC DATA · DEMONSTRATION')"));
+      assert(await run('return document.documentElement.scrollWidth <= window.innerWidth'));
+      assert(await run('return window.devicePixelRatio >= ' + (initial[1] * 1.99)));
+    };
+    const signIn = async (name, password) => {
+      await waitFor("document.querySelector('.welcome button.primary:enabled')");
+      await checkLayout();
+      await type('input[formcontrolname=username]', name);
+      await type('input[formcontrolname=password]', password);
+      await press('\uE007');
+      await waitFor("document.querySelector('nav.areas')");
+      assert(await run("return location.pathname !== '/account/password'"), 'Complete first-use changes before this smoke.');
+    };
+    const signOut = async () => {
+      await run("document.querySelector('nav.areas button').click()");
+      await waitFor("document.querySelector('.welcome button.primary:enabled')");
+      assert(await run("return !document.querySelector('.directory, .audit, app-setting, nav.areas')"));
+    };
+    await run("document.querySelector('.sign-in').click()");
+    await signIn('admin', adminPassword);
+    await waitFor("document.querySelector('.directory tbody tr')");
+    assert(await run("return !document.querySelector('nav a[href*=audit]')"));
+    await checkLayout();
+    await run("document.querySelector('.directory button[aria-label^=\"Grant role\"]').click()");
+    await waitFor("document.querySelector('[role=dialog] select')");
+    await checkLayout();
+    await press('\uE00C');
+    await waitFor("!document.querySelector('[role=dialog]')");
+    await run("document.querySelector('nav a[href*=settings]').click()");
+    await waitFor("document.querySelectorAll('app-setting input[type=number]').length === 2");
+    await checkLayout();
+    await signOut();
+    await signIn('auditor', auditorPassword);
+    await waitFor("document.querySelector('.audit tbody tr')");
+    assert(await run("return !document.querySelector('nav a[href*=users], nav a[href*=settings]')"));
+    await checkLayout();
+    await run("document.querySelector('.audit tbody button').click()");
+    await waitFor("document.querySelector('[role=dialog]')?.innerText.includes('Operation ID')");
+    await checkLayout();
+    await press('\uE00C');
+    await waitFor("!document.querySelector('[role=dialog]')");
+    await signOut();
+    console.log('PASS Firefox ESR 200% zoom, keyboard sign-in, role visibility, users, settings, audit detail and sign-out.');
+  }
 } finally {
   if (session) await call(session, undefined, 'DELETE').catch(() => {});
   driver.kill();

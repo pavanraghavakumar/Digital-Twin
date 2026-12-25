@@ -17,7 +17,8 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from aimi.core.db import Conflict, audit, connect, immediate
+from aimi.core.db import Conflict, connect
+from aimi.core.history import Actor, reject
 
 from . import Problem, ProblemBody
 
@@ -55,6 +56,9 @@ SECURITY_CODES = {
     "PACKAGE_INVALID",
     "CHECKSUM_FAILED",
     "TOO_MANY_ATTEMPTS",
+    "LOGIN_FAILED",
+    "PASSWORD_CHANGE_REQUIRED",
+    "CURRENT_PASSWORD_INVALID",
 }
 
 
@@ -128,20 +132,33 @@ def response_for(request: Request, error: Problem) -> JSONResponse:
 
 
 def on_problem(request: Request, error: Problem):
-    if error.code in SECURITY_CODES and request.app.state.db_path.is_file():
+    if (
+        (
+            error.code in SECURITY_CODES
+            or error.status in (401, 403)
+            or (error.status in (404, 409, 422) and hasattr(request.state, "user_id"))
+        )
+        and not getattr(request.state, "reject_recorded", False)
+        and request.app.state.db_path.is_file()
+    ):
         try:
             with closing(connect(request.app.state.db_path)) as db:
-                immediate(
+                actor = Actor(
+                    getattr(request.state, "user_id", None),
+                    getattr(request.state, "role", None),
+                    getattr(request.state, "operation_id", None) or str(uuid4()),
+                    request.state.correlation_id,
+                    getattr(request.state, "scope_id", None),
+                    getattr(request.state, "generation", None),
+                    getattr(request.state, "exercise_xt", None),
+                )
+                reject(
                     db,
-                    lambda c: audit(
-                        c,
-                        action="security." + error.code,
-                        object_type="route",
-                        object_id=getattr(request.scope.get("route"), "path", "unmatched"),
-                        actor=getattr(request.state, "user_id", None),
-                        operation_id=str(uuid4()),
-                        correlation_id=request.state.correlation_id,
-                    ),
+                    actor,
+                    code=error.code,
+                    route=getattr(request.scope.get("route"), "path", "unmatched"),
+                    now=request.app.state.now(),
+                    on_rejection=getattr(request.state, "on_rejection", None),
                 )
         except sqlite3.Error, RuntimeError:
             log_event(request, "security.audit_unavailable", 503, 0)
@@ -155,8 +172,8 @@ def install(app: FastAPI) -> None:
     app.add_exception_handler(Problem, on_problem)
 
     @app.exception_handler(Conflict)
-    async def conflict(request, exc):
-        return response_for(
+    def conflict(request, exc):
+        return on_problem(
             request,
             Problem(
                 exc.status,
@@ -202,6 +219,18 @@ class Boundary(BaseHTTPMiddleware):
         request.state.correlation_id = cid if re.fullmatch(r"[a-zA-Z0-9_.-]{1,80}", cid) else str(uuid4())
         request.state.nonce = secrets.token_urlsafe(24)
         try:
+            from aimi.core.auth.session import BOOT, SESSION
+
+            seen = set()
+            for header in request.headers.getlist("cookie"):
+                for item in header.split(";"):
+                    name = item.partition("=")[0].strip()
+                    if name in (SESSION, BOOT):
+                        if name in seen:
+                            raise Problem(
+                                403, "CSRF_FAILED", "Remove duplicate sign-in cookies and try again."
+                            )
+                        seen.add(name)
             for name in SINGLETON_HEADERS:
                 if len(request.headers.getlist(name)) > 1:
                     raise Problem(
@@ -247,6 +276,8 @@ class Boundary(BaseHTTPMiddleware):
         except Problem as error:
             from starlette.concurrency import run_in_threadpool
 
+            if request.method == "POST" and request.url.path == "/api/v1/auth/login":
+                request.app.state.challenges.discard(request)
             response = await run_in_threadpool(on_problem, request, error)
         except Exception:
             response = response_for(
@@ -255,6 +286,10 @@ class Boundary(BaseHTTPMiddleware):
         response.headers.setdefault("X-Correlation-ID", request.state.correlation_id)
         request.state.correlation_id = response.headers["X-Correlation-ID"]
         response.headers["X-Data-Origin"] = "synthetic"
+        if hasattr(request.state, "retry_after"):
+            response.headers["Retry-After"] = str(request.state.retry_after)
+        if hasattr(request.state, "idle_expires_at") and response.status_code < 400:
+            response.headers["X-Idle-Expires-At"] = request.state.idle_expires_at
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Cache-Control"] = "no-store"

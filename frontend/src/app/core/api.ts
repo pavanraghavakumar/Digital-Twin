@@ -1,7 +1,8 @@
-import { HttpClient, HttpContext, HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpContextToken, HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, Subscription, catchError, map, throwError, timeout } from 'rxjs';
 import { SessionStore } from './session';
+import { InvalidPayload } from './identity';
 import type { Fixture, GetHealthData, GetHealthResponse as Health, ListFixtureData, ListFixtureResponse as FixturePage, EditFixtureData, EditFixtureResponse as FixtureResult } from './openapi';
 
 export const EDIT_TAG = new HttpContextToken<string | null>(() => null);
@@ -9,20 +10,19 @@ export const REQUEST_ID = new HttpContextToken(() => crypto.randomUUID());
 const OWNER = new HttpContextToken<number | null>(() => null);
 const staleContext = () => new HttpErrorResponse({ status: 409, error: { code: 'ACCESS_CONTEXT_CHANGED' } });
 const invalidated = new Set(['STALE_GENERATION', 'GENERATION_STALE', 'ACCESS_CONTEXT_CHANGED']);
-class InvalidPayload extends Error {}
 
 export const apiHeaders: HttpInterceptorFn = (request, next) => {
   if (!request.url.startsWith('/api/v1/')) return next(request);
   const session = inject(SessionStore);
-  session.tick(Date.now());
   const owner = request.context.get(OWNER) ?? session.revision;
+  session.tick(Date.now());
   request.context.set(OWNER, owner);
   // A retry carries the original context. Never resubmit a prior user's action as their successor.
   if (session.revision !== owner) return throwError(staleContext);
   const headers: Record<string, string> = { 'X-Correlation-ID': request.context.get(REQUEST_ID) };
   const tag = request.context.get(EDIT_TAG);
   if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
-    const token = session.session()?.csrf;
+    const token = request.url === '/api/v1/auth/login' ? null : session.session()?.csrf;
     if (token) headers['X-CSRF-Token'] = token;
     if (tag !== null) headers['If-Match'] = tag;
   }
@@ -30,13 +30,15 @@ export const apiHeaders: HttpInterceptorFn = (request, next) => {
     map((event) => {
       session.tick(Date.now());
       if (session.revision !== owner) throw staleContext();
+      if (event instanceof HttpResponse) session.updateIdle(event.headers.get('X-Idle-Expires-At'));
       return event;
     }),
     catchError((err: unknown) => {
       if (session.revision !== owner) return throwError(staleContext);
       if (err instanceof HttpErrorResponse) {
-        if (err.status === 401) session.expire();
-        else if (err.status === 403 && err.error?.code !== 'CSRF_FAILED') session.clear();
+        if (err.status === 401 && !['LOGIN_FAILED', 'CURRENT_PASSWORD_INVALID'].includes(err.error?.code)) session.expire();
+        else if (err.status === 403 && session.session() &&
+            !['CSRF_FAILED','CURRENT_PASSWORD_INVALID'].includes(err.error?.code)) session.clear();
         else if (invalidated.has(err.error?.code)) session.invalidateScope();
       }
       return throwError(() => err);
@@ -90,6 +92,11 @@ export class ProblemHandler {
     const status = http?.status ?? 0;
     const code = typeof body?.code === 'string' ? body.code : 'UNAVAILABLE';
     const recovery: Record<string, string> = {
+      CURRENT_PASSWORD_INVALID: 'Your password was not changed. Check the highlighted field.',
+      DUPLICATE_GRANT: 'This role is already assigned in the selected scope.',
+      LOGIN_FAILED: 'Sign-in failed. Check the username and password and try again.',
+      CSRF_FAILED: 'Your security token is no longer valid. Try again or reload the page.',
+      PASSWORD_CHANGE_REQUIRED: 'Change your password before continuing.',
       IDEMPOTENCY_MISMATCH: 'The request changed. Review it and start a new action.',
       UPDATE_OUT_OF_SEQUENCE: 'Refresh the exercise and apply the next available update.',
       PACKAGE_INVALID: 'Check the package and try again. Nothing was imported.',
@@ -111,7 +118,8 @@ export class ProblemHandler {
         'Cannot reach the local service. Check that the demo is running.',
       reference: body?.correlation_id ?? http?.headers.get('X-Correlation-ID') ?? undefined,
       version: body?.current_version,
-      fields: [400, 409, 422].includes(status) && Array.isArray(body?.errors) ? body.errors : [],
+      fields: ([400, 409, 422].includes(status) || code === 'CURRENT_PASSWORD_INVALID') && Array.isArray(body?.errors)
+        ? body.errors.filter((item: Problem['fields'][number]) => text(item?.field) && text(item?.message)) : [],
     };
   }
 }

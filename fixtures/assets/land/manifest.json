@@ -1,0 +1,69 @@
+{
+  "data_origin": "synthetic",
+  "package": "EX-YARD-01-ART",
+  "revision": "1.0.0",
+  "exercise": "EX-YARD-01",
+  "scene_id": "glass-yard-01",
+  "area": "glass-yard",
+  "domain": "land",
+  "format_version": "aimi-assets-1",
+  "files": {
+    "source/yard-generator.json": {
+      "sha256": "49c9de03d901d44e14bc13499e5fda22c3a7e985b0e2571c69ecb3c2c3bbb35a",
+      "bytes": 11935
+    },
+    "models/yard-generator-near.glb": {
+      "sha256": "0d73ebd23f2a53fe01cce6f60d9f12f1000e1049040dfc9ef732d4bc57749c68",
+      "bytes": 110596
+    },
+    "models/yard-generator-medium.glb": {
+      "sha256": "d5ea79544aa8316461d57615bff875e74a4c4831ff7063a8c7aba4380901b89e",
+      "bytes": 84088
+    },
+    "models/yard-generator-far.glb": {
+      "sha256": "21ca2495a93bb6c1944df70a20f97294f689d80614f66476b5d00117b5719d77",
+      "bytes": 37920
+    },
+    "models/yard-generator-proxy.glb": {
+      "sha256": "ae7724d3da5effdb6e877bd6f43cbbaeef38e446b0bbf4f2941a46811339a628",
+      "bytes": 2724
+    },
+    "catalogue/yard-generator.json": {
+      "sha256": "388ee63064cf714cc41fa7ca2fe3ce9336ab2f83e2c33fa35d6f7560d3680445",
+      "bytes": 3619
+    },
+    "source/yard-mechanic.json": {
+      "sha256": "bde0b11806308e37282a613fd32aa819c7d8bd0d0cad48472174d3573ed8dc3d",
+      "bytes": 7957
+    },
+    "models/yard-mechanic-near.glb": {
+      "sha256": "0678ac5a9bd96c0f8b53f7849b2e29a4097e8c734c599f04fc0a72a99742917e",
+      "bytes": 341524
+    },
+    "models/yard-mechanic-medium.glb": {
+      "sha256": "642ca295e50c6abc5a312cea23be46da8b9b948f1994c1fe5e6d9615932b0262",
+      "bytes": 193652
+    },
+    "models/yard-mechanic-far.glb": {
+      "sha256": "56134e2da2ee45a97d6dd4b2c02f7eaf87d1255e50b65308404b6ef1383d9770",
+      "bytes": 81488
+    },
+    "models/yard-mechanic-proxy.glb": {
+      "sha256": "0d7330cdac79a0d62dd4e58f03a203284ec9aa3ab33f1cab5209072db6ec0bc4",
+      "bytes": 2876
+    },
+    "catalogue/yard-mechanic.json": {
+      "sha256": "d5c3fa99882f538861cd3ab00084401073c9d4d341b3cec64d3fc76c7bdb9d48",
+      "bytes": 3781
+    },
+    "scene.json": {
+      "sha256": "4fde53fa0e5f6dbfb076585fbd11080f41ed992ebad595c41e76c941ad233b2d",
+      "bytes": 8870
+    }
+  },
+  "catalogue": [
+    "catalogue/yard-generator.json",
+    "catalogue/yard-mechanic.json"
+  ],
+  "scene": "scene.json"
+}

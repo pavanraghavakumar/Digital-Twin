@@ -1,0 +1,218 @@
+{
+  "data_origin": "synthetic",
+  "package": "EX-PORT-01-ART",
+  "revision": "1.0.0",
+  "exercise": "EX-PORT-01",
+  "scene_id": "blue-quay-01",
+  "area": "blue-quay",
+  "domain": "harbour",
+  "banners": [
+    "SYNTHETIC DATA · DEMONSTRATION",
+    "SYNTHETIC DATA · FICTIONAL SCENARIO"
+  ],
+  "grid": "local ENU metres",
+  "environment": "Local daylight calibration with fixed shadows",
+  "overview": "blue-quay · labelled trial markers",
+  "actors": [
+    {
+      "data_origin": "synthetic",
+      "package": "EX-PORT-01-ART",
+      "revision": "1.0.0",
+      "exercise": "EX-PORT-01",
+      "scene_id": "blue-quay-01",
+      "area": "blue-quay",
+      "domain": "harbour",
+      "actor_key": "BQ-TUG-01",
+      "model_key": "quay-tug",
+      "model_revision": "1.0.0",
+      "exercise_ref": "BQ-TUG-01",
+      "role": "Tug",
+      "basis": "scripted",
+      "bindings": {
+        "scripted": {
+          "kind": "cue",
+          "source_ref": "BQ-CUE-01"
+        }
+      },
+      "pose": {
+        "enu": [
+          5,
+          7,
+          0
+        ],
+        "heading": 0
+      },
+      "parent": null,
+      "attachment": null,
+      "state": "ready",
+      "test_id": "DR-17.T1",
+      "approval": "pending"
+    },
+    {
+      "data_origin": "synthetic",
+      "package": "EX-PORT-01-ART",
+      "revision": "1.0.0",
+      "exercise": "EX-PORT-01",
+      "scene_id": "blue-quay-01",
+      "area": "blue-quay",
+      "domain": "harbour",
+      "actor_key": "BQ-DECK-01",
+      "model_key": "quay-deckhand",
+      "model_revision": "1.0.0",
+      "exercise_ref": "BQ-DECK-01",
+      "role": "Deck crew",
+      "basis": "scripted",
+      "bindings": {
+        "scripted": {
+          "kind": "cue",
+          "source_ref": "BQ-CUE-02"
+        }
+      },
+      "pose": {
+        "enu": [
+          0,
+          0,
+          0
+        ],
+        "heading": 0
+      },
+      "parent": "BQ-TUG-01",
+      "attachment": "seat",
+      "state": "ready",
+      "test_id": "DR-17.T1",
+      "approval": "pending"
+    }
+  ],
+  "tracks": [
+    {
+      "data_origin": "synthetic",
+      "actor_key": "BQ-TUG-01",
+      "revision": "1.0.0",
+      "basis": "scripted",
+      "source_ref": "BQ-CUE-01",
+      "states": [
+        {
+          "at": 0,
+          "duration": 8,
+          "clip": "underway",
+          "pose": "ready",
+          "visible": true,
+          "parent": null,
+          "attachment": null,
+          "caption": "Tug moving along the quay",
+          "still": "BQ-TUG-01 · Tug moving along the quay",
+          "start": {
+            "enu": [
+              5,
+              7,
+              0
+            ],
+            "heading": 0
+          },
+          "end": {
+            "enu": [
+              5,
+              17,
+              0
+            ],
+            "heading": 0
+          },
+          "variant": "red"
+        },
+        {
+          "at": 8,
+          "duration": 4,
+          "clip": null,
+          "pose": "held",
+          "visible": true,
+          "parent": null,
+          "attachment": null,
+          "caption": "Hold at the last position",
+          "still": "BQ-TUG-01 · Hold at the last position",
+          "start": {
+            "enu": [
+              5,
+              17,
+              0
+            ],
+            "heading": 0
+          },
+          "end": {
+            "enu": [
+              5,
+              17,
+              0
+            ],
+            "heading": 0
+          },
+          "variant": "red"
+        }
+      ]
+    },
+    {
+      "data_origin": "synthetic",
+      "actor_key": "BQ-DECK-01",
+      "revision": "1.0.0",
+      "basis": "scripted",
+      "source_ref": "BQ-CUE-02",
+      "states": [
+        {
+          "at": 0,
+          "duration": 8,
+          "clip": "look",
+          "pose": "ready",
+          "visible": true,
+          "parent": "BQ-TUG-01",
+          "attachment": "seat",
+          "caption": "Crew member follows the moving deck",
+          "still": "BQ-DECK-01 · Crew member follows the moving deck",
+          "start": {
+            "enu": [
+              0,
+              0,
+              0
+            ],
+            "heading": 0
+          },
+          "end": {
+            "enu": [
+              0,
+              0,
+              0
+            ],
+            "heading": 0
+          },
+          "variant": "orange"
+        },
+        {
+          "at": 8,
+          "duration": 4,
+          "clip": null,
+          "pose": "held",
+          "visible": true,
+          "parent": "BQ-TUG-01",
+          "attachment": "seat",
+          "caption": "Hold at the last position",
+          "still": "BQ-DECK-01 · Hold at the last position",
+          "start": {
+            "enu": [
+              0,
+              0,
+              0
+            ],
+            "heading": 0
+          },
+          "end": {
+            "enu": [
+              0,
+              0,
+              0
+            ],
+            "heading": 0
+          },
+          "variant": "orange"
+        }
+      ]
+    }
+  ]
+}

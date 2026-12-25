@@ -1,0 +1,386 @@
+{
+  "data_origin": "synthetic",
+  "package": "EX-YARD-01-ART",
+  "revision": "1.0.0",
+  "exercise": "EX-YARD-01",
+  "scene_id": "glass-yard-01",
+  "area": "glass-yard",
+  "domain": "land",
+  "banners": [
+    "SYNTHETIC DATA · DEMONSTRATION",
+    "SYNTHETIC DATA · FICTIONAL SCENARIO"
+  ],
+  "grid": "local ENU metres",
+  "environment": "Local daylight calibration with fixed shadows",
+  "overview": "glass-yard · labelled trial markers",
+  "actors": [
+    {
+      "data_origin": "synthetic",
+      "package": "EX-YARD-01-ART",
+      "revision": "1.0.0",
+      "exercise": "EX-YARD-01",
+      "scene_id": "glass-yard-01",
+      "area": "glass-yard",
+      "domain": "land",
+      "actor_key": "GY-GEN-01",
+      "model_key": "yard-generator",
+      "model_revision": "1.0.0",
+      "exercise_ref": "GY-GEN-01",
+      "role": "Portable generator 1",
+      "basis": "recorded",
+      "bindings": {
+        "recorded": {
+          "kind": "report",
+          "source_ref": "GY-OBS-01"
+        },
+        "projected": {
+          "kind": "activity",
+          "source_ref": "SERVICE-GEN-01"
+        }
+      },
+      "pose": {
+        "enu": [
+          3,
+          2,
+          0
+        ],
+        "heading": 0
+      },
+      "parent": null,
+      "attachment": null,
+      "state": "ready",
+      "test_id": "DR-15.T1",
+      "approval": "pending"
+    },
+    {
+      "data_origin": "synthetic",
+      "package": "EX-YARD-01-ART",
+      "revision": "1.0.0",
+      "exercise": "EX-YARD-01",
+      "scene_id": "glass-yard-01",
+      "area": "glass-yard",
+      "domain": "land",
+      "actor_key": "GY-GEN-02",
+      "model_key": "yard-generator",
+      "model_revision": "1.0.0",
+      "exercise_ref": "GY-GEN-02",
+      "role": "Portable generator 2",
+      "basis": "scripted",
+      "bindings": {
+        "scripted": {
+          "kind": "cue",
+          "source_ref": "GY-CUE-02"
+        }
+      },
+      "pose": {
+        "enu": [
+          6,
+          2,
+          0
+        ],
+        "heading": 0
+      },
+      "parent": null,
+      "attachment": null,
+      "state": "ready",
+      "test_id": "DR-15.T1",
+      "approval": "pending"
+    },
+    {
+      "data_origin": "synthetic",
+      "package": "EX-YARD-01-ART",
+      "revision": "1.0.0",
+      "exercise": "EX-YARD-01",
+      "scene_id": "glass-yard-01",
+      "area": "glass-yard",
+      "domain": "land",
+      "actor_key": "GY-MEC-01",
+      "model_key": "yard-mechanic",
+      "model_revision": "1.0.0",
+      "exercise_ref": "GY-MEC-01",
+      "role": "Mechanic",
+      "basis": "scripted",
+      "bindings": {
+        "scripted": {
+          "kind": "cue",
+          "source_ref": "GY-CUE-03"
+        }
+      },
+      "pose": {
+        "enu": [
+          0,
+          0,
+          0
+        ],
+        "heading": 0
+      },
+      "parent": "GY-GEN-02",
+      "attachment": "seat",
+      "state": "ready",
+      "test_id": "DR-15.T1",
+      "approval": "pending"
+    }
+  ],
+  "tracks": [
+    {
+      "data_origin": "synthetic",
+      "actor_key": "GY-GEN-01",
+      "revision": "1.0.0",
+      "basis": "recorded",
+      "source_ref": "GY-OBS-01",
+      "states": [
+        {
+          "at": 0,
+          "duration": 8,
+          "clip": "cooling",
+          "pose": "ready",
+          "visible": true,
+          "parent": null,
+          "attachment": null,
+          "caption": "Cooling fan at the reported position",
+          "still": "GY-GEN-01 · Cooling fan at the reported position",
+          "start": {
+            "enu": [
+              3,
+              2,
+              0
+            ],
+            "heading": 0
+          },
+          "end": {
+            "enu": [
+              3,
+              2,
+              0
+            ],
+            "heading": 0
+          },
+          "variant": "amber"
+        },
+        {
+          "at": 8,
+          "duration": 4,
+          "clip": null,
+          "pose": "held",
+          "visible": true,
+          "parent": null,
+          "attachment": null,
+          "caption": "Hold at the last position",
+          "still": "GY-GEN-01 · Hold at the last position",
+          "start": {
+            "enu": [
+              3,
+              2,
+              0
+            ],
+            "heading": 0
+          },
+          "end": {
+            "enu": [
+              3,
+              2,
+              0
+            ],
+            "heading": 0
+          },
+          "variant": "amber"
+        }
+      ]
+    },
+    {
+      "data_origin": "synthetic",
+      "actor_key": "GY-GEN-01",
+      "revision": "1.0.0",
+      "basis": "projected",
+      "source_ref": "SERVICE-GEN-01",
+      "states": [
+        {
+          "at": 0,
+          "duration": 8,
+          "clip": "cooling",
+          "pose": "ready",
+          "visible": true,
+          "parent": null,
+          "attachment": null,
+          "caption": "Generator service during the saved activity",
+          "still": "GY-GEN-01 · Generator service during the saved activity",
+          "start": {
+            "enu": [
+              3,
+              2,
+              0
+            ],
+            "heading": 0
+          },
+          "end": {
+            "enu": [
+              3,
+              2,
+              0
+            ],
+            "heading": 0
+          },
+          "variant": "amber"
+        },
+        {
+          "at": 8,
+          "duration": 4,
+          "clip": null,
+          "pose": "held",
+          "visible": true,
+          "parent": null,
+          "attachment": null,
+          "caption": "Hold at the last position",
+          "still": "GY-GEN-01 · Hold at the last position",
+          "start": {
+            "enu": [
+              3,
+              2,
+              0
+            ],
+            "heading": 0
+          },
+          "end": {
+            "enu": [
+              3,
+              2,
+              0
+            ],
+            "heading": 0
+          },
+          "variant": "amber"
+        }
+      ]
+    },
+    {
+      "data_origin": "synthetic",
+      "actor_key": "GY-GEN-02",
+      "revision": "1.0.0",
+      "basis": "scripted",
+      "source_ref": "GY-CUE-02",
+      "states": [
+        {
+          "at": 0,
+          "duration": 8,
+          "clip": "cooling",
+          "pose": "ready",
+          "visible": true,
+          "parent": null,
+          "attachment": null,
+          "caption": "Second generator at the service station",
+          "still": "GY-GEN-02 · Second generator at the service station",
+          "start": {
+            "enu": [
+              6,
+              2,
+              0
+            ],
+            "heading": 0
+          },
+          "end": {
+            "enu": [
+              6,
+              2,
+              0
+            ],
+            "heading": 0
+          },
+          "variant": "amber"
+        },
+        {
+          "at": 8,
+          "duration": 4,
+          "clip": null,
+          "pose": "held",
+          "visible": true,
+          "parent": null,
+          "attachment": null,
+          "caption": "Hold at the last position",
+          "still": "GY-GEN-02 · Hold at the last position",
+          "start": {
+            "enu": [
+              6,
+              2,
+              0
+            ],
+            "heading": 0
+          },
+          "end": {
+            "enu": [
+              6,
+              2,
+              0
+            ],
+            "heading": 0
+          },
+          "variant": "amber"
+        }
+      ]
+    },
+    {
+      "data_origin": "synthetic",
+      "actor_key": "GY-MEC-01",
+      "revision": "1.0.0",
+      "basis": "scripted",
+      "source_ref": "GY-CUE-03",
+      "states": [
+        {
+          "at": 0,
+          "duration": 8,
+          "clip": "look",
+          "pose": "ready",
+          "visible": true,
+          "parent": "GY-GEN-02",
+          "attachment": "seat",
+          "caption": "The mechanic checks the panel",
+          "still": "GY-MEC-01 · The mechanic checks the panel",
+          "start": {
+            "enu": [
+              0,
+              0,
+              0
+            ],
+            "heading": 0
+          },
+          "end": {
+            "enu": [
+              0,
+              0,
+              0
+            ],
+            "heading": 0
+          },
+          "variant": "teal"
+        },
+        {
+          "at": 8,
+          "duration": 4,
+          "clip": null,
+          "pose": "held",
+          "visible": true,
+          "parent": "GY-GEN-02",
+          "attachment": "seat",
+          "caption": "Hold at the last position",
+          "still": "GY-MEC-01 · Hold at the last position",
+          "start": {
+            "enu": [
+              0,
+              0,
+              0
+            ],
+            "heading": 0
+          },
+          "end": {
+            "enu": [
+              0,
+              0,
+              0
+            ],
+            "heading": 0
+          },
+          "variant": "teal"
+        }
+      ]
+    }
+  ]
+}

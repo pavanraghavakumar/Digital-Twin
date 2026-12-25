@@ -13,6 +13,7 @@ from pydantic import Field
 from .db import REVISION, connect
 from .http import Synthetic
 from .http.operations import utc_iso
+from .permissions import SERVICE_ID
 
 
 class Health(Synthetic):
@@ -67,6 +68,13 @@ def health(request: Request) -> Health:
             data.failed_jobs = db.execute("SELECT count(*) FROM core_task WHERE status='failed'").fetchone()[
                 0
             ]
+            if db.execute(
+                "SELECT 1 FROM core_user WHERE id=? AND (status='disabled' OR locked_until_at>?)",
+                (SERVICE_ID, now),
+            ).fetchone():
+                data.feed = "offline"
+                # An earlier contact cannot prove recovery after re-enablement.
+                s.feed_contact = None
             data.database = "ok"
     except sqlite3.Error, RuntimeError:
         return data

@@ -1,0 +1,57 @@
+<div class="intro">
+  <div><div class="eyebrow">Security · Read only</div><h1>Audit history</h1></div>
+  <button type="button" class="quiet" [disabled]="records.busy()" (click)="records.problem() ? events.retry() : events.refresh()">
+    {{ records.problem() ? 'Retry' : 'Refresh' }}
+  </button>
+</div>
+<section class="panel" aria-label="Decision history">
+  <form class="inset stack" [formGroup]="search" (ngSubmit)="find()">
+    <div class="filter-grid">
+      @for (item of filters; track item[0]) {
+        <label>{{ item[1] }}
+          <input [formControlName]="item[0]" [type]="item[0].endsWith('_at') ? 'datetime-local' : 'text'" autocomplete="off">
+          <app-field-error [control]="search.controls[item[0]]" [name]="item[0]" [problem]="records.problem()"
+            [hint]="item[0] === 'to_at' ? 'Choose an end time at or after the start.' : 'Use up to 180 characters.'" />
+        </label>
+      }
+      <label>Results per page
+        <select formControlName="limit">
+          <option value="">Configured size</option><option value="10">10</option>
+          <option value="25">25</option><option value="50">50</option><option value="100">100</option>
+        </select>
+      </label>
+    </div>
+    <div class="actions">
+      <button class="primary" [disabled]="records.busy()">Search history</button>
+      <button class="quiet" type="button" [disabled]="records.busy()" (click)="search.reset(); find()">Clear filters</button>
+      <span class="muted">All filters use exact matches. Times are inclusive.</span>
+    </div>
+  </form>
+  <app-load-status [state]="records" />
+  @if (records.value(); as page) {
+    @if (page.items.length) {
+      <table class="comparison audit">
+        <caption class="sr-only">Immutable history, newest first</caption>
+        <thead><tr><th>Event · Local time</th><th>Actor · Effective role</th><th>Object</th><th>Scope</th><th>Details</th></tr></thead>
+        <tbody>
+          @for (event of page.items; track event.seq) {
+            <tr>
+              <th scope="row"><strong>{{ event.action }}</strong>
+                <span class="secondary">{{ event.occurred_at | date:'medium' }}</span>
+              </th>
+              <td><span>{{ event.actor_role_code || 'Unassigned' }}</span>
+                <span class="secondary code">{{ event.actor_user_id || 'Unknown actor' }}</span>
+              </td>
+              <td><span>{{ event.object_type }}</span><span class="secondary code">{{ event.object_id }}</span></td>
+              <td data-label="Scope">{{ event.scope_id || 'No exercise scope' }}</td>
+              <td><button class="quiet" type="button" (click)="inspect(event)" [attr.aria-label]="'Inspect event ' + event.seq">
+                Inspect <span aria-hidden="true">↗</span>
+              </button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else { <p class="empty" role="status">No events match these filters. Broaden the time range or clear the filters.</p> }
+    <app-pager [results]="events" />
+  }
+</section>

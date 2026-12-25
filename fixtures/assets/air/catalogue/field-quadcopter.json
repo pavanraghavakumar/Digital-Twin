@@ -1,0 +1,204 @@
+{
+  "data_origin": "synthetic",
+  "model_key": "field-quadcopter",
+  "revision": "1.0.0",
+  "family": "quadcopter",
+  "category": "aircraft",
+  "owner": "Animation lead",
+  "source": "source/field-quadcopter.json",
+  "provenance": "Original procedural geometry and woven surface from tools/assets_build.py",
+  "usage_rights": "original-local-trial",
+  "approval": "pending",
+  "variant": "teal",
+  "damage_variants": {},
+  "units": "metres",
+  "axes": "ENU metres -> glTF (east, up, -north)",
+  "dimensions": [
+    1.002,
+    0.647,
+    0.328
+  ],
+  "pivot": [
+    0,
+    0,
+    0
+  ],
+  "bounds": [
+    [
+      -0.501,
+      -0.3235,
+      0.0
+    ],
+    [
+      0.501,
+      0.3235,
+      0.328
+    ]
+  ],
+  "anchors": {
+    "camera": [
+      0.0,
+      0.209,
+      0.12
+    ],
+    "pad": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "rig": {
+    "rotor1": [
+      -0.29,
+      -0.28,
+      0.305
+    ],
+    "rotor2": [
+      -0.29,
+      0.28,
+      0.305
+    ],
+    "rotor3": [
+      0.29,
+      -0.28,
+      0.305
+    ],
+    "rotor4": [
+      0.29,
+      0.28,
+      0.305
+    ]
+  },
+  "clips": {
+    "survey": 1.0
+  },
+  "poster": {
+    "caption": "Four-rotor training model with a camera pod",
+    "camera": [
+      1.03206,
+      -1.48296,
+      0.89546
+    ],
+    "target": [
+      0.0,
+      0.0,
+      0.164
+    ],
+    "seconds": 0
+  },
+  "fallback_label": "Four-rotor training model with a camera pod",
+  "levels": {
+    "near": {
+      "path": "models/field-quadcopter-near.glb",
+      "sha256": "bfd450b9cba827a5159859f1839b18fb50143d8f2fd9101abe15dcd5425e50e8",
+      "bytes": 239668,
+      "triangles": 2352,
+      "draw_calls": 14,
+      "buffer_bytes": 226312,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "paint",
+        "black",
+        "glass",
+        "white",
+        "steel",
+        "signal"
+      ],
+      "bounds": [
+        [
+          -0.501,
+          -0.3235,
+          0.0
+        ],
+        [
+          0.501,
+          0.3235,
+          0.328
+        ]
+      ]
+    },
+    "medium": {
+      "path": "models/field-quadcopter-medium.glb",
+      "sha256": "34f57ccbbd4db15683f85752ac8284cb05f4e9467c02f18c0a03e867e32f703f",
+      "bytes": 138956,
+      "triangles": 1312,
+      "draw_calls": 13,
+      "buffer_bytes": 126472,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "paint",
+        "black",
+        "glass",
+        "white",
+        "steel"
+      ],
+      "bounds": [
+        [
+          -0.501,
+          -0.3235,
+          0.0
+        ],
+        [
+          0.501,
+          0.3235,
+          0.328
+        ]
+      ]
+    },
+    "far": {
+      "path": "models/field-quadcopter-far.glb",
+      "sha256": "e51597f29fa134a88fa3e470a82dca4afd2cddd1a7085d439ab7fb183b12d768",
+      "bytes": 75060,
+      "triangles": 664,
+      "draw_calls": 11,
+      "buffer_bytes": 64264,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "paint",
+        "black",
+        "steel"
+      ],
+      "bounds": [
+        [
+          -0.501,
+          -0.3235,
+          0.0
+        ],
+        [
+          0.501,
+          0.3235,
+          0.328
+        ]
+      ]
+    },
+    "proxy": {
+      "path": "models/field-quadcopter-proxy.glb",
+      "sha256": "83efdb1f43e2f29d05236990c267a033d503e9f28094c6ddfcb4f60074b1ece6",
+      "bytes": 2680,
+      "triangles": 12,
+      "draw_calls": 1,
+      "buffer_bytes": 1272,
+      "texture_edge": 4,
+      "texture_bytes": 84,
+      "materials": [
+        "steel"
+      ],
+      "bounds": [
+        [
+          -0.501,
+          -0.3235,
+          0.0
+        ],
+        [
+          0.501,
+          0.3235,
+          0.328
+        ]
+      ]
+    }
+  },
+  "proxy_only": false
+}

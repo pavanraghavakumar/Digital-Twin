@@ -11,6 +11,9 @@
 *.db-*
 *.aimiex
 .aimi/
+credentials.json
+service-credentials.json
+admin-*.json
 runtime/
 dist/
 build/

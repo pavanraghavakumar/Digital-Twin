@@ -1,8 +1,11 @@
 import { defineConfig } from '@playwright/test';
 import { existsSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 
 const external = process.env['AIMI_BASE_URL'];
+// Each run owns its ephemeral logins. Never send test credentials to a supplied runtime.
+if (!external) process.env['AIMI_E2E_SECRET'] ??= randomBytes(24).toString('hex');
 const baseURL = external ?? 'http://127.0.0.1:18873';
 if (new URL(baseURL).hostname !== '127.0.0.1') throw new Error('Use a loopback URL for the offline tests.');
 const python = process.env['AIMI_PYTHON'] ?? resolve('../backend/.venv',
