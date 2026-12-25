@@ -1,0 +1,28 @@
+[
+  {
+    "name": "Current plan",
+    "is_reference": true,
+    "plan": [
+      {
+        "code": "INSPECT",
+        "staff": 2,
+        "predecessors": []
+      },
+      {
+        "code": "EQUIP",
+        "staff": 1,
+        "predecessors": [
+          "INSPECT"
+        ]
+      },
+      {
+        "code": "REPORT",
+        "staff": 3,
+        "predecessors": [
+          "INSPECT",
+          "EQUIP"
+        ]
+      }
+    ]
+  }
+]

@@ -48,6 +48,8 @@ SINGLETON_HEADERS = (
     "x-csrf-token",
     "idempotency-key",
     "if-match",
+    "x-generation",
+    "last-event-id",
 )
 SECURITY_CODES = {
     "SESSION_EXPIRED",
@@ -250,7 +252,9 @@ class Boundary(BaseHTTPMiddleware):
             length = request.headers.get("content-length", "0")
             if not length.isdecimal() or len(length) > 12:
                 raise Problem(400, "VALIDATION_FAILED", "Invalid request length.")
-            if int(length) > MAX_BODY:
+            package = request.method == "POST" and request.url.path == "/api/v1/dt/packages"
+            limit = 64 * 1024**2 if package else MAX_BODY
+            if int(length) > limit:
                 raise Problem(413, "FILE_TOO_LARGE", "Use a smaller request.")
             if (
                 int(length)
@@ -259,16 +263,18 @@ class Boundary(BaseHTTPMiddleware):
             ):
                 buf = bytearray()
                 async for chunk in request.stream():
-                    if len(buf) + len(chunk) > MAX_BODY:
+                    if len(buf) + len(chunk) > limit:
                         raise Problem(413, "FILE_TOO_LARGE", "Use a smaller request.")
                     buf.extend(chunk)
-                if (
-                    buf
-                    and request.headers.get("content-type", "").split(";")[0].strip().lower()
-                    != "application/json"
+                if buf and request.headers.get("content-type", "").split(";")[0].strip().lower() != (
+                    "application/zip" if package else "application/json"
                 ):
-                    raise Problem(415, "FILE_TYPE_REJECTED", "Send a JSON request.")
-                if buf:
+                    raise Problem(
+                        415,
+                        "FILE_TYPE_REJECTED",
+                        "Send an .aimiex ZIP file." if package else "Send a JSON request.",
+                    )
+                if buf and not package:
                     validate_json(buf)
                 # Starlette forwards the buffered body even for a chunked request.
                 request._body = bytes(buf)

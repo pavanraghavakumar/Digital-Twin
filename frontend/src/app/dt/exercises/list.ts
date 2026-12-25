@@ -1,0 +1,101 @@
+import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ProblemHandler, Snapshot } from '../../core/api';
+import { AuthService } from '../../core/session';
+import { LoadStatusComponent } from '../../admin/results';
+import { confirmTarget } from '../../shared/confirm';
+import { ProblemPanelComponent } from '../../shared/primitives';
+import { FeedControlComponent } from '../../shared/feed-control';
+import { DtExerciseService, Exercise, Management, Target, XtPipe, LabelPipe } from '../api';
+import { PackageImportDialogComponent } from './import-dialog';
+import type { ImportPackageResponse } from '../../core/openapi';
+
+type Row = Exercise | Management;
+
+@Component({
+  selector:'app-exercises',
+  imports:[RouterLink, LoadStatusComponent, ProblemPanelComponent, XtPipe, LabelPipe, FeedControlComponent],
+  templateUrl:'./list.html',
+})
+export class ExerciseListPageComponent implements OnInit {
+  readonly management = input(false);
+  private readonly api = inject(DtExerciseService);
+  readonly auth = inject(AuthService);
+  private readonly dialogs = inject(MatDialog);
+  private readonly router = inject(Router);
+  private readonly destroy = inject(DestroyRef);
+  private readonly errors = inject(ProblemHandler);
+  readonly records = new Snapshot<Row[]>(this.errors);
+  readonly message = signal('');
+  readonly problem = signal<ReturnType<ProblemHandler['explain']>|null>(null);
+  readonly pending = signal('');
+  readonly focused = signal('');
+  readonly canImport = computed(() => this.auth.allowed('dt.exercise.manage'));
+
+  ngOnInit() {
+    this.refresh();
+    this.destroy.onDestroy(() => this.records.clear());
+  }
+
+  refresh() {
+    this.records.load(this.api.directory(this.management()));
+  }
+
+  roles(id:string) {
+    return this.auth.store.session()?.assignments?.find(item=>item.scope===id)?.roles.join(' · ');
+  }
+  can(row:Row,permission:string) {
+    if (this.management()) return this.auth.allowed(permission);
+    return this.auth.store.session()?.grants.some(g => g.exercise===row.id && g.generation===row.generation &&
+      g.permissions.includes(permission));
+  }
+  has(row:Row,view:string) {return 'views' in row && Array.isArray(row.views) && row.views.includes(view);}
+
+  upload(target?:Target) {
+    this.message.set('');
+    this.dialogs.open<PackageImportDialogComponent,Target|null,ImportPackageResponse>(PackageImportDialogComponent,{
+      data:target ?? null,width:'530px',maxWidth:'96vw',restoreFocus:true,
+    }).afterClosed().pipe(takeUntilDestroyed(this.destroy)).subscribe(result => {
+      if (!result) return;
+      if (target && !this.management() && !result.duplicate && result.generation!==target.generation) {
+        window.location.replace('/dt/exercises');
+        return;
+      }
+      this.message.set((result.duplicate ? 'Already installed ' : 'Published ') + result.code + ' · Package ' + result.package_version + ' · ' + result.imported_count + ' imported.');
+      this.refresh();
+    });
+  }
+
+  change(row:Row,action:'open'|'close') {
+    if (!this.can(row,'dt.exercise.manage') || this.pending()) return;
+    const current = computed(() => this.records.state()==='ready' && !!this.records.value()?.some(item =>
+      item.id===row.id && item.generation===row.generation && item.version===row.version && item.name===row.name));
+    if (action==='close') {
+      confirmTarget(this.dialogs, {title:'Close ' + row.name + '?',action:'Close exercise',current,
+        detail:'The exercise will close with its saved time and evidence. Reopening leaves the feed paused.'})
+        .pipe(takeUntilDestroyed(this.destroy)).subscribe(yes => {if (yes && current()) this.apply(row,action);});
+    } else if (current()) this.apply(row,action);
+  }
+
+  private apply(row:Row,action:'open'|'close') {
+    this.pending.set(row.id);
+    this.message.set('');
+    this.problem.set(null);
+    this.api.open(row,action).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: () => {
+        this.pending.set('');
+        this.message.set(row.name + (action==='open' ? ' opened.' : ' closed.'));
+        if (action==='open' && !this.management()) {
+          void this.router.navigate(['/dt/exercises',row.id,'picture'],{queryParams:{generation:row.generation}});
+        } else this.refresh();
+      },
+      error: (err:unknown) => {
+        this.pending.set('');
+        this.problem.set(this.errors.explain(err));
+        this.refresh();
+      },
+    });
+  }
+}

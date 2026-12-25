@@ -1,0 +1,13 @@
+[
+  {
+    "name": "Complete the readiness check",
+    "completion": [
+      "INSPECT",
+      "EQUIP",
+      "REPORT"
+    ],
+    "deadline_xt": "2026-12-25T10:00:00Z",
+    "max_staff_min": 150,
+    "max_concurrent_staff": 9
+  }
+]

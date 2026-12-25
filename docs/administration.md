@@ -71,3 +71,26 @@ uv run --frozen python -m pytest tests/test_permissions.py tests/test_history.py
 ```
 
 These tests use temporary local stores, two logical exercises and separate session records. They check both allowed and denied operations, authorization before SQL counts, stale generations, self-approval, private credential files, transactional rollback, cursor stability and historical role preservation. They do not substitute for rehearsal sign-off by the people assigned to each role.
+
+
+## Exercise packages and recovery
+
+A fresh `aimi demo start` loads both examples before initial account setup. An already provisioned home retains its current catalogue and permissions. To add the examples separately, run these commands from `backend` and choose unused output paths.
+
+```powershell
+uv run --frozen aimi build-package ../fixtures/EX-NORTH-01 "$env:TEMP/north.aimiex"
+uv run --frozen aimi build-package ../fixtures/EX-YARD-01 "$env:TEMP/yard.aimiex"
+```
+
+The builder checks a full installation in a disposable database before writing the archive. Keep the entire source directory together. Update the package version when any bytes change. A scene must match its package version. Existing output files are preserved. Import the ZIP bytes under the administrator account, assign each required exercise role and the scoped service, then open the exercise. Planners can import a new version within an existing assignment. Confirm the current generation before replacing it. An identical package is safe to retry. A conflicting version or corrupt file leaves the active generation intact. Check the field named in the error and the import log before retrying.
+
+Starting or changing a feed is independent of changing pages and playing a local tour. A pending interval finishes before a pause. If contact stops for ten seconds, inspect the last confirmation and missing parts. Check the launcher, service assignment, matching credentials and package checksums. A renewed lease resumes missing parts. A blocked scenario needs verified content before restarting. If manual exercise time passes a scripted receipt, continue manually or reset that exercise before starting its automated story.
+
+Before a reset, identify the scope, generation and exercise name. A planner can reset one assigned exercise. For a whole-demo reset use the global administrator screen or run the following command against the intended private home. Type each displayed name exactly. Cancelling leaves all generations active.
+
+```powershell
+uv run --frozen aimi demo reset --home "$env:AIMI_HOME" --username admin
+uv run --frozen aimi rebuild-projections --check --home "$env:AIMI_HOME"
+```
+
+Set `AIMI_HOME` first or omit both `--home` arguments to use the default. A verified rollback archive precedes the switch. Scoped clients reload the new generation. A global reset also revokes sessions. If storage verification fails, free space or restore missing verified files and retry after reloading the scope list. After interruption, restart the launcher on the same home. It resolves the recovery journal before starting publishers. Preserve the store and rollback archive if verification fails. The projection check reports drift without replacing evidence.

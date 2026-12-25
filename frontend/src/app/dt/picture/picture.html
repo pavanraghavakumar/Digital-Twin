@@ -1,0 +1,44 @@
+<div class="intro picture-heading">
+  <div><div class="eyebrow">Recorded</div><h1>Site picture</h1></div>
+  <div class="refresh">
+    @if (page.value(); as snapshot) {
+      <span>Recorded at <time>{{snapshot.rows.exercise_xt | xt}}</time> · Verified {{page.checked() | date:'HH:mm:ss'}} local</span>
+    }
+    <button class="quiet" type="button" [disabled]="page.busy()" (click)="load()">{{page.problem() ? 'Retry picture' : 'Refresh picture'}}</button>
+  </div>
+</div>
+@if (page.problem(); as problem) { <app-problem-panel [problem]="problem" [stale]="page.state()==='stale'"/> }
+@if (page.value(); as data) {
+  <app-availability-totals [summary]="data.summary" [active]="filters()['availability']" (applied)="apply($event)"/>
+  <div class="picture-meta">
+    <span>{{data.summary.total}} sites and assets tracking availability</span>
+    <span>{{data.rows.total}} matching records · {{data.summary.conflicts}} conflicts</span>
+  </div>
+  <section class="panel inset">
+    <app-record-filter [summary]="data.summary" [filters]="filters()" (applied)="apply($event)"/>
+  </section>
+  <div class="split picture-split">
+    <section class="panel">
+      <div class="panel-heading"><h2>Sites and records</h2><span class="muted">Schematic · current page</span></div>
+      @if (data.rows.items.length) {
+        <app-site-overview [rows]="data.rows.items" [summary]="data.summary" [selected]="selected()" (select)="select($event)" (area)="apply($event)"/>
+        <app-record-table [rows]="data.rows.items" [selected]="selected()" [highlight]="highlight()" (select)="select($event)"/>
+      } @else { <p class="empty" role="status">No records match these filters. Clear the filters to see all records.</p> }
+      <div class="paging">
+        <span>{{data.rows.items.length}} shown of {{data.rows.total}}</span>
+        <div class="actions">
+          @if (cursor()) { <a queryParamsHandling="merge" [routerLink]="[]" [queryParams]="{cursor:null}">First page</a> }
+          @if (data.rows.next_cursor) { <a queryParamsHandling="merge" [routerLink]="[]" [queryParams]="{cursor:data.rows.next_cursor}">Next page</a> }
+        </div>
+      </div>
+      <div class="gap-footer">
+        <button type="button" class="quiet" (click)="apply(data.summary.filters['stale']!)">{{data.summary.freshness['stale']}} stale</button>
+        <button type="button" class="quiet" (click)="apply(data.summary.filters['unreported']!)">{{data.summary.freshness['unreported']}} unreported</button>
+        @if (comparison(); as id) {
+          <a [routerLink]="['../comparisons',id]" [queryParams]="{generation:data.rows.generation}">Compare plans</a>
+        }
+      </div>
+    </section>
+    <app-record-detail-drawer id="evidence-view" tabindex="-1" [selected]="selected()" [visible]="selectedVisible()" (close)="select(null)"/>
+  </div>
+} @else if (page.busy()) { <p class="empty" role="status">Loading records and totals…</p> }

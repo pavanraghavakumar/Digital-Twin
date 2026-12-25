@@ -1,0 +1,40 @@
+{
+  "exercise": "EX-NORTH-01",
+  "version": "1.0.0",
+  "data_origin": "synthetic",
+  "register": {
+    "NORTH": ["SV-08", "TF-02", "TF-04"],
+    "STORE": ["SV-07", "SV-09", "TF-01"],
+    "DESK": ["OP-01", "OP-02", "OP-03", "SV-10"]
+  },
+  "activity_bindings": {"INSPECT": "HALL", "EQUIP": "EQUIPMENT", "REPORT": "COORDINATION"},
+  "reports": {
+    "SEN-1/north-sen-0920": {"observed_min": 20, "received_min": 20, "value": "known_available"},
+    "AER-1/north-aer-0922": {"observed_min": 22, "received_min": 24, "value": "known_limited"}
+  },
+  "snapshots": [
+    {
+      "minute": 0,
+      "reports": 9,
+      "counts": {"known_available": 7, "known_limited": 0, "known_unavailable": 2, "unknown": 1},
+      "freshness": {"current": 9, "stale": 0, "unreported": 1},
+      "conflicts": 0
+    },
+    {
+      "minute": 24,
+      "reports": 27,
+      "counts": {"known_available": 6, "known_limited": 1, "known_unavailable": 2, "unknown": 1},
+      "freshness": {"current": 8, "stale": 1, "unreported": 1},
+      "conflicts": 1
+    },
+    {
+      "minute": 30,
+      "reports": 31,
+      "counts": {"known_available": 6, "known_limited": 1, "known_unavailable": 2, "unknown": 1},
+      "freshness": {"current": 8, "stale": 1, "unreported": 1},
+      "conflicts": 1
+    }
+  ],
+  "baseline_gaps": {"TF-02": "conflict", "SV-07": "stale", "OP-03": "unreported"},
+  "baseline_decision_availability": {"Restricted 09:30": "known_limited", "Readiness 09:30": "known_available"}
+}

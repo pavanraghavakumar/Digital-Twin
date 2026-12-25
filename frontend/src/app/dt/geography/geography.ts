@@ -1,0 +1,426 @@
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Subscription, forkJoin } from 'rxjs';
+import { loadArea } from './area-load';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SessionStore } from '../../core/session';
+import { DtStreamService } from '../../core/stream';
+import { DtExerciseService, LabelPipe, XtPipe, type Exercise, type ExerciseStatus } from '../api';
+import { EvidencePanelComponent } from '../fusion/evidence';
+import type { PictureRecord } from '../picture/service';
+import { DtGeographyService, restricted, type Area, type AreaSnapshot } from './service';
+import { PlayerClock, SceneIndex, speeds, receiptEvents, withdrawnAt, type Fix, type Mode, type Preset, type Visual } from './playback';
+import { reductions, type Metrics } from './quality';
+import type { CameraAction, YardRenderer } from './renderer';
+import { initialSelection } from './selection';
+
+interface Row {key:string;label:string;record:PictureRecord|null;visual:Visual|null;kind:string;status:string}
+const disabledGraphics='3D graphics are unavailable. The full record list, markers and playback remain available.';
+const menu:{command:CameraAction;label:string}[]=[
+  {command:'fit',label:'Fit area'},{command:'focus',label:'Focus'},{command:'closer',label:'Zoom in'},
+  {command:'farther',label:'Zoom out'},{command:'left',label:'Orbit left'},{command:'right',label:'Orbit right'},
+  {command:'north',label:'Pan north'},{command:'south',label:'Pan south'},{command:'west',label:'Pan west'},
+  {command:'east',label:'Pan east'},{command:'above',label:'Overhead'}
+];
+
+@Component({
+  selector:'app-geography',templateUrl:'./geography.html',styleUrl:'./geography.css',
+  imports:[RouterLink,LabelPipe,XtPipe,DecimalPipe,EvidencePanelComponent],
+})
+export class Geography {
+  readonly session=inject(SessionStore);
+  readonly stream=inject(DtStreamService);
+  private readonly service=inject(DtGeographyService);
+  private readonly exercise=inject(DtExerciseService);
+  private readonly route=inject(ActivatedRoute);
+  private readonly router=inject(Router);
+  private readonly destroy=inject(DestroyRef);
+  readonly surfaces=signal([0]);
+  readonly canvas=viewChild.required<ElementRef<HTMLCanvasElement>>('viewport');
+  readonly opener=viewChild<ElementRef<HTMLButtonElement>>('opener');
+  readonly title=viewChild<ElementRef<HTMLElement>>('detailTitle');
+  readonly motion=signal(matchMedia('(prefers-reduced-motion: reduce)').matches);
+  readonly exercises=signal<Exercise[]>([]);
+  readonly areas=signal<Area[]>([]);
+  readonly snapshot=signal<AreaSnapshot|null>(null);
+  readonly selectedArea=signal('');
+  readonly selection=signal<string|null>(null);
+  readonly mode=signal<Mode>('live');
+  readonly query=signal('');
+  readonly hidden=signal<string[]>([]);
+  readonly time=signal(0);
+  readonly rate=signal(1);
+  readonly playing=signal(false);
+  readonly loading=signal(true);
+  readonly error=signal('');
+  readonly graphicsError=signal('');
+  readonly graphics=signal(false);
+  readonly metrics=signal<Metrics|null>(null);
+  readonly preset=signal<Preset>('Medium');
+  readonly profiled=signal(false);
+  readonly follow=signal(false);
+  readonly summary=signal<ExerciseStatus|null>(null);
+  readonly evidence=signal(false);
+  readonly changes=signal<string[]>([]);
+  readonly index=signal<SceneIndex|null>(null);
+  readonly frame=signal<Visual[]>([]);
+  readonly rates=speeds;
+  readonly cameras=menu;
+  readonly reductions=reductions;
+  readonly presets:Preset[]=['Low','Medium','High'];
+  readonly modes:{mode:Mode,label:string}[]=[{mode:'live',label:'Live · Recorded'},{mode:'track',label:'Track replay · Recorded'},{mode:'scripted',label:'Yard tour · Scripted'}];
+  readonly offline=computed(()=>['retrying','resync'].includes(this.stream.connection()));
+  readonly scene=computed(()=>this.index()?.scene??null);
+  readonly end=computed(()=>{
+    const scene=this.scene();
+    return !scene?0:this.mode()==='scripted'?scene.duration:Math.max(0,Math.min(scene.duration,
+      (Date.parse(this.snapshot()?.exercise_xt??'')-Date.parse(scene.start_xt))/(scene.scale*1000)));
+  });
+  readonly instant=computed(()=>{
+    const scene=this.scene();
+    return scene&&this.mode()!=='live'?Date.parse(scene.start_xt)+this.time()*scene.scale*1000:Date.parse(this.snapshot()?.exercise_xt??'');
+  });
+  readonly rows=computed<Row[]>(()=>{
+    const records=new Map((this.snapshot()?.records??[]).map(r=>[r.exercise_ref,r]));
+    const result:Row[]=[];
+    for(const v of this.frame()){
+      const key=v.actor.actor_key;
+      const record=records.get(key)??null;
+      records.delete(key);
+      const status=v.actor.basis==='decorative'?'Decorative':this.mode()==='scripted'?'Scripted':
+        this.mode()==='track'?(v.field?.pose?v.field.fix?.motion_state??'Unknown':'Unknown'):record?.availability??'Unknown';
+      result.push({key,label:v.actor.role,record,visual:v,kind:v.model.category,status});
+    }
+    for(const record of records.values())result.push({key:record.exercise_ref,label:record.name,
+      record,visual:null,kind:record.kind,status:this.mode()==='live'?record.availability??'Unknown':'Unknown'});
+    return result;
+  });
+  readonly filtered=computed(()=>{
+    const needle=this.query().trim().toLowerCase();
+    return this.rows().filter(row=>!this.hidden().includes(row.kind)&&
+      [row.key,row.label,row.visual?.actor.team??'',row.kind].join(' ').toLowerCase().includes(needle));
+  });
+  readonly selected=computed(()=>this.rows().find(r=>r.key===this.selection())??null);
+  readonly history=computed(()=>{
+    const row=this.selected();
+    return row?.visual ? (this.index()?.tracks.get(row.key)??[]).filter(f=>Date.parse(f.received_xt)<=this.instant())
+      .sort((a,b)=>Date.parse(b.received_xt)-Date.parse(a.received_xt)):[];
+  });
+  readonly currentEvents=computed(()=>{
+    const scene=this.scene();
+    if(!scene||this.mode()!=='scripted')return [];
+    return scene.actors.flatMap(a=>a.states.filter(s=>s.at<=this.time()&&a.states.length>1).map(s=>
+      ({at:s.at,key:a.actor_key,caption:s.caption,source:s.source_ref}))).sort((a,b)=>b.at-a.at);
+  });
+  private player?:PlayerClock;
+  private viewport?:YardRenderer;
+  private request?:Subscription;
+  private overview?:Subscription;
+  private briefing?:Subscription;
+  private generation='';
+  private lastUpdate=0;
+  private epoch=0;
+  private animation=0;
+  private redraw=true;
+  private drawTime=0;
+  private statsTime=0;
+  private requested=false;
+  private sampledAt=0;
+  private lastInstant='';
+  private advanceMs=0;
+  private viewReady=false;
+  private current=new Map<string,Fix|null>();
+  private fresh=new Map<string,boolean>();
+  private work=new Map<string,string>();
+  constructor(){
+    this.session.accessLost.pipe(takeUntilDestroyed()).subscribe(()=>this.clear());
+    effect(()=>{
+      const scope=this.session.scope();
+      const stamp=this.stream.changed();
+      const status=this.stream.status.value();
+      untracked(()=>{
+        if(!scope||!scope.permissions.includes('dt.exercise.read')){this.clear();return;}
+        if(!status||status.generation!==scope.generation||status.status!=='open'){
+          if(this.generation&&(this.generation!==scope.generation||status&&status.status!=='open'))this.clear();
+          return;
+        }
+        if(scope.generation!==this.generation){
+          this.bookmark();
+          this.clear();
+          this.generation=scope.generation;
+          this.loadOverview();
+        }else if(stamp!==this.lastUpdate&&this.mode()==='live'&&this.selectedArea())this.reload(true);
+        // The stream signal and its status response belong to the same refresh.
+        this.lastUpdate=stamp;
+      });
+    });
+    effect(()=>{
+      const lost=this.offline();
+      untracked(()=>{if(lost&&this.mode()==='live')this.syncFrame();});
+    });
+    afterNextRender(()=>{
+      this.viewReady=true;
+      if(this.index())void this.openCanvas();
+      this.animation=requestAnimationFrame(this.loop);
+    });
+    this.destroy.onDestroy(()=>{this.bookmark();this.clear();cancelAnimationFrame(this.animation);});
+  }
+  saveView(){this.bookmark();}
+  closePlayer(){this.switchMode('live');this.title()?.nativeElement.focus();}
+  private bookmark(){
+    if(this.generation!==this.session.scope()?.generation||!this.selectedArea())return;
+    this.service.remember({area:this.selectedArea(),selected:this.selection(),query:this.query(),mode:this.mode(),
+      cursor:this.time(),preset:this.preset(),layers:this.hidden()});
+  }
+  private clear(){
+    this.epoch++;this.lastInstant='';this.requested=false;this.generation='';this.request?.unsubscribe();this.overview?.unsubscribe();this.briefing?.unsubscribe();
+    this.cleanup();this.snapshot.set(null);this.areas.set([]);this.exercises.set([]);this.selectedArea.set('');
+    this.error.set('');this.graphicsError.set('');this.query.set('');this.hidden.set([]);this.selection.set(null);
+    this.mode.set('live');this.time.set(0);this.evidence.set(false);this.changes.set([]);
+  }
+  private cleanup(){
+    this.briefing?.unsubscribe();this.player=undefined;this.playing.set(false);this.index.set(null);this.frame.set([]);
+    this.current.clear();this.fresh.clear();this.work.clear();this.summary.set(null);this.follow.set(false);
+    this.disposeCanvas();
+  }
+  private disposeCanvas(){
+    this.viewport?.dispose();this.viewport=undefined;this.graphics.set(false);this.metrics.set(null);this.profiled.set(false);
+  }
+  private failure(err:unknown){
+    if(restricted(err)){
+      this.service.forget();this.clear();this.loading.set(false);
+      this.error.set('Access or generation changed. Return to exercises to verify your current assignment.');
+      return;
+    }
+    this.loading.set(false);
+    this.error.set(this.snapshot()?'Refresh interrupted. Displaying the last confirmed snapshot.':'Unable to load this permitted area. Retry the request.');
+    this.syncFrame();
+  }
+  private loadOverview(){
+    this.loading.set(true);
+    this.overview?.unsubscribe();
+    this.overview=forkJoin({exercises:this.exercise.list(),areas:this.service.areas()}).subscribe({
+      next:({exercises,areas})=>{
+        this.exercises.set(exercises.items);this.areas.set(areas);
+        const bookmark=this.service.recall(),params=this.route.snapshot.queryParamMap;
+        const id=params.get('area_id')??bookmark?.area;
+        this.selection.set(params.get('selected')??bookmark?.selected??null);
+        this.query.set(bookmark?.query??'');this.hidden.set(bookmark?.layers??[]);
+        this.mode.set(bookmark?.mode??'live');this.time.set(bookmark?.cursor??0);
+        this.preset.set(bookmark?.preset==='Low'?'Low':'Medium');
+        this.selectedArea.set(areas.find(a=>a.id===id)?.id??areas[0]?.id??'');
+        if(!this.selectedArea()){this.loading.set(false);return;}
+        this.reload();
+      },error:err=>this.failure(err)
+    });
+  }
+  changeArea(id:string){
+    if(!this.areas().some(a=>a.id===id))return;
+    this.epoch++;this.request?.unsubscribe();this.cleanup();this.snapshot.set(null);this.selection.set(null);
+    this.selectedArea.set(id);this.query.set('');this.hidden.set([]);this.mode.set('live');this.evidence.set(false);
+    this.time.set(0);
+    void this.router.navigate([],{relativeTo:this.route,queryParams:{selected:null,area_id:id},
+      queryParamsHandling:'merge',replaceUrl:true});
+    this.reload();
+  }
+  private reload(background=false){
+    if(!this.generation||this.session.scope()?.generation!==this.generation)return;
+    if(background&&this.request&&!this.request.closed){this.requested=true;return;}
+    const epoch=++this.epoch,area=this.selectedArea();
+    this.request?.unsubscribe();this.requested=false;
+    if(!background)this.loading.set(true);
+    this.error.set('');
+    const saved=background?this.scene():null;
+    this.request=loadArea(this.service,area,saved).subscribe({
+      next:payload=>{
+        if(epoch!==this.epoch)return;
+        this.snapshot.set(payload.snapshot);
+        this.loading.set(false);if(!background)this.graphicsError.set('');
+        if(payload.scene){
+          try{
+            this.index.set(new SceneIndex(payload.scene,payload.fixes));
+            this.capturePositions();
+            if(!background||!this.player)this.newPlayer(this.time());
+            this.syncFrame();
+            if(!this.viewport&&!this.graphicsError())void this.openCanvas();
+          }catch{this.markersOnly(true);}
+        } else this.markersOnly(payload.unavailable);
+        this.selection.set(initialSelection(this.stream.status.value()?.code??'',this.rows(),this.selection()));
+        this.redraw=true;
+        if(this.requested)queueMicrotask(()=>{if(this.epoch===epoch)this.reload(true);});
+      },
+      error:err=>this.failure(err)
+    });
+  }
+  private markersOnly(unavailable:boolean){
+    this.cleanup();
+    this.mode.set('live');this.time.set(0);this.hidden.set([]);
+    this.graphicsError.set('');
+    if(unavailable)this.error.set('The detailed scene or its track is unavailable. Showing the verified area records.');
+  }
+  private capturePositions(){
+    const instant=this.snapshot()!.exercise_xt;
+    if(this.lastInstant!==instant){
+      this.lastInstant=instant;this.sampledAt=performance.now();this.advanceMs=0;
+    }
+    this.current=new Map();this.fresh=new Map();this.work.clear();
+    for(const r of this.snapshot()?.records??[]){
+      const p=r.position;
+      const fix=p&&p.report_id?{...p,report_id:p.report_id,source:p.source??'Unknown',
+        exercise_ref:r.exercise_ref,entity_id:r.id,area_id:r.area_id}:null;
+      this.current.set(r.exercise_ref,fix&&fix.observed_xt&&fix.received_xt?{
+        ...fix,observed_xt:fix.observed_xt,received_xt:fix.received_xt,
+        orientation:fix.orientation['yaw']===undefined?null:{yaw:fix.orientation['yaw']}
+      }:null);
+      this.fresh.set(r.exercise_ref,r.freshness==='current');
+      const work=r.fields.find(f=>f.field_code==='status_note');
+      if(work?.value&&work.freshness==='current'&&work.observed_xt===fix?.observed_xt&&!work.has_conflict)
+        this.work.set(r.exercise_ref,work.value);
+    }
+  }
+  private async openCanvas(){
+    if(!this.viewReady||!this.index()||this.viewport)return;
+    const epoch=this.epoch;
+    try{
+      const {YardRenderer}=await import('./renderer');
+      if(epoch!==this.epoch||!this.index()||this.viewport||this.destroy.destroyed)return;
+      this.viewport=new YardRenderer(this.canvas().nativeElement,(key,display)=>{
+        this.select(key);if(display)this.brief();
+      },()=>this.loss());
+      this.viewport.preset(this.preset());
+      this.graphics.set(true);this.redraw=true;
+    }catch{if(epoch===this.epoch)this.loss();}
+  }
+  private loss(){
+    this.pause();this.disposeCanvas();
+    this.changes.update(log=>['Graphics lost · Paused at last confirmed cursor',...log].slice(0,20));
+    this.surfaces.update(([key])=>[(key??0)+1]);
+    this.graphicsError.set(disabledGraphics);
+  }
+  retry(low=false){
+    if(low)this.preset.set('Low');
+    this.disposeCanvas();this.pause();this.graphicsError.set('');
+    if(!this.selectedArea()||!this.generation){
+      if(this.session.scope()){this.generation=this.session.scope()!.generation;this.loadOverview();}
+    }else this.reload();
+  }
+  private newPlayer(at=0){
+    const s=this.scene();if(!s)return;
+    const cuts=this.mode()==='track'?
+      receiptEvents([...(this.index()?.tracks.values()??[])].flat(),s.start_xt,s.scale):this.index()!.events;
+    this.player=new PlayerClock(this.mode()==='scripted'?'scripted':'track',this.generation+'/'+s.version,this.end(),cuts);
+    this.player.seek(at);this.time.set(this.player.position);this.rate.set(1);this.playing.set(false);
+  }
+  private liveRunning(){
+    const feed=this.stream.status.value()?.feed;
+    return this.mode()==='live'&&feed?.state==='running'&&!feed.error&&!this.offline()&&!this.error();
+  }
+  private syncFrame(){
+    const index=this.index();if(!index)return;
+    if(this.mode()==='live')this.time.set(this.end());
+    const live=this.mode()==='live';
+    const moving=live&&this.liveRunning();
+    const speed=this.stream.status.value()?.feed.speed??1;
+    this.advanceMs=moving&&!this.motion()?Math.max(0,Math.min(3000,performance.now()-this.sampledAt))*30*speed:0;
+    this.frame.set(index.sample(this.time(),this.mode(),this.selectedArea(),{
+      reduced:this.motion(),paused:live&&!moving,advanceMs:this.advanceMs,
+      confirmedMs:live?Date.parse(this.lastInstant):undefined,
+      offline:this.mode()==='live'&&(this.offline()||!!this.error()),
+      work:live?this.work:undefined,current:live?this.current:undefined,fresh:this.mode()==='live'?this.fresh:undefined
+    }));
+    this.redraw=true;
+  }
+  private loop=(now:number)=>{
+    if(this.destroy.destroyed)return;
+    if(this.player?.playing&&now-this.drawTime>=30){
+      this.drawTime=now;this.time.set(this.player.tick());this.playing.set(this.player.playing);this.syncFrame();
+    }
+    if(this.index()&&this.liveRunning()&&!this.motion()&&now-this.drawTime>=32
+       &&this.advanceMs<90000*(this.stream.status.value()?.feed.speed??1)){
+      this.drawTime=now;this.syncFrame();
+    }
+    if(this.viewport&&(this.redraw||this.viewport.needsDraw)){
+      try{
+        const m=this.viewport.render(this.frame().filter(v=>!this.hidden().includes(v.model.category)),this.selection(),this.time()+this.advanceMs/30000,true);
+        if(m&&(now-this.statsTime>500||(!this.playing()&&!this.liveRunning()))){
+          this.metrics.set(m);this.profiled.set(this.viewport.quality.profiled);this.statsTime=now;
+          this.changes.set([...this.viewport.quality.transitions]);
+        }
+        this.redraw=false;
+      }catch{this.loss();}
+    }
+    this.animation=requestAnimationFrame(this.loop);
+  };
+  switchMode(mode:Mode){
+    // Pin the complete snapshot when leaving Live. A late background refresh must
+    // not replace the time range and receipts underneath an already open player.
+    if(mode!=='live'&&this.request&&!this.request.closed) {
+      this.epoch++;this.request.unsubscribe();this.requested=false;this.loading.set(false);
+      if(!this.viewport&&!this.graphicsError())void this.openCanvas();
+    }
+    this.briefing?.unsubscribe();
+    this.pause();this.mode.set(mode);this.summary.set(null);this.evidence.set(false);this.newPlayer();this.syncFrame();
+    if(mode==='live')this.reload();
+  }
+  toggle(){
+    if(!this.player||this.mode()==='live')return;
+    if(this.player.playing){this.pause();return;}
+    this.player.play();this.playing.set(this.player.playing);
+  }
+  pause(){if(this.player){this.player.pause();this.time.set(this.player.position);this.playing.set(false);this.syncFrame();}}
+  step(by:1|-1){this.player?.step(by);this.seek(this.player?.position??0);}
+  seek(value:number){
+    if(!this.player)return;this.player.seek(value);this.time.set(this.player.position);this.playing.set(this.player.playing);
+    this.syncFrame();
+  }
+  speed(value:number){this.player?.speed(value);this.rate.set(value);this.seek(this.player?.position??0);}
+  reset(){this.player?.reset();this.rate.set(1);this.seek(0);this.camera('fit');}
+  reduced(){this.motion.update(m=>!m);this.syncFrame();}
+  select(key:string){
+    this.selection.set(key);this.evidence.set(false);this.summary.set(null);this.redraw=true;
+    const id=this.selected()?.record?.id??key;
+    if(id)void this.router.navigate([], {relativeTo:this.route,queryParams:{selected:id,area_id:this.selectedArea()},
+      queryParamsHandling:'merge',replaceUrl:true});
+    this.bookmark();
+  }
+  camera(cmd:CameraAction){this.viewport?.command(cmd);this.follow.set(this.viewport?.following??false);}
+  trackActor(){
+    if(this.viewport){this.viewport.following=!this.viewport.following;this.follow.set(this.viewport.following);this.redraw=true;}
+  }
+  keys(e:KeyboardEvent){
+    const cmd:Record<string,CameraAction>={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'north',ArrowDown:'south',
+      Equal:'closer',Minus:'farther',Home:'fit',KeyF:'focus'};
+    const action=cmd[e.code];
+    if(action){e.preventDefault();this.camera(action);}
+  }
+  layer(name:string){
+    this.hidden.update(set=>set.includes(name)?set.filter(s=>s!==name):[...set,name]);this.redraw=true;
+  }
+  quality(level:Preset){
+    if(this.viewport?.preset(level)){this.preset.set(level);this.redraw=true;}
+  }
+  showEvidence(){this.evidence.update(v=>!v);if(!this.evidence())this.opener()?.nativeElement.focus();}
+  brief(){
+    const epoch=this.epoch,actor=this.selection();
+    this.briefing?.unsubscribe();
+    this.briefing=this.exercise.status().subscribe({next:x=>{
+      if(this.epoch===epoch&&this.selection()===actor&&x.generation===this.generation){this.summary.set(x);this.camera('interior');}
+    },error:err=>{this.summary.set(null);this.failure(err);}});
+  }
+  closeBrief(){this.summary.set(null);this.camera('focus');this.opener()?.nativeElement.focus();}
+  withdrawn(fix:Fix){return withdrawnAt(fix,this.instant());}
+  coordinate(row:Row,axis:0|1){
+    const pos=row.visual?.pose,point=row.record?.position;
+    if(row.visual)return pos?.[axis]??null;
+    if(this.mode()!=='live')return null;
+    return (axis===0?point?.x_m:point?.y_m)??null;
+  }
+  marker(row:Row,axis:0|1){
+    const boundary=this.snapshot()?.boundary??[];
+    const coords=boundary.map(p=>p[axis]!).filter(Number.isFinite);
+    const value=this.coordinate(row,axis)??0,min=coords.length?Math.min(...coords):0,max=coords.length?Math.max(...coords):100;
+    const n=Math.max(3,Math.min(97,(value-min)*100/Math.max(1,max-min)));
+    return axis===0?n:100-n;
+  }
+}

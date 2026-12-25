@@ -117,7 +117,7 @@ test('a different administrator or a changed grant cannot recover a prior settin
     const me = await (await manager.request.get('/api/v1/auth/me')).json();
     // Keep this change in exercise B so the separate exercise A audit example remains isolated.
     const directory = await (await manager.request.get('/api/v1/admin/users')).json();
-    const exerciseB = directory.scopes.find((s: {code: string}) => s.code === 'EX-B');
+    const exerciseB = directory.scopes.find((s: {code: string}) => s.code === 'EX-YARD-01');
     expect(exerciseB).toBeDefined();
     const response = await manager.request.post('/api/v1/admin/users/second-manager/role-assignments', {
       headers: {'X-CSRF-Token': me.csrf_token, 'If-Match': '"1"'},
@@ -217,7 +217,9 @@ test('grant and revoke affect live sessions and produce searchable immutable evi
   await button(page,'Grant role to recipient').click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Role').selectOption('DT_PLANNER');
-  await dialog.getByLabel('Exercise scope').selectOption('scope');
+  const directory = await (await page.request.get('/api/v1/admin/exercises')).json();
+  const north = directory.items.find((row:{code:string}) => row.code==='EX-NORTH-01');
+  await dialog.getByLabel('Exercise scope').selectOption(north.id);
   await dialog.getByLabel('Reason').fill('Approved for A');
   await dialog.getByRole('button',{name:'Grant role',exact:true}).click();
   const revoke = page.getByRole('button',{name:/Revoke DT_PLANNER for recipient/});
@@ -242,7 +244,7 @@ test('grant and revoke affect live sessions and produce searchable immutable evi
   await expect(link(page,'Settings')).toHaveCount(0);
   await expect(link(page,'Users')).toHaveCount(0);
   await page.getByLabel('Actor ID').fill('manager');
-  await page.getByLabel('Scope ID').fill('scope');
+  await page.getByLabel('Scope ID').fill(north.id);
   await button(page,'Search history').click();
   await expect(page.locator('.audit tbody tr')).toHaveCount(2);
   await expect(page.locator('.audit')).toContainText('role.granted');
@@ -251,7 +253,7 @@ test('grant and revoke affect live sessions and produce searchable immutable evi
   const inspect = page.getByRole('button',{name:/Inspect event/}).first();
   await inspect.focus();
   await page.keyboard.press('Enter');
-  for (const text of ['PLATFORM_ADMIN','scope','gen','Operation ID','Assignment completed','DT_PLANNER','Before','After']) {
+  for (const text of ['PLATFORM_ADMIN',north.id,north.generation,'Operation ID','Assignment completed','DT_PLANNER','Before','After']) {
     await expect(dialog).toContainText(text);
   }
   await expect(dialog.getByRole('button')).toHaveCount(1);
@@ -369,7 +371,9 @@ test('self grant invalidates other tabs and clears their unsaved setting and aut
   await button(page,'Grant role to tab-manager').click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Role').selectOption('DT_VIEWER');
-  await dialog.getByLabel('Exercise scope').selectOption('scope');
+  const directory = await (await page.request.get('/api/v1/admin/exercises')).json();
+  const north = directory.items.find((row:{code:string}) => row.code==='EX-NORTH-01');
+  await dialog.getByLabel('Exercise scope').selectOption(north.id);
   await dialog.getByLabel('Reason').fill('Scope assignment for this operator');
   await dialog.getByRole('button',{name:'Grant role',exact:true}).click();
   await expect(heading(page,'Sign in')).toBeVisible();

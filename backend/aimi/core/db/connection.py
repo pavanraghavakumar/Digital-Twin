@@ -63,6 +63,18 @@ def connect(path: str | Path) -> sqlite3.Connection:
         for name, value in PRAGMAS.items():
             db.execute(f"PRAGMA {name} = {value}").fetchone()
         check_pragmas(db)
+        # A receipt seals a snapshot after its children have been inserted. Apply
+        # the guard to all application writers, including existing v2.4 stores,
+        # without changing the fingerprint of previously verified archives.
+        if db.execute(
+            "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='dt_receipt_order'"
+        ).fetchone():
+            for table in ("dt_baseline_record", "dt_baseline_field"):
+                db.execute(f"""CREATE TEMP TRIGGER seal_{table} BEFORE INSERT ON main.{table}
+                    WHEN EXISTS(SELECT 1 FROM dt_baseline b JOIN dt_receipt_order r
+                        ON r.exercise_id=b.exercise_id AND r.kind='baseline' AND r.object_id=b.id
+                        WHERE b.id=NEW.baseline_id)
+                    BEGIN SELECT RAISE(ABORT,'Baseline is sealed'); END""")
         return db
     except BaseException:
         db.close()

@@ -1,0 +1,40 @@
+@if (management()) { <app-load-status [state]="current" /> }
+@if (error(); as p) { <app-problem-panel [problem]="p" /> }
+@if (feed(); as f) {
+  <div class="feed-line">
+    <span class="status" [class.warning]="lost() || f.state==='blocked'">Feed {{ f.state | label }}</span>
+    <span class="muted">{{ f.items_sent }} reports · Batch {{ f.batch_no }}</span>
+    @if (allowed() && target().status==='open') {
+      @if (f.state==='paused') {
+        <button type="button" class="primary" [disabled]="disabled()" (click)="control('start')">Start</button>
+      } @else if (f.state==='blocked') {
+        <button type="button" class="primary" [disabled]="disabled()" (click)="control('start')">Resume after repair</button>
+      } @else if (f.state==='running' || f.state==='awaiting_confirmation') {
+        <button type="button" class="primary" [disabled]="disabled()" (click)="control('pause')">Pause</button>
+      }
+      <div class="switch" role="group" aria-label="Feed speed for next interval">
+        @for (speed of speeds; track speed) {
+          <button type="button" [disabled]="disabled()" [attr.aria-pressed]="speed===f.speed"
+            (click)="speed!==f.speed && control('speed',speed)">{{ speed }}×</button>
+        }
+      </div>
+      <button type="button" class="quiet" [disabled]="disabled()" [attr.aria-pressed]="f.pause_points_on" (click)="control('pause-points')">
+        Pause at story steps · {{f.pause_points_on ? 'On' : 'Off'}}
+      </button>
+    } @else { <span>Feed speed {{f.speed}}× · Story pauses {{f.pause_points_on ? 'on' : 'off'}}</span> }
+    @if (canReset()) { <button type="button" class="danger" [disabled]="disabled()" (click)="reset()">Reset this exercise</button> }
+  </div>
+  <div class="feed-line muted">
+    <span>Last contact <time>{{f.last_contact_at | xt:true}}</time> UTC</span>
+    <span>Last confirmed <time>{{f.last_confirmed_at | xt:true}}</time> UTC</span>
+    @if (f.pending; as pending) {
+      <span>Pending {{pending.from_xt | xt:true}}–{{pending.to_xt | xt:true}} · Missing parts {{pending.missing_parts.join(', ') || 'None'}}</span>
+    }
+  </div>
+  @if (lost()) {
+    <p class="warning" role="status">Feed not responding. No contact for ten seconds. {{ f.error }} The clock shows the last confirmed interval. Check the local service and retry. Planning and replay remain available.</p>
+  } @else if (f.state==='pausing') { <p class="warning">Pausing after the current batch is confirmed.</p> }
+  @else if (f.state==='awaiting_confirmation') { <p class="warning">Awaiting confirmation. Pending reports have not been published.</p> }
+  @else if (f.state==='blocked') { <p class="warning">Blocked. Check the feed service before resuming. {{ f.error }}</p> }
+}
+@if (current.problem() || error() || lost()) { <button type="button" class="quiet" (click)="refresh()">Retry feed status</button> }

@@ -7,7 +7,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createServer } from 'node:net';
 
-const { AIMI_ESR_ADMIN_PASSWORD: adminPassword, AIMI_ESR_AUDITOR_PASSWORD: auditorPassword, ...driverEnv } = process.env;
+const {
+  AIMI_ESR_ADMIN_PASSWORD: adminPassword, AIMI_ESR_AUDITOR_PASSWORD: auditorPassword,
+  AIMI_ESR_PLANNER_PASSWORD: plannerPassword, ...driverEnv
+} = process.env;
 const url = process.env.AIMI_BASE_URL;
 const binary = process.env.FIREFOX_ESR;
 const executable = process.env.GECKODRIVER;
@@ -172,6 +175,35 @@ try {
     await waitFor("!document.querySelector('[role=dialog]')");
     await signOut();
     console.log('PASS Firefox ESR 200% zoom, keyboard sign-in, role visibility, users, settings, audit detail and sign-out.');
+    if (plannerPassword) {
+      await signIn('demo-planner', plannerPassword);
+      const open = async (code, label) => {
+        await waitFor("document.querySelectorAll('.exercise-row').length >= 2");
+        await checkLayout();
+        await run("const row = [...document.querySelectorAll('.exercise-row')].find(r => r.innerText.includes(" +
+          JSON.stringify(code) + ")); [...row.querySelectorAll('a')].find(a => a.innerText.trim() === " +
+          JSON.stringify(label) + ").focus()");
+        await press('\uE007');
+      };
+      await open('EX-NORTH-01', 'Open picture');
+      await waitFor("document.querySelector('.picture-table')?.innerText.includes('TF-02')");
+      await checkLayout();
+      await run("[...document.querySelectorAll('.picture-table tbody tr')].find(r => r.innerText.includes('TF-02')).querySelector('button').focus()");
+      await press('\uE007');
+      await waitFor("document.querySelector('.evidence-stack')?.innerText.includes('TF-02')");
+      await checkLayout();
+      await call(session + '/url', { url: origin + '/dt/exercises' });
+      await open('EX-YARD-01', 'Training areas');
+      await waitFor("document.body.innerText.includes('53 of 53 items')");
+      await checkLayout();
+      assert(await run("return document.body.innerText.includes('FICTIONAL SCENARIO')"));
+      await run("[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Yard tour · Scripted').focus()");
+      await press('\uE007');
+      await waitFor("document.querySelector('input[type=range]')");
+      await checkLayout();
+      await signOut();
+      console.log('PASS Firefox ESR 200% zoom, exercise selection, keyboard evidence, both banners and Yard playback.');
+    }
   }
 } finally {
   if (session) await call(session, undefined, 'DELETE').catch(() => {});

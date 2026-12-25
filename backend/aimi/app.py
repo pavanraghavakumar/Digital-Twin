@@ -18,6 +18,7 @@ from aimi.core.history.routes import router as history
 from aimi.core.http import Problem, ProblemBody
 from aimi.core.http.middleware import CODES, install, make_logger
 from aimi.core.permissions import SERVICE_ID, grants
+from aimi.dt import exercises, feed, packages, picture, reset, scenes, stream
 from aimi.dt.fixture.router import router as fixture
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,9 +33,54 @@ class ContractApp(FastAPI):
             "PreLogin": {"type": "apiKey", "in": "cookie", "name": "aimi_prelogin"},
             "CSRF": {"type": "apiKey", "in": "header", "name": "X-CSRF-Token"},
         }
-        for obj in spec["paths"].values():
+        for path, obj in spec["paths"].items():
             for method, operation in obj.items():
                 name = operation["operationId"]
+                if "/dt/" in path or name == "resetDemo":
+                    headers = {}
+                    writing = method not in {"get", "head"}
+                    if "{xid}" in path or name == "importPackage":
+                        headers["X-Generation"] = (
+                            writing and name != "importPackage",
+                            "Active generation. Required on scoped writes and on package replacement.",
+                        )
+                    if writing:
+                        headers["Idempotency-Key"] = (
+                            True,
+                            "Distinct retry key for this operation and payload.",
+                        )
+                    if name in {
+                        "openExercise",
+                        "closeExercise",
+                        "resetExercise",
+                        "startFeed",
+                        "pauseFeed",
+                        "setFeedSpeed",
+                        "setPausePoints",
+                        "changeClock",
+                        "applyUpdate",
+                    }:
+                        headers["If-Match"] = (True, "Quoted current version of the resource being edited.")
+                    if name == "streamExercise":
+                        headers["Last-Event-ID"] = (False, "Last applied exercise event sequence.")
+                    for header, (required, description) in headers.items():
+                        params = operation.setdefault("parameters", [])
+                        record = next(
+                            (
+                                p
+                                for p in params
+                                if p["in"] == "header" and p["name"].lower() == header.lower()
+                            ),
+                            None,
+                        )
+                        if record is None:
+                            record = {"name": header, "in": "header"}
+                            params.append(record)
+                        record.update(
+                            required=required,
+                            description=description,
+                            schema={"type": "string", "minLength": 1, "maxLength": 128},
+                        )
                 if name not in {"getHealth", "bootstrap", "listFixture", "getFixture"}:
                     security = {"PreLogin" if name == "login" else "Session": []}
                     if method not in {"get", "head"}:
@@ -91,6 +137,8 @@ def create_app(
     app.include_router(administration, prefix="/api/v1")
     app.include_router(history, prefix="/api/v1")
     app.include_router(fixture, prefix="/api/v1")
+    for domain in (exercises, feed, packages, picture, reset, scenes, stream):
+        app.include_router(domain.router, prefix="/api/v1")
     if include_archives:
         from aimi.core.archives.routes import router as archive
 

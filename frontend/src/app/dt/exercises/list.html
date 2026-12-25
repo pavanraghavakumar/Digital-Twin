@@ -1,0 +1,57 @@
+<div class="intro">
+  <div>
+    <div class="eyebrow">{{ management() ? 'Administration' : 'Operations' }}</div>
+    <h1>{{ management() ? 'Demo management' : 'Exercises' }}</h1>
+  </div>
+  <div class="actions">
+    <button class="quiet" type="button" (click)="refresh()" [disabled]="records.busy() || !!pending()">{{ records.problem() ? 'Retry' : 'Refresh' }}</button>
+    @if (canImport()) { <button class="primary" type="button" (click)="upload()" [disabled]="!!pending()">Import package</button> }
+  </div>
+</div>
+@if (message()) { <p class="status" role="status">{{ message() }}</p> }
+@if (problem(); as p) { <app-problem-panel [problem]="p"/> }
+<app-load-status [state]="records"/>
+@if (records.value(); as rows) {
+  <dl class="records exercise-list">
+    @for (row of rows; track row.id) {
+      <div class="panel exercise-row">
+        <dt>
+          <span class="eyebrow">{{ row.code }}</span>
+          <h2>{{row.name}}</h2>
+          @if (!management()) { <span class="secondary">{{ roles(row.id) }}</span> }
+          <span class="secondary">Package {{row.package_version}} · Generation {{row.generation}}</span>
+        </dt>
+        <dd>
+          <div class="exercise-meta">
+            <span class="status" [class.warning]="row.status !== 'open'">{{row.status | label}}</span>
+            <span>Exercise time <time>{{row.clock_xt | xt}}</time></span>
+          </div>
+          <div class="actions">
+            @if (!management() && row.status==='open') {
+              <a class="cta" [routerLink]="['/dt/exercises',row.id,'picture']" [queryParams]="{generation:row.generation}">Open picture</a>
+              @if (has(row,'training_areas')) {
+                <a class="minor" [routerLink]="['/dt/exercises',row.id,'geography']" [queryParams]="{generation:row.generation}">Training areas</a>
+              }
+            }
+            @if (can(row,'dt.exercise.manage')) {
+              @if (row.status==='open') {
+                <button type="button" class="quiet" (click)="change(row,'close')" [disabled]="!!pending() || records.state()!=='ready'">Close</button>
+              } @else {
+                <button type="button" class="primary" (click)="change(row,'open')" [disabled]="!!pending() || records.state()!=='ready'">Reopen</button>
+              }
+              <button type="button" class="quiet" (click)="upload(row)" [disabled]="records.state()!=='ready'">Replace package</button>
+            }
+            @if (management() && can(row,'dt.feed.control')) {
+              <button type="button" class="quiet" [attr.aria-expanded]="focused()===row.id" (click)="focused.set(focused()===row.id ? '' : row.id)">Feed controls</button>
+            }
+          </div>
+        </dd>
+        @if (management() && focused()===row.id) {
+          <dd class="wide"><app-feed-control [target]="row" [management]="true" (updated)="refresh()"/></dd>
+        }
+      </div>
+    } @empty {
+      <div class="panel"><dt class="empty">No exercises are available.</dt><dd>Ask an administrator to assign an exercise.</dd></div>
+    }
+  </dl>
+}

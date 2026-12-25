@@ -1,0 +1,229 @@
+<section aria-labelledby="geo-title">
+  <div class="heading">
+    <div>
+      <p class="eyebrow">Geography · {{stream.status.value()?.code}}</p>
+      <h1 id="geo-title">{{snapshot()?.name || 'Training areas'}}</h1>
+    </div>
+    <strong class="fiction">SYNTHETIC DATA · FICTIONAL SCENARIO</strong>
+  </div>
+  @if (exercises().length > 1) {
+    <details class="overview">
+      <summary>Assigned exercises ({{exercises().length}})</summary>
+      <div class="portals">
+        @for (x of exercises();track x.id) {
+          @if (x.status==='open' && (x.views.includes('geography')||x.views.includes('training_areas'))) {
+            <a [routerLink]="['/dt/exercises', x.id, 'geography']" [queryParams]="{generation:x.generation}"
+               (click)="saveView()" [attr.aria-current]="x.generation===session.scope()?.generation?'page':null">
+              <strong>{{x.name}}</strong><span>{{x.clock_xt|xt:true}} · {{x.feed.state|label}}</span>
+              <span>Last report {{x.latest_report_xt|xt:true}} · {{x.stale}} stale · {{x.unreported}} missing</span>
+              <small>Generation {{x.generation}}</small>
+            </a>
+          }
+        }
+      </div>
+    </details>
+  }
+  @if (error()) {
+    <div class="problem" role="alert">{{error()}}
+      <button type="button" (click)="retry()">Retry area</button>
+      <a routerLink="/dt/exercises">Return to exercises</a>
+    </div>
+  }
+  @if (loading()) { <p role="status">Checking area access and local content…</p> }
+  @if (!areas().length && !loading() && !error()) { <p>No areas have been registered in this exercise.</p> }
+  <div class="actions areas" aria-label="Area selection">
+    @for (a of areas();track a.id) {
+      <button type="button" (click)="changeArea(a.id)" [attr.aria-pressed]="a.id===selectedArea()">
+        {{a.name}} <small>{{a.record_count}} records</small>
+      </button>
+    }
+  </div>
+  @if (snapshot();as snap) {
+    <div class="stamp">
+      <span>{{snap.records.length}} records · confirmed {{snap.exercise_xt|xt:true}} UTC</span>
+      @if (scene();as s) { <span>{{s.domain|label}} · v{{s.version}} · {{s.actors.length}} placed</span> }
+      <span>Generation {{snap.generation}}</span>
+    </div>
+  }
+  @if (scene()) {
+    <div class="actions modes" aria-label="Viewing mode">
+      @for (opt of modes;track opt.mode) {
+        <button type="button" (click)="switchMode(opt.mode)" [attr.aria-pressed]="mode()===opt.mode">{{opt.label}}</button>
+      }
+      <button type="button" (click)="reduced()" [attr.aria-pressed]="motion()">Reduced motion</button>
+    </div>
+  }
+  <div class="workspace" [hidden]="!snapshot()">
+    <div class="stage">
+      @if (graphicsError()) {
+        <div class="problem" role="alert">{{graphicsError()}}
+          <div class="actions"><button type="button" (click)="retry()">Retry graphics</button>
+            <button type="button" (click)="retry(true)">Retry in Low detail</button></div>
+        </div>
+      }
+      <div class="viewport" [class.flat]="!graphics()">
+        @for (surface of surfaces();track surface) {
+        <canvas #viewport [hidden]="!graphics()" tabindex="0" role="img"
+          aria-label="Interactive local 3D scene. Use the linked records or camera controls below."
+          (keydown)="keys($event)"></canvas>
+        }
+        @if(!graphics() && snapshot()) {
+          <div class="terrain" aria-label="Area markers in the local grid">
+            <span class="north">N ↑</span>
+            @for (r of filtered(); track r.key) {
+              @if(coordinate(r,0)!==null && coordinate(r,1)!==null && r.kind!=='scenery'){
+                <button type="button" class="marker" [attr.aria-pressed]="selection()===r.key"
+                  [style.left.%]="marker(r,0)" [style.top.%]="marker(r,1)" (click)="select(r.key)"
+                  [title]="r.label" [attr.aria-label]="'Select '+r.label">
+                  <span>{{r.kind==='event'?'▲':r.kind==='site'?'■':'●'}}</span>
+                </button>
+              }
+            }
+          </div>
+        }
+        @if (graphics()) {
+          <div class="view-badge">{{mode()==='scripted'?'Scripted':mode()==='live'?'Live · Recorded':'Recorded replay'}} · {{instant()|xt:true}}</div>
+          <div class="selection-badge">{{selected()?.key}} · {{selected()?.label}}</div>
+        }
+      </div>
+      @if(!scene() && !loading()) {
+        <p class="hint">Detailed scene unavailable. Use the map and linked records. ■ Site · ▲ Event · ● Asset</p>
+      }
+      @if(scene()) {
+        <div class="caption">
+          <strong>{{time()|number:'1.0-1'}} s</strong>
+          <span>{{selected()?.visual?.caption || 'Select an item for its caption.'}}</span>
+        </div>
+        @if (mode()!=='live') {
+          <div class="player">
+            <div class="timeline"><span>0 s</span>
+              <input aria-label="Playback time in seconds" type="range" min="0" [max]="end()" step="0.1"
+                [value]="time()" (input)="seek($any($event.target).valueAsNumber)">
+              <span>{{end()|number:'1.0-1'}} s</span>
+            </div>
+            <div class="actions">
+              <button type="button" class="primary" [disabled]="!playing() && time()>=end()" (click)="toggle()">{{playing()?'Pause':'Play'}}</button>
+              <button type="button" (click)="step(-1)" [disabled]="time()<=0">Previous event</button>
+              <button type="button" (click)="step(1)" [disabled]="time()>=end()">Next event</button>
+              <label>Speed <select [value]="rate()" (change)="speed(+$any($event.target).value)">
+                @for (r of rates;track r){<option [value]="r">{{r}}×</option>}
+              </select></label>
+              <button type="button" (click)="reset()">Reset playback</button>
+              <button type="button" (click)="closePlayer()">Close playback</button>
+            </div>
+            <p class="hint">{{ mode()==='track' ? 'Recorded up to the last confirmed receipt. No future reports are included.' :
+              'Scripted rehearsal. These cues have no effect on reports, staff or readiness.' }} At 1× each second represents 30 exercise seconds.</p>
+          </div>
+        }
+        @if(graphics()){
+          <div class="actions cameras" aria-label="Camera">
+            @for (cmd of cameras;track cmd.command){<button type="button" (click)="camera(cmd.command)">{{cmd.label}}</button>}
+            <button type="button" (click)="trackActor()" [attr.aria-pressed]="follow()">Follow selection</button>
+          </div>
+        }
+        <details class="controls" open>
+          <summary>Layers and detail</summary>
+          <div class="actions">
+            @for (name of scene()!.layers;track name) {
+              <label><input type="checkbox" [checked]="!hidden().includes(name)" (change)="layer(name)"> {{name | label}}</label>
+            }
+          </div>
+          @if(graphics()){
+            <div class="actions">
+              @for (p of presets;track p) {
+                <button type="button" [disabled]="p==='High'&&!profiled()" (click)="quality(p)" [attr.aria-pressed]="p===preset()">{{p}}</button>
+              }
+              <span class="hint">{{profiled()?'High detail checked locally.':'High unlocks after 30 smooth frames.'}}</span>
+            </div>
+            @if(metrics();as m){
+              <p class="hint">{{m.preset}} · {{m.triangles|number}} triangles · {{m.calls}} calls including minimap ·
+                {{m.resourceBytes/1048576|number:'1.1-1'}} MiB estimated · {{m.people}} people · {{m.vehicles}} vehicles ·
+                {{m.proxy}} selectable proxies · {{reductions[m.reduction]}}</p>
+            }
+            <p class="hint">Amber marks selection. White marks the latest confirmed point during interpolation. Drag to orbit, Shift-drag to pan or use the buttons. Choose a dot in the lower-right map to select an actor.</p>
+            @for(log of changes();track $index){<small>{{log}}</small>}
+          }
+        </details>
+      }
+      @if(currentEvents().length) {
+        <details class="controls"><summary>Scripted events so far ({{currentEvents().length}})</summary>
+          <div class="scroll">
+            @for(entry of currentEvents();track entry.source) {
+              <button type="button" (click)="select(entry.key);seek(entry.at)">{{entry.at}} s · {{entry.source}} · {{entry.caption}}</button>
+            }
+          </div>
+        </details>
+      }
+    </div>
+    <aside>
+      <div class="section">
+        <label class="search">Find a person, place or item
+          <input type="search" [value]="query()" (input)="query.set($any($event.target).value)" placeholder="Name, team or reference">
+        </label>
+        <p class="hint">{{filtered().length}} of {{rows().length}} items</p>
+        <div class="scroll list" aria-label="Linked area records" role="group">
+          @for(row of filtered();track row.key){
+            <button type="button" [attr.aria-pressed]="selection()===row.key" (click)="select(row.key)">
+              <span>{{row.label}}</span><small>{{row.key}} · {{row.status|label}}</small>
+            </button>
+          } @empty {<p>No matching items in this area.</p>}
+        </div>
+      </div>
+      @if (selected();as row) {
+        <div class="section detail">
+          <p class="eyebrow">{{row.key}} · {{row.kind|label}}</p><h2 #detailTitle tabindex="-1">{{row.label}}</h2>
+          @if (row.visual;as v) {
+            <p>{{v.actor.team}} · {{v.model.family || v.model.model_key}} v{{v.model.revision}}</p>
+            @if (v.pose;as p) {
+              <p>{{v.field?.illustrative?'Illustrative pose':mode()==='scripted'?'Scripted pose':'Displayed point'}} · E {{p[0]|number:'1.0-2'}} N {{p[1]|number:'1.0-2'}} U {{p[2]|number:'1.0-2'}} m</p>
+            } @else {<p>Unspecified position</p>}
+            @if (v.field;as field){
+              @if (field.reported;as f) {
+                <p>Reported point · E {{f[0]}} N {{f[1]}} U {{f[2]}} m</p>
+              }
+              @if (field.fix;as fix) {
+                <p>Source {{fix.source}} · observed {{fix.observed_xt|xt:true}} · received {{fix.received_xt|xt:true}}</p>
+              }
+              @if (field.gap) {<p class="warning">{{field.gap}}</p>}
+            }
+            @if(v.actor.basis==='decorative') {<p>Decorative · {{v.model.fallback_label}}. Excluded from readiness.</p>}
+            @if (v.model.model_key==='headquarters'){
+              <button #opener type="button" (click)="brief()">Open briefing display</button>
+            }
+          }
+          @if(row.record;as r) {
+            @if(mode()==='live'){
+              <p>Recorded · {{r.availability|label}} · {{r.freshness|label}}</p>
+              @for (field of r.fields; track field.field_code) {
+                @if (field.field_code==='status_note' && field.report_id) {
+                  <p>Work report · {{field.value}} · {{field.freshness|label}} · {{field.observed_xt|xt:true}}</p>
+                }
+              }
+              <p>Observed {{r.observed_xt|xt:true}} · received {{r.received_xt|xt:true}} · age {{r.age_ms===null?'unknown':((r.age_ms/60000|number:'1.0-1')+' min')}}</p>
+              <button #opener type="button" (click)="showEvidence()" [attr.aria-expanded]="evidence()">{{evidence()?'Close evidence':'Open report history'}}</button>
+            }
+            @if(history().length && mode()!=='scripted'){
+              <details><summary>Position receipts ({{history().length}})</summary>
+                @for(f of history();track f.report_id) {
+                  <p>{{f.source}} · {{f.report_id}} · {{f.received_xt|xt:true}}
+                    @if(withdrawn(f)){ · Withdrawn {{f.withdrawn_xt|xt:true}} }
+                  </p>
+                }
+              </details>
+            }
+          }
+          @if(summary();as x){
+            <section class="brief" aria-label="Headquarters briefing display">
+              <h3>{{x.name}} briefing</h3><p>{{x.code}} · {{x.clock_xt|xt:true}} · {{x.feed.state|label}}</p>
+              <p>{{x.stale}} stale · {{x.unreported}} unreported · last report {{x.latest_report_xt|xt:true}}</p>
+              <button type="button" (click)="closeBrief()">Close briefing</button>
+            </section>
+          }
+        </div>
+      }
+    </aside>
+  </div>
+  @if(evidence() && mode()==='live' && selected()?.record;as record){
+    <section class="evidence"><app-evidence-panel [recordId]="record.id"/></section>
+  }
+</section>

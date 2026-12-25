@@ -1,0 +1,107 @@
+[
+  {
+    "code": "NORTH",
+    "name": "North Hall",
+    "boundary": [
+      [
+        0,
+        0
+      ],
+      [
+        290,
+        0
+      ],
+      [
+        290,
+        250
+      ],
+      [
+        0,
+        250
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "locations": [
+      {
+        "code": "HALL",
+        "name": "North Hall",
+        "x_m": 100,
+        "y_m": 100,
+        "z_m": 0
+      }
+    ]
+  },
+  {
+    "code": "STORE",
+    "name": "Equipment store",
+    "boundary": [
+      [
+        300,
+        0
+      ],
+      [
+        590,
+        0
+      ],
+      [
+        590,
+        250
+      ],
+      [
+        300,
+        250
+      ],
+      [
+        300,
+        0
+      ]
+    ],
+    "locations": [
+      {
+        "code": "EQUIPMENT",
+        "name": "Equipment store",
+        "x_m": 400,
+        "y_m": 100,
+        "z_m": 0
+      }
+    ]
+  },
+  {
+    "code": "DESK",
+    "name": "Coordination desk",
+    "boundary": [
+      [
+        600,
+        0
+      ],
+      [
+        890,
+        0
+      ],
+      [
+        890,
+        250
+      ],
+      [
+        600,
+        250
+      ],
+      [
+        600,
+        0
+      ]
+    ],
+    "locations": [
+      {
+        "code": "COORDINATION",
+        "name": "Coordination desk",
+        "x_m": 700,
+        "y_m": 100,
+        "z_m": 0
+      }
+    ]
+  }
+]

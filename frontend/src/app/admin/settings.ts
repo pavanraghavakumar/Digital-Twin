@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, input, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { tap } from 'rxjs';
@@ -143,9 +143,9 @@ export class SettingComponent implements OnInit {
 }
 
 @Component({
-  selector: 'app-settings', imports: [SettingComponent, RouterOutlet],
+  selector: 'app-settings', imports: [SettingComponent, RouterOutlet, RouterLink],
   template: `
-    <div class="intro"><div><div class="eyebrow">Administration</div><h1>Settings</h1></div></div>
+    <div class="intro"><div><div class="eyebrow">Administration</div><h1>Settings</h1></div><a routerLink="/admin/settings/demo" class="cta">Demo management</a></div>
     <div class="settings">
       <app-setting key="default_page_size" title="Default page size" />
       <app-setting key="audit_page_size" title="Audit page size" />

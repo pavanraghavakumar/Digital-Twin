@@ -1,0 +1,123 @@
+import { Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Problem, ProblemHandler, Snapshot } from '../core/api';
+import { AuthService } from '../core/session';
+import { DtExerciseService, ExerciseStatus, Feed, LabelPipe, Target, XtPipe } from '../dt/api';
+import { ProblemPanelComponent } from './primitives';
+import { confirmTarget } from './confirm';
+import { LoadStatusComponent } from '../admin/results';
+
+export function contactLost(state:string, last:string|null, since:number, now:number) {
+  if (!['running','pausing','awaiting_confirmation'].includes(state)) return false;
+  const time = last ? Date.parse(last) : since;
+  return now-time >= 10_000;
+}
+
+@Component({
+  selector:'app-feed-control',imports:[LabelPipe,XtPipe,ProblemPanelComponent,LoadStatusComponent],
+  templateUrl:'./feed-control.html',
+})
+export class FeedControlComponent {
+  readonly target = input.required<Target & {status:string}>();
+  readonly snapshot = input<ExerciseStatus['feed'] | null>(null);
+  readonly management = input(false);
+  readonly available = input(true);
+  readonly updated = output<void>();
+  private readonly api = inject(DtExerciseService);
+  private readonly auth = inject(AuthService);
+  private readonly errors = inject(ProblemHandler);
+  private readonly dialogs = inject(MatDialog);
+  private readonly destroy = inject(DestroyRef);
+  readonly current = new Snapshot<Feed>(this.errors);
+  readonly feed = computed(() => {
+    const feed=this.management() ? this.current.value() : this.snapshot();
+    const target=this.target();
+    if (!feed || feed.generation!==target.generation) return null;
+    if (this.management()) return this.auth.allowed('dt.feed.control') ? feed : null;
+    const scope=this.auth.store.scope();
+    return scope?.exercise===target.id && scope.generation===target.generation ? feed : null;
+  });
+  readonly busy = signal(false);
+  readonly error = signal<Problem|null>(null);
+  private readonly now = signal(Date.now());
+  private readonly since = signal(Date.now());
+  readonly lost = computed(() => {
+    const f = this.feed();
+    return f && (f.not_responding || contactLost(f.state,f.last_contact_at,this.since(),this.now()));
+  });
+  readonly disabled = computed(() => this.busy() || !this.available() ||
+    (this.management() && !['ready','refreshing'].includes(this.current.state())));
+  readonly allowed = computed(() => this.can('dt.feed.control'));
+  readonly canReset = computed(() => this.can('dt.exercise.reset'));
+  private can(permission:string) {
+    if (this.management()) return this.auth.allowed(permission);
+    const scope = this.auth.store.scope();
+    const target = this.target();
+    return !!scope && scope.exercise===target.id && scope.generation===target.generation && scope.permissions.includes(permission);
+  }
+
+  constructor() {
+    const identity = computed(() => this.target().id + '/' + this.target().generation);
+    effect(cleanup => {
+      identity();
+      if (!this.management()) return;
+      untracked(() => {this.current.clear(); this.refresh();});
+      const timer = setInterval(() => {if (!this.busy() && !this.current.busy()) this.refresh();},3000);
+      cleanup(() => clearInterval(timer));
+    });
+    const phase = computed(() => this.feed()?.state);
+    effect(cleanup => {
+      const state = phase();
+      this.since.set(Date.now());
+      this.now.set(Date.now());
+      if (!state || !['running','pausing','awaiting_confirmation'].includes(state)) return;
+      const timer = setInterval(() => this.now.set(Date.now()),1000);
+      cleanup(() => clearInterval(timer));
+    });
+    this.destroy.onDestroy(() => this.current.clear());
+  }
+
+  refresh() {
+    if (this.management()) this.current.load(this.api.getFeed(this.target()));
+    else this.updated.emit();
+  }
+
+  readonly speeds = [1,2,4] as const;
+  control(action:'start'|'pause'|'pause-points'|'speed', speed?:1|2|4) {
+    const feed = this.feed();
+    if (!this.allowed() || !feed || this.disabled() || this.target().status!=='open' ||
+        feed.generation!==this.target().generation) return;
+    if (action==='start' && !['paused','blocked'].includes(feed.state)) return;
+    if (action==='pause' && !['running','awaiting_confirmation'].includes(feed.state)) return;
+    if (action==='speed' && (!speed || !this.speeds.includes(speed) || speed===feed.speed)) return;
+    this.error.set(null);
+    this.busy.set(true);
+    const body = action==='speed' ? {speed:speed!} : action==='pause-points' ? {enabled:!feed.pause_points_on} : undefined;
+    this.api.feed(this.target(),feed.version,action,body).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: () => {this.busy.set(false); this.refresh();},
+      error: (err:unknown) => {this.busy.set(false); this.error.set(this.errors.explain(err)); this.refresh();},
+    });
+  }
+
+  reset() {
+    if (this.disabled() || !this.canReset()) return;
+    const target = this.target();
+    const current = computed(() => {
+      const next = this.target();
+      return !this.disabled() && this.canReset() && next.generation===target.generation &&
+        next.id===target.id && next.name===target.name && next.version===target.version;
+    });
+    confirmTarget(this.dialogs,{title:'Reset ' + target.name + '?', action:'Reset this exercise', current,
+      detail:'Archive and verify generation ' + target.generation + '. Activate the starting package with its feed paused. Other exercises continue.'})
+      .pipe(takeUntilDestroyed(this.destroy)).subscribe(confirmed => {
+        if (!confirmed || !current()) return;
+        this.busy.set(true);
+        this.error.set(null);
+        this.api.reset(target,this.management()).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+          next: () => window.location.replace(this.management() ? '/admin/settings/demo' : '/dt/exercises'),
+          error: (err:unknown) => {this.busy.set(false); this.error.set(this.errors.explain(err)); this.updated.emit();},
+        });
+      });
+  }
+}

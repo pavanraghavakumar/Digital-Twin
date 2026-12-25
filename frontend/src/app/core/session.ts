@@ -33,7 +33,7 @@ export interface Session {
   grants: readonly ScopeGrant[];
 }
 
-export interface Draft { key: string; text: string; version: number }
+export interface Draft { key: string; text: string; version: number; exercise?:string; generation?:string }
 
 function fingerprint(s: Session) {
   return JSON.stringify([s.actor, s.userVersion, s.roleKey, s.forced, s.permissions, s.grants.map((g) =>
@@ -52,10 +52,15 @@ export class SessionStore {
   readonly accessLost = this.lost.asObservable();
   get revision() { return this.epoch; }
   readonly session = this.active.asReadonly();
-  readonly draft = computed(() => this.session() && !this.session()?.forced
-    ? [...this.notes().values()].at(-1) ?? null : null);
+  private visible(note: Draft) {
+    const scope = this.scope();
+    return !!this.session() && !this.session()?.forced && (!note.exercise ||
+      (scope?.exercise===note.exercise && scope.generation===note.generation));
+  }
+  readonly draft = computed(() => [...this.notes().values()].filter(d=>this.visible(d)).at(-1) ?? null);
   recall(key: string) {
-    return this.session() && !this.session()?.forced ? this.notes().get(key) : undefined;
+    const note=this.notes().get(key);
+    return note && this.visible(note) ? note : undefined;
   }
   readonly warning = signal(false);
   readonly scope = computed(() =>
@@ -112,7 +117,8 @@ export class SessionStore {
     }
     if (this.current() !== exercise) {
       this.epoch++;
-      this.notes.set(new Map());
+      this.notes.set(new Map([...this.notes()].filter(([,note]) =>
+        note.exercise===exercise && note.generation===generation)));
     }
     this.current.set(exercise);
     return true;
@@ -147,6 +153,11 @@ export class SessionStore {
       this.warning.set(false);
       this.lost.next();
     }
+  }
+
+  leaveExercise() {
+    if (this.current()) this.epoch++;
+    this.current.set(null);
   }
 
   clearSelection() {
@@ -312,7 +323,7 @@ export const requireAccess: CanActivateFn = (route) => {
   if (!auth.allowed(route.data['permission'])) return router.parseUrl('/denied');
   const xid = route.paramMap.get('xid');
   if (!xid) {
-    if (route.data['permission'] === 'dt.exercise.read') auth.store.clearSelection();
+    if (route.data['permission'] === 'dt.exercise.read') auth.store.leaveExercise();
     return true;
   }
   const scope = auth.store.session()?.grants.find((g) => g.exercise === xid);

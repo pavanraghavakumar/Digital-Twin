@@ -1,0 +1,10 @@
+{
+  "code": "EX-NORTH-01",
+  "name": "North Hall readiness",
+  "version": "1.0.0",
+  "context": "corps_division",
+  "data_origin": "synthetic",
+  "clock_xt": "2026-12-25T09:00:00Z",
+  "scenario_seed": 2401,
+  "horizon_min": 60
+}

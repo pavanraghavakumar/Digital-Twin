@@ -1,6 +1,6 @@
 # AIMI Digital Twin · offline foundation
 
-This workspace implements the offline foundation, identity and administration features of the [v2.4 implementation plan](documentation/IMPLEMENTATION_PLAN_Digital_Twin_v2.4_FINAL.md). All data is synthetic. Read the [Wave 2 review](docs/phase-reviews/wave-2.md), [asset inventory](docs/assets/README.md) and [Phase 0 decision](docs/phase-reviews/wave-1.md) before scheduling a demonstration. The [seven-wave plan](documentation/IMPLEMENTATION_WAVES.md) defines the release gates.
+This workspace implements the offline platform, administration, operating picture, live feed and Glass Yard workflows of the [v2.4 implementation plan](documentation/IMPLEMENTATION_PLAN_Digital_Twin_v2.4_FINAL.md). All data is synthetic. Review the [Wave 3 verification record](docs/phase-reviews/wave-3.md), [Wave 2 review](docs/phase-reviews/wave-2.md), [asset inventory](docs/assets/README.md) and [Phase 0 decision](docs/phase-reviews/wave-1.md) before scheduling a demonstration. The [seven-wave plan](documentation/IMPLEMENTATION_WAVES.md) defines the release gates.
 
 ## Run on Windows
 
@@ -25,9 +25,9 @@ Once built, the single start command works offline.
 
 Open the printed [login address](http://127.0.0.1:8765/login) and choose the [system overview](http://127.0.0.1:8765/). The status page displays the live API, worker and feed state alongside scripted API examples. The first two records have 75 and 120 staff-minutes. Open their detail views to see 1.25 and 2.00 staff-hours. Missing effort stays unknown. The initial feed is paused. View [health](http://127.0.0.1:8765/health) or the [served API schema](http://127.0.0.1:8765/api/v1/openapi.json) on the same origin.
 
-On a fresh store, startup provisions six human identities and one unattended service. There is no shared password. Open the owner-only `credentials.json` under the private home directory to retrieve the initial credentials. Sign in as `admin`, change the password and sign in again. Use **Users** to manage access and **Settings** to change page sizes. Use `auditor` for read-only history. Complete every human password change before rehearsal. A fresh store has no exercises, so the four exercise users need a scoped assignment after import. See [account setup and administration](docs/administration.md) and the [client guide](frontend/README.md).
+On a fresh store, startup installs North Hall and Glass Yard with their feeds paused, then provisions six human identities and one unattended service. There is no shared password. Open the owner-only `credentials.json` under the private home directory to retrieve the initial credentials. Sign in as `admin`, change the password and sign in again. Use **Users** to manage access and **Settings** to change page sizes. Use `auditor` for read-only history. Complete every human password change before rehearsal. As `demo-planner`, follow the [North Hall walkthrough](docs/picture/README.md) and [Glass Yard guide](docs/yard-guide.md). See [account setup and administration](docs/administration.md) and the [client guide](frontend/README.md).
 
-For a pre-existing store without demo accounts, stop the stack and run `./backend/.venv/Scripts/aimi.exe seed` with the same `--home`. Check the intended exercise scopes before seeding. Repeat setup preserves changed passwords and revoked assignments. Keep the separate `service-credentials.json` private. The feed signs in over loopback, renews expired sessions and observes running intent only for assigned exercises. Batch publication and the product exercise pages belong to later waves.
+For a pre-existing store without demo accounts, stop the stack and run `./backend/.venv/Scripts/aimi.exe seed` with the same `--home`. Check the intended exercise scopes before seeding. Repeat setup preserves changed passwords and revoked assignments. Existing accounts do not receive new exercise grants on restart. [Import missing examples and grant access](docs/administration.md#exercise-packages-and-recovery) or choose a separate fresh `--home` for rehearsal. Keep the separate `service-credentials.json` private. The unattended service signs in over loopback, renews expired sessions and publishes complete batches only for assigned running exercises.
 
 ~~~powershell
 .\backend\.venv\Scripts\aimi.exe demo stop
@@ -73,4 +73,3 @@ npm.cmd run generate
 Pop-Location
 .\backend\.venv\Scripts\python.exe tools\check.py contracts
 ~~~
-

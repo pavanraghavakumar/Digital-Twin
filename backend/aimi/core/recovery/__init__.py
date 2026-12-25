@@ -11,7 +11,7 @@ def recover_pending(path):
     from aimi.core.archives.service import discard_pending_files, journal, now
 
     def recover(db):
-        rows = db.execute("""SELECT * FROM core_recovery WHERE action='restore'
+        rows = db.execute("""SELECT * FROM core_recovery WHERE action IN ('restore','reset')
             AND stage IN ('capturing','restoring','committed','collecting')""").fetchall()
         for row in rows:
             operation = row["operation_id"]
@@ -51,7 +51,7 @@ def recover_pending(path):
         # This hook runs before accepting requests, while the durable capture guard
         # still excludes new snapshots. Keep filesystem I/O outside write locks.
         for row in db.execute(
-            "SELECT operation_id FROM core_recovery WHERE action='restore' AND stage='capturing'"
+            "SELECT operation_id FROM core_recovery WHERE action IN ('restore','reset') AND stage='capturing'"
         ):
             discard_pending_files(db, path, row[0])
         return immediate(db, recover)

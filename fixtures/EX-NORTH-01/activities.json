@@ -1,0 +1,57 @@
+[
+  {
+    "code": "INSPECT",
+    "name": "Inspect North Hall",
+    "modes": [
+      {
+        "staff": 4,
+        "duration_min": 15
+      },
+      {
+        "staff": 2,
+        "duration_min": 20
+      }
+    ],
+    "predecessors": [],
+    "required_refs": [
+      "TF-02"
+    ],
+    "accepts_limited": false,
+    "binding": "HALL"
+  },
+  {
+    "code": "EQUIP",
+    "name": "Check equipment store",
+    "modes": [
+      {
+        "staff": 5,
+        "duration_min": 9
+      },
+      {
+        "staff": 1,
+        "duration_min": 20
+      }
+    ],
+    "predecessors": [],
+    "required_refs": [],
+    "accepts_limited": false,
+    "binding": "EQUIPMENT"
+  },
+  {
+    "code": "REPORT",
+    "name": "Complete the readiness report",
+    "modes": [
+      {
+        "staff": 3,
+        "duration_min": 5
+      }
+    ],
+    "predecessors": [
+      "INSPECT",
+      "EQUIP"
+    ],
+    "required_refs": [],
+    "accepts_limited": false,
+    "binding": "COORDINATION"
+  }
+]

@@ -1,0 +1,249 @@
+{
+  "name": "North Hall opening reports",
+  "mode": "feed",
+  "effective_xt": "2026-12-25T09:00:00Z",
+  "reports": [
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-001",
+      "shared_ref": "SV-08",
+      "observed_xt": "2026-12-25T09:01:30Z",
+      "received_xt": "2026-12-25T09:01:30Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-002",
+      "shared_ref": "SV-09",
+      "observed_xt": "2026-12-25T09:03:00Z",
+      "received_xt": "2026-12-25T09:03:00Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-003",
+      "shared_ref": "OP-02",
+      "observed_xt": "2026-12-25T09:04:30Z",
+      "received_xt": "2026-12-25T09:04:30Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-004",
+      "shared_ref": "OP-01",
+      "observed_xt": "2026-12-25T09:06:00Z",
+      "received_xt": "2026-12-25T09:06:00Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-005",
+      "shared_ref": "TF-01",
+      "observed_xt": "2026-12-25T09:07:30Z",
+      "received_xt": "2026-12-25T09:07:30Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-006",
+      "shared_ref": "SV-08",
+      "observed_xt": "2026-12-25T09:09:00Z",
+      "received_xt": "2026-12-25T09:09:00Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-007",
+      "shared_ref": "SV-09",
+      "observed_xt": "2026-12-25T09:10:30Z",
+      "received_xt": "2026-12-25T09:10:30Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-008",
+      "shared_ref": "OP-02",
+      "observed_xt": "2026-12-25T09:12:00Z",
+      "received_xt": "2026-12-25T09:12:00Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-009",
+      "shared_ref": "OP-01",
+      "observed_xt": "2026-12-25T09:13:30Z",
+      "received_xt": "2026-12-25T09:13:30Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-010",
+      "shared_ref": "TF-01",
+      "observed_xt": "2026-12-25T09:15:00Z",
+      "received_xt": "2026-12-25T09:15:00Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-011",
+      "shared_ref": "SV-08",
+      "observed_xt": "2026-12-25T09:16:30Z",
+      "received_xt": "2026-12-25T09:16:30Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-012",
+      "shared_ref": "SV-09",
+      "observed_xt": "2026-12-25T09:18:00Z",
+      "received_xt": "2026-12-25T09:18:00Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-013",
+      "shared_ref": "OP-02",
+      "observed_xt": "2026-12-25T09:19:30Z",
+      "received_xt": "2026-12-25T09:19:30Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-sen-0920",
+      "shared_ref": "TF-02",
+      "observed_xt": "2026-12-25T09:20:00Z",
+      "received_xt": "2026-12-25T09:20:00Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-014",
+      "shared_ref": "OP-01",
+      "observed_xt": "2026-12-25T09:21:00Z",
+      "received_xt": "2026-12-25T09:21:00Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-015",
+      "shared_ref": "TF-01",
+      "observed_xt": "2026-12-25T09:22:30Z",
+      "received_xt": "2026-12-25T09:22:30Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "AER-1",
+      "external_ref": "north-aer-0922",
+      "shared_ref": "TF-02",
+      "observed_xt": "2026-12-25T09:22:00Z",
+      "received_xt": "2026-12-25T09:24:00Z",
+      "values": {
+        "availability": "known_limited"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-016",
+      "shared_ref": "SV-08",
+      "observed_xt": "2026-12-25T09:24:00Z",
+      "received_xt": "2026-12-25T09:24:00Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-017",
+      "shared_ref": "SV-09",
+      "observed_xt": "2026-12-25T09:25:30Z",
+      "received_xt": "2026-12-25T09:25:30Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-018",
+      "shared_ref": "OP-02",
+      "observed_xt": "2026-12-25T09:27:00Z",
+      "received_xt": "2026-12-25T09:27:00Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-019",
+      "shared_ref": "OP-01",
+      "observed_xt": "2026-12-25T09:28:30Z",
+      "received_xt": "2026-12-25T09:28:30Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "SEN-1",
+      "external_ref": "north-cycle-020",
+      "shared_ref": "TF-01",
+      "observed_xt": "2026-12-25T09:30:00Z",
+      "received_xt": "2026-12-25T09:30:00Z",
+      "values": {
+        "availability": "known_available"
+      }
+    }
+  ]
+}

@@ -10,6 +10,18 @@ from pathlib import Path
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["build-package"]:
+        from .packages import build
+
+        return build(argv[1:])
+    if argv[:1] == ["rebuild-projections"]:
+        from aimi.dt.picture.rebuild import main as rebuild
+
+        return rebuild(argv[1:])
+    if argv[:2] == ["demo", "reset"]:
+        from .packages import reset
+
+        return reset(argv[2:])
     if argv and argv[0] == "seed":
         from .seed import main as command
 

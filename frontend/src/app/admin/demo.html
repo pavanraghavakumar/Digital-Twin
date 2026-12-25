@@ -1,0 +1,70 @@
+<a routerLink="/admin/settings">← Settings</a>
+<app-exercises [management]="true"/>
+@if (permitted()) {
+  <section class="panel archives">
+    <div class="panel-heading">
+      <div><div class="eyebrow">Recovery</div><h2>Verified archives</h2></div>
+      <button type="button" class="quiet" [disabled]="!!pending()" (click)="archives.snapshot.problem() ? archives.retry() : archives.refresh()">
+        {{archives.snapshot.problem() ? 'Retry' : 'Refresh archives'}}
+      </button>
+    </div>
+    <div class="toolbar">
+      <label>Archive scope<select [formControl]="scope">
+        <option value="">All exercises</option>
+        @for (row of targets();track row.id){ <option [value]="row.id">{{row.name}}</option> }
+      </select></label>
+      <button type="button" class="primary" [disabled]="!!pending() || !available()" (click)="capture()">Create archive</button>
+    </div>
+    @if (message()) {<p role="status" class="status inset">{{message()}}</p>}
+    @if (pending()) {<p role="status" class="inset">{{pending()}}…</p>}
+    @if (problem(); as p) {
+      <app-problem-panel [problem]="p"/>
+      <div class="inset warning">
+        @if (size();as bytes) {<p>Required space {{bytes}} bytes.</p>}
+        @for (issue of p.fields;track $index) {<p>{{issue.field}} · {{issue.message}}</p>}
+        <p>Check the active generation and retry verification before restoring.</p>
+      </div>
+    }
+    @if (preview();as checked) {
+      <section class="preview inset" aria-label="Restore preview">
+        <h3>Restore preview · {{checked.id}}</h3>
+        <p>Requires {{checked.required_bytes}} bytes · {{checked.file_count}} verified files</p>
+        <dl class="records">
+          @for (item of checked.current_generations | keyvalue;track item.key) {
+            <div><dt>{{name(item.key)}}</dt>
+              <dd>Active {{item.value}} · Restoring from {{checked.generations[item.key]}}</dd></div>
+          }
+        </dl>
+        @if (!matches()) {<p class="warning">Checking current generations. Verify again if the active scope has changed.</p>}
+        <div class="actions">
+          <button type="button" class="primary" [disabled]="!matches() || !!pending()" (click)="activate()">Review restore</button>
+          <button type="button" class="quiet" (click)="preview.set(null)">Cancel preview</button>
+        </div>
+      </section>
+    }
+    <app-load-status [state]="archives.snapshot"/>
+    @if (archives.snapshot.value();as page) {
+      <table class="comparison">
+        <caption class="sr-only">Archive catalogue and available checks</caption>
+        <thead><tr><th>Scope</th><th>Created · Local</th><th>Verified · Local</th><th>Files</th><th>Actions</th></tr></thead>
+        <tbody>
+          @for (archive of page.items;track archive.id) {
+            <tr><th scope="row">{{name(archive.scope_id)}}<span class="secondary code">{{archive.id}}</span></th>
+              <td data-label="Created">{{archive.created_at | date:'medium'}}</td><td data-label="Verified">{{archive.verified_at | date:'medium'}}</td>
+              <td data-label="Files">{{archive.file_count}}</td>
+              <td><button class="quiet" type="button" [disabled]="!!pending()" (click)="verify(archive.id)">Verify</button>
+                <button class="quiet" type="button" [disabled]="!!pending()" (click)="inspect(archive.id)">Preview restore</button></td>
+            </tr>
+          } @empty {<tr><td colspan="5" class="empty">No archived snapshots are available.</td></tr>}
+        </tbody>
+      </table>
+      <app-pager [results]="archives"/>
+    }
+  </section>
+}
+@if (resetAllowed()) {
+  <section class="panel panel-heading archives">
+    <div><h2>Entire demo</h2><p>Reset every exercise to its starting state and sign everyone out.</p></div>
+    <button type="button" class="danger" [disabled]="!!pending() || !available()" (click)="reset()">Reset entire demo</button>
+  </section>
+}

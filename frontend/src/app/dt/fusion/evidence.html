@@ -1,0 +1,73 @@
+@if (details.problem(); as problem) {
+  <app-problem-panel [problem]="problem" [stale]="details.state()==='stale'"/>
+  <button class="quiet" type="button" (click)="load()">Retry evidence</button>
+}
+@if (details.value(); as view) {
+  <div class="evidence-stack">
+    <div>
+      <span class="eyebrow">{{view.record.exercise_ref}}</span>
+      <h2>{{view.record.name}}</h2>
+      <div class="secondary">{{view.record.area_name || 'Unspecified'}} · {{view.record.record_type | label}}</div>
+      <div class="secondary">Verified {{details.checked() | date:'HH:mm:ss'}} local</div>
+    </div>
+    <div>
+      <app-basis-label basis="recorded"/>
+      <h3>{{view.record.availability | label}} · {{view.record.freshness | label}}</h3>
+      <span>Observed {{view.record.observed_xt | xt}} · Age {{view.record.age_ms | elapsed}}</span>
+      <div class="muted">For decisions · {{view.record.decision_availability | label}}</div>
+    </div>
+    @for (conflict of view.evidence.conflicts;track conflict.id) {
+      <app-conflict-panel [conflict]="conflict"/>
+    }
+    @if (saved()) {<p class="status" role="status">Assumption recorded. Both source reports are unchanged.</p>}
+    @for (assumption of view.evidence.assumptions;track assumption.id) {
+      <section class="assumption">
+        <app-basis-label basis="assumed"/>
+        <h3>{{assumption.field_code | label}} · {{assumption.value | label}}</h3>
+        <p>{{assumption.reason}}</p>
+        <span class="secondary">{{assumption.adopted_by}} · {{assumption.actor_role_code}} · {{assumption.adopted_xt | xt}} exercise time</span>
+        <span class="secondary">{{assumption.adopted_at | date:'medium'}} local · {{latest(view.evidence.assumptions,assumption.field_code)?.id === assumption.id ? 'Active' : 'Superseded'}}</span>
+      </section>
+    }
+    @for (field of view.record.fields;track field.field_code) {
+      <section class="field">
+        <h3>{{field.field_code | label}} · {{field.value | label}} {{field.unit}}</h3>
+        <span class="secondary">{{field.freshness | label}} · {{field.age_ms | elapsed}}</span>
+        @for (row of view.evidence.items;track row.report_id + row.field_code) {
+          @if (row.field_code===field.field_code) {
+            <div class="source-row">
+              <div><strong>{{row.source}}</strong> · {{row.value | label}} {{row.unit}}</div>
+              <span>Observed {{row.observed_xt | xt}} · Received {{row.received_xt | xt}}</span>
+              <div class="actions">
+                <span [class.status]="row.winner">{{row.winner ? 'Displayed' : 'Historical only'}}</span>
+                <button type="button" class="quiet" (click)="report(row.report_id)">Original {{row.external_ref}}</button>
+              </div>
+            </div>
+          }
+        }
+        @if (api.allows('dt.assumption.record') && field.allowed_values?.length) {
+          <button type="button" class="primary" [disabled]="!canDraft()" (click)="assume(field)">
+            {{latest(view.evidence.assumptions,field.field_code) ? 'Revise' : 'Record'}} {{field.field_code | label}} assumption
+          </button>
+        }
+      </section>
+    } @empty { <p class="muted">No observations have been received.</p> }
+    <div class="actions">
+      @if (page().sources) {<button type="button" class="quiet" (click)="sources()">First sources</button>}
+      @if (view.evidence.next_cursor;as cursor) {<button type="button" class="quiet" (click)="sources(cursor)">More sources</button>}
+    </div>
+    <details class="history">
+      <summary>Field history · {{view.history.total}}</summary>
+      @for (row of view.history.items;track row.id) {
+        <div class="source-row">
+          <strong>{{row.field_code | label}} · {{row.applied_to_current ? 'Applied' : 'Historical only'}}</strong>
+          <span>{{row.old_value | label}} → {{row.new_value | label}}</span>
+          <span>Observed {{row.observed_xt | xt}} · Received {{row.received_xt | xt}}</span>
+          <button type="button" class="quiet" (click)="report(row.cause_report_id)">Open source report</button>
+        </div>
+      } @empty { <p class="muted">No history for this record.</p> }
+      @if (page().history) {<button type="button" class="quiet" (click)="history()">First changes</button>}
+      @if (view.history.next_cursor;as cursor) {<button type="button" class="quiet" (click)="history(cursor)">Older changes</button>}
+    </details>
+  </div>
+} @else if (details.busy()) { <p class="empty" role="status">Checking sources…</p> }

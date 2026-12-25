@@ -5,6 +5,24 @@ export type ClientOptions = {
 };
 
 /**
+ * AcceptedReport
+ */
+export type AcceptedReport = {
+    /**
+     * External Ref
+     */
+    external_ref: string;
+    /**
+     * Reason
+     */
+    reason: string | null;
+    /**
+     * Report Id
+     */
+    report_id: string;
+};
+
+/**
  * Activation
  */
 export type Activation = {
@@ -115,6 +133,398 @@ export type AdminUser = {
 };
 
 /**
+ * AppliedUpdate
+ */
+export type AppliedUpdate = {
+    /**
+     * Applied At
+     */
+    applied_at: string | null;
+    /**
+     * Clock Xt
+     */
+    clock_xt: string;
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Effective Xt
+     */
+    effective_xt: string;
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Imported Count
+     */
+    imported_count: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Sequence No
+     */
+    sequence_no: number;
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
+ * AreaContext
+ */
+export type AreaContext = {
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Items
+     */
+    items: Array<PictureRecord>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | null;
+    /**
+     * Report Total
+     */
+    report_total: number;
+    /**
+     * Reports
+     */
+    reports: Array<OriginalReport>;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * AreaEntry
+ */
+export type AreaEntry = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Record Count
+     */
+    record_count: number;
+    /**
+     * Report Count
+     */
+    report_count: number;
+};
+
+/**
+ * AreaRef
+ */
+export type AreaRef = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * AreaScene
+ */
+export type AreaScene = {
+    /**
+     * Area Id
+     */
+    area_id: string;
+    /**
+     * Boundary
+     */
+    boundary: Array<Array<number>>;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Fallback
+     */
+    fallback: string | null;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Records
+     */
+    records: Array<PictureRecord>;
+    /**
+     * Scene Id
+     */
+    scene_id: string | null;
+    /**
+     * Scenes
+     */
+    scenes: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Terrain Available
+     */
+    terrain_available: boolean;
+    /**
+     * Version
+     */
+    version: string;
+};
+
+/**
+ * Assignment
+ */
+export type Assignment = {
+    /**
+     * Batch No
+     */
+    batch_no: number;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Pending Id
+     */
+    pending_id: string | null;
+    /**
+     * State
+     */
+    state: string;
+};
+
+/**
+ * Assignments
+ */
+export type Assignments = {
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Items
+     */
+    items: Array<Assignment>;
+};
+
+/**
+ * Assumption
+ */
+export type Assumption = {
+    /**
+     * Actor Role Code
+     */
+    actor_role_code: string;
+    /**
+     * Adopted At
+     */
+    adopted_at: string;
+    /**
+     * Adopted By
+     */
+    adopted_by: string;
+    /**
+     * Adopted Xt
+     */
+    adopted_xt: string;
+    /**
+     * Basis
+     */
+    basis: 'assumed';
+    /**
+     * Conflict Id
+     */
+    conflict_id?: string | null;
+    /**
+     * Current
+     */
+    current: boolean;
+    /**
+     * Entity Id
+     */
+    entity_id: string;
+    /**
+     * Field Code
+     */
+    field_code: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Supersedes Id
+     */
+    supersedes_id?: string | null;
+    /**
+     * Value
+     */
+    value: string;
+};
+
+/**
+ * AssumptionResult
+ */
+export type AssumptionResult = {
+    /**
+     * Actor Role Code
+     */
+    actor_role_code: string;
+    /**
+     * Adopted At
+     */
+    adopted_at: string;
+    /**
+     * Adopted By
+     */
+    adopted_by: string;
+    /**
+     * Adopted Xt
+     */
+    adopted_xt: string;
+    /**
+     * Basis
+     */
+    basis: 'assumed';
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Conflict Id
+     */
+    conflict_id?: string | null;
+    /**
+     * Current
+     */
+    current: boolean;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Entity Id
+     */
+    entity_id: string;
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Field Code
+     */
+    field_code: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Supersedes Id
+     */
+    supersedes_id?: string | null;
+    /**
+     * Value
+     */
+    value: string;
+};
+
+/**
  * AuditEvent
  */
 export type AuditEvent = {
@@ -181,6 +591,216 @@ export type AuditEvent = {
 };
 
 /**
+ * BaselineDetail
+ */
+export type BaselineDetail = {
+    /**
+     * Baseline Xt
+     */
+    baseline_xt: string;
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Content Sha256
+     */
+    content_sha256: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By
+     */
+    created_by: string;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Gaps
+     */
+    gaps: Array<{
+        [key: string]: string;
+    }>;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Package Id
+     */
+    package_id: string;
+    /**
+     * Records
+     */
+    records: Array<CapturedRecord>;
+    /**
+     * Seq
+     */
+    seq: number;
+};
+
+/**
+ * BaselineHeader
+ */
+export type BaselineHeader = {
+    /**
+     * Baseline Xt
+     */
+    baseline_xt: string;
+    /**
+     * Content Sha256
+     */
+    content_sha256: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By
+     */
+    created_by: string;
+    /**
+     * Gaps
+     */
+    gaps: Array<{
+        [key: string]: string;
+    }>;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Package Id
+     */
+    package_id: string;
+};
+
+/**
+ * BaselineInput
+ */
+export type BaselineInput = {
+    /**
+     * Assumption Ids
+     */
+    assumption_ids: Array<string>;
+    /**
+     * Committed Seq
+     */
+    committed_seq?: number | null;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * Batch
+ */
+export type Batch = {
+    /**
+     * Attempt
+     */
+    attempt: number;
+    /**
+     * Batch No
+     */
+    batch_no: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Digest
+     */
+    digest: string;
+    /**
+     * From Xt
+     */
+    from_xt: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Lease Token
+     */
+    lease_token: string | null;
+    /**
+     * Lease Until At
+     */
+    lease_until_at: string;
+    /**
+     * Manifest
+     */
+    manifest: {
+        [key: string]: unknown;
+    };
+    /**
+     * Missing Parts
+     */
+    missing_parts: Array<number>;
+    /**
+     * Receipt
+     */
+    receipt: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * State
+     */
+    state: string;
+    /**
+     * To Xt
+     */
+    to_xt: string;
+};
+
+/**
+ * Cancel
+ */
+export type Cancel = {
+    /**
+     * Attempt
+     */
+    attempt: number;
+    /**
+     * Digest
+     */
+    digest: string;
+    /**
+     * Lease Token
+     */
+    lease_token: string;
+    /**
+     * Reason
+     */
+    reason: string;
+};
+
+/**
  * CaptureRequest
  */
 export type CaptureRequest = {
@@ -188,6 +808,149 @@ export type CaptureRequest = {
      * Scope Id
      */
     scope_id?: string | null;
+};
+
+/**
+ * CapturedField
+ */
+export type CapturedField = {
+    /**
+     * Adopted Id
+     */
+    adopted_id: string | null;
+    /**
+     * Baseline Id
+     */
+    baseline_id: string;
+    /**
+     * Effective Value
+     */
+    effective_value: string | null;
+    /**
+     * Entity Id
+     */
+    entity_id: string;
+    /**
+     * Evidence
+     */
+    evidence: {
+        [key: string]: unknown;
+    };
+    /**
+     * Excluded Ids
+     */
+    excluded_ids: Array<string>;
+    /**
+     * Field Code
+     */
+    field_code: string;
+    /**
+     * Freshness
+     */
+    freshness: 'current' | 'stale' | 'unreported';
+    /**
+     * Observed Xt
+     */
+    observed_xt: string | null;
+    /**
+     * Received Xt
+     */
+    received_xt: string | null;
+    /**
+     * Reported Value
+     */
+    reported_value: string | null;
+};
+
+/**
+ * CapturedRecord
+ */
+export type CapturedRecord = {
+    /**
+     * Area Code
+     */
+    area_code: string | null;
+    /**
+     * Area Id
+     */
+    area_id: string | null;
+    /**
+     * Area Name
+     */
+    area_name: string | null;
+    /**
+     * Assumption Id
+     */
+    assumption_id: string | null;
+    /**
+     * Baseline Id
+     */
+    baseline_id: string;
+    /**
+     * Decision Availability
+     */
+    decision_availability: 'known_available' | 'known_limited' | 'known_unavailable' | 'unknown';
+    /**
+     * Domain
+     */
+    domain: 'land' | 'maritime' | 'air';
+    /**
+     * Entity Id
+     */
+    entity_id: string;
+    /**
+     * Exercise Ref
+     */
+    exercise_ref: string;
+    /**
+     * Fields
+     */
+    fields: Array<CapturedField>;
+    /**
+     * Freshness
+     */
+    freshness: 'current' | 'stale' | 'unreported';
+    /**
+     * Has Conflict
+     */
+    has_conflict: boolean;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Location Id
+     */
+    location_id: string | null;
+    /**
+     * Location Name
+     */
+    location_name: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Observed Xt
+     */
+    observed_xt: string | null;
+    position: Point | null;
+    /**
+     * Received Xt
+     */
+    received_xt: string | null;
+    /**
+     * Record Type
+     */
+    record_type: string;
+    /**
+     * Report Id
+     */
+    report_id: string | null;
+    /**
+     * Reported Availability
+     */
+    reported_availability: 'known_available' | 'known_limited' | 'known_unavailable' | 'unknown';
 };
 
 /**
@@ -202,6 +965,166 @@ export type Challenge = {
      * Data Origin
      */
     data_origin?: 'synthetic';
+};
+
+/**
+ * ChangeItem
+ */
+export type ChangeItem = {
+    /**
+     * Applied To Current
+     */
+    applied_to_current: boolean;
+    /**
+     * Cause Report Id
+     */
+    cause_report_id: string;
+    /**
+     * Entity Id
+     */
+    entity_id: string;
+    /**
+     * Exercise Id
+     */
+    exercise_id: string;
+    /**
+     * Field Code
+     */
+    field_code: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * New Value
+     */
+    new_value: string | null;
+    /**
+     * Observed Xt
+     */
+    observed_xt: string;
+    /**
+     * Old Value
+     */
+    old_value: string | null;
+    /**
+     * Received Xt
+     */
+    received_xt: string;
+};
+
+/**
+ * ClockCommand
+ */
+export type ClockCommand = {
+    /**
+     * Action
+     */
+    action: 'pause' | 'run' | 'advance';
+    /**
+     * To Xt
+     */
+    to_xt?: string | null;
+};
+
+/**
+ * ClockResult
+ */
+export type ClockResult = {
+    /**
+     * Clock State
+     */
+    clock_state: string;
+    /**
+     * Clock Xt
+     */
+    clock_xt: string;
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Next Transition Xt
+     */
+    next_transition_xt: string | null;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
+ * Confirm
+ */
+export type Confirm = {
+    /**
+     * Confirm
+     */
+    confirm: string;
+};
+
+/**
+ * ConfirmAll
+ */
+export type ConfirmAll = {
+    /**
+     * Confirm
+     */
+    confirm: Array<Target>;
+};
+
+/**
+ * Confirmation
+ */
+export type Confirmation = {
+    /**
+     * Batch No
+     */
+    batch_no: number;
+    /**
+     * Clock Xt
+     */
+    clock_xt: string;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * State
+     */
+    state: string;
 };
 
 /**
@@ -245,6 +1168,198 @@ export type EnvelopeFixture = {
      */
     data_origin?: 'synthetic';
     value: Fixture;
+};
+
+/**
+ * EvidenceItem
+ */
+export type EvidenceItem = {
+    /**
+     * Basis
+     */
+    basis: 'recorded';
+    /**
+     * Entity Id
+     */
+    entity_id: string;
+    /**
+     * External Ref
+     */
+    external_ref: string;
+    /**
+     * Field Code
+     */
+    field_code: string;
+    /**
+     * Observed Xt
+     */
+    observed_xt: string;
+    /**
+     * Received Xt
+     */
+    received_xt: string;
+    /**
+     * Report Id
+     */
+    report_id: string;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Unit
+     */
+    unit: string | null;
+    /**
+     * Value
+     */
+    value: string;
+    /**
+     * Winner
+     */
+    winner: boolean;
+    /**
+     * Withdrawn By
+     */
+    withdrawn_by: string | null;
+};
+
+/**
+ * ExerciseStatus
+ */
+export type ExerciseStatus = {
+    /**
+     * Clock State
+     */
+    clock_state: 'paused' | 'running' | 'feed';
+    /**
+     * Clock Xt
+     */
+    clock_xt: string;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Connectivity
+     */
+    connectivity: string;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    feed: FeedStatus;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Latest Report Xt
+     */
+    latest_report_xt: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Package Version
+     */
+    package_version: string;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Stale
+     */
+    stale: number;
+    /**
+     * Status
+     */
+    status: 'open' | 'closed';
+    /**
+     * Unreported
+     */
+    unreported: number;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Views
+     */
+    views: Array<string>;
+};
+
+/**
+ * FeedStatus
+ */
+export type FeedStatus = {
+    /**
+     * Batch No
+     */
+    batch_no: number;
+    /**
+     * Clock Xt
+     */
+    clock_xt: string;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Error
+     */
+    error: string | null;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Items Sent
+     */
+    items_sent: number;
+    /**
+     * Last Confirmed At
+     */
+    last_confirmed_at: string | null;
+    /**
+     * Last Contact At
+     */
+    last_contact_at: string | null;
+    /**
+     * Not Responding
+     */
+    not_responding: boolean;
+    /**
+     * Pause Points On
+     */
+    pause_points_on: boolean;
+    pending: Pending | null;
+    /**
+     * Pending Id
+     */
+    pending_id: string | null;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Speed
+     */
+    speed: 1 | 2 | 4;
+    /**
+     * State
+     */
+    state: 'paused' | 'running' | 'pausing' | 'awaiting_confirmation' | 'blocked';
+    /**
+     * Version
+     */
+    version: number;
 };
 
 /**
@@ -443,6 +1558,115 @@ export type Identity = {
 };
 
 /**
+ * Interpretation
+ */
+export type Interpretation = {
+    /**
+     * Conflict Id
+     */
+    conflict_id?: string | null;
+    /**
+     * Field Code
+     */
+    field_code: string;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Supersedes Id
+     */
+    supersedes_id?: string | null;
+    /**
+     * Value
+     */
+    value: string;
+};
+
+/**
+ * LeaseProof
+ */
+export type LeaseProof = {
+    /**
+     * Attempt
+     */
+    attempt: number;
+    /**
+     * Digest
+     */
+    digest: string;
+    /**
+     * Lease Token
+     */
+    lease_token: string;
+};
+
+/**
+ * ManagementExercise
+ */
+export type ManagementExercise = {
+    /**
+     * Clock State
+     */
+    clock_state: 'paused' | 'running' | 'feed';
+    /**
+     * Clock Xt
+     */
+    clock_xt: string;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    feed: FeedStatus;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Package Version
+     */
+    package_version: string;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Status
+     */
+    status: 'open' | 'closed';
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
+ * NamedType
+ */
+export type NamedType = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
  * OperatingSetting
  */
 export type OperatingSetting = {
@@ -473,6 +1697,155 @@ export type OperatingSetting = {
 };
 
 /**
+ * Ordinary
+ */
+export type Ordinary = {
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Reports
+     */
+    reports: Array<unknown>;
+};
+
+/**
+ * OriginalReport
+ */
+export type OriginalReport = {
+    /**
+     * Area Id
+     */
+    area_id: string | null;
+    /**
+     * Association
+     */
+    association: 'resolved' | 'unresolved';
+    /**
+     * Association Reason
+     */
+    association_reason: string | null;
+    /**
+     * Basis
+     */
+    basis: 'recorded';
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Domain
+     */
+    domain?: 'land' | 'maritime' | 'air' | null;
+    /**
+     * Entity Id
+     */
+    entity_id: string | null;
+    /**
+     * External Ref
+     */
+    external_ref: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Location Id
+     */
+    location_id: string | null;
+    /**
+     * Observed Xt
+     */
+    observed_xt: string;
+    /**
+     * Payload Digest
+     */
+    payload_digest: string;
+    position: Point | null;
+    /**
+     * Receipt Seq
+     */
+    receipt_seq: number;
+    /**
+     * Received Xt
+     */
+    received_xt: string;
+    /**
+     * Shared Ref
+     */
+    shared_ref: string | null;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Source Event Key
+     */
+    source_event_key: string;
+    /**
+     * Summary
+     */
+    summary: string | null;
+    /**
+     * Values
+     */
+    values: {
+        [key: string]: string;
+    };
+    /**
+     * Withdraws Id
+     */
+    withdraws_id: string | null;
+};
+
+/**
+ * PackageReceipt
+ */
+export type PackageReceipt = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Duplicate
+     */
+    duplicate: boolean;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Imported Count
+     */
+    imported_count: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Package Version
+     */
+    package_version: string;
+    /**
+     * Status
+     */
+    status: 'open' | 'closed';
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
  * Page[AuditEvent]
  */
 export type PageAuditEvent = {
@@ -484,6 +1857,28 @@ export type PageAuditEvent = {
      * Items
      */
     items: Array<AuditEvent>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | null;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * Page[ExerciseStatus]
+ */
+export type PageExerciseStatus = {
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Items
+     */
+    items: Array<ExerciseStatus>;
     /**
      * Next Cursor
      */
@@ -517,6 +1912,28 @@ export type PageFixture = {
 };
 
 /**
+ * Page[ManagementExercise]
+ */
+export type PageManagementExercise = {
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Items
+     */
+    items: Array<ManagementExercise>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | null;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
  * Page[Snapshot]
  */
 export type PageSnapshot = {
@@ -539,6 +1956,46 @@ export type PageSnapshot = {
 };
 
 /**
+ * Part
+ */
+export type Part = {
+    /**
+     * Attempt
+     */
+    attempt: number;
+    /**
+     * Batch Id
+     */
+    batch_id: string;
+    /**
+     * Checksum
+     */
+    checksum: string;
+    /**
+     * Digest
+     */
+    digest: string;
+    /**
+     * Event Ids
+     */
+    event_ids: Array<string>;
+    /**
+     * Lease Token
+     */
+    lease_token: string;
+    /**
+     * Part No
+     */
+    part_no: number;
+    /**
+     * Reports
+     */
+    reports: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+/**
  * PasswordChange
  */
 export type PasswordChange = {
@@ -550,6 +2007,677 @@ export type PasswordChange = {
      * New Password
      */
     new_password: string;
+};
+
+/**
+ * PausePoints
+ */
+export type PausePoints = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+};
+
+/**
+ * Pending
+ */
+export type Pending = {
+    /**
+     * From Xt
+     */
+    from_xt: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Missing Parts
+     */
+    missing_parts: Array<number>;
+    /**
+     * To Xt
+     */
+    to_xt: string;
+};
+
+/**
+ * PictureConflict
+ */
+export type PictureConflict = {
+    /**
+     * Closed By Report Id
+     */
+    closed_by_report_id: string | null;
+    /**
+     * Closed Xt
+     */
+    closed_xt: string | null;
+    /**
+     * Entity Id
+     */
+    entity_id: string;
+    /**
+     * Evidence
+     */
+    evidence: Array<EvidenceItem>;
+    /**
+     * Field Code
+     */
+    field_code: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Opened Xt
+     */
+    opened_xt: string;
+};
+
+/**
+ * PictureField
+ */
+export type PictureField = {
+    /**
+     * Age Ms
+     */
+    age_ms: number | null;
+    /**
+     * Allowed Values
+     */
+    allowed_values: Array<string> | null;
+    /**
+     * Field Code
+     */
+    field_code: string;
+    /**
+     * Freshness
+     */
+    freshness: 'current' | 'stale' | 'unreported';
+    /**
+     * Has Conflict
+     */
+    has_conflict: boolean;
+    /**
+     * Observed Xt
+     */
+    observed_xt: string | null;
+    /**
+     * Received Xt
+     */
+    received_xt: string | null;
+    /**
+     * Report Id
+     */
+    report_id: string | null;
+    /**
+     * Unit
+     */
+    unit: string | null;
+    /**
+     * Value
+     */
+    value: string | null;
+};
+
+/**
+ * PicturePage[AreaEntry]
+ */
+export type PicturePageAreaEntry = {
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Items
+     */
+    items: Array<AreaEntry>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | null;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * PicturePage[BaselineHeader]
+ */
+export type PicturePageBaselineHeader = {
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Items
+     */
+    items: Array<BaselineHeader>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | null;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * PicturePage[ChangeItem]
+ */
+export type PicturePageChangeItem = {
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Items
+     */
+    items: Array<ChangeItem>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | null;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * PicturePage[OriginalReport]
+ */
+export type PicturePageOriginalReport = {
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Items
+     */
+    items: Array<OriginalReport>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | null;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * PicturePage[PictureConflict]
+ */
+export type PicturePagePictureConflict = {
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Items
+     */
+    items: Array<PictureConflict>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | null;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * PicturePage[PictureRecord]
+ */
+export type PicturePagePictureRecord = {
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Items
+     */
+    items: Array<PictureRecord>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | null;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * PicturePage[PreparedUpdate]
+ */
+export type PicturePagePreparedUpdate = {
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Items
+     */
+    items: Array<PreparedUpdate>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | null;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * PicturePage[TrackPoint]
+ */
+export type PicturePageTrackPoint = {
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Items
+     */
+    items: Array<TrackPoint>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | null;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * PictureRecord
+ */
+export type PictureRecord = {
+    /**
+     * Age Ms
+     */
+    age_ms: number | null;
+    /**
+     * Area Code
+     */
+    area_code: string | null;
+    /**
+     * Area Id
+     */
+    area_id: string | null;
+    /**
+     * Area Name
+     */
+    area_name: string | null;
+    /**
+     * Availability
+     */
+    availability: 'known_available' | 'known_limited' | 'known_unavailable' | 'unknown';
+    /**
+     * Basis
+     */
+    basis?: 'recorded';
+    /**
+     * Decision Availability
+     */
+    decision_availability: 'known_available' | 'known_limited' | 'known_unavailable' | 'unknown';
+    /**
+     * Domain
+     */
+    domain: 'land' | 'maritime' | 'air';
+    /**
+     * Event Xt
+     */
+    event_xt: string | null;
+    /**
+     * Exercise Ref
+     */
+    exercise_ref: string;
+    /**
+     * Fields
+     */
+    fields: Array<PictureField>;
+    /**
+     * Freshness
+     */
+    freshness: 'current' | 'stale' | 'unreported';
+    /**
+     * Has Conflict
+     */
+    has_conflict: boolean;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * In Scope
+     */
+    in_scope: boolean;
+    /**
+     * Kind
+     */
+    kind: 'asset' | 'site' | 'event';
+    /**
+     * Location Id
+     */
+    location_id: string | null;
+    /**
+     * Location Name
+     */
+    location_name: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Observed Xt
+     */
+    observed_xt: string | null;
+    position: Point | null;
+    /**
+     * Projection Seq
+     */
+    projection_seq: number;
+    /**
+     * Received Xt
+     */
+    received_xt: string | null;
+    /**
+     * Record Type
+     */
+    record_type: string;
+    /**
+     * Reporting Interval Min
+     */
+    reporting_interval_min: number;
+    /**
+     * Source Report Id
+     */
+    source_report_id: string | null;
+    /**
+     * Tracks Availability
+     */
+    tracks_availability: boolean;
+};
+
+/**
+ * PictureSummary
+ */
+export type PictureSummary = {
+    /**
+     * Areas
+     */
+    areas: Array<AreaRef>;
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Conflicts
+     */
+    conflicts: number;
+    /**
+     * Counts
+     */
+    counts: {
+        [key: string]: number;
+    };
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Filters
+     */
+    filters: {
+        [key: string]: {
+            [key: string]: string;
+        };
+    };
+    /**
+     * Freshness
+     */
+    freshness: {
+        [key: string]: number;
+    };
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Groups
+     */
+    groups: Array<SummaryGroup>;
+    /**
+     * Next Transition Xt
+     */
+    next_transition_xt: string | null;
+    /**
+     * Record Types
+     */
+    record_types: Array<NamedType>;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * Point
+ */
+export type Point = {
+    /**
+     * Motion State
+     */
+    motion_state: string;
+    /**
+     * Observed Xt
+     */
+    observed_xt: string | null;
+    /**
+     * Orientation
+     */
+    orientation: {
+        [key: string]: number;
+    };
+    /**
+     * Received Xt
+     */
+    received_xt: string | null;
+    /**
+     * Report Id
+     */
+    report_id: string | null;
+    /**
+     * Source
+     */
+    source: string | null;
+    /**
+     * X M
+     */
+    x_m: number;
+    /**
+     * Y M
+     */
+    y_m: number;
+    /**
+     * Z M
+     */
+    z_m: number;
+};
+
+/**
+ * PreparedUpdate
+ */
+export type PreparedUpdate = {
+    /**
+     * Applied At
+     */
+    applied_at: string | null;
+    /**
+     * Effective Xt
+     */
+    effective_xt: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Sequence No
+     */
+    sequence_no: number;
+    /**
+     * Version
+     */
+    version: number;
 };
 
 /**
@@ -655,6 +2783,374 @@ export type ProblemBody = {
 };
 
 /**
+ * RecordDetail
+ */
+export type RecordDetail = {
+    /**
+     * Age Ms
+     */
+    age_ms: number | null;
+    /**
+     * Area Code
+     */
+    area_code: string | null;
+    /**
+     * Area Id
+     */
+    area_id: string | null;
+    /**
+     * Area Name
+     */
+    area_name: string | null;
+    /**
+     * Availability
+     */
+    availability: 'known_available' | 'known_limited' | 'known_unavailable' | 'unknown';
+    /**
+     * Basis
+     */
+    basis?: 'recorded';
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Decision Availability
+     */
+    decision_availability: 'known_available' | 'known_limited' | 'known_unavailable' | 'unknown';
+    /**
+     * Domain
+     */
+    domain: 'land' | 'maritime' | 'air';
+    /**
+     * Event Xt
+     */
+    event_xt: string | null;
+    /**
+     * Exercise Ref
+     */
+    exercise_ref: string;
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Fields
+     */
+    fields: Array<PictureField>;
+    /**
+     * Freshness
+     */
+    freshness: 'current' | 'stale' | 'unreported';
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Has Conflict
+     */
+    has_conflict: boolean;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * In Scope
+     */
+    in_scope: boolean;
+    /**
+     * Kind
+     */
+    kind: 'asset' | 'site' | 'event';
+    /**
+     * Location Id
+     */
+    location_id: string | null;
+    /**
+     * Location Name
+     */
+    location_name: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Observed Xt
+     */
+    observed_xt: string | null;
+    position: Point | null;
+    /**
+     * Projection Seq
+     */
+    projection_seq: number;
+    /**
+     * Received Xt
+     */
+    received_xt: string | null;
+    /**
+     * Record Type
+     */
+    record_type: string;
+    /**
+     * Reporting Interval Min
+     */
+    reporting_interval_min: number;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Source Report Id
+     */
+    source_report_id: string | null;
+    /**
+     * Tracks Availability
+     */
+    tracks_availability: boolean;
+};
+
+/**
+ * RecordEvidence
+ */
+export type RecordEvidence = {
+    /**
+     * Assumptions
+     */
+    assumptions: Array<Assumption>;
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Conflicts
+     */
+    conflicts: Array<PictureConflict>;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Items
+     */
+    items: Array<EvidenceItem>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | null;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * RejectedReport
+ */
+export type RejectedReport = {
+    /**
+     * External Ref
+     */
+    external_ref: string | null;
+    /**
+     * Reason
+     */
+    reason: string;
+};
+
+/**
+ * ReportDetail
+ */
+export type ReportDetail = {
+    /**
+     * Area Id
+     */
+    area_id: string | null;
+    /**
+     * Association
+     */
+    association: 'resolved' | 'unresolved';
+    /**
+     * Association Reason
+     */
+    association_reason: string | null;
+    /**
+     * Basis
+     */
+    basis: 'recorded';
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Domain
+     */
+    domain?: 'land' | 'maritime' | 'air' | null;
+    /**
+     * Entity Id
+     */
+    entity_id: string | null;
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * External Ref
+     */
+    external_ref: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Location Id
+     */
+    location_id: string | null;
+    /**
+     * Observed Xt
+     */
+    observed_xt: string;
+    /**
+     * Payload Digest
+     */
+    payload_digest: string;
+    position: Point | null;
+    /**
+     * Receipt Seq
+     */
+    receipt_seq: number;
+    /**
+     * Received Xt
+     */
+    received_xt: string;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Shared Ref
+     */
+    shared_ref: string | null;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Source Event Key
+     */
+    source_event_key: string;
+    /**
+     * Summary
+     */
+    summary: string | null;
+    /**
+     * Values
+     */
+    values: {
+        [key: string]: string;
+    };
+    /**
+     * Withdraws Id
+     */
+    withdraws_id: string | null;
+};
+
+/**
+ * ReportImport
+ */
+export type ReportImport = {
+    /**
+     * Accepted
+     */
+    accepted: Array<AcceptedReport>;
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Import Id
+     */
+    import_id: string;
+    /**
+     * Rejected
+     */
+    rejected: Array<RejectedReport>;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Unresolved
+     */
+    unresolved: Array<AcceptedReport>;
+};
+
+/**
+ * ResetResult
+ */
+export type ResetResult = {
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Generations
+     */
+    generations: {
+        [key: string]: string;
+    };
+    /**
+     * Operation Id
+     */
+    operation_id: string;
+    /**
+     * Previous
+     */
+    previous: {
+        [key: string]: string;
+    };
+    /**
+     * Reload
+     */
+    reload: boolean;
+    /**
+     * Rollback Id
+     */
+    rollback_id: string;
+};
+
+/**
  * RestoreRequest
  */
 export type RestoreRequest = {
@@ -747,10 +3243,178 @@ export type Snapshot = {
 };
 
 /**
+ * Speed
+ */
+export type Speed = {
+    /**
+     * Speed
+     */
+    speed: 1 | 2 | 4;
+};
+
+/**
+ * StagedPart
+ */
+export type StagedPart = {
+    /**
+     * Batch Id
+     */
+    batch_id: string;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Missing Parts
+     */
+    missing_parts: Array<number>;
+    /**
+     * Staged
+     */
+    staged: number;
+};
+
+/**
  * Strict
  */
 export type Strict = {
     [key: string]: never;
+};
+
+/**
+ * SummaryGroup
+ */
+export type SummaryGroup = {
+    /**
+     * Counts
+     */
+    counts: {
+        [key: string]: number;
+    };
+    /**
+     * Filters
+     */
+    filters: {
+        [key: string]: string;
+    };
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * Target
+ */
+export type Target = {
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
+ * TrackPoint
+ */
+export type TrackPoint = {
+    /**
+     * Area Id
+     */
+    area_id: string;
+    /**
+     * Basis
+     */
+    basis?: 'recorded';
+    /**
+     * Entity Id
+     */
+    entity_id: string;
+    /**
+     * Exercise Ref
+     */
+    exercise_ref: string;
+    /**
+     * External Ref
+     */
+    external_ref: string;
+    /**
+     * Location Id
+     */
+    location_id: string | null;
+    /**
+     * Motion State
+     */
+    motion_state: string;
+    /**
+     * Observed Xt
+     */
+    observed_xt: string | null;
+    /**
+     * Orientation
+     */
+    orientation: {
+        [key: string]: number;
+    };
+    /**
+     * Receipt Seq
+     */
+    receipt_seq: number;
+    /**
+     * Received Xt
+     */
+    received_xt: string | null;
+    /**
+     * Report Id
+     */
+    report_id: string | null;
+    /**
+     * Source
+     */
+    source: string | null;
+    /**
+     * Source Id
+     */
+    source_id: string;
+    /**
+     * Withdrawn Xt
+     */
+    withdrawn_xt?: string | null;
+    /**
+     * X M
+     */
+    x_m: number;
+    /**
+     * Y M
+     */
+    y_m: number;
+    /**
+     * Z M
+     */
+    z_m: number;
 };
 
 /**
@@ -1284,6 +3948,167 @@ export type ListAuditResponses = {
 };
 
 export type ListAuditResponse = ListAuditResponses[keyof ListAuditResponses];
+
+export type ResetDemoData = {
+    body: ConfirmAll;
+    headers: {
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/demo/reset';
+};
+
+export type ResetDemoErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ResetDemoError = ResetDemoErrors[keyof ResetDemoErrors];
+
+export type ResetDemoResponses = {
+    /**
+     * Successful Response
+     */
+    200: ResetResult;
+};
+
+export type ResetDemoResponse = ResetDemoResponses[keyof ResetDemoResponses];
+
+export type ManageExercisesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/admin/exercises';
+};
+
+export type ManageExercisesErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ManageExercisesError = ManageExercisesErrors[keyof ManageExercisesErrors];
+
+export type ManageExercisesResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageManagementExercise;
+};
+
+export type ManageExercisesResponse = ManageExercisesResponses[keyof ManageExercisesResponses];
 
 export type RevokeRoleData = {
     body: RevokeRole;
@@ -2225,6 +5050,3958 @@ export type ChangePasswordResponses = {
 };
 
 export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
+
+export type ListExercisesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/dt/exercises';
+};
+
+export type ListExercisesErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ListExercisesError = ListExercisesErrors[keyof ListExercisesErrors];
+
+export type ListExercisesResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageExerciseStatus;
+};
+
+export type ListExercisesResponse = ListExercisesResponses[keyof ListExercisesResponses];
+
+export type GetExerciseData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}';
+};
+
+export type GetExerciseErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetExerciseError = GetExerciseErrors[keyof GetExerciseErrors];
+
+export type GetExerciseResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExerciseStatus;
+};
+
+export type GetExerciseResponse = GetExerciseResponses[keyof GetExerciseResponses];
+
+export type ListAreasData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: {
+        /**
+         * Domain
+         */
+        domain?: 'land' | 'maritime' | 'air' | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/dt/exercises/{xid}/areas';
+};
+
+export type ListAreasErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ListAreasError = ListAreasErrors[keyof ListAreasErrors];
+
+export type ListAreasResponses = {
+    /**
+     * Successful Response
+     */
+    200: PicturePageAreaEntry;
+};
+
+export type ListAreasResponse = ListAreasResponses[keyof ListAreasResponses];
+
+export type GetAreaContextData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Aid
+         */
+        aid: string;
+    };
+    query?: {
+        /**
+         * Domain
+         */
+        domain?: 'land' | 'maritime' | 'air' | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/dt/exercises/{xid}/areas/{aid}/context';
+};
+
+export type GetAreaContextErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetAreaContextError = GetAreaContextErrors[keyof GetAreaContextErrors];
+
+export type GetAreaContextResponses = {
+    /**
+     * Successful Response
+     */
+    200: AreaContext;
+};
+
+export type GetAreaContextResponse = GetAreaContextResponses[keyof GetAreaContextResponses];
+
+export type GetAreaSceneData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Aid
+         */
+        aid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/areas/{aid}/scene';
+};
+
+export type GetAreaSceneErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetAreaSceneError = GetAreaSceneErrors[keyof GetAreaSceneErrors];
+
+export type GetAreaSceneResponses = {
+    /**
+     * Successful Response
+     */
+    200: AreaScene;
+};
+
+export type GetAreaSceneResponse = GetAreaSceneResponses[keyof GetAreaSceneResponses];
+
+export type GetAreaTerrainData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Aid
+         */
+        aid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/areas/{aid}/terrain';
+};
+
+export type GetAreaTerrainErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetAreaTerrainError = GetAreaTerrainErrors[keyof GetAreaTerrainErrors];
+
+export type GetAreaTerrainResponses = {
+    /**
+     * Successful Response
+     */
+    200: Blob | File;
+};
+
+export type GetAreaTerrainResponse = GetAreaTerrainResponses[keyof GetAreaTerrainResponses];
+
+export type ListBaselinesData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/dt/exercises/{xid}/baselines';
+};
+
+export type ListBaselinesErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ListBaselinesError = ListBaselinesErrors[keyof ListBaselinesErrors];
+
+export type ListBaselinesResponses = {
+    /**
+     * Successful Response
+     */
+    200: PicturePageBaselineHeader;
+};
+
+export type ListBaselinesResponse = ListBaselinesResponses[keyof ListBaselinesResponses];
+
+export type CreateBaselineData = {
+    body: BaselineInput;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/baselines';
+};
+
+export type CreateBaselineErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type CreateBaselineError = CreateBaselineErrors[keyof CreateBaselineErrors];
+
+export type CreateBaselineResponses = {
+    /**
+     * Successful Response
+     */
+    200: BaselineDetail;
+};
+
+export type CreateBaselineResponse = CreateBaselineResponses[keyof CreateBaselineResponses];
+
+export type GetBaselineData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Bid
+         */
+        bid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/baselines/{bid}';
+};
+
+export type GetBaselineErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetBaselineError = GetBaselineErrors[keyof GetBaselineErrors];
+
+export type GetBaselineResponses = {
+    /**
+     * Successful Response
+     */
+    200: BaselineDetail;
+};
+
+export type GetBaselineResponse = GetBaselineResponses[keyof GetBaselineResponses];
+
+export type ChangeClockData = {
+    body: ClockCommand;
+    headers: {
+        /**
+         * Quoted current version of the resource being edited.
+         */
+        'if-match': string;
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/clock';
+};
+
+export type ChangeClockErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ChangeClockError = ChangeClockErrors[keyof ChangeClockErrors];
+
+export type ChangeClockResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClockResult;
+};
+
+export type ChangeClockResponse = ChangeClockResponses[keyof ChangeClockResponses];
+
+export type CloseExerciseData = {
+    /**
+     * Body
+     */
+    body?: StrictWritable | null;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+        /**
+         * Quoted current version of the resource being edited.
+         */
+        'If-Match': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/close';
+};
+
+export type CloseExerciseErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type CloseExerciseError = CloseExerciseErrors[keyof CloseExerciseErrors];
+
+export type CloseExerciseResponses = {
+    /**
+     * Successful Response
+     */
+    200: ManagementExercise;
+};
+
+export type CloseExerciseResponse = CloseExerciseResponses[keyof CloseExerciseResponses];
+
+export type ListConflictsData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: {
+        /**
+         * Status
+         */
+        status?: 'open' | 'closed' | 'all';
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/dt/exercises/{xid}/conflicts';
+};
+
+export type ListConflictsErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ListConflictsError = ListConflictsErrors[keyof ListConflictsErrors];
+
+export type ListConflictsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PicturePagePictureConflict;
+};
+
+export type ListConflictsResponse = ListConflictsResponses[keyof ListConflictsResponses];
+
+export type GetFeedData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/feed';
+};
+
+export type GetFeedErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetFeedError = GetFeedErrors[keyof GetFeedErrors];
+
+export type GetFeedResponses = {
+    /**
+     * Successful Response
+     */
+    200: FeedStatus;
+};
+
+export type GetFeedResponse = GetFeedResponses[keyof GetFeedResponses];
+
+export type GetFeedBatchData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Bid
+         */
+        bid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/feed/batches/{bid}';
+};
+
+export type GetFeedBatchErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetFeedBatchError = GetFeedBatchErrors[keyof GetFeedBatchErrors];
+
+export type GetFeedBatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: Batch;
+};
+
+export type GetFeedBatchResponse = GetFeedBatchResponses[keyof GetFeedBatchResponses];
+
+export type CancelFeedBatchData = {
+    body: Cancel;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Bid
+         */
+        bid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/feed/batches/{bid}/cancel';
+};
+
+export type CancelFeedBatchErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type CancelFeedBatchError = CancelFeedBatchErrors[keyof CancelFeedBatchErrors];
+
+export type CancelFeedBatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: FeedStatus;
+};
+
+export type CancelFeedBatchResponse = CancelFeedBatchResponses[keyof CancelFeedBatchResponses];
+
+export type ConfirmFeedBatchData = {
+    body: LeaseProof;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Bid
+         */
+        bid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/feed/batches/{bid}/confirm';
+};
+
+export type ConfirmFeedBatchErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ConfirmFeedBatchError = ConfirmFeedBatchErrors[keyof ConfirmFeedBatchErrors];
+
+export type ConfirmFeedBatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: Confirmation;
+};
+
+export type ConfirmFeedBatchResponse = ConfirmFeedBatchResponses[keyof ConfirmFeedBatchResponses];
+
+export type ReserveFeedBatchData = {
+    /**
+     * Body
+     */
+    body?: StrictWritable | null;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/feed/next';
+};
+
+export type ReserveFeedBatchErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ReserveFeedBatchError = ReserveFeedBatchErrors[keyof ReserveFeedBatchErrors];
+
+export type ReserveFeedBatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: Batch;
+};
+
+export type ReserveFeedBatchResponse = ReserveFeedBatchResponses[keyof ReserveFeedBatchResponses];
+
+export type PauseFeedData = {
+    /**
+     * Body
+     */
+    body?: StrictWritable | null;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+        /**
+         * Quoted current version of the resource being edited.
+         */
+        'If-Match': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/feed/pause';
+};
+
+export type PauseFeedErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type PauseFeedError = PauseFeedErrors[keyof PauseFeedErrors];
+
+export type PauseFeedResponses = {
+    /**
+     * Successful Response
+     */
+    200: FeedStatus;
+};
+
+export type PauseFeedResponse = PauseFeedResponses[keyof PauseFeedResponses];
+
+export type SetPausePointsData = {
+    body: PausePoints;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+        /**
+         * Quoted current version of the resource being edited.
+         */
+        'If-Match': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/feed/pause-points';
+};
+
+export type SetPausePointsErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type SetPausePointsError = SetPausePointsErrors[keyof SetPausePointsErrors];
+
+export type SetPausePointsResponses = {
+    /**
+     * Successful Response
+     */
+    200: FeedStatus;
+};
+
+export type SetPausePointsResponse = SetPausePointsResponses[keyof SetPausePointsResponses];
+
+export type ResetExerciseData = {
+    body: Confirm;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+        /**
+         * Quoted current version of the resource being edited.
+         */
+        'If-Match': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/feed/reset';
+};
+
+export type ResetExerciseErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ResetExerciseError = ResetExerciseErrors[keyof ResetExerciseErrors];
+
+export type ResetExerciseResponses = {
+    /**
+     * Successful Response
+     */
+    200: ResetResult;
+};
+
+export type ResetExerciseResponse = ResetExerciseResponses[keyof ResetExerciseResponses];
+
+export type SetFeedSpeedData = {
+    body: Speed;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+        /**
+         * Quoted current version of the resource being edited.
+         */
+        'If-Match': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/feed/speed';
+};
+
+export type SetFeedSpeedErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type SetFeedSpeedError = SetFeedSpeedErrors[keyof SetFeedSpeedErrors];
+
+export type SetFeedSpeedResponses = {
+    /**
+     * Successful Response
+     */
+    200: FeedStatus;
+};
+
+export type SetFeedSpeedResponse = SetFeedSpeedResponses[keyof SetFeedSpeedResponses];
+
+export type StartFeedData = {
+    /**
+     * Body
+     */
+    body?: StrictWritable | null;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+        /**
+         * Quoted current version of the resource being edited.
+         */
+        'If-Match': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/feed/start';
+};
+
+export type StartFeedErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type StartFeedError = StartFeedErrors[keyof StartFeedErrors];
+
+export type StartFeedResponses = {
+    /**
+     * Successful Response
+     */
+    200: FeedStatus;
+};
+
+export type StartFeedResponse = StartFeedResponses[keyof StartFeedResponses];
+
+export type OpenExerciseData = {
+    /**
+     * Body
+     */
+    body?: StrictWritable | null;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+        /**
+         * Quoted current version of the resource being edited.
+         */
+        'If-Match': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/open';
+};
+
+export type OpenExerciseErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type OpenExerciseError = OpenExerciseErrors[keyof OpenExerciseErrors];
+
+export type OpenExerciseResponses = {
+    /**
+     * Successful Response
+     */
+    200: ManagementExercise;
+};
+
+export type OpenExerciseResponse = OpenExerciseResponses[keyof OpenExerciseResponses];
+
+export type ListRecordsData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Area Id
+         */
+        area_id?: string | null;
+        /**
+         * Record Type
+         */
+        record_type?: string | null;
+        /**
+         * Domain
+         */
+        domain?: 'land' | 'maritime' | 'air' | null;
+        /**
+         * Availability
+         */
+        availability?: 'known_available' | 'known_limited' | 'known_unavailable' | 'unknown' | null;
+        /**
+         * Freshness
+         */
+        freshness?: 'current' | 'stale' | 'unreported' | null;
+        /**
+         * Has Conflict
+         */
+        has_conflict?: boolean | null;
+        /**
+         * Source
+         */
+        source?: string | null;
+        /**
+         * Readiness Only
+         */
+        readiness_only?: boolean;
+        /**
+         * Match None
+         */
+        match_none?: boolean;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/dt/exercises/{xid}/records';
+};
+
+export type ListRecordsErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ListRecordsError = ListRecordsErrors[keyof ListRecordsErrors];
+
+export type ListRecordsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PicturePagePictureRecord;
+};
+
+export type ListRecordsResponse = ListRecordsResponses[keyof ListRecordsResponses];
+
+export type GetRecordData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Rid
+         */
+        rid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/records/{rid}';
+};
+
+export type GetRecordErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetRecordError = GetRecordErrors[keyof GetRecordErrors];
+
+export type GetRecordResponses = {
+    /**
+     * Successful Response
+     */
+    200: RecordDetail;
+};
+
+export type GetRecordResponse = GetRecordResponses[keyof GetRecordResponses];
+
+export type CreateAssumptionData = {
+    body: Interpretation;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Rid
+         */
+        rid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/records/{rid}/assumptions';
+};
+
+export type CreateAssumptionErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type CreateAssumptionError = CreateAssumptionErrors[keyof CreateAssumptionErrors];
+
+export type CreateAssumptionResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssumptionResult;
+};
+
+export type CreateAssumptionResponse = CreateAssumptionResponses[keyof CreateAssumptionResponses];
+
+export type RecordEvidenceData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Rid
+         */
+        rid: string;
+    };
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/dt/exercises/{xid}/records/{rid}/evidence';
+};
+
+export type RecordEvidenceErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type RecordEvidenceError = RecordEvidenceErrors[keyof RecordEvidenceErrors];
+
+export type RecordEvidenceResponses = {
+    /**
+     * Successful Response
+     */
+    200: RecordEvidence;
+};
+
+export type RecordEvidenceResponse = RecordEvidenceResponses[keyof RecordEvidenceResponses];
+
+export type RecordHistoryData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Rid
+         */
+        rid: string;
+    };
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/dt/exercises/{xid}/records/{rid}/history';
+};
+
+export type RecordHistoryErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type RecordHistoryError = RecordHistoryErrors[keyof RecordHistoryErrors];
+
+export type RecordHistoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: PicturePageChangeItem;
+};
+
+export type RecordHistoryResponse = RecordHistoryResponses[keyof RecordHistoryResponses];
+
+export type ListReportsData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: {
+        /**
+         * Association
+         */
+        association?: 'resolved' | 'unresolved' | null;
+        /**
+         * Area Id
+         */
+        area_id?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/dt/exercises/{xid}/reports';
+};
+
+export type ListReportsErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ListReportsError = ListReportsErrors[keyof ListReportsErrors];
+
+export type ListReportsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PicturePageOriginalReport;
+};
+
+export type ListReportsResponse = ListReportsResponses[keyof ListReportsResponses];
+
+export type SubmitReportsData = {
+    /**
+     * Body
+     */
+    body: Part | Ordinary | Array<unknown>;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/reports';
+};
+
+export type SubmitReportsErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type SubmitReportsError = SubmitReportsErrors[keyof SubmitReportsErrors];
+
+export type SubmitReportsResponses = {
+    /**
+     * Response Submitreports
+     *
+     * Successful Response
+     */
+    200: ReportImport | StagedPart;
+};
+
+export type SubmitReportsResponse = SubmitReportsResponses[keyof SubmitReportsResponses];
+
+export type GetReportData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/reports/{id}';
+};
+
+export type GetReportErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetReportError = GetReportErrors[keyof GetReportErrors];
+
+export type GetReportResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReportDetail;
+};
+
+export type GetReportResponse = GetReportResponses[keyof GetReportResponses];
+
+export type GetSceneAssetData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Version
+         */
+        version: string;
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: {
+        /**
+         * Run Id
+         */
+        run_id?: string | null;
+    };
+    url: '/api/v1/dt/exercises/{xid}/scene-assets/{version}/{key}';
+};
+
+export type GetSceneAssetErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetSceneAssetError = GetSceneAssetErrors[keyof GetSceneAssetErrors];
+
+export type GetSceneAssetResponses = {
+    /**
+     * Successful Response
+     */
+    200: Blob | File;
+};
+
+export type GetSceneAssetResponse = GetSceneAssetResponses[keyof GetSceneAssetResponses];
+
+export type ListScenesData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: {
+        /**
+         * Run Id
+         */
+        run_id?: string | null;
+    };
+    url: '/api/v1/dt/exercises/{xid}/scenes';
+};
+
+export type ListScenesErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ListScenesError = ListScenesErrors[keyof ListScenesErrors];
+
+export type ListScenesResponses = {
+    /**
+     * Response Listscenes
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type ListScenesResponse = ListScenesResponses[keyof ListScenesResponses];
+
+export type GetSceneData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: {
+        /**
+         * Run Id
+         */
+        run_id?: string | null;
+    };
+    url: '/api/v1/dt/exercises/{xid}/scenes/{id}';
+};
+
+export type GetSceneErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetSceneError = GetSceneErrors[keyof GetSceneErrors];
+
+export type GetSceneResponses = {
+    /**
+     * Response Getscene
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type GetSceneResponse = GetSceneResponses[keyof GetSceneResponses];
+
+export type SceneTracksData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query: {
+        /**
+         * From Xt
+         */
+        from_xt: string;
+        /**
+         * To Xt
+         */
+        to_xt: string;
+        /**
+         * At Xt
+         */
+        at_xt?: string | null;
+        /**
+         * Include History
+         */
+        include_history?: boolean;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/dt/exercises/{xid}/scenes/{id}/tracks';
+};
+
+export type SceneTracksErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type SceneTracksError = SceneTracksErrors[keyof SceneTracksErrors];
+
+export type SceneTracksResponses = {
+    /**
+     * Successful Response
+     */
+    200: PicturePageTrackPoint;
+};
+
+export type SceneTracksResponse = SceneTracksResponses[keyof SceneTracksResponses];
+
+export type GetExerciseStatusData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/status';
+};
+
+export type GetExerciseStatusErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetExerciseStatusError = GetExerciseStatusErrors[keyof GetExerciseStatusErrors];
+
+export type GetExerciseStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExerciseStatus;
+};
+
+export type GetExerciseStatusResponse = GetExerciseStatusResponses[keyof GetExerciseStatusResponses];
+
+export type StreamExerciseData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+        /**
+         * Last applied exercise event sequence.
+         */
+        'Last-Event-ID'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: {
+        /**
+         * Generation
+         */
+        generation?: string | null;
+        /**
+         * After
+         */
+        after?: number;
+        /**
+         * Once
+         */
+        once?: boolean;
+    };
+    url: '/api/v1/dt/exercises/{xid}/stream';
+};
+
+export type StreamExerciseErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type StreamExerciseError = StreamExerciseErrors[keyof StreamExerciseErrors];
+
+export type StreamExerciseResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type StreamExerciseResponse = StreamExerciseResponses[keyof StreamExerciseResponses];
+
+export type GetSummaryData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: {
+        /**
+         * Group By
+         */
+        group_by?: 'area' | 'type';
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Area Id
+         */
+        area_id?: string | null;
+        /**
+         * Record Type
+         */
+        record_type?: string | null;
+        /**
+         * Domain
+         */
+        domain?: 'land' | 'maritime' | 'air' | null;
+        /**
+         * Availability
+         */
+        availability?: 'known_available' | 'known_limited' | 'known_unavailable' | 'unknown' | null;
+        /**
+         * Freshness
+         */
+        freshness?: 'current' | 'stale' | 'unreported' | null;
+        /**
+         * Has Conflict
+         */
+        has_conflict?: boolean | null;
+        /**
+         * Source
+         */
+        source?: string | null;
+        /**
+         * Readiness Only
+         */
+        readiness_only?: boolean;
+        /**
+         * Match None
+         */
+        match_none?: boolean;
+    };
+    url: '/api/v1/dt/exercises/{xid}/summary';
+};
+
+export type GetSummaryErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetSummaryError = GetSummaryErrors[keyof GetSummaryErrors];
+
+export type GetSummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: PictureSummary;
+};
+
+export type GetSummaryResponse = GetSummaryResponses[keyof GetSummaryResponses];
+
+export type ListUpdatesData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/dt/exercises/{xid}/updates';
+};
+
+export type ListUpdatesErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ListUpdatesError = ListUpdatesErrors[keyof ListUpdatesErrors];
+
+export type ListUpdatesResponses = {
+    /**
+     * Successful Response
+     */
+    200: PicturePagePreparedUpdate;
+};
+
+export type ListUpdatesResponse = ListUpdatesResponses[keyof ListUpdatesResponses];
+
+export type ApplyUpdateData = {
+    body?: never;
+    headers: {
+        /**
+         * Quoted current version of the resource being edited.
+         */
+        'if-match': string;
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Uid
+         */
+        uid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/updates/{uid}/apply';
+};
+
+export type ApplyUpdateErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ApplyUpdateError = ApplyUpdateErrors[keyof ApplyUpdateErrors];
+
+export type ApplyUpdateResponses = {
+    /**
+     * Successful Response
+     */
+    200: AppliedUpdate;
+};
+
+export type ApplyUpdateResponse = ApplyUpdateResponses[keyof ApplyUpdateResponses];
+
+export type GetFeedAssignmentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/dt/feed/assignments';
+};
+
+export type GetFeedAssignmentsErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetFeedAssignmentsError = GetFeedAssignmentsErrors[keyof GetFeedAssignmentsErrors];
+
+export type GetFeedAssignmentsResponses = {
+    /**
+     * Successful Response
+     */
+    200: Assignments;
+};
+
+export type GetFeedAssignmentsResponse = GetFeedAssignmentsResponses[keyof GetFeedAssignmentsResponses];
+
+export type ImportPackageData = {
+    /**
+     * Raw
+     */
+    body: Blob | File;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/dt/packages';
+};
+
+export type ImportPackageErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ImportPackageError = ImportPackageErrors[keyof ImportPackageErrors];
+
+export type ImportPackageResponses = {
+    /**
+     * Successful Response
+     */
+    200: PackageReceipt;
+};
+
+export type ImportPackageResponse = ImportPackageResponses[keyof ImportPackageResponses];
 
 export type ListFixtureData = {
     body?: never;

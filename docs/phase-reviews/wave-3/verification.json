@@ -1,0 +1,1588 @@
+{
+  "gate": "HOLD",
+  "data_origin": "synthetic",
+  "review_date": "2026-12-25",
+  "automated_review": "Codex",
+  "human_reviewer": null,
+  "candidate": {
+    "base": "d377a17531e65e6aff39171bacb47207d1c38f5d",
+    "files": 311,
+    "sha256": "0d2030c938a3e21ff84d50bd084f1e84193cfeab5104525a47b2740578c72615",
+    "pins": {
+      "contracts/openapi.json": "349cbd4205e43994934c4796c093f8929d3be541c03ede24e43f9fa240aa828c",
+      "frontend/src/app/core/openapi.ts": "dc7269738dcf8603314198688bcae374b334b5139b9b009eb6db8e46294d7e06",
+      "fixtures/EX-YARD-01/scene.json": "944a46c15856cb9f186f8e569c04ea934cf510f59c1b6f075c2fda81876e799d",
+      "fixtures/EX-NORTH-01/exercise.json": "fdc077355053d4d735205890ef47877ee7d0fad3d9dcbdeba553b4bc73aa9b7a",
+      "fixtures/EX-NORTH-01/updates/001.json": "4ffc0a629c71fbf11b574f9f92105afce94b8f1f584d2481387492287d443837"
+    },
+    "algorithm": "Using Git-normalized blobs in .github, backend, contracts, fixtures, frontend and tools, sort by path. For each append path, tab, lowercase SHA-256 of content and LF. Hash the concatenated UTF-8 bytes with SHA-256."
+  },
+  "source": "GitHub issues with label wave: 3, all states. Checklist order and wording from each issue. Inputs and coordination are separate.",
+  "key": {
+    "W": "backend/tests/test_wave3.py",
+    "P": "backend/tests/test_picture.py",
+    "Y": "backend/tests/test_yard.py",
+    "N": "frontend/e2e/north.spec.ts",
+    "G": "frontend/e2e/yard.spec.ts",
+    "R": "backend/tests/access/test_route_matrix.py",
+    "client guide": "frontend/README.md"
+  },
+  "scope": "Test name fragments identify reproducible evidence. Mapping to automation is not a manual pass or sign-off. Additional scope limits and trial provenance are in ../wave-3.md.",
+  "issues": [
+    {
+      "issue": 23,
+      "title": "Build and atomically import verified exercise packages",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/23",
+      "updated_at": "2026-12-25T13:02:26Z",
+      "body_sha256": "47da3534f06eccd5e9b1561151adbeff3aa7b8c889882ac9f5fccee66d92591b",
+      "step": "3.2",
+      "inputs": [
+        4,
+        8,
+        22
+      ],
+      "coordination": [
+        16
+      ],
+      "evidence": "W global_install, legacy_markers, zip_admission, validated_package_builder, historical_run · Y dr11 · N administration · P import_validates_reference_modes · W package_file_lengths",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "An identical import is idempotent. Different bytes under an existing version fail. Invalid packages leave no partial exercise, retain the working version and record the failed attempt separately.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "After a staged failure safely reclaim orphan content. New packages require their domain inventories while older ones open with labelled markers and lists.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Planners import only into assigned scopes. Creating an unassigned exercise and granting its first membership require an administrator.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 24,
+      "title": "List, open and close assigned exercises and expose isolated status",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/24",
+      "updated_at": "2026-12-25T13:02:28Z",
+      "body_sha256": "55a2624968ab879534d5bfffc304d30ecd08f79f68236ccf6c7ad3e83ba26079",
+      "step": "3.4",
+      "inputs": [
+        16,
+        23
+      ],
+      "coordination": [
+        29,
+        30
+      ],
+      "evidence": "W operating_status, cancel_reissue · R · N close confirmation",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Closing and reopening retains decisions, notes, runs and original exercise times. No browser navigation starts a feed.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "An internal feed reports “Isolated · synthetic feed running” with accurate gaps and causes zero external requests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Management metadata reveals no restricted reports. Inaccessible IDs and stale writes are refused safely.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 25,
+      "title": "Build exercise selection, package import and the status bar",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/25",
+      "updated_at": "2026-12-25T13:02:28Z",
+      "body_sha256": "f1a85f2316db38959a9747fdf4e67c1c5a9fdd471bb76a8cfb38ec64bf73df5f",
+      "step": "3.5",
+      "inputs": [
+        11,
+        23,
+        24
+      ],
+      "coordination": [
+        32
+      ],
+      "evidence": "N administration, initial state, close confirmation · R · client guide",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Opening an exercise routes to the permitted picture. Reopening retains saved evidence and paused state. Back and Cancel preserve selection.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Valid, malformed, corrupt and duplicate imports show the correct result. A failed import never replaces a working exercise.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "A lost update displays the last verified values with a warning. The initial offline API failure shows no values.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 26,
+      "title": "Validate, deduplicate and associate synthetic reports",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/26",
+      "updated_at": "2026-12-25T13:02:25Z",
+      "body_sha256": "3cd71195450370e2eb7c0a9d5afead1323ebdfda2013ac964d4701447985a3bd",
+      "step": "3.1",
+      "inputs": [
+        4,
+        8,
+        16
+      ],
+      "coordination": [
+        23
+      ],
+      "evidence": "P dt_f01_a1, atomic_validation, upload_cannot_take_reserved_source_identity · W staging_restart",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Missing and unknown shared references remain traceable without manual matching or effects on totals, outcomes or projections.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Identical retries store once and changed content under an existing reference is rejected. Test empty and oversized submissions, malformed rows and cross-exercise references.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Package and feed failures are atomic. Ordinary submissions retain valid rows. Persist import counts, checksum and problems.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DT-F01.A1** — Two reports for `TA-01` and one for `TA-02` give two consolidated records, and the evidence endpoint returns all three reports. Add automated coverage named `test_dt_f01_a1` and record a manual pass.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Individual manual walkthrough"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 6,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 27,
+      "title": "Project reports per field and preserve conflict and change history",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/27",
+      "updated_at": "2026-12-25T13:02:25Z",
+      "body_sha256": "69ac174761dbeaf8f08cdb240d16539224de53421259cc97c094cf9bd939825d",
+      "step": "3.2",
+      "inputs": [
+        26
+      ],
+      "coordination": [
+        29
+      ],
+      "evidence": "P dt_f02_a1, late_evidence, single_receipt, rebuild_is_read_only · W publication_is_atomic · P no_resurrection, receipt_order_drift, missing_position_row",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Same-source changes and out-of-window differences do not create conflicts. A late losing report can change conflict evidence without changing the displayed value.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Exercise ties by receipt and stable ID, permutations, withdrawals and repeated imports. A rebuild matches live fields and reports deliberate drift.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Unresolved rows leave no entity history. Publish a consistent projection, history and change event in the caller’s transaction.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DT-F02.A1** — An older observation arriving after a newer one appears in history with both times, and the picture keeps the newer status. Add automated coverage named `test_dt_f02_a1` and record a manual pass.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Individual manual walkthrough"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 6,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 28,
+      "title": "Expose evidence and record superseding working assumptions",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/28",
+      "updated_at": "2026-12-25T12:25:55Z",
+      "body_sha256": "9967c2a385df8b58bb43fefe61ff66dfb651861b2e4a959e12941a321afbb193",
+      "step": "3.3",
+      "inputs": [
+        27
+      ],
+      "coordination": [
+        41
+      ],
+      "evidence": "P dt_f01_a2, assumption_supersession · W north_hall_steps · N through 09:30 · frontend/src/app/dt/exercise-guard.spec.ts",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Invalid values, missing reasons, foreign records and competing supersessions fail with no new evidence.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "A second assumption preserves the first and all source reports. A snapshot can choose or exclude the current assumption by field.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Verify TF-02 exposes Available from SEN-1 and Limited from AER-1 alongside the separate assumption.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DT-F01.A2** — Two sources report different availability within the interval. Both values and times are shown, the assumption is labelled separately, and a baseline that includes it records the assumption ID and value. Add automated coverage named `test_dt_f01_a2` and record a manual pass.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Individual manual walkthrough"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 6,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 29,
+      "title": "Implement exercise clocks and field-level freshness",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/29",
+      "updated_at": "2026-12-25T13:02:25Z",
+      "body_sha256": "2113b4451ee35f0490ecd3670f664e620dea458e7f43b1c41d991fbf8abca695",
+      "step": "3.1",
+      "inputs": [
+        4
+      ],
+      "coordination": [],
+      "evidence": "P clock_anchoring, fresh_position, dt_f02_a2 · W manual_advance · N silent exercise clock",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Reject backward movement with 422 CLOCK_BACKWARD. Silent real-time records turn stale at the boundary and paused clocks do not advance.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "A fresh position never makes stale availability current. Preserve last reported value and age in the picture while planning sees unknown.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Test simultaneous independent exercises, receipt at 09:40 in a batch ending 09:40:30 and a replay cursor that never changes live time.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 30,
+      "title": "Serve filterable records and reconciled readiness totals",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/30",
+      "updated_at": "2026-12-25T12:25:56Z",
+      "body_sha256": "66fd3e230fc276b8d77ac26891e0843307e88ee742b84cb75666958f1fe84bc7",
+      "step": "3.3",
+      "inputs": [
+        27,
+        29
+      ],
+      "coordination": [
+        16
+      ],
+      "evidence": "P dt_f02_a2, north_snapshots, signed_cursor · N initial state · P freshness_filtered_cursor",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Every count drills into exactly its members. Events, attachments, scenery, detail levels and display-only movers never inflate readiness totals.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "North Hall starts at 7 available, 0 limited, 2 unavailable, 1 unknown. At 09:24 it returns 6, 1, 2, 1 with SV-07 stale and OP-03 unreported.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Reconcile random filters, late reports and silent clock transitions against a direct count. Each summary shares one committed snapshot.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DT-F02.A2** — A ten-asset fixture returns 7, 2 and 1. Advancing the clock past the interval keeps the last known value and shows Stale. Add automated coverage named `test_dt_f02_a2` and record a manual pass.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Individual manual walkthrough"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 6,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 31,
+      "title": "Publish generation-aware server-sent events and consistent snapshots",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/31",
+      "updated_at": "2026-12-25T13:02:24Z",
+      "body_sha256": "8ed54afe9d836a3252ce9d8971e2b6fde77184b64c36a5e099b7258981d00168",
+      "step": "3.2",
+      "inputs": [
+        4,
+        29
+      ],
+      "coordination": [
+        16
+      ],
+      "evidence": "W reconnect_expired, lost_confirmation, publication_is_atomic · N expired event · continuous trial",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "A rollback publishes nothing. Feed confirmation exposes clock, reports and resulting changes coherently. Equal-time events keep commit order.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Test duplicate delivery, lost connection, expired history, unrelated exercise traffic, reset and sign-out without cross-scope leaks.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Measure confirmation-to-delivery within the end-to-end two-second UI budget under active clients.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 32,
+      "title": "Refresh open screens without interrupting work or replay",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/32",
+      "updated_at": "2026-12-25T12:25:58Z",
+      "body_sha256": "129967a389f3c3f21da05df528372cc64aaf08431701996f12887a2f9c727596",
+      "step": "3.3",
+      "inputs": [
+        11,
+        31
+      ],
+      "coordination": [],
+      "evidence": "N through 09:30, expired event, initial state · frontend/src/app/core/stream.spec.ts · frontend/src/app/dt/exercise-guard.spec.ts",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "A dropped connection preserves the last timestamp and warns until recovery. No old event can override the new snapshot.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Exercise live updates with filters, selection, scroll and a partially filled form. Flag concurrent edits and retain text.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Measure visible refresh from confirmation. A cold start without the API shows no invented data.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DR-03.T1** — A new report appears on open picture and geography pages within two seconds without reloading, and does not disturb filters, selection or an open form.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 6,
+          "criterion": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 33,
+      "title": "Build the evidence drawer, conflict review and unresolved queue",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/33",
+      "updated_at": "2026-12-25T13:02:27Z",
+      "body_sha256": "ca3f840a2d6fc8d7c278df15381849a549cede595160264963623f15c7ce19ff",
+      "step": "3.4",
+      "inputs": [
+        26,
+        28,
+        32
+      ],
+      "coordination": [],
+      "evidence": "N through 09:30, initial state · P assumption_supersession, dt_f01_a2, dt_f01_a1 · frontend/src/app/dt/exercise-guard.spec.ts",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "TF-02 shows 09:20 Available and 09:22 Limited received at 09:24. “Limitation affects the car park only” saves a separately labelled Known Available assumption with author and time.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Reject out-of-list values and reasons outside 10–1,000 characters. Viewers cannot submit. Earlier reports remain visible after supersession.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Every unresolved item appears with a reason and no manual linking control.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 34,
+      "title": "Implement the North Hall site picture and drill-down filters",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/34",
+      "updated_at": "2026-12-25T13:02:27Z",
+      "body_sha256": "2b01885b13bdd368c6b94b64df1dfc11222274e4c6caaf76ed1755fae2d49f0e",
+      "step": "3.5",
+      "inputs": [
+        30,
+        32,
+        33
+      ],
+      "coordination": [
+        42
+      ],
+      "evidence": "N through 09:30, initial state, close confirmation · P north_snapshots",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Selecting TF-02 at 09:24 shows Limited, a conflict, 6/1/2/1 and the same source times as the area. The three-area denominator stays ten.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Each total, record and history row reaches its evidence. Back restores filters and selection. Stale and unreported use text and icons.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Exercise keyboard, lost stream and live changes without losing a draft. No fixed mockup data or prototype footer ships.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 35,
+      "title": "Control per-exercise feeds and reserve exact scenario intervals",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/35",
+      "updated_at": "2026-12-25T13:02:23Z",
+      "body_sha256": "ad641d35b29024c020d1138b62452ba5c4bebb38a82e80e2e6a43da744657e3e",
+      "step": "3.2",
+      "inputs": [
+        16,
+        29
+      ],
+      "coordination": [
+        66
+      ],
+      "evidence": "W dr02_t3, operating_status, staging_restart, cancel_reissue, north_hall_steps · N incomplete and blocked · continuous trial · P feed_schedule_never_discards · W coercion",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "A reservation leaves visible time unchanged. Only the assigned service can claim work and only one pending reservation exists per generation.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Paused, Running, Pausing, Awaiting confirmation and Blocked are distinguishable. After ten seconds of expected contact loss report Feed not responding, last confirmed time and missing parts.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Changing selection leaves feeds alone. Test independent active exercises, shortened intervals and a continuous no-pause scenario.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DR-02.T2** — Pause stops new data and the clock after the current batch, and start continues with no gap.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 6,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 36,
+      "title": "Stage feed chunks and publish complete batches exactly once",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/36",
+      "updated_at": "2026-12-25T12:25:59Z",
+      "body_sha256": "c26d19edbd1ab4ec2473bd5d1cc11cfe7968555e31865734bb05d35e1c4d0bd9",
+      "step": "3.3",
+      "inputs": [
+        26,
+        27,
+        31,
+        35
+      ],
+      "coordination": [],
+      "evidence": "W staging_restart, publication_is_atomic, frozen_batch, lost_confirmation, cancel_reissue",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Missing parts, mismatched content, expired owners and stale generations cannot publish. Confirmed and cancelled attempts never return to pending.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "A lost confirmation reply returns the original receipt. Restart after partial upload transfers only missing parts and commits one copy per reference.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Fault injection at each publication step leaves either all changes or none. Preserve per-event receipt order even when several events share an interval.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 37,
+      "title": "Run the unattended synthetic feed entirely over HTTP",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/37",
+      "updated_at": "2026-12-25T13:02:26Z",
+      "body_sha256": "eb960da99284d420082dd710e1cc2f00f60db7fbbe26119c1859ea0eb62f2d29",
+      "step": "3.4",
+      "inputs": [
+        15,
+        35,
+        36
+      ],
+      "coordination": [
+        40
+      ],
+      "evidence": "W lost_confirmation, staging_restart, reconnect_expired, tampered_scenario · tools/wave3_rehearsal.py",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "A 60-second continuous run at 1× confirms at least 18 batches per active exercise with exactly one stored copy per reference.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Stop after reservation, between chunks and after commit before reply. Restart resumes the same interval. Revoked assignments cannot submit.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "One blocked feed leaves all other assigned exercises, interactive planning and review usable.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DR-02.T1** — Use the continuous fixture for 60 seconds. Confirm at least 18 batches per active exercise at normal speed and exactly one stored copy per reference. Separately interrupt after reservation, between chunks and after commit before the reply, then recover the same interval.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 38,
+      "title": "Reset one exercise or the entire demo through verified generation switches",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/38",
+      "updated_at": "2026-12-25T13:02:26Z",
+      "body_sha256": "64c926e89d8e4c167a79b3632feb7b6945fc7902d99df49d7b55c64548251b8b",
+      "step": "3.5",
+      "inputs": [
+        5,
+        6,
+        35
+      ],
+      "coordination": [],
+      "evidence": "W scope_reset, global_reset, reset_space, restart_finishes, validated_package_builder · P archive_restore",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "A scoped planner can reset only assigned exercises and cannot perform a global reset. Accounts, grants, audit, previous evidence and archive catalogue survive.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "A failed archive leaves the original state active. Crash recovery, concurrent confirmation, stale worker and repeated reset requests never create a partial switch.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "North Hall returns to 09:00 and reproduces the same figures. Other exercise clocks, feeds and users are unaffected by its reset.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DR-02.T4** — Reset one exercise and verify its new generation, the archived copy, preserved accounts, unrelated feeds and reproducible results. Deny whole-demo reset to the planner. Test global reset and interrupted restore separately under administrator credentials.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 6,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 39,
+      "title": "Add permission-aware feed controls and archive management",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/39",
+      "updated_at": "2026-12-25T13:02:26Z",
+      "body_sha256": "54e4b06180c8581ccd340c78f61a6343381421e69d0cd21f9b6b71c0ae900d50",
+      "step": "3.6",
+      "inputs": [
+        6,
+        20,
+        25,
+        35,
+        38
+      ],
+      "coordination": [],
+      "evidence": "N named reset, incomplete and blocked, administration · W operating_status, global_reset · R · frontend/src/app/dt/exercise-guard.spec.ts",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Test each operational state including the ten-second no-contact warning. Planning and replay stay accessible during an outage.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Planners confirm the named exercise, administrators confirm global scope. A cancelled action writes nothing. A failed verification preserves active state and gives recovery guidance.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Changing views never changes speed or starts a feed. Distinguish reset playback from each server reset and preserve role restrictions on refresh.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 40,
+      "title": "Author North Hall starting data and the pre-decision scenario",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/40",
+      "updated_at": "2026-12-25T12:26:00Z",
+      "body_sha256": "efb4a0216966d3a9d4d40a53409d79c8fe57a74fcd705d4d6504e1855629764e",
+      "step": "3.3",
+      "inputs": [
+        23
+      ],
+      "coordination": [
+        26
+      ],
+      "evidence": "W north_hall_steps · P north_snapshots, north_fixture · N through 09:30 · docs/picture/north-1.0.0.json",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Start with 7/0/2/1. At 09:24, sensor Available at 09:20 and aerial Limited observed 09:22, received 09:24 yield 6/1/2/1, a conflict and stale SV-07.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "After the planner’s car-park assumption, resume to exactly 09:30. Preserve the three gaps in both snapshot variants and freeze until approval.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "The signed-off fixture is versioned with expected snapshots, report IDs and site keys. Unrelated actors never enter readiness totals.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Fixture owner approval"
+          ]
+        },
+        {
+          "number": 4,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 41,
+      "title": "Capture and seal field-level baseline evidence before planning",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/41",
+      "updated_at": "2026-12-25T13:02:26Z",
+      "body_sha256": "a8f66ad139455a124d406c07943de5c8821a96ab78fd7e7aaea28f2afd9ab2d3",
+      "step": "3.4",
+      "inputs": [
+        28,
+        30
+      ],
+      "coordination": [
+        40
+      ],
+      "evidence": "W north_hall_steps · P dt_f01_a2, assumption_supersession, archive_restore, report_dictionary · P reject_partial_projection",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "At 09:30 Restricted excludes the assumption and blocks INSPECT. Readiness includes the ID and Known Available value and permits it. Both preserve TF-02 conflict, SV-07 stale and OP-03 unreported.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Test multiple fields and assumptions on one record, concurrent changes and later reports. Reopening the baseline preserves original evidence and digest.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Support planner save and assigned read. A failed capture leaves no partial children or stream event.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 42,
+      "title": "Resolve area context, locations and historical movement tracks",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/42",
+      "updated_at": "2026-12-25T13:02:25Z",
+      "body_sha256": "e41356fa0b0392b6291763fa3fe99004d67b1b8ef87ff2150676a91622d35ff4",
+      "step": "3.4",
+      "inputs": [
+        27,
+        30
+      ],
+      "coordination": [
+        29
+      ],
+      "evidence": "P dt_f03_a2, track_point, registered_unplaced, single_receipt · Y dr12 · P area_round_trip, no_resurrection, missing_position_row",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "An area change clears an incompatible point until a valid fix arrives. Unlocated entities stay listed and contribute where eligible.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Reports without a location remain Unspecified even when the entity has a placement. Area and record endpoints agree on value, time and evidence.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "A late fix is absent until receipt. Foreign actors, areas, invalid coordinates and unbounded windows cannot leak data.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DT-F03.A2** — After a facility update, the area and record endpoints return the same value and time. A report without a location appears under Unspecified. Add automated coverage named `test_dt_f03_a2` and record a manual pass.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Individual manual walkthrough"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 6,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 43,
+      "title": "Serve pinned scene catalogues and authorised local files",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/43",
+      "updated_at": "2026-12-25T13:02:25Z",
+      "body_sha256": "27f9b37119d1ad123f7df7e0965c1794473d5558ca271969fd440406c04e4543",
+      "step": "3.5",
+      "inputs": [
+        22,
+        23,
+        42
+      ],
+      "coordination": [],
+      "evidence": "W yard_publication, historical_run, tampered_scenario · Y dr11 · R",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "A yard-only account cannot discover or fetch North Hall files by key. Validate scope, generation and scene version on every request.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "A newer import cannot alter historical playback. Unknown keys, missing files and checksum errors identify the item without exposing local paths.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Disconnected requests resolve all referenced local decoders, models, textures, terrain and clips. Legacy packages retain markers.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 44,
+      "title": "Build the shared Three.js renderer and adaptive detail controls",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/44",
+      "updated_at": "2026-12-25T13:02:25Z",
+      "body_sha256": "3be8ab9b19e0b07099afee6c8806b183540261f216f65dce90df30f6e53c20eb",
+      "step": "3.6",
+      "inputs": [
+        13,
+        22,
+        43
+      ],
+      "coordination": [],
+      "evidence": "G Context loss, No-WebGL, Glass Yard · tools/yard_trial.py · docs/yard-review.md",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Instrument post-cull budgets including effects and minimap. Target ≤40 MiB initial and ≤200 MiB compressed per detailed area. Medium close-ups stay within 45k triangles per vehicle/building and 18k per person.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Presentation hardware performance check"
+          ]
+        },
+        {
+          "number": 2,
+          "criterion": "Switch areas repeatedly and show a single loop, no duplicate handlers and retained memory within 10% after three settled cycles.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Presentation hardware performance check"
+          ]
+        },
+        {
+          "number": 3,
+          "criterion": "On graphics loss preserve state and expose Retry and Low detail. All required characters keep their identities and Low retains the full 3D story.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 45,
+      "title": "Implement the shared playback clock, seeking and accessible recovery",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/45",
+      "updated_at": "2026-12-25T13:02:23Z",
+      "body_sha256": "e013e33ff619ff5160d4bfeec3a580ee38f98ba8ed80752035ffac93176b6b91",
+      "step": "3.1",
+      "inputs": [
+        11,
+        22
+      ],
+      "coordination": [],
+      "evidence": "G Glass Yard, Context loss, No-WebGL · frontend/src/app/dt/geography/playback.spec.ts",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Reset clears transient effects and returns to the opening paused at 1× with zero server writes. Rewind hides future captions. Speed changes never affect feed or measured simulation speed.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Keyboard, reduced motion and stepping expose equivalent states. On missing graphics retain captions, list, cursor, result and evidence. Retry revalidates package and access.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Refresh opens an authorised source with a fresh paused player. Expiry clears protected graphics. Closing restores focus and selection.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 46,
+      "title": "Connect Geography, the training overview and accessible equipment detail",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/46",
+      "updated_at": "2026-12-25T13:02:26Z",
+      "body_sha256": "c17b7e243670c0a60c45d65b2e526a7fcac3084719af0368316863e01d6ca022",
+      "step": "3.7",
+      "inputs": [
+        32,
+        42,
+        43,
+        44
+      ],
+      "coordination": [],
+      "evidence": "P dt_f03_a1 · frontend/src/app/dt/geography/playback.spec.ts · G Glass Yard, No-WebGL · N through 09:30 · frontend/e2e/firefox-esr.mjs · G Missing scene · frontend/src/app/dt/geography/area-load.spec.ts",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Both directions of selection open the same evidence. Unspecified records stay accessible. A model without evidence shows Unknown. Decorations have no readiness state.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Use the generator, observation post and berth as first selections for their areas. Corresponding status, check and schedules remain accessible in fallback.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Air and harbour starting selections need the later domain packages"
+          ]
+        },
+        {
+          "number": 3,
+          "criterion": "Changing areas preserves feed progress. Under 200% zoom or at 360 px, controls, both banners and a stacked panel remain operable. Explain loss of WebGL and keep the full list.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Staffed accessibility review"
+          ]
+        },
+        {
+          "number": 4,
+          "criterion": "**DT-F03.A1** — An area with two sites and one event shows three records, and the event opens its source report. Add automated coverage named `test_dt_f03_a1` and record a manual pass.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Individual manual walkthrough"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 6,
+          "criterion": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 47,
+      "title": "Animate confirmed fixes and replay movements by receipt time",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/47",
+      "updated_at": "2026-12-25T13:02:25Z",
+      "body_sha256": "63fd827f1d457353bd0a62888bf06c15a8c95b96b56de3286f7bd1f1f1249806",
+      "step": "3.7",
+      "inputs": [
+        32,
+        42,
+        44,
+        45
+      ],
+      "coordination": [
+        35
+      ],
+      "evidence": "Y dr12 · G committed Yard feed · P track_point, single_receipt · frontend/src/app/dt/geography/playback.spec.ts",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Track two movers and compare source IDs, endpoint coordinates and times against the picture after every batch. Delayed or duplicate data never creates new motion beyond evidence.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Seek from two intermediate instants to the same final transforms as uninterrupted playback. Reconnect without skipping gaps or leaking future fixes.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Test area changes, interrupted feeds and reset while preserving the independent readiness denominator.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DR-12.T1.** Follow two movers across batches. Compare each endpoint, source and time with the picture. Try duplicate, delayed, missing, stale and cross-area reports, pause, disconnect, reconnect and reset. Verify that an account scoped only to the yard cannot fetch readiness assets or runs. Reopen the readiness story and confirm ten counted records and unchanged figures.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 6,
+          "criterion": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 48,
+      "title": "Model Glass Yard buildings, terrain and the accessible headquarters",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/48",
+      "updated_at": "2026-12-25T13:02:23Z",
+      "body_sha256": "e18cea0f382681bbc2f476937b84b9387392951d753e5f632ea0bb23c4d93217",
+      "step": "3.1",
+      "inputs": [
+        22
+      ],
+      "coordination": [
+        44
+      ],
+      "evidence": "Y checked_inventory, reject_incompatible · G Glass Yard, No-WebGL · docs/yard-inventory.md",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Reconcile the exact inventory below at near and far detail with rights, hashes, IDs, captions and three detail levels. No extra building is counted for the interior.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Independent art, rights, scale and motion/contact inspection"
+          ]
+        },
+        {
+          "number": 2,
+          "criterion": "Review bridge contact, road transitions, inspection visibility, shadow changes and readable text offline. The summary respects role filtering.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Independent art, rights, scale and motion/contact inspection"
+          ]
+        },
+        {
+          "number": 3,
+          "criterion": "Opening or hiding decorative details leaves all readiness counts unchanged.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Independent art, rights, scale and motion/contact inspection"
+          ]
+        },
+        {
+          "number": 4,
+          "criterion": "Deliver local files with unique instance IDs, rights, revision, checksums, three detail levels, captions and near/far inspection evidence. Record tested and missing counts.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Independent art, rights, scale and motion/contact inspection"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Attach the versioned inventory or review report, including the worked example, both failure cases and any remaining proxy, rights or quality gaps.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 49,
+      "title": "Animate the Glass Yard fleet, generator and supply handling",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/49",
+      "updated_at": "2026-12-25T13:02:23Z",
+      "body_sha256": "0451a3263dd569351e10faf691315204c4778a92e47e845c2020fb370b594e98",
+      "step": "3.2",
+      "inputs": [
+        22
+      ],
+      "coordination": [
+        48
+      ],
+      "evidence": "Y checked_inventory, dr12 · G committed Yard feed · docs/yard-inventory.md · tools/yard_trial.py",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Count each item below once including the forklift. Inspect parked, moving, braking, reversing, bridge and workshop transitions without surface slip or duplicate shadows.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Independent art, rights, scale and motion/contact inspection"
+          ]
+        },
+        {
+          "number": 2,
+          "criterion": "A selected generator shows recorded state, source and age. A missing update stops the status animation. Cosmetic motion never publishes observations.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Independent art, rights, scale and motion/contact inspection"
+          ]
+        },
+        {
+          "number": 3,
+          "criterion": "Verify crate and pallet transfer, tank servicing and ambulance pickup against timed tracks and captioned stills.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Independent art, rights, scale and motion/contact inspection"
+          ]
+        },
+        {
+          "number": 4,
+          "criterion": "Deliver local files with unique instance IDs, rights, revision, checksums, three detail levels, captions and near/far inspection evidence. Record tested and missing counts.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Independent art, rights, scale and motion/contact inspection"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Attach the versioned inventory or review report, including the worked example, both failure cases and any remaining proxy, rights or quality gaps.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 50,
+      "title": "Rig and animate the fourteen Glass Yard personnel",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/50",
+      "updated_at": "2026-12-25T12:26:02Z",
+      "body_sha256": "fbf8b00db68172e23a323fc82110a4dd75f5c35d3aa11e1dd406176cda5190e8",
+      "step": "3.3",
+      "inputs": [
+        22
+      ],
+      "coordination": [
+        48,
+        49
+      ],
+      "evidence": "Y checked_inventory, reject_incompatible · G Glass Yard, No-WebGL · docs/yard-review.md",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Reconcile the full cast below. Board and exit only parked vehicles without duplicate figures or broken attachments.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Independent art, rights, scale and motion/contact inspection"
+          ]
+        },
+        {
+          "number": 2,
+          "criterion": "Inspectors register completion, mechanics operate the panel and medics move the stretcher with visible contact. Compare normal playback with reduced-motion steps.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Independent art, rights, scale and motion/contact inspection"
+          ]
+        },
+        {
+          "number": 3,
+          "criterion": "No cast instance changes a staffing calculation or readiness count.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Independent art, rights, scale and motion/contact inspection"
+          ]
+        },
+        {
+          "number": 4,
+          "criterion": "Deliver local files with unique instance IDs, rights, revision, checksums, three detail levels, captions and near/far inspection evidence. Record tested and missing counts.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Independent art, rights, scale and motion/contact inspection"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Attach the versioned inventory or review report, including the worked example, both failure cases and any remaining proxy, rights or quality gaps.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        }
+      ]
+    },
+    {
+      "issue": 51,
+      "title": "Integrate the Glass Yard package and verify the Phase 2 story",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/51",
+      "updated_at": "2026-12-25T13:02:25Z",
+      "body_sha256": "2be4d7ae9c9db96b3a146fd322145edb84d08ffb705a322ce2739f333643842c",
+      "step": "3.8",
+      "inputs": [
+        40,
+        41,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "coordination": [
+        23,
+        26,
+        27,
+        28,
+        29,
+        30,
+        32,
+        37,
+        38
+      ],
+      "evidence": "W north_hall_steps, dr02_t3 · P dt_f01_a1 through dt_f03_a2 · Y dr11, dr12 · N · G · R · docs/yard-review.md",
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "Count 14 people, 12 vehicles, 10 buildings, 15 equipment/supply items plus bridge and terrain. Follow the tank, carrier, medic, forklift and generator and open their sources at the workshop.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Land visual and rights acceptance"
+          ]
+        },
+        {
+          "number": 2,
+          "criterion": "North Hall steps 1–4 reproduce the exact starting totals, 09:24 conflict and assumption, then pause at 09:30. Land activity never changes its ten records.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Record unavailable post-decision timing tests for Phase 4. Attach same-build results and resolve phase findings before sign-off.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Phase review, with post-decision timings tracked in Phase 4"
+          ]
+        },
+        {
+          "number": 4,
+          "criterion": "**DR-11.T1.** With external networking disabled and an empty browser cache, load every approved building, vehicle and equipment type. Check scale, placement, selection, near and far detail, synthetic labels and zero external requests. Reject a corrupt import and verify the prior version still opens. Restore an archive and check all model links.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Land visual and rights acceptance"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "**DR-15.T1 · Land.** Count every placed instance against 5.14. Inspect each model family near and far. Watch boarding, tank tracks, workshop service, inspections, crate handling, medic and driver actions. Check poses, contact, IDs, state changes and stopped loops and the headquarters summary view. Verify the room and its accessible equivalent.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Land visual and rights acceptance"
+          ]
+        },
+        {
+          "number": 6,
+          "criterion": "**DR-10.T1** — Verify both banners where required, JSON, error, stream and binary origin markings, archive provenance and parent inheritance. Reject missing or conflicting origin at import and cross-exercise links.",
+          "evidence_status": "automated evidence",
+          "remaining": []
+        },
+        {
+          "number": 7,
+          "criterion": "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open.",
+          "evidence_status": "review pending",
+          "remaining": [
+            "Named independent reviewer and sign-off"
+          ]
+        }
+      ]
+    }
+  ],
+  "measurements": {
+    "backend": {
+      "pytest": 445,
+      "picture_suite_after_extra_restore_test": 30,
+      "distinct_tests": 446,
+      "picture_branches": [
+        236,
+        236
+      ]
+    },
+    "frontend": {
+      "angular": 103,
+      "chrome": 36,
+      "edge": 36,
+      "firefox_esr": "153.9.0 native 200% smoke passed"
+    },
+    "confirmed_to_frame_ms": {
+      "chrome": {
+        "picture": 1022,
+        "geography": 1818
+      },
+      "edge": {
+        "picture": 625,
+        "geography": 1309
+      }
+    },
+    "normal_speed": "continuous.json",
+    "development_soak_before_final_changes": "soak.json",
+    "land_renderer": "renderer.json"
+  },
+  "totals": {
+    "issues": 29,
+    "criteria": 156,
+    "review_pending": 28
+  }
+}

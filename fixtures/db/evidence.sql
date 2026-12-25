@@ -26,7 +26,7 @@ INSERT INTO core_feed_receipt VALUES('confirmed',1000,3000,1,'{}');
 UPDATE core_feed SET batch_no=1,items_sent=1 WHERE exercise_id='gen';
 INSERT INTO dt_area(id,exercise_id,code,name,boundary_json) VALUES('area','gen','AREA','Training area','[]');
 INSERT INTO dt_record_type VALUES('type','gen','SITE','Site','site',1,30);
-INSERT INTO dt_field_def(code,name) VALUES('availability','Availability');
+INSERT OR IGNORE INTO dt_field_def(code,name) VALUES('availability','Availability');
 INSERT INTO dt_source_type VALUES('manual','Staff');
 INSERT INTO dt_source VALUES('source','gen','manual','STF-1','Test source');
 INSERT INTO dt_entity(id,exercise_id,record_type_id,exercise_ref,name,domain,registered_area_id,registered_source_id)

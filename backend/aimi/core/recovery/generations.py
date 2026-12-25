@@ -192,6 +192,8 @@ class Candidate:
                 for column, parent in links[name].items():
                     if r[column] is not None:
                         r[column] = keys[parent][r[column]]
+                if name == "dt_baseline":
+                    r["evidence_gaps_json"] = json.dumps(rebind(json.loads(r["evidence_gaps_json"])))
                 if name == "dt_baseline_field":
                     for field in ("evidence_json", "excluded_ids_json"):
                         r[field] = json.dumps(rebind(json.loads(r[field])), separators=(",", ":"))

@@ -53,6 +53,76 @@ POLICY = {
 }
 
 
+PLANNER = "DT_PLANNER"
+READERS = {PLANNER, "DT_VIEWER", "DT_REVIEWER", "DT_DECISION_OWNER", MIXED}
+MANAGERS = {PLANNER, ADMIN, MIXED}
+PLANNERS = {PLANNER, MIXED}
+EXERCISE = "/api/v1/dt/exercises/{xid}"
+# Keep this list independent of router metadata. Every new path must add a
+# policy and a live request in the appropriate role matrix.
+OPERATIONS = {
+    "GET /api/v1/dt/exercises": READERS,
+    "GET /api/v1/admin/exercises": MANAGERS,
+    "POST /api/v1/dt/packages": MANAGERS,
+    "POST /api/v1/admin/demo/reset": {ADMIN},
+    "GET /api/v1/dt/feed/assignments": {SERVICE},
+    **{
+        "GET " + EXERCISE + suffix: READERS
+        for suffix in (
+            "",
+            "/status",
+            "/records",
+            "/records/{rid}",
+            "/records/{rid}/history",
+            "/records/{rid}/evidence",
+            "/reports",
+            "/reports/{id}",
+            "/conflicts",
+            "/areas",
+            "/areas/{aid}/context",
+            "/areas/{aid}/scene",
+            "/areas/{aid}/terrain",
+            "/scenes",
+            "/scenes/{id}",
+            "/scenes/{id}/tracks",
+            "/scene-assets/{version}/{key}",
+            "/stream",
+            "/summary",
+            "/baselines",
+            "/baselines/{bid}",
+            "/updates",
+        )
+    },
+    "GET " + EXERCISE + "/feed": READERS | {ADMIN},
+    **{
+        "POST " + EXERCISE + suffix: MANAGERS
+        for suffix in (
+            "/open",
+            "/close",
+            "/feed/reset",
+            "/feed/start",
+            "/feed/pause",
+        )
+    },
+    "PUT " + EXERCISE + "/feed/speed": MANAGERS,
+    "PUT " + EXERCISE + "/feed/pause-points": MANAGERS,
+    **{
+        "POST " + EXERCISE + suffix: PLANNERS
+        for suffix in (
+            "/records/{rid}/assumptions",
+            "/baselines",
+            "/clock",
+            "/updates/{uid}/apply",
+        )
+    },
+    "GET " + EXERCISE + "/feed/batches/{bid}": {SERVICE},
+    "POST " + EXERCISE + "/feed/next": {SERVICE},
+    "POST " + EXERCISE + "/feed/batches/{bid}/confirm": {SERVICE},
+    "POST " + EXERCISE + "/feed/batches/{bid}/cancel": {SERVICE},
+    "POST " + EXERCISE + "/reports": PLANNERS | {SERVICE},
+}
+
+
 def routes(app):
     for route in app.routes:
         # FastAPI now includes nested routers lazily. Include their effective prefixes and hidden methods.
@@ -68,7 +138,8 @@ def routes(app):
 def assert_coverage(app):
     registered = list(routes(app))
     assert len(registered) == len(set(registered)), "Shadowed HTTP operation"
-    assert set(registered) == set(POLICY), f"Unclassified or removed routes: {set(registered) ^ set(POLICY)}"
+    expected = set(POLICY) | set(OPERATIONS)
+    assert set(registered) == expected, f"Unclassified or removed routes: {set(registered) ^ expected}"
 
 
 def test_unclassified_route_fails_even_outside_generated_openapi(tmp_path):
@@ -216,6 +287,7 @@ def test_all_operations(tmp_path, role):
                 csrf = response.json()["csrf_token"]
 
         authenticate(PASSWORD)
+        exercise_matrix(client, db, role, csrf)
         if signed:
             logged = db.execute(
                 "SELECT * FROM core_audit_event WHERE action='auth.signed_in' AND actor_user_id=?",
@@ -331,3 +403,88 @@ def test_all_operations(tmp_path, role):
         call("POST /api/v1/auth/logout", expected=204 if signed else 401)
         call("GET /api/v1/auth/me", expected=401)
         assert visited == set(POLICY)
+
+
+def exercise_matrix(client, db, role, csrf):
+    """Real requests for every combination. Successful mutations have separate end-to-end fixtures."""
+    proof = {"lease_token": "wrong", "digest": "0" * 64, "attempt": 1}
+    inputs = {
+        "/admin/demo/reset": {
+            "confirm": [{"id": "scope", "name": "Unknown", "generation": "old", "version": 1}]
+        },
+        "/feed/reset": {"confirm": "Synthetic test"},
+        "/feed/speed": {"speed": 2},
+        "/feed/pause-points": {"enabled": False},
+        "/confirm": proof,
+        "/cancel": {**proof, "reason": "Unusable."},
+        "/baselines": {"name": "Frozen", "assumption_ids": []},
+        "/clock": {"action": "pause"},
+        "/assumptions": {
+            "field_code": "availability",
+            "value": "known_available",
+            "reason": "Evidence reviewed.",
+        },
+        "/reports": {"reports": [{"external_ref": "test"}]},
+    }
+    before = footprint(db)
+    for operation, allowed in OPERATIONS.items():
+        method, template = operation.split(" ")
+        path = template.format(
+            xid="scope",
+            rid="foreign",
+            bid="foreign",
+            aid="foreign",
+            id="foreign",
+            uid="foreign",
+            version="1",
+            key="foreign",
+        )
+        if path.endswith("/tracks"):
+            path += "?from_xt=1970-01-01T00:00:00Z&to_xt=1970-01-01T00:00:01Z"
+        if path.endswith("/stream"):
+            path += "?once=true"
+        headers = {
+            "X-Role": ADMIN,
+            "X-User": "target",
+            "X-Generation": "old" if method != "GET" else "gen",
+            "Idempotency-Key": str(uuid4()),
+            "If-Match": '"1"',
+        }
+        options = {}
+        if method != "GET":
+            options["json"] = next((v for k, v in inputs.items() if path.endswith(k)), {})
+            if path.endswith("/packages"):
+                options = {"content": b"invalid"}
+                headers["Content-Type"] = "application/zip"
+            if csrf:
+                denied = client.request(method, path, headers=headers, **options)
+                assert denied.status_code == 403 and denied.json()["code"] == "CSRF_FAILED", (
+                    operation,
+                    denied.text,
+                )
+                headers["X-CSRF-Token"] = csrf
+        reply = client.request(method, path, headers=headers, **options)
+        if role == "anonymous":
+            expected = {401}
+        elif role not in allowed:
+            expected = {403, 404} if "{xid}" in template else {403}
+        elif method == "GET":
+            expected = (
+                {404} if any(v in template for v in ("{id}", "{rid}", "{aid}", "{bid}", "{key}")) else {200}
+            )
+        else:
+            expected = {422} if path.endswith("/packages") else {409}
+        assert reply.status_code in expected, (role, operation, reply.status_code, reply.text[:300])
+        assert reply.headers["x-data-origin"] == "synthetic"
+        if reply.status_code >= 400:
+            assert reply.headers["content-type"].startswith("application/problem+json")
+            assert reply.json()["data_origin"] == "synthetic"
+        if reply.status_code in (401, 403, 404):
+            assert (
+                db.execute(
+                    "SELECT count(*) FROM core_audit_event WHERE correlation_id=?",
+                    (reply.headers["x-correlation-id"],),
+                ).fetchone()[0]
+                == 1
+            )
+    assert before == footprint(db)

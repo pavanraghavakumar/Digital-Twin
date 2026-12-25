@@ -64,12 +64,12 @@ export class TimePairComponent {
 }
 
 @Component({
-  selector: 'app-feed-control',
+  selector: 'app-speed-labels',
   template: `<span>Feed speed {{ feed() ?? 'Unknown' }}</span>
     <span>Playback speed {{ playback() ?? 'Unknown' }}</span>
     <span>Simulation speed {{ simulation() ?? 'Unknown' }}</span>`,
 })
-export class FeedControlComponent {
+export class SpeedLabelsComponent {
   readonly feed = input<string | null>(null);
   readonly playback = input<string | null>(null);
   readonly simulation = input<string | null>(null);

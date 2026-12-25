@@ -45,10 +45,14 @@ describe('ownership boundaries', () => {
     await harness.navigateByUrl('/dt/exercises/demo/picture?generation=g1');
     store.remember({ key: 'demo', text:'private', version: 1 });
     expect(store.links()).toHaveLength(2);
+    const server = TestBed.inject(HttpTestingController);
+    const pending = server.expectOne('/api/v1/dt/exercises/demo/status');
     await harness.navigateByUrl('/dt/exercises/demo/picture?generation=g0');
     expect(router.url).toBe('/dt/exercises');
     expect(store.links()).toEqual([]);
     expect(store.draft()).toBeNull();
+    expect(pending.cancelled).toBe(true);
+    server.expectOne('/api/v1/dt/exercises').flush({data_origin:'synthetic',items:[],next_cursor:null,total:0});
     await harness.navigateByUrl('/dt/options/o1?generation=g0');
     expect(router.url).toBe('/dt/exercises');
     await harness.navigateByUrl('/dt/exercises/demo/options/o1?generation=g1&generation=g2');
@@ -164,4 +168,3 @@ describe('response admission', () => {
     }
   });
 });
-

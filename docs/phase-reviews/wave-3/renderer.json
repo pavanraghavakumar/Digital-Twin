@@ -1,0 +1,1584 @@
+{
+  "browser": "159.0.8154.113",
+  "graphics": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A78) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "cycles": 7,
+  "presets": [
+    "Low",
+    "Medium",
+    "Low",
+    "Medium",
+    "Medium",
+    "Medium",
+    "Medium"
+  ],
+  "baseline_cycle": 3,
+  "settled": [
+    {
+      "JSEventListeners": 9,
+      "Nodes": 17,
+      "JSHeapUsedSize": 3225952
+    },
+    {
+      "JSEventListeners": 9,
+      "Nodes": 17,
+      "JSHeapUsedSize": 3713940
+    },
+    {
+      "JSEventListeners": 9,
+      "Nodes": 17,
+      "JSHeapUsedSize": 3875452
+    },
+    {
+      "JSEventListeners": 9,
+      "Nodes": 17,
+      "JSHeapUsedSize": 3933448
+    },
+    {
+      "JSEventListeners": 9,
+      "Nodes": 17,
+      "JSHeapUsedSize": 4067612
+    },
+    {
+      "JSEventListeners": 9,
+      "Nodes": 17,
+      "JSHeapUsedSize": 4085636
+    },
+    {
+      "JSEventListeners": 9,
+      "Nodes": 17,
+      "JSHeapUsedSize": 4116876
+    }
+  ],
+  "families": 30,
+  "minimap_pick": "GY-GEN-01",
+  "Low": {
+    "triangles": 11728,
+    "calls": 8,
+    "resourceBytes": 14601280,
+    "people": 8,
+    "vehicles": 6,
+    "proxy": 12
+  },
+  "Medium": {
+    "triangles": 16704,
+    "calls": 8,
+    "resourceBytes": 22573120,
+    "people": 14,
+    "vehicles": 12,
+    "proxy": 0
+  },
+  "frames": [
+    {
+      "cycle": 0,
+      "time": 0,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11728,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        22,
+        44,
+        0,
+        90
+      ],
+      "caption": "Crew boarding"
+    },
+    {
+      "cycle": 0,
+      "time": 15,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11728,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        22,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 0,
+      "time": 25,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11728,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        55.5,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 0,
+      "time": 35,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11688,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        89,
+        44,
+        0,
+        90
+      ],
+      "caption": "Approach the workshop"
+    },
+    {
+      "cycle": 0,
+      "time": 45,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11676,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        106.33333333333333,
+        44,
+        0,
+        90
+      ],
+      "caption": "Approach the workshop"
+    },
+    {
+      "cycle": 0,
+      "time": 55,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11692,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Tank secured"
+    },
+    {
+      "cycle": 0,
+      "time": 65,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11656,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Parked for inspection"
+    },
+    {
+      "cycle": 0,
+      "time": 90,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11656,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Parked for inspection"
+    },
+    {
+      "cycle": 0,
+      "time": 25,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11728,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        55.5,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 1,
+      "time": 0,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16160,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        22,
+        44,
+        0,
+        90
+      ],
+      "caption": "Crew boarding"
+    },
+    {
+      "cycle": 1,
+      "time": 15,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16704,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        22,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 1,
+      "time": 25,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16704,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        55.5,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 1,
+      "time": 35,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16496,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        89,
+        44,
+        0,
+        90
+      ],
+      "caption": "Approach the workshop"
+    },
+    {
+      "cycle": 1,
+      "time": 45,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16292,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        106.33333333333333,
+        44,
+        0,
+        90
+      ],
+      "caption": "Approach the workshop"
+    },
+    {
+      "cycle": 1,
+      "time": 55,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16308,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Tank secured"
+    },
+    {
+      "cycle": 1,
+      "time": 65,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16112,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Parked for inspection"
+    },
+    {
+      "cycle": 1,
+      "time": 90,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16112,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Parked for inspection"
+    },
+    {
+      "cycle": 1,
+      "time": 25,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16704,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        55.5,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 2,
+      "time": 0,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11728,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        22,
+        44,
+        0,
+        90
+      ],
+      "caption": "Crew boarding"
+    },
+    {
+      "cycle": 2,
+      "time": 15,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11728,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        22,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 2,
+      "time": 25,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11728,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        55.5,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 2,
+      "time": 35,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11688,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        89,
+        44,
+        0,
+        90
+      ],
+      "caption": "Approach the workshop"
+    },
+    {
+      "cycle": 2,
+      "time": 45,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11676,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        106.33333333333333,
+        44,
+        0,
+        90
+      ],
+      "caption": "Approach the workshop"
+    },
+    {
+      "cycle": 2,
+      "time": 55,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11692,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Tank secured"
+    },
+    {
+      "cycle": 2,
+      "time": 65,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11656,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Parked for inspection"
+    },
+    {
+      "cycle": 2,
+      "time": 90,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11656,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Parked for inspection"
+    },
+    {
+      "cycle": 2,
+      "time": 25,
+      "metrics": {
+        "preset": "Low",
+        "calls": 8,
+        "triangles": 11728,
+        "resourceBytes": 14601280,
+        "textureBytes": 0,
+        "renderBytes": 14146560,
+        "people": 8,
+        "vehicles": 6,
+        "proxy": 12,
+        "objects": 53,
+        "reduction": 3
+      },
+      "pose": [
+        55.5,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 3,
+      "time": 0,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16160,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        22,
+        44,
+        0,
+        90
+      ],
+      "caption": "Crew boarding"
+    },
+    {
+      "cycle": 3,
+      "time": 15,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16704,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        22,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 3,
+      "time": 25,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16704,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        55.5,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 3,
+      "time": 35,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16496,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        89,
+        44,
+        0,
+        90
+      ],
+      "caption": "Approach the workshop"
+    },
+    {
+      "cycle": 3,
+      "time": 45,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16292,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        106.33333333333333,
+        44,
+        0,
+        90
+      ],
+      "caption": "Approach the workshop"
+    },
+    {
+      "cycle": 3,
+      "time": 55,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16308,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Tank secured"
+    },
+    {
+      "cycle": 3,
+      "time": 65,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16112,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Parked for inspection"
+    },
+    {
+      "cycle": 3,
+      "time": 90,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16112,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Parked for inspection"
+    },
+    {
+      "cycle": 3,
+      "time": 25,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16704,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        55.5,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 4,
+      "time": 0,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16160,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        22,
+        44,
+        0,
+        90
+      ],
+      "caption": "Crew boarding"
+    },
+    {
+      "cycle": 4,
+      "time": 15,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16704,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        22,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 4,
+      "time": 25,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16704,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        55.5,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 4,
+      "time": 35,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16496,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        89,
+        44,
+        0,
+        90
+      ],
+      "caption": "Approach the workshop"
+    },
+    {
+      "cycle": 4,
+      "time": 45,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16292,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        106.33333333333333,
+        44,
+        0,
+        90
+      ],
+      "caption": "Approach the workshop"
+    },
+    {
+      "cycle": 4,
+      "time": 55,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16308,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Tank secured"
+    },
+    {
+      "cycle": 4,
+      "time": 65,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16112,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Parked for inspection"
+    },
+    {
+      "cycle": 4,
+      "time": 90,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16112,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Parked for inspection"
+    },
+    {
+      "cycle": 4,
+      "time": 25,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16704,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        55.5,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 5,
+      "time": 0,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16160,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        22,
+        44,
+        0,
+        90
+      ],
+      "caption": "Crew boarding"
+    },
+    {
+      "cycle": 5,
+      "time": 15,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16704,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        22,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 5,
+      "time": 25,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16704,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        55.5,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 5,
+      "time": 35,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16496,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        89,
+        44,
+        0,
+        90
+      ],
+      "caption": "Approach the workshop"
+    },
+    {
+      "cycle": 5,
+      "time": 45,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16292,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        106.33333333333333,
+        44,
+        0,
+        90
+      ],
+      "caption": "Approach the workshop"
+    },
+    {
+      "cycle": 5,
+      "time": 55,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16308,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Tank secured"
+    },
+    {
+      "cycle": 5,
+      "time": 65,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16112,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Parked for inspection"
+    },
+    {
+      "cycle": 5,
+      "time": 90,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16112,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Parked for inspection"
+    },
+    {
+      "cycle": 5,
+      "time": 25,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16704,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        55.5,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 6,
+      "time": 0,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16160,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        22,
+        44,
+        0,
+        90
+      ],
+      "caption": "Crew boarding"
+    },
+    {
+      "cycle": 6,
+      "time": 15,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16704,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        22,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 6,
+      "time": 25,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16704,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        55.5,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    },
+    {
+      "cycle": 6,
+      "time": 35,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16496,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        89,
+        44,
+        0,
+        90
+      ],
+      "caption": "Approach the workshop"
+    },
+    {
+      "cycle": 6,
+      "time": 45,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16292,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        106.33333333333333,
+        44,
+        0,
+        90
+      ],
+      "caption": "Approach the workshop"
+    },
+    {
+      "cycle": 6,
+      "time": 55,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16308,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Tank secured"
+    },
+    {
+      "cycle": 6,
+      "time": 65,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16112,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Parked for inspection"
+    },
+    {
+      "cycle": 6,
+      "time": 90,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16112,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        119,
+        44,
+        0,
+        90
+      ],
+      "caption": "Parked for inspection"
+    },
+    {
+      "cycle": 6,
+      "time": 25,
+      "metrics": {
+        "preset": "Medium",
+        "calls": 8,
+        "triangles": 16704,
+        "resourceBytes": 22573120,
+        "textureBytes": 0,
+        "renderBytes": 22118400,
+        "people": 14,
+        "vehicles": 12,
+        "proxy": 0,
+        "objects": 53,
+        "reduction": 0
+      },
+      "pose": [
+        55.5,
+        44,
+        0,
+        90
+      ],
+      "caption": "Cross the bridge"
+    }
+  ]
+}

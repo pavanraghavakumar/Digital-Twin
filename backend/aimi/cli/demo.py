@@ -152,12 +152,16 @@ def start(home: Path, web: Path, port: int, timeout: float):
         from aimi.core.permissions import SERVICE_ID
         from aimi.core.recovery import recover_pending
         from aimi.dt.fixture.repository import seed
+        from aimi.dt.packages import collect_orphans, seed_examples
 
         from .seed import seed as provision
 
         db = home / "aimi.sqlite"
         with closing(initialize(db)) as store:
-            fresh = store.execute("SELECT 1 FROM core_user LIMIT 1").fetchone() is None
+            fresh = (
+                store.execute("SELECT 1 FROM core_user WHERE id!='demo-package-installer' LIMIT 1").fetchone()
+                is None
+            )
             provisioned = store.execute(
                 "SELECT 1 FROM core_audit_event WHERE action=? LIMIT 1", (MARKER,)
             ).fetchone()
@@ -166,7 +170,9 @@ def start(home: Path, web: Path, port: int, timeout: float):
                 (SERVICE_ID, time.time_ns() // 1_000_000),
             ).fetchone()
         recover_pending(db)
+        collect_orphans(db)
         if fresh:
+            seed_examples(db)
             provision(home)
         credentials = home / "service-credentials.json"
         if not credentials.is_file() or credentials.is_symlink():

@@ -1,0 +1,23 @@
+{
+  "data_origin": "synthetic",
+  "speed": 1,
+  "wall_seconds": 60,
+  "started_at": 1798219463063,
+  "active": [
+    {
+      "code": "CONT-A",
+      "confirmed": 20,
+      "first_delivery_ms": 740,
+      "missing_or_duplicate_reports": 0,
+      "gaps": 0
+    },
+    {
+      "code": "CONT-B",
+      "confirmed": 20,
+      "first_delivery_ms": 655,
+      "missing_or_duplicate_reports": 0,
+      "gaps": 0
+    }
+  ],
+  "untouched_exercises": 2
+}

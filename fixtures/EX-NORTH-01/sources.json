@@ -1,0 +1,17 @@
+[
+  {
+    "code": "SEN-1",
+    "name": "Sensor status",
+    "source_type": "sensor_status"
+  },
+  {
+    "code": "AER-1",
+    "name": "Aerial annotation",
+    "source_type": "aerial_annotation"
+  },
+  {
+    "code": "STF-1",
+    "name": "Staff report",
+    "source_type": "staff"
+  }
+]

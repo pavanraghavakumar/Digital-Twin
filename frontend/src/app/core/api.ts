@@ -99,7 +99,17 @@ export class ProblemHandler {
       PASSWORD_CHANGE_REQUIRED: 'Change your password before continuing.',
       IDEMPOTENCY_MISMATCH: 'The request changed. Review it and start a new action.',
       UPDATE_OUT_OF_SEQUENCE: 'Refresh the exercise and apply the next available update.',
+      CLOCK_BACKWARD: 'Exercise time cannot move backward. Choose the current time or a later one.',
+      INSUFFICIENT_STORAGE: 'Free the required space shown below and retry verification. The active generation is unchanged.',
+      TARGET_CHANGED: 'The exercise changed. Review the updated scope and confirm again. No reset was requested.',
       PACKAGE_INVALID: 'Check the package and try again. Nothing was imported.',
+      PACKAGE_VERSION_CONFLICT: 'Another package has this version. Check the file and use a new package version.',
+      CONTENT_UNAVAILABLE: 'Restore the pinned package and retry opening the exercise.',
+      ARCHIVE_INVALID: 'Archive verification failed. Check the listed files or choose another verified archive.',
+      FEED_ACTIVE: 'Pause the feed and finish the pending interval before trying again.',
+      APPROVAL_REQUIRED: 'The exercise has reached its planning hold. Record an approved decision before resuming.',
+      ASSUMPTION_CHANGED: 'Someone changed this assumption. Review the latest values before saving.',
+      CONFLICT_CHANGED: 'The conflict changed. Review the latest evidence before saving.',
       DEMO_RESETTING: 'A reset is in progress. Wait for it to finish and refresh.',
       GENERATION_STALE: 'The active generation changed. Reload the exercise.',
       STALE_GENERATION: 'The active generation changed. Reload the exercise.',
@@ -118,7 +128,7 @@ export class ProblemHandler {
         'Cannot reach the local service. Check that the demo is running.',
       reference: body?.correlation_id ?? http?.headers.get('X-Correlation-ID') ?? undefined,
       version: body?.current_version,
-      fields: ([400, 409, 422].includes(status) || code === 'CURRENT_PASSWORD_INVALID') && Array.isArray(body?.errors)
+      fields: ([400, 409, 413, 415, 422, 503, 507].includes(status) || code === 'CURRENT_PASSWORD_INVALID') && Array.isArray(body?.errors)
         ? body.errors.filter((item: Problem['fields'][number]) => text(item?.field) && text(item?.message)) : [],
     };
   }
