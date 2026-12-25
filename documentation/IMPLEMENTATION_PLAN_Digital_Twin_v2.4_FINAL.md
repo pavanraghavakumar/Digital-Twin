@@ -87,8 +87,8 @@ Authentication, security controls, testing and backup are required by the projec
 
 ### 1.4 Scope boundaries
 
-- **Exercise boundaries.** All exercises use fictional places, people, measurements and outcomes. Only DR-14 contains a prewritten encounter. Presenters may skip that chapter. Its visual cues, forecast, responses and damage are scripted. Its arrival times and deadline result come from two saved DT-F04 runs in its own exercise. Neither branch alters readiness evidence. No live recommendations, targeting, weapon calculations or opposing-force modelling are included. Keep both synthetic labels visible in the player, maps, comparison, fallback and full screen.
-- **Red-force behaviour modelling remains outside scope.** The published capability has no corresponding functional requirement or acceptance criterion. The fictional opposing group follows a fixed script. DT-F10 remains a separate rehearsal capability using prepared non-combat events (UR-02).
+- **Exercise boundaries.** The laptop demonstration uses fictional places, people, measurements and outcomes. DR-14 is an optional, prewritten presentation. Its two saved DT-F04 runs supply the arrival times and deadline result. Its visual cues, forecast, responses and damage remain scripted and isolated from readiness evidence. Keep both synthetic labels visible. Live recommendations, targeting and weapon calculations are excluded.
+- **Adversary AI modelling (AI-01).** Require a working offline model that derives behaviour from the exercise state at runtime. Only model-generated behaviour qualifies. A fictional story, fixed sequence or selection between authored endings cannot satisfy AI-01. The model requires independent validation against authorised observations. See 5.17, 10.5 and [#109](https://github.com/pavanraghavakumar/Digital-Twin/issues/109). DT-F10 remains a separate rehearsal feature.
 - **Published vendor figures are not acceptance targets.** The specification states that 10–100× speed, synchronisation under 100 ms and 100,000+ entities "describe the platform", and that DT-F04 and DT-F11 set separate targets. This plan is accountable for the DT-F04 and DT-F11 targets (UR-03).
 - **Initial coverage.** Begin with corps or division headquarters. Reuse the workflow for a harbour support check and an air observation reporting check. The animated training yard, airbase and harbour are additional synthetic demonstrations. Each has a named exercise, local package and independent state.
 - **No exchange with Predictive Maintenance.** Neither specification describes an integration, so none is built (UR-04).
@@ -97,14 +97,14 @@ Authentication, security controls, testing and backup are required by the projec
 
 ### 1.5 Demo requirements
 
-DR-01 to DR-10 describe the laptop brief. DR-11 to DR-18 add the 3D experiences. DR-19 to DR-21 translate the AIMI comparison into synthetic demonstrations and measurements. All original specification requirements remain in scope.
+DR-01 to DR-10 describe the laptop brief. DR-11 to DR-18 add the 3D experiences. DR-19 to DR-21 translate the AIMI comparison into synthetic demonstrations and measurements. All original specification requirements remain in scope. AI-01 is an additional product requirement. It has its own acceptance checks and leaves the 21 original demo requirements intact.
 
 | ID | Requirement | Where |
 | --- | --- | --- |
 | DR-01 | Runs on one laptop with synthetic data, as real working software with the full process | Purpose, 2, 10.5 |
 | DR-02 | Automatic feed of synthetic reports every few seconds through the existing APIs, with start, pause, speed and reset | 5.12 |
 | DR-03 | Screens update as reports arrive | 2.2, 8.4 |
-| DR-04 | Rule-based option search and simulation are kept; no trained model is used | 2.2, 5.4, 5.5 |
+| DR-04 | Use rule-based readiness scheduling and option search. AI-01 is separate. | 2.2, 5.4, 5.5 |
 | DR-05 | One step-by-step demo story with screens, data and expected results | 6 |
 | DR-06 | Lighter security, backup and performance testing; login, roles and decision history kept; reductions listed | 4, 11, 13.2 |
 | DR-07 | Default answers used for open questions, so development is not blocked | 14 |
@@ -877,6 +877,14 @@ The main readiness replay and the optional arrival comparison use the same DT-F0
 3. **Use one cursor.** Advance presentation time independently of the live feed. At a seek, reconstruct all activity states from saved intervals, then overlay camera, captions and cosmetic cues. Drive the list, map, 3D view and summary from that same instant. Preserve the original run when a user edits inputs.
 4. **Compare fairly.** Display different conditions explicitly. Use the same baseline and case for a like-for-like comparison. From the time of a decision, point Review to its saved primary projection and selected execution. Rehearsal and scene playback never write an outcome.
 5. **Prove the link.** Run the changed-duration cases in 6.3 and 6.5 without editing a scene file. A time change must propagate to the activity list, summary, model and deadline frame. An effect change must never alter a calculation.
+
+### 5.17 AI-01 · Adversary AI modelling
+
+**Required behaviour.** Run a versioned local AI model against an authorised snapshot. The model evaluates the information available at each simulated instant and records its outputs and reasons. A state-dependent behaviour tree is one possible implementation. A timeline, clip, fixed answer, random choice between stories or prerecorded action sequence is never a model result.
+
+**Evidence and access.** Use the existing planner role, scoped read permissions and worker lifecycle. Pin the input snapshot, model digest, configuration, engine version and seed where applicable. Preserve each decision and its exercise time in an immutable trace. Show the model identity, validation status and reasons in an accessible read-only replay. Keep model outputs separate from observations, saved approvals, readiness recommendations and recorded outcomes. Reject stale publication and unauthorised access. If the model or its evidence is unavailable, show the error without substituting scripted content.
+
+**Validation.** Before evaluation, document the intended use, evidence provenance, permissions, held-out observations, baseline, metric and pass threshold. Require an independent reviewer to evaluate the model against authorised, de-identified historical observations. Retain the review report and limitations. Keep original records outside the distributed demo package. Exercise data stays labelled as synthetic. Mark the model **Unvalidated** until the evidence passes. Fictional examples alone cannot establish validity.
 
 ---
 
@@ -2502,6 +2510,16 @@ These go through the same cycle as screens and features, with the same severitie
 | Synchronisation | Record local intake, commit, stream receipt and visible frame on a common elapsed-time basis. Report median, 95th percentile, maximum, input rate and dropped updates. Distinguish service latency from the three-second feed cadence. |
 | Scale | Start with 1,000 records and the specified 399/351/250 change. Measure filtered list and totals at the one-second 95th-percentile target. Increase to 10,000 and 100,000 lightweight records in separate trials with pagination and overview markers. Log population, concurrent changes, memory and last stable size. Stop before exhausting available storage or memory. |
 
+#### AI-01 · Adversary model acceptance
+
+| Check | Evidence required |
+| --- | --- |
+| AI-01.T1 | At the same simulated instant, change one relevant input and verify the expected change in the model trace. Changing only a clip, story name or playback speed leaves the result unchanged. |
+| AI-01.T2 | Repeat offline with identical pinned inputs, version and seed. Verify identical outputs and replay of the original run after an upgrade. |
+| AI-01.T3 | Reject invalid model content, access outside the exercise, future evidence and stale results. Missing model content must produce no scripted fallback or partial publication. |
+| AI-01.T4 | Check keyboard and narrow-screen access, provenance, role separation, disconnected operation and unchanged reports, approvals, recorded outcomes and scorecard. |
+| AI-01.T5 | Obtain independent review of the model origin, usage rights and results against the predeclared threshold. Keep acceptance open if observations or rights are missing, the threshold is missed or the only evidence is a fictional example. |
+
 #### Cross-feature regression checks
 
 | Test | Required outcome |
@@ -2522,7 +2540,7 @@ Each round produces one report with: the version tested; every screen and featur
 2. All screens and all 11 features are marked passed in the same round.
 3. The feed and live-screen checks in 10.5 pass, and the demo story has been completed twice in a row with a reset between, by the automated test and by a person.
 4. That round found no new bug, and no finding of any severity is open.
-5. The offline laptop run, restart, complete walkthrough twice, DR-11 through DR-21 and R1–R5 have recorded results on the same build. Attach measurements, quality changes and untested public comparison targets separately. DR-14 may be skipped by a presenter. A build without a passing DR-14.T1–T4 is labelled **Core preview**, never **Complete v2.4 demo**.
+5. The offline laptop run, restart, complete walkthrough twice, DR-11 through DR-21, AI-01.T1–T5 and R1–R5 have recorded results on the same build. Attach measurements, quality changes and untested public comparison targets separately. DR-14 may be skipped by a presenter. A build without a passing DR-14.T1–T4 is labelled **Core preview**, never **Complete v2.4 demo**.
 
 Any change to software, scenarios, assets, clips or manifests triggers an impact review, affected regression tests and a new final round. Record the evidence and version tested.
 
@@ -2591,7 +2609,7 @@ Section 12.4 supplies a provisional estimate for sequential phases. It assumes t
 | 2 · Ground scene | Assemble Glass Yard, its buildings, personnel, fleet and equipment. Bind reports to models, verify movement and shared selection. Pass DR-11.T1, DR-12.T1 and DR-15.T1 for the land package. |
 | 3 · Option replay | Connect saved activities to both playback entry points. Pass DR-13.T1 for the three readiness plans. Review preliminary air and harbour animations against the shared model contract. |
 | 4 · Fictional chapter | Validate two saved arrival schedules, shared visuals, contact, captions and deadline frames. Pass DR-14.T1–T4, both return paths and the ground-scene laptop test. |
-| 5 · Air, harbour and analysis | Finish all inventory items and the overview. Repeat the earlier tests with every scene, case, delay and revision. Pass DR-16–20, record DR-21 and verify laptop budgets. |
+| 5 · Air, harbour and analysis | Finish all inventory items and the overview. Repeat the earlier tests with every scene, case, delay and revision. Pass DR-16–20 and AI-01.T1–T5, record DR-21 and verify laptop budgets. |
 | 6 · Integrated review | Freeze content checksums, restore a clean offline package and repeat the full suite, guided tour, low-memory test and original story. |
 
 ```mermaid
@@ -2720,7 +2738,7 @@ Every question below has an answer for the demo, so none blocks development (DR-
 | ID | Question | Answer used in the demo | Who answers it for real-world use |
 | --- | --- | --- | --- |
 | UR-01 | Which document governs this revision? | This revision consolidates both v2.3 drafts. Use the original specification and approved additions recorded in 1.5. | Project sponsor |
-| UR-02 | Red-force behaviour modelling is a published capability with no requirement. Is it wanted? | Excluded. DR-14 uses two scripted encounters and saved arrival schedules (5.16). | Product owner |
+| UR-02 | Is adversary AI modelling required? | Yes. AI-01 requires runtime model decisions and independent validation. DR-14 does not meet this requirement. | Product owner |
 | UR-03 | Are the published speed, latency and entity figures contractual? | No; the DT-F04 and DT-F11 targets apply | Product owner |
 | UR-04 | Should Digital Twin exchange data with Predictive Maintenance? | No exchange | Product owner |
 | UR-05 | Which marking and accreditation rules apply? | Both synthetic banners and Section 4 controls for the laptop demonstration | Security authority |
@@ -2735,7 +2753,7 @@ Every question below has an answer for the demo, so none blocks development (DR-
 | UR-17 | Who manages exercises, schedules and resets? | Planner within assignments, administrator for management and global reset, service account for batch publication. See 4.3. | Exercise staff |
 | UR-18 | May recorded outcomes be entered by hand? | No; prepared updates and the synthetic feed only | Exercise staff |
 | UR-24 | Is random sampling needed? | Keep defined cases for F09 and add an explicitly selected, seeded readiness sample under DR-20. | Product owner |
-| UR-25 | Does "AI-assisted" require a trained model? | Answered by the demo brief: no. Rule-based search and simulation are kept. | Product owner |
+| UR-25 | Does “AI-assisted” require a trained model? | Readiness options remain rule-based. AI-01 requires a local behaviour model. A trained model is optional if another AI method meets the same evidence requirements. | Product owner |
 | UR-27 | Is volume encryption enough, or must the database file itself be encrypted? | No encryption beyond the laptop's own | Security authority |
 | UR-29 | Required languages, browsers and accessibility standard? | English; current Chrome, Edge and Firefox ESR; WCAG 2.2 AA as the design target | Product owner |
 | UR-30 | Is there a response-time requirement for the 1,000-record picture? | One second at the 95th percentile, as an engineering target | Product owner |
@@ -2825,6 +2843,8 @@ Every question below has an answer for the demo, so none blocks development (DR-
 | DR-20 | Sampled readiness and explanation (5.15) | DR-20.T1, F09 regression | 3, 5, 6 |
 | DR-21 | Public reference workloads (10.5, 15.5) | DR-21.T1, R5 | 5, 6 |
 
+**Additional product requirement.** AI-01 is owned by #109 in Wave 6. Record AI-01.T1–T5 in #102 and require the reviewed build in #106. The original estimate in 12.4 excludes this added work.
+
 DR-11, DR-12 and DR-15–19 extend geographic and evidence views. DR-13 presents saved runs and preserves F07 evidence replay. DR-14 is the only scripted combat exception. DR-20 extends F09. DR-21 measures the difference between laptop acceptance and public reference workloads.
 
 ### 15.4 Completeness check
@@ -2854,8 +2874,8 @@ The public [Digital Twin overview](https://aimilabs.in/products/digital-twin/), 
 | Multiple ISR sources and a synchronised picture | Time-stamped synthetic sensor, imagery and personnel reports, exact reference association, conflict resolution, area and 3D evidence | F01–F03, DR-12, DR-19. Live feeds, ASTERIX/STANAG conformance and MHT/JPDA tracking are outside the approved synthetic input design. |
 | Multi-domain 3D and simulation | Land, aircraft, harbour, sensors, authored communications and observation layers, terrain, weather, physically plausible motion and an accessible legend | DR-11–18. Movement uses recorded or authored paths. The demo makes no claim of APP-6 conformance, validated physical modelling, operational electronic warfare or engagement calculations. |
 | Accelerated simulation and repeated cases | Deterministic options, identical input repeats, five prepared cases and optional frozen sampled readiness cases | F04, F09, DR-20. Show measured ratios and case frequencies. Synthetic readiness samples do not establish real-world outcome probabilities. |
-| Explainable recommendations | Rule-based staffing and scheduling alternatives, assumptions, shortfalls, resource differences and human approval | F05–F06, DR-04. Trained AI inference, casualty prediction and operational recommendations are excluded by the demo scope. |
-| Opposing-force behaviour | Two fictional 45-second presentations. Authored events and forecast verdicts overlay the saved arrival schedules. | DR-14. The simulation controls activity times and attainment only. Opposing-force behaviour, targeting and weapon effects are outside the model. |
+| Explainable recommendations | Rule-based staffing and scheduling alternatives, assumptions, shortfalls, resource differences and human approval | F05–F06, DR-04. Readiness recommendations exclude trained inference, casualty prediction and operational advice. AI-01 is evaluated separately. |
+| Adversary AI modelling | A versioned offline AI model determines behaviour from the current exercise state. | AI-01.T1–T5, [#109](https://github.com/pavanraghavakumar/Digital-Twin/issues/109). Require a reproducible decision trace and independent validation. Scripted playback earns no credit. |
 | After-action review | Receipt-aware timeline, execution-specific projected versus recorded measures, lessons and follow-up ownership | F07 and R3. The fictional chapter stays separate from the readiness evidence. |
 | Headquarters, fleet and air contexts | Facility readiness, harbour service scheduling and reporting freshness at the airbase | Sections 6.1–6.6. Exercise decisions use invented people, places and results. |
 | Isolation and interoperability | Local APIs and packages, scoped access, audit history, disconnected start, restore and replay | F08, R1 and R4. Secure deployment, external product integration and accreditation require separate evidence beyond this demonstration. |
