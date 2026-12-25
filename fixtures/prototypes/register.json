@@ -1,0 +1,77 @@
+{
+    "version":  "harbour-works-v1",
+    "origin":  "synthetic",
+    "source":  "scene.mjs",
+    "usage":  "local-prototype",
+    "authoring":  "Original procedural geometry and rigs. No imported models, imagery, fonts or textures.",
+    "review":  "pending",
+    "binding":  "scripted",
+    "placement_units":  "metres",
+    "axis":  "east, north, up to x, -z, y",
+    "families":  [
+                     {
+                         "id":  "person",
+                         "owner":  "Animation lead",
+                         "placements":  32,
+                         "motion":  "two-link walk",
+                         "fallback":  "named marker",
+                         "license":  "original-local-trial",
+                         "release_review":  "pending"
+                     },
+                     {
+                         "id":  "tracked",
+                         "owner":  "3D artist",
+                         "placements":  22,
+                         "motion":  "tread and wheel travel",
+                         "fallback":  "named marker",
+                         "license":  "original-local-trial",
+                         "release_review":  "pending"
+                     },
+                     {
+                         "id":  "building",
+                         "owner":  "3D artist",
+                         "placements":  1,
+                         "motion":  "hangar shutter",
+                         "fallback":  "coordinate list",
+                         "license":  "original-local-trial",
+                         "release_review":  "pending"
+                     },
+                     {
+                         "id":  "aircraft",
+                         "owner":  "Animation lead",
+                         "placements":  1,
+                         "motion":  "bank, propellers and climb",
+                         "fallback":  "coordinate list",
+                         "license":  "original-local-trial",
+                         "release_review":  "pending"
+                     },
+                     {
+                         "id":  "radar",
+                         "owner":  "3D artist",
+                         "placements":  1,
+                         "motion":  "antenna rotation",
+                         "fallback":  "coordinate list",
+                         "license":  "original-local-trial",
+                         "release_review":  "pending"
+                     },
+                     {
+                         "id":  "ship",
+                         "owner":  "Animation lead",
+                         "placements":  1,
+                         "motion":  "hull roll and wake",
+                         "fallback":  "coordinate list",
+                         "license":  "original-local-trial",
+                         "release_review":  "pending"
+                     },
+                     {
+                         "id":  "water",
+                         "owner":  "3D artist",
+                         "placements":  1,
+                         "motion":  "wave bands",
+                         "fallback":  "caption",
+                         "license":  "original-local-trial",
+                         "release_review":  "pending"
+                     }
+                 ],
+    "digest":  "de8b560d666d65b5bc5152cf8813558efe43b008a10c863d80bf30fc8a4159a2"
+}

@@ -1,0 +1,47 @@
+{
+  "name": "aimi-digital-twin",
+  "version": "2.4.0",
+  "private": true,
+  "packageManager": "npm@11.21.3",
+  "engines": {
+    "node": ">=24.15.0 <25",
+    "npm": ">=11 <12"
+  },
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve --host 127.0.0.1 --proxy-config proxy.json",
+    "generate": "node tools/generate.mjs",
+    "check:api": "node tools/generate.mjs --check",
+    "build": "ng build",
+    "test": "ng test --watch=false",
+    "lint": "node tools/lint.mjs && ngc -p tsconfig.app.json --noEmit",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/forms": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
+    "@angular/router": "22.3.4",
+    "@angular/material": "22.3.5",
+    "@angular/cdk": "22.3.5",
+    "rxjs": "7.8.2",
+    "tslib": "2.9.1",
+    "echarts": "6.1.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler-cli": "22.3.4",
+    "@hey-api/openapi-ts": "0.99.0",
+    "@playwright/test": "1.66.1",
+    "@axe-core/playwright": "4.14.1",
+    "@types/three": "0.188.0",
+    "@types/node": "24.19.5",
+    "jsdom": "31.3.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "failing_regression": "<test ID>",
+  "reproduced_at": 1,
+  "root_cause": "<cause>",
+  "fix_revision": "<revision>",
+  "fixed_at": 2,
+  "developer": "<developer>",
+  "retested_at": 3,
+  "independent_reviewer": "<reviewer>",
+  "retest_evidence": "<artifact>",
+  "rerun_features": [
+    "DT-F02",
+    "DT-F03",
+    "DT-F04",
+    "DT-F05",
+    "DT-F06",
+    "DT-F07",
+    "DT-F08",
+    "DT-F09",
+    "DT-F10",
+    "DT-F11"
+  ]
+}

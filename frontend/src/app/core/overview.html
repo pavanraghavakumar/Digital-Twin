@@ -1,0 +1,93 @@
+<div class="intro">
+  <div>
+    <div class="eyebrow">Local workspace</div>
+    <h1>System overview</h1>
+  </div>
+  <div class="refresh">
+    @if (health.checked(); as checked) {
+      <span>Last checked <time>{{ checked | date:'HH:mm:ss' }}</time></span>
+    }
+    <button class="primary" type="button" (click)="refresh()" [disabled]="busy()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M4 19v-6h6M19.5 10a8 8 0 0 0-14-3M4.5 14a8 8 0 0 0 14 3"/></svg>
+      {{ busy() ? 'Checking…' : 'Refresh' }}
+    </button>
+  </div>
+</div>
+<p role="status" class="sr-only">{{ announcement() }}</p>
+@if (health.problem(); as issue) {
+  <app-problem-panel [problem]="issue" [stale]="health.state() === 'stale'" />
+}
+<div class="split">
+  <section class="panel topology" aria-labelledby="services">
+    <div class="panel-heading">
+      <h2 id="services">Local services</h2>
+      @if (health.value(); as h) {
+        @if (health.state() === 'stale') { <span class="status warning">Last known</span> }
+        @else { <span class="status" [class.warning]="h.status !== 'ok'">{{ h.status === 'ok' ? 'Operational' : 'Degraded' }}</span> }
+      }
+    </div>
+    @if (health.value(); as h) {
+      <app-service-map [health]="h" />
+    } @else {
+      <app-empty-state [message]="health.busy() ? 'Checking service connections…' : 'No verified service status.'"/>
+    }
+  </section>
+  <section class="panel details" aria-labelledby="runtime">
+    <div class="panel-heading"><h2 id="runtime">Runtime details</h2>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l2 2-2 2m5 0h5"/></svg>
+    </div>
+    @if (health.value(); as h) {
+      <dl>
+        <div><dt>SQLite</dt><dd>{{ h.sqlite_version }}</dd></div>
+        <div><dt>Schema</dt><dd>{{ h.schema }}</dd></div>
+        <div><dt>Oldest waiting job</dt><dd>{{ h.database !== 'ok' ? 'Unknown' : h.oldest_waiting_ms === null ? 'No waiting job' : (h.oldest_waiting_ms | elapsed) }}</dd></div>
+        <div><dt>Failed jobs</dt><dd [class.warning]="h.failed_jobs > 0">{{ h.database === 'ok' ? h.failed_jobs : 'Unknown' }}</dd></div>
+        <div><dt>Last feed contact</dt><dd>{{ h.last_feed_contact_at ? (h.last_feed_contact_at | date:'HH:mm:ss') : 'Not recorded' }}</dd></div>
+      </dl>
+    } @else {
+      <app-empty-state [message]="health.busy() ? 'Reading local configuration…' : 'Runtime details unavailable.'"/>
+    }
+  </section>
+</div>
+<section class="panel samples" aria-labelledby="sample-title">
+  <div class="panel-heading">
+    <div>
+      <h2 id="sample-title">API examples</h2>
+      <p>Scripted records for checking the local connection.</p>
+    </div>
+    @if (examples.value()?.items?.length) {
+      <div class="switch" role="group" aria-label="Display">
+        <button type="button" [attr.aria-pressed]="!chart()" (click)="chart.set(false)">Table</button>
+        <button type="button" [attr.aria-pressed]="chart()" (click)="chart.set(true)">Chart</button>
+      </div>
+    }
+  </div>
+  @if (examples.problem(); as issue) {
+    <app-problem-panel [problem]="issue" [stale]="examples.state() === 'stale'" />
+    @if (page() > 1) {
+      <button type="button" class="quiet" (click)="firstPage()">Reload from first page</button>
+    }
+  }
+  @if (examples.value(); as data) {
+    @if (data.items.length) {
+      @if (chart()) {
+        <app-effort-chart [records]="data.items" />
+      } @else {
+        <app-data-table [items]="data.items" (inspect)="inspect($event)" />
+      }
+      <div class="paging">
+        <span>{{ data.total }} records · Page {{ page() }}</span>
+        <div>
+          <button type="button" class="quiet" [disabled]="examples.busy() || page() === 1" (click)="move(false)">Previous</button>
+          <button type="button" class="quiet" [disabled]="examples.busy() || !data.next_cursor" (click)="move(true)">Next</button>
+        </div>
+      </div>
+    } @else {
+      <app-empty-state message="No example records are available." />
+      @if (page() > 1) { <button type="button" class="quiet" (click)="firstPage()">Return to first page</button> }
+    }
+    <p class="stamp">Last checked {{ examples.checked() | date:'HH:mm:ss' }}</p>
+  } @else if (examples.busy()) {
+    <app-empty-state message="Loading verified examples…" />
+  }
+</section>

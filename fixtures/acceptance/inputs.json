@@ -1,0 +1,152 @@
+{
+  "data_origin": "synthetic",
+  "package": "EX-VERIFY",
+  "version": "2.4.0",
+  "clock_xt": 1800000,
+  "seed": 2400,
+  "inputs": {
+    "DT-F01.A1": {
+      "reports": [
+        "TA-01",
+        "TA-01",
+        "TA-02"
+      ]
+    },
+    "DT-F01.A2": {
+      "availability": [
+        "known_available",
+        "known_limited"
+      ],
+      "observed_xt": [
+        1700000,
+        1790000
+      ],
+      "adopt": 1
+    },
+    "DT-F02.A1": {
+      "observed_xt": [
+        1600000,
+        1500000
+      ],
+      "received_xt": [
+        1700000,
+        1800000
+      ],
+      "values": [
+        "known_limited",
+        "known_available"
+      ]
+    },
+    "DT-F02.A2": {
+      "observed_xt": 0,
+      "interval_ms": 1800000,
+      "advance_ms": 1,
+      "available": 7,
+      "unavailable": 2,
+      "unreported": 1
+    },
+    "DT-F03.A1": {
+      "sites": 2,
+      "events": 1
+    },
+    "DT-F03.A2": {
+      "facility_status": "known_limited",
+      "observed_xt": 1750000,
+      "missing_location": true
+    },
+    "DT-F04.A1": {
+      "duration_min": 30,
+      "repeats": 2
+    },
+    "DT-F04.A2": {
+      "captured": "known_available",
+      "after": "known_limited"
+    },
+    "DT-F05.A1": {
+      "staff": [
+        1,
+        2
+      ],
+      "duration_min": [
+        30,
+        20
+      ]
+    },
+    "DT-F05.A2": {
+      "required_staff_min": 90,
+      "limit_staff_min": 60,
+      "edited_version": 2
+    },
+    "DT-F06.A1": {
+      "minutes": [
+        20,
+        25
+      ],
+      "staff_min": [
+        120,
+        75
+      ],
+      "additional_baseline": true
+    },
+    "DT-F06.A2": {
+      "first_version": 1,
+      "second_version": 2
+    },
+    "DT-F07.A1": {
+      "projected_min": 20,
+      "actual_min": 24
+    },
+    "DT-F07.A2": {
+      "decision_xt": 1800000,
+      "report_received_xt": 1800001,
+      "close_and_reopen": true
+    },
+    "DT-F08.A1": {
+      "actions": [
+        "open",
+        "report",
+        "run",
+        "decide"
+      ]
+    },
+    "DT-F08.A2": {
+      "decision_xt": 1800000,
+      "note_xt": 1900000,
+      "restart_all": true
+    },
+    "DT-F09.A1": {
+      "met": [
+        true,
+        true,
+        true,
+        false,
+        false
+      ]
+    },
+    "DT-F09.A2": {
+      "met": [
+        true,
+        true,
+        true,
+        false,
+        null
+      ]
+    },
+    "DT-F10.A1": {
+      "delay_min": 6,
+      "activity": "handover"
+    },
+    "DT-F11.A1": {
+      "starting_totals": [
+        400,
+        350,
+        250
+      ],
+      "change": [
+        -1,
+        1,
+        0
+      ]
+    }
+  }
+}

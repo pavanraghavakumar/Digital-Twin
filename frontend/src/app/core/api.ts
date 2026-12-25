@@ -1,0 +1,216 @@
+import { HttpClient, HttpContext, HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, Subscription, catchError, map, throwError, timeout } from 'rxjs';
+import { SessionStore } from './session';
+import type { Fixture, GetHealthData, GetHealthResponse as Health, ListFixtureData, ListFixtureResponse as FixturePage, EditFixtureData, EditFixtureResponse as FixtureResult } from './openapi';
+
+export const EDIT_TAG = new HttpContextToken<string | null>(() => null);
+export const REQUEST_ID = new HttpContextToken(() => crypto.randomUUID());
+const OWNER = new HttpContextToken<number | null>(() => null);
+const staleContext = () => new HttpErrorResponse({ status: 409, error: { code: 'ACCESS_CONTEXT_CHANGED' } });
+const invalidated = new Set(['STALE_GENERATION', 'GENERATION_STALE', 'ACCESS_CONTEXT_CHANGED']);
+class InvalidPayload extends Error {}
+
+export const apiHeaders: HttpInterceptorFn = (request, next) => {
+  if (!request.url.startsWith('/api/v1/')) return next(request);
+  const session = inject(SessionStore);
+  session.tick(Date.now());
+  const owner = request.context.get(OWNER) ?? session.revision;
+  request.context.set(OWNER, owner);
+  // A retry carries the original context. Never resubmit a prior user's action as their successor.
+  if (session.revision !== owner) return throwError(staleContext);
+  const headers: Record<string, string> = { 'X-Correlation-ID': request.context.get(REQUEST_ID) };
+  const tag = request.context.get(EDIT_TAG);
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
+    const token = session.session()?.csrf;
+    if (token) headers['X-CSRF-Token'] = token;
+    if (tag !== null) headers['If-Match'] = tag;
+  }
+  return next(request.clone({ setHeaders: headers })).pipe(
+    map((event) => {
+      session.tick(Date.now());
+      if (session.revision !== owner) throw staleContext();
+      return event;
+    }),
+    catchError((err: unknown) => {
+      if (session.revision !== owner) return throwError(staleContext);
+      if (err instanceof HttpErrorResponse) {
+        if (err.status === 401) session.expire();
+        else if (err.status === 403 && err.error?.code !== 'CSRF_FAILED') session.clear();
+        else if (invalidated.has(err.error?.code)) session.invalidateScope();
+      }
+      return throwError(() => err);
+    }),
+  );
+};
+
+export interface Problem {
+  code: string;
+  message: string;
+  reference?: string;
+  version?: number;
+  fields: { field: string; message: string }[];
+}
+
+function retryAdvice(value: string | null): string {
+  const delay = value?.trim();
+  if (delay && /^\d+$/.test(delay) && Number.isSafeInteger(Number(delay))) {
+    const seconds = Number(delay);
+    return 'Too many attempts. Try again in ' + seconds + (seconds === 1 ? ' second.' : ' seconds.');
+  }
+  if (delay && / GMT$/.test(delay)) {
+    const at = new Date(delay);
+    if (Number.isFinite(at.valueOf())) return 'Too many attempts. Try again after ' + at.toUTCString() + '.';
+  }
+  return 'Too many attempts. Wait before trying again.';
+}
+
+@Injectable({ providedIn: 'root' })
+export class ProblemHandler {
+  explain(err: unknown): Problem {
+    if (err instanceof InvalidPayload) return {
+      code: 'INVALID_RESPONSE', message: 'Could not verify the local response. Refresh or check the installed version.', fields: [],
+    };
+    const http = err instanceof HttpErrorResponse ? err : null;
+    const body = http?.error;
+    const messages: Record<number, string> = {
+      400: 'Check the highlighted fields and try again.',
+      401: 'Your session ended. Sign in again to continue.',
+      403: 'This action is unavailable for your account.',
+      404: 'The requested item is unavailable.',
+      409: 'The record changed. Review the current version before trying again.',
+      413: 'The file is too large. Nothing was imported.',
+      415: 'This package is unsupported. Nothing was imported.',
+      422: 'Correct the field values before trying again.',
+      429: retryAdvice(http?.headers.get('Retry-After') ?? null),
+      500: 'An internal error occurred. Retry or give the reference to the operator.',
+      503: 'The service is busy or restarting. Please retry.',
+      507: 'Free disk space and retry verification. The previous generation remains active.',
+    };
+    const status = http?.status ?? 0;
+    const code = typeof body?.code === 'string' ? body.code : 'UNAVAILABLE';
+    const recovery: Record<string, string> = {
+      IDEMPOTENCY_MISMATCH: 'The request changed. Review it and start a new action.',
+      UPDATE_OUT_OF_SEQUENCE: 'Refresh the exercise and apply the next available update.',
+      PACKAGE_INVALID: 'Check the package and try again. Nothing was imported.',
+      DEMO_RESETTING: 'A reset is in progress. Wait for it to finish and refresh.',
+      GENERATION_STALE: 'The active generation changed. Reload the exercise.',
+      STALE_GENERATION: 'The active generation changed. Reload the exercise.',
+      ACCESS_CONTEXT_CHANGED: 'Access changed during this request. Reload the authorised view.',
+      LEASE_LOST: 'The task was reassigned. Refresh its status before continuing.',
+      ALREADY_SUPERSEDED: 'A newer revision exists. Review the latest record before continuing.',
+      EXECUTION_MISMATCH: 'Choose the matching execution before continuing.',
+      MISSING_PARTS: 'Resume the missing parts before confirming.',
+      INVALID_STORY: 'Choose a valid version of the story.',
+      UNKNOWN_SCENE_VERSION: 'Choose an available scene version.',
+      ASSET_MISSING: 'Use the accessible list until the original asset is restored.',
+      CHECKSUM_MISMATCH: 'Restore a verified package before trying again.',
+    };
+    return {
+      code, message: (Object.hasOwn(recovery, code) ? recovery[code] : undefined) ?? messages[status] ??
+        'Cannot reach the local service. Check that the demo is running.',
+      reference: body?.correlation_id ?? http?.headers.get('X-Correlation-ID') ?? undefined,
+      version: body?.current_version,
+      fields: [400, 409, 422].includes(status) && Array.isArray(body?.errors) ? body.errors : [],
+    };
+  }
+}
+
+// Types from the installed contract cannot validate a corrupt or incompatible server response at runtime.
+function text(value: unknown) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function count(value: number) { return Number.isSafeInteger(value) && value >= 0; }
+
+function validRow(row: Fixture) {
+  return row && text(row.id) && text(row.label) && count(row.version) &&
+    ['recorded', 'projected', 'assumed', 'scripted'].includes(row.basis) &&
+    (row.staff_minutes === null || count(row.staff_minutes));
+}
+
+function verifiedPage(page: FixturePage) {
+  if (page?.data_origin !== 'synthetic' || !Array.isArray(page.items) || !count(page.total) ||
+      page.total < page.items.length || !page.items.every(validRow) ||
+      new Set(page.items.map((row) => row.id)).size !== page.items.length ||
+      (page.next_cursor !== null && (!text(page.next_cursor) || !page.items.length))) {
+    throw new InvalidPayload();
+  }
+  return page;
+}
+
+function verifiedHealth(h: Health) {
+  if (h?.data_origin !== 'synthetic' || !['ok', 'degraded'].includes(h.status) ||
+      !['ok', 'unavailable'].includes(h.database) || !['running', 'offline'].includes(h.worker) ||
+      !['paused', 'running', 'offline'].includes(h.feed) || !text(h.sqlite_version) || !text(h.schema) ||
+      !count(h.failed_jobs) || (h.oldest_waiting_ms !== null && !count(h.oldest_waiting_ms)) ||
+      (h.status === 'ok' &&
+        (h.database !== 'ok' || h.worker !== 'running' || h.feed === 'offline' || h.failed_jobs > 0)) ||
+      (h.last_feed_contact_at !== null &&
+        (!text(h.last_feed_contact_at) || !Number.isFinite(Date.parse(h.last_feed_contact_at))))) {
+    throw new InvalidPayload();
+  }
+  return h;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ApiClient {
+  private readonly http = inject(HttpClient);
+  health() {
+    return this.http.get<Health>('/api/v1/health' satisfies GetHealthData['url']).pipe(map(verifiedHealth));
+  }
+  fixture(cursor: string | null = null) {
+    return this.http.get<FixturePage>('/api/v1/fixture' satisfies ListFixtureData['url'], { params: cursor ? {cursor, limit: 5} : {limit: 5} }).pipe(map(verifiedPage));
+  }
+  edit(id: string, body: EditFixtureData['body'], etag: string, key: string = crypto.randomUUID()) {
+    return this.http.patch<FixtureResult>('/api/v1/fixture/' + encodeURIComponent(id), body, {
+      headers: { 'Idempotency-Key': key }, context: new HttpContext().set(EDIT_TAG, etag),
+    }).pipe(map((result) => {
+      if (result?.data_origin !== 'synthetic' || !text(result.correlation_id) ||
+          !validRow(result.value) || result.value.id !== id) throw new InvalidPayload();
+      return result;
+    }));
+  }
+}
+
+type LoadState = 'loading' | 'ready' | 'refreshing' | 'stale' | 'denied' | 'error';
+export class Snapshot<T> {
+  private subscription?: Subscription;
+  readonly value = signal<T | null>(null);
+  readonly checked = signal<Date | null>(null);
+  readonly state = signal<LoadState>('loading');
+  readonly problem = signal<Problem | null>(null);
+  readonly busy = computed(() => ['loading', 'refreshing'].includes(this.state()));
+
+  constructor(private problems: ProblemHandler, private clock = () => new Date()) {}
+
+  clear() {
+    this.subscription?.unsubscribe();
+    this.value.set(null);
+    this.checked.set(null);
+    this.problem.set(null);
+    this.state.set('loading');
+  }
+
+  load(source: Observable<T>) {
+    this.subscription?.unsubscribe();
+    this.problem.set(null);
+    this.state.set(this.value() === null ? 'loading' : 'refreshing');
+    this.subscription = source.pipe(timeout(10_000)).subscribe({
+      next: value => {
+        this.value.set(value);
+        this.checked.set(this.clock());
+        this.state.set('ready');
+      },
+      error: (err: unknown) => {
+        const problem = this.problems.explain(err);
+        if (err instanceof HttpErrorResponse && ([401, 403, 404].includes(err.status) ||
+            invalidated.has(problem.code))) {
+          this.clear();
+          this.state.set('denied');
+        } else this.state.set(this.value() === null ? 'error' : 'stale');
+        this.problem.set(problem);
+      },
+    });
+  }
+}

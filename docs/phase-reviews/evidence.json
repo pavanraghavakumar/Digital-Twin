@@ -1,0 +1,758 @@
+{
+  "candidate": "2.4.0 / Wave 1 / 2026-12-25",
+  "release_decision": "hold",
+  "data_origin": "synthetic",
+  "source_sha256": "485ad50e353eacf6839401948eac4c50dc2f80889012181f571a82946b9db27d",
+  "hash_method": "Listed inputs in lexical path order. Normalize CRLF to LF except .gltf and .png. SHA-256 the concatenation of lowercase file digest, two spaces, relative path and LF for each entry.",
+  "files": {
+    ".gitattributes": "2ffc239d3a1b39eb0d57d4777dec34a5126fa259f883501cea624670c804f870",
+    ".github/workflows/checks.yml": "db9b4936f36014e3fa2d284a6192641f5ad940600df3183a55f151f5ae9cb6cb",
+    ".gitignore": "ce9efd27f938623038d6ebadd8243b09c8b5261c1753905f6b699ac4328deb65",
+    "backend/.python-version": "922fe0c3de073b01988e23348ea184456161678c5e329e6f34be89be24383f93",
+    "backend/aimi/__init__.py": "4d64ba9152f0edcfd54329fa65d324c77ae739a8b7dd0be65733f728d10f344d",
+    "backend/aimi/__main__.py": "6ada75303e59067955289de19662623453cea2d81a56b19f131d5becaf0cdaba",
+    "backend/aimi/app.py": "fbfce0ff0987cf32ba609e3814f97be0f891995bb5961946cdcbf95cfdd7b088",
+    "backend/aimi/boundaries.py": "7e3d327aa7fa74ee18fa23dd563c32162b1a852f64b1737ee99dd05db69ed4b2",
+    "backend/aimi/cli/__init__.py": "e842d6027499a76e1af6481cb187963c1a993eee23e260b8bb336e9b29641f57",
+    "backend/aimi/cli/backup.py": "42f57efc179e4e431a2aa060f24413e7f16d8dabeae618e8c8265929a5e17eed",
+    "backend/aimi/cli/demo.py": "4bfd65f8b019c4834e941c5577fcb81b4bcb952ebe38d4e4101a352ab590e16f",
+    "backend/aimi/cli/migrate.py": "d8a3a2c37a84bdc6e4b78d98fa90537ddf29a5fbac33305623b670335dcc1ab2",
+    "backend/aimi/cli/preflight.py": "0efb37a521593ac9b4253b35ce37137ef6e734496a7d940ec464a915b93203dd",
+    "backend/aimi/cli/server.py": "8c11ffabcc8f325bc6984aa02aadb08b3aa6c50cf3bb5bd68483dcb8d14d98b4",
+    "backend/aimi/cli/webgl.py": "5d3d8a0c31326712001c0045c3956a4fbfe5bfb821275554c2aa93f8d6279bfd",
+    "backend/aimi/contract.py": "0fa5cf2edfa765b47b9e7666255ad0783e24e4087cf2150d427fb9670cd0964d",
+    "backend/aimi/core/__init__.py": "9d75341b9efbf81802f866074c21e1bdf2f86705f24a30f63278fe84ab1e6951",
+    "backend/aimi/core/archives/__init__.py": "9b8c03a0d5a0a477791985493f5f0be5ac5aabc611c1c4828445dc8f96c9c1de",
+    "backend/aimi/core/archives/files.py": "c0363f583d67d64dcc29ac05096f6e87c655f7caf70d25810b81603f284997dd",
+    "backend/aimi/core/archives/routes.py": "dee387df493f32248099b82e60086da90e74bf61ba041baf30e24f5772a9fa05",
+    "backend/aimi/core/archives/service.py": "b93dc7ec70c8adbd0d87f2c588fbe7d9525f89d89234511b9d76b1afeae72dc8",
+    "backend/aimi/core/db/__init__.py": "55cc8a6430d83b447e304611ed483e4a0855df9c946fc094779c162153e4d2f1",
+    "backend/aimi/core/db/connection.py": "1ea8c53f4df285e333f72c15e37afefa1ba88f2ddb99754152843495db8d3d48",
+    "backend/aimi/core/db/transaction.py": "1dd66c3991a4e3080c442558e42895bef53696456083ce51d7f261c4853a1260",
+    "backend/aimi/core/health.py": "75b0c2a654f34dfce819a611cc9f82c885e9973473fe54910614cf21bd602ff2",
+    "backend/aimi/core/http/__init__.py": "980e82a567b290a0eddf339182b4aec03a9a7cfd84d1e7f5fabcab5209e54f2f",
+    "backend/aimi/core/http/middleware.py": "2d1093ce13390723ac54149a14c3f13e3f2037f40e564458b6338946b9d77345",
+    "backend/aimi/core/http/operations.py": "b59c71b7b2f5a688a13d84d8bc2262e77b63b03d9c8bc22e76e734201d5b97d6",
+    "backend/aimi/core/prototypes.py": "6f5154f10fb76b994ef741a15f9a2826e38fccf7370fd6e093229fee8e406f65",
+    "backend/aimi/core/recovery/__init__.py": "e88f0851deb25b7480956f61840fb56aa90fa55d86999c8f223c219f81e43966",
+    "backend/aimi/core/recovery/activation.py": "a7679a930e3ec1ed11e0108900f2368a419651f3259812c174bce57caade0ac4",
+    "backend/aimi/core/recovery/generations.py": "66eac89eae695744cd157415939a510d19d33aafa0be3ac4be26ca55616bede9",
+    "backend/aimi/core/recovery/legacy.py": "196f38334d0aac1b2ee739286d10f65c28019aa67ca0dba40f79c26c20dcf04b",
+    "backend/aimi/core/verification/__init__.py": "b7ce6f46b3d1df44c2fdb4e93e04b548f1caf3eeacb3912ab45bf40111828a02",
+    "backend/aimi/core/verification/__main__.py": "e5ed78ab6d9b0dd19d733e288486eb4aea7abecf214180f1c6d6eb583973fc90",
+    "backend/aimi/dt/__init__.py": "2ab7a17665bf38d48ed6ace4dcbc41688d5dbaf25214145988869945020f1d5f",
+    "backend/aimi/dt/fixture/__init__.py": "30cc1c4ff7a75d7c4bc62a8d762932dc87f976403ce4693e27ed2a846967943a",
+    "backend/aimi/dt/fixture/repository.py": "f382d6fa39db8295addeb1d500d0a95982b9f83c653dcc94dad2add2e2079efe",
+    "backend/aimi/dt/fixture/router.py": "e9bf1273e054112bf246c9e264188dd8cc8eca1ae900ca032d25bb81b742db4c",
+    "backend/aimi/dt/fixture/schemas.py": "b9ba2dfc47df648627675877b34de872380b8cbedad50361c95493b2fb108873",
+    "backend/aimi/dt/fixture/service.py": "4a711ac4dd13b19737823ec0e3ad74a8a5ec0504ae3d280c77a65aa320700e8c",
+    "backend/aimi/feed/__init__.py": "d49635fe3edf774ec6432709853b89af67acfa16c77d9123b91c60accfa2d835",
+    "backend/aimi/feed/__main__.py": "5bc123ac961b74dbfe5bc6364bd5a2703ecee45269e8c1f0a52afdf0b58f146e",
+    "backend/aimi/quality.py": "c16e02dd9a4c0b0594c594835948c225ede6db35c4ae4a8171070bf205a3fcc9",
+    "backend/aimi/worker/__init__.py": "14615cd6366ac06c58bd1065788c60a4c302a2533676c8ff4c35f43753ced1c8",
+    "backend/aimi/worker/__main__.py": "1e9bf174fad4544d50cbbb85d85ca4d0418a273b6094fbeda06c626754c3c840",
+    "backend/aimi/worker/compute.py": "f073c0215cd65758c07d9cf04b5e944c73f42fc446cb2ca00dde3865f80cbb86",
+    "backend/aimi/worker/queue.py": "fed19d1d6ddd195600fa37dddf689ef3365712e348fedd4c7f709fee832e9c01",
+    "backend/migrations/env.py": "06dabbc54f10c3202a41ca18f4b71547564d836d4fb50510d311f8c1e2bd2c5e",
+    "backend/migrations/v24_initial.sql": "727aa8cf68e001dae39bb2788946bc19fea2c6293c8ccd4ed903bed5a371dd2c",
+    "backend/migrations/versions/v24_initial.py": "3813be6f4a1f24fcb6b8d67d1c50e09a5cde721c5d7311bc29af832f98cc955a",
+    "backend/pyproject.toml": "3847472331d6c5a21c52fc09529c243839e5491612b38dfde37bac5300ad876e",
+    "backend/tests/acceptance/criteria.py": "bd879ea3fcbbe86d3bafb6d1747980eefa05a65918a09b4dd502b70d7364db74",
+    "backend/tests/acceptance/test_registry.py": "e0659893c348aa6a8bd0e36043598918fe0eb5caf9dc908e0f8869858bec03c1",
+    "backend/tests/test_archives.py": "d10c2b5529639f743faf0a491b4cf5b60666a7ed0450026611c77fad862ff746",
+    "backend/tests/test_boundaries.py": "cfacb103fa2cfa443cb3841c09e9b5483c31001d80fd2e27cbd2160431f001e7",
+    "backend/tests/test_cli.py": "d29d32c645619df24a7b283f177503fcfb0a89f06133b9c19f68d0b7a9fc9bec",
+    "backend/tests/test_db.py": "d95519209bb24e46af8d5f49d25dbc8ed7bdc1dc28f594ce2768e1257e2dd1d5",
+    "backend/tests/test_http.py": "eb6725a88f92ce8d51df890481c914738a2d39237baae90eccec04f1e5d4b255",
+    "backend/tests/test_launcher.py": "12ffbe59b68864e1cd76164d8e71ef8d466537a4bc05950d10e0ea09be2d5ca1",
+    "backend/tests/test_legacy.py": "c8958e8dca543d371f50898eeaa1b6ac68e250e18e876cfaee821069a94ac2b5",
+    "backend/tests/test_prototypes.py": "59eee136d513fba9e88fc3c22429718b07b08b091fffa92497bd7de705536ae6",
+    "backend/tests/test_quality.py": "006f594a3d6c615a1822ba27a0eaea562ae08d26c50947b94de11c4b45e2b4e8",
+    "backend/tests/test_transaction.py": "06598bd9f058f701555c3fc9bf6727821305dd6920df6451193e1ad5295833a0",
+    "backend/tests/test_worker.py": "04b27fa371dc26767310c714f4adb5ab4fa174585ee917fc505d8596cb6c2c45",
+    "backend/uv.lock": "08f4dbd6ed3216a0d84f1d2244c700da136dd2fbdc32d4acb7426bebc917c787",
+    "contracts/openapi.json": "2ee9ffaf5fbab93672c0459d69a33e9f1dddb4996323b1bab661455339e43960",
+    "fixtures/acceptance/expected.json": "3a80b179ddedf27cc211a57b3968a80ac7feb97dffa7a2cc5115055cbb98ea7b",
+    "fixtures/acceptance/inputs.json": "78ea198c6388429ddfb80d2d1f84cb74d5ee27acd17f2bb1e9a02237b63677db",
+    "fixtures/acceptance/registry.json": "481120dea50ddbefdefdd4d05667cc2f65210626fe8264b477bece1cfd1d03e1",
+    "fixtures/db/evidence.sql": "159cc736e9ba53aed213bb134922a6e9603048d2e9192b22dddbd76b014b2dfd",
+    "fixtures/legacy/content/pkg/sensor.gltf": "25152a266981b667149544b012664e65ffb0abb3ab28a3f53ceb07cec104b42c",
+    "fixtures/legacy/v23.sql": "92bc4f41d2f848066682355df9c6dc36ab30b05612b4ebcb79fd6bf8366bfb18",
+    "fixtures/prototypes/index.html": "f1466ca377f493735731ebf36a14d36b44277729d5217c430c3f4ed47177586c",
+    "fixtures/prototypes/register.json": "7594a6421c94ddaed51e04f350e55189cd4bf00290c17eb74566aa42b5808583",
+    "fixtures/prototypes/scene.mjs": "de8b560d666d65b5bc5152cf8813558efe43b008a10c863d80bf30fc8a4159a2",
+    "fixtures/prototypes/trial.css": "3756ff7c70dc9a6d982c04f854d39f9ca4486b7ad5fd42b7de407fadc9d4e234",
+    "frontend/.gitignore": "11c17ca7dc50f819ca33a5d8a3f73d80ba3649c4ba73339e6540a417a7f6ce30",
+    "frontend/angular.json": "76abb40588c0dd507e8955d2b741091ede7d47f791ba3470dc6a204aee81e6ac",
+    "frontend/e2e/firefox-esr.mjs": "0ed616ca77ceef3c9f68643b79ecd4b61c49f0c78860c177171e10b4b5efcf8d",
+    "frontend/e2e/serve.py": "75db0bc7745a7f2fc3ebed635f8bbb371f19b86c34a2f587bdc28fecb5c3c906",
+    "frontend/e2e/shell.spec.ts": "ab818bef1f7ac521a24a2179d876e63abc0b491182bea206d5b79068be209ffa",
+    "frontend/package-lock.json": "76f320b1e4038750af9a6ce0d204a347b8a8dd29b6b265c8554d5d31abea16c8",
+    "frontend/package.json": "8b4c76f9945aeed8b2eeccbdca415ff71fa2499a61d40d6de1bbc63734e47306",
+    "frontend/playwright.config.ts": "be4a47bfc96c5f51d26dd76d82dc68a8f8b94d756d7c1de1811de903b0ef835d",
+    "frontend/proxy.json": "64f849056e9676cd022d02bf81f1e61b9dba92c80fb59525f915440652038c43",
+    "frontend/public/brand.svg": "cbd191dedeca564f42d9710efd2a3faa3bc2a9cc50e48831e3d9989d7afec740",
+    "frontend/src/app/admin/routes.ts": "a11652b4a08124604c2bc6554b745f927da778059e78d1e458f127039c131b37",
+    "frontend/src/app/app.routes.ts": "864dee996ead9d2abc3a3294e6f5b73cdc1eb4463c23ac33e47c536e030bf68b",
+    "frontend/src/app/app.ts": "cabcb4450b67d4c527351aa6ef6974d29e04b1083fda58df9cad7067153cbae0",
+    "frontend/src/app/core/account.ts": "012104aeb06fc546bf4d80e32fd4fd3c08f1416dc320dcee37403543d9133323",
+    "frontend/src/app/core/api.spec.ts": "80b029e86e30b6df236437b64d157dcd03c1828715a786905bc4762f9f47b323",
+    "frontend/src/app/core/api.ts": "38f1b7a4ece476ff2004dc5eeb9212dd0df7c80fc1b55e0b97e3f45d61ec585d",
+    "frontend/src/app/core/boundary.spec.ts": "76410fbdea6ca6b66d70bff8c0fde847220b66d9f52a61abea102940ea404c14",
+    "frontend/src/app/core/openapi.ts": "c190a71da264e95f37e593c468ff867974a3cb197c0ef6acc4c2d71c05f0e0a4",
+    "frontend/src/app/core/overview.html": "1d9059711126b285ede5c4e568b0c21b2337b16604e53869b0e1ede426f31c88",
+    "frontend/src/app/core/overview.ts": "fa5dd56dc4ea1b0b3cbac925c3fe2f927fb24b08f30cf4a86c6d37761c234f34",
+    "frontend/src/app/core/session.spec.ts": "7a1eac7034b0655e47238d87f6ef59293a17c96f1cc2845343c2bcf93fefbc8b",
+    "frontend/src/app/core/session.ts": "cd0701197d8b218b3abe42f301d82c1e56c26b83d895065d021e6f4bae8d9217",
+    "frontend/src/app/dt/routes.ts": "5a1c74ce66d79a6049b5a970ccab7e16a244ef827b0e63864e0d2f1782f5e0b4",
+    "frontend/src/app/shared/effort-chart.ts": "1795af464c3c0680ca66bf4d11c44a11d69863eb2c34a093aa33b59ac90458f5",
+    "frontend/src/app/shared/plot.ts": "49c38fe99b56b8ebb07f83cc425fc4ae3729537c7b8ae7a5b9aa2470974cd31e",
+    "frontend/src/app/shared/primitives.spec.ts": "25879924e298382b6501021a9281398fd18fab64f31c07dfbd922ca07cef286d",
+    "frontend/src/app/shared/primitives.ts": "854a8ef8dc04df344c1d239256875087966552f82eb315014cbeec0c41d40cb8",
+    "frontend/src/app/shared/reason-dialog.ts": "3ecf4389e5f1c941a09f72cab092a60f1f6c81ebe37ddea1df800dae859655b3",
+    "frontend/src/app/shared/service-map.ts": "c5675cd0c2dd904105af2696e5ab0ad0c4d15e2535f585f8ea8032bbe94c80f4",
+    "frontend/src/index.html": "eb563cd8e6157855d34a431db3d7a92034a6917688b98a1649f699799b929f3d",
+    "frontend/src/main.ts": "2aff3b6f4a408c3d99c3913e6b58de439259c3b177d8ad90a63a3946983f8565",
+    "frontend/src/styles.css": "178e12619e2e641689e079031e19aafb55715cb27bafa9d95e637846049e88a9",
+    "frontend/tools/generate.mjs": "1eca94ec4c6ce68fa015a4efcc0479ce57d32ffe45656ad93bca6f6e0d9a1cd0",
+    "frontend/tools/lint.mjs": "e621131d1f87cd8b156041779200a01d0901ce7818d1caffb71785a74b710fce",
+    "frontend/tsconfig.app.json": "8c0a072138ce0cecf0f864ed6ee66d3529be1a01cc0675407a111f83ac2a0b24",
+    "frontend/tsconfig.json": "ee4c941e7601266c2bd60f3e8882662437b30c98794724eaa0c93ccc7a291940",
+    "frontend/tsconfig.spec.json": "f1115372f31fb52fbf9b3d0d386365c06abfa729184ac8fbc3d8cc58b220ca0a",
+    "tools/check.py": "9580adfc8b3899560df3faae8ceb571fadfa312b823551b557fadd1a23e7c076",
+    "tools/graphics.py": "896c549ffa9b2c3c9219c146cb6864529acf43158c187ec947bf3a97e8933b44",
+    "tools/rebuild.py": "2d9a3fbd529f116ee017ec2bcdb30633ed0a32f3b5de1aa1d40695512e4a09e5",
+    "tools/rehearse.py": "70fc8be28579179c6e521ad2061ff174da753b8efa345f7df1e113b1c31465b5",
+    "tools/session_smoke.py": "100aadf071dc0506c6d97a4282fe20819883db37b14abab8fbd83eb30a35672d",
+    "tools/validate.py": "af9a7eafe2febb4802423a869107b0c4340f3c391644c562e3a271b5608984da"
+  },
+  "documentation": {
+    "IMPLEMENTATION_PLAN_Digital_Twin_v2.4_FINAL.md": "fd53fcf3658aae5063841bfe7cf95c6642a27d75d68766805e59d6f91b2165f6",
+    "IMPLEMENTATION_WAVES.md": "83d377efb72c3ae3913e624e697eba1e28ff85a50985372e17c7113f5a4e532d"
+  },
+  "issues": {
+    "1": {
+      "title": "Set up the offline workspace, build checks and module boundaries",
+      "body_sha256": "0c73342a979c7e241c667fb38cedde0b57170cb651f8b1e388873639dbdb4451",
+      "dependencies": [],
+      "criteria": 4,
+      "partial": []
+    },
+    "2": {
+      "title": "Verify and lock the presentation laptop toolchain",
+      "body_sha256": "ffa6e664bb0790930f434dd2970f7763b48e4f707bb7fa466b23009f53fc48d4",
+      "dependencies": [],
+      "criteria": 4,
+      "partial": [
+        2
+      ]
+    },
+    "3": {
+      "title": "Create the v2.4 SQLite schema and verify on-disk integrity",
+      "body_sha256": "fe732dd6cd7eb9d2c7de1949c5ff5dfe074404815dcb03358ce265d6555b041c",
+      "dependencies": [],
+      "criteria": 4,
+      "partial": []
+    },
+    "4": {
+      "title": "Make writes atomic across scope, generation, audit and event publication",
+      "body_sha256": "90861be40c9db81ca7d16efe30cdcacca1e3362701f8227f991aadcde26a108b",
+      "dependencies": [
+        3
+      ],
+      "criteria": 5,
+      "partial": []
+    },
+    "5": {
+      "title": "Capture, verify and retain complete offline archives",
+      "body_sha256": "2b6c4f8317d80fe85babb380a1ce71a841e84638a3463bb98b29d2aaa499dd24",
+      "dependencies": [
+        3,
+        4
+      ],
+      "criteria": 5,
+      "partial": []
+    },
+    "6": {
+      "title": "Recover and activate a verified archive without losing history",
+      "body_sha256": "dc6a1a4b8a4e9d8d8da1e7013fa6d23ec8a850258241082185645a3a7af073a3",
+      "dependencies": [
+        5,
+        4
+      ],
+      "criteria": 5,
+      "partial": []
+    },
+    "7": {
+      "title": "Migrate v2.3 stores and quarantine ambiguous history",
+      "body_sha256": "e1d27db68ed631f312d694e87ec4442ab576e86ae66bc46f1f87ba0c354655fe",
+      "dependencies": [
+        3,
+        5,
+        6
+      ],
+      "criteria": 4,
+      "partial": [
+        1
+      ]
+    },
+    "8": {
+      "title": "Standardise API validation, errors, origin and safe retries",
+      "body_sha256": "8f848dd964537bc7e4f12df9375c3fad7b5417039f07e33e4ab1654ac9a1e6f9",
+      "dependencies": [],
+      "criteria": 5,
+      "partial": []
+    },
+    "9": {
+      "title": "Run leased jobs in a bounded worker and recover interrupted tasks",
+      "body_sha256": "8705985bbd84f0f8c46c1dcde9979686288d99070c4ce9351776104079012408",
+      "dependencies": [
+        4
+      ],
+      "criteria": 4,
+      "partial": []
+    },
+    "10": {
+      "title": "Start and stop the complete local stack with health checks and safe logs",
+      "body_sha256": "a3faab28f7b5eb0a6ec11a111166aed00d520efb2961d972c1c563b4fef1c3f1",
+      "dependencies": [
+        1,
+        2,
+        9,
+        8
+      ],
+      "criteria": 4,
+      "partial": [
+        1,
+        4
+      ]
+    },
+    "11": {
+      "title": "Build the Angular shell, typed API client and accessible design system",
+      "body_sha256": "0788848c59370696b3df4978be28a05a464f0e7fc9fb68934753958d6df7fa2f",
+      "dependencies": [
+        1,
+        8
+      ],
+      "criteria": 4,
+      "partial": [
+        1,
+        3
+      ]
+    },
+    "12": {
+      "title": "Set up traceable automated tests and the phase feedback cycle",
+      "body_sha256": "960a8ed79aa99d03c670e447920c7927ee0e049a5bcf76e18ccd62d71fd3a246",
+      "dependencies": [
+        1
+      ],
+      "criteria": 4,
+      "partial": [
+        1,
+        4
+      ]
+    },
+    "13": {
+      "title": "Prototype representative models and set the laptop graphics budget",
+      "body_sha256": "3f9426706208c0684ca6f48943ea9b654c11967968fc4573a9966ee0347325ff",
+      "dependencies": [],
+      "criteria": 4,
+      "partial": [
+        1,
+        2,
+        3
+      ]
+    },
+    "14": {
+      "title": "Review Phase 0 evidence and record the v2.4 build decision",
+      "body_sha256": "8719a56d5287304706676aab234b4e34a456b8a8e505b10d46adc669aa70854d",
+      "dependencies": [
+        2,
+        7,
+        10,
+        11,
+        12,
+        13
+      ],
+      "criteria": 4,
+      "partial": [
+        4
+      ]
+    }
+  },
+  "issue_body_normalization": "UTF-8, LF, trailing whitespace removed from end of body",
+  "review": {
+    "total": 60,
+    "verified_locally": 48,
+    "partial": 12,
+    "technical_lead": null,
+    "asset_lead": null,
+    "product_owner": null,
+    "independent_retest": null
+  },
+  "trials": {
+    "backend": 197,
+    "frontend": 26,
+    "isolated_chrome": 9,
+    "supervised_chrome": 9,
+    "supervised_edge": 9,
+    "firefox_esr_smoke": "passed",
+    "firefox_esr_200_percent_css_pixels": [
+      1366,
+      683
+    ],
+    "future_calculation_modules_measured": 0
+  },
+  "host": {
+    "executable": "backend/.venv/Scripts/python.exe",
+    "python": "3.14.7",
+    "sqlite": "3.53.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "physical_cores": 2,
+    "logical_cores": 4,
+    "ram_bytes": 8379490304,
+    "free_bytes": 22415511552,
+    "minimum_free_bytes": 10000000000,
+    "working_set_bytes": {
+      "content": 0,
+      "archives": 0,
+      "staging": 0,
+      "rollback": 0,
+      "legacy-rollback": 0,
+      "aimi.sqlite": 946176,
+      "aimi.sqlite-wal": 0,
+      "frontend": 2283434
+    },
+    "webgl2_accelerated": true,
+    "runtime_errors": [],
+    "review_holds": [
+      "Use a host with at least four physical cores.",
+      "Provide at least 16 GB RAM."
+    ],
+    "libraries": {
+      "fastapi": "0.168.4",
+      "sqlalchemy": "2.1.10",
+      "pydantic": "2.14.4",
+      "alembic": "1.20.1",
+      "argon2-cffi": "25.1.0",
+      "structlog": "26.1.0",
+      "uvicorn": "0.58.0"
+    },
+    "graphics": {
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A78) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "browser": "159.0.8154.113",
+      "accelerated": true
+    },
+    "model": "81X7",
+    "cpu": "Intel Core i3-1115G4",
+    "driver": "30.0.101.1692",
+    "power_plan": "Balanced"
+  },
+  "supervised_start": {
+    "home": "disposable local directory",
+    "fresh_launch_seconds": 6.554,
+    "entry": "http://127.0.0.1:8877/login",
+    "health": {
+      "data_origin": "synthetic",
+      "status": "ok",
+      "database": "ok",
+      "schema": "v24_initial",
+      "sqlite_version": "3.53.1",
+      "worker": "running",
+      "feed": "paused",
+      "oldest_waiting_ms": null,
+      "failed_jobs": 0,
+      "last_feed_contact_at": "2026-12-25T14:10:19.725Z"
+    },
+    "runtime_spec_equals_export": true,
+    "page_sizes": [
+      50,
+      1
+    ]
+  },
+  "recovery": {
+    "data_origin": "synthetic",
+    "source_profile_sha256": "def57703744ded51b8f93bccda25db91818bbd7c3344dd67f9e323624dfec0e4",
+    "source_unchanged": true,
+    "rollback_verified": true,
+    "scopes_restored": 2,
+    "snapshots_created": 6,
+    "retained_before_activation": 5,
+    "quarantine": [
+      "outcome/ambiguous",
+      "placement/lost"
+    ],
+    "receipt_order": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "decision_xt": 1000,
+    "integrity": "ok",
+    "foreign_key_errors": 0,
+    "retry_returned_saved_activation": true,
+    "timings_ms": {
+      "migrate": 734,
+      "capture_and_verify": 603,
+      "restore_retry_reopen": 132
+    },
+    "disk_samples": {
+      "backup": {
+        "working_directory_bytes": 335872,
+        "staging_bytes": 167936,
+        "content_bytes": 0,
+        "archives_bytes": 0,
+        "rollback_bytes": 167936
+      },
+      "converted": {
+        "working_directory_bytes": 1866928,
+        "staging_bytes": 1698992,
+        "content_bytes": 0,
+        "archives_bytes": 0,
+        "rollback_bytes": 167936
+      },
+      "verified": {
+        "working_directory_bytes": 2228374,
+        "staging_bytes": 2060288,
+        "content_bytes": 150,
+        "archives_bytes": 0,
+        "rollback_bytes": 167936
+      },
+      "reopened": {
+        "working_directory_bytes": 1114262,
+        "staging_bytes": 0,
+        "content_bytes": 150,
+        "archives_bytes": 0,
+        "rollback_bytes": 167936
+      },
+      "retained": {
+        "working_directory_bytes": 5935404,
+        "staging_bytes": 0,
+        "content_bytes": 150,
+        "archives_bytes": 4788374,
+        "rollback_bytes": 167936
+      },
+      "restored": {
+        "working_directory_bytes": 5972268,
+        "staging_bytes": 0,
+        "content_bytes": 150,
+        "archives_bytes": 4821142,
+        "rollback_bytes": 167936
+      }
+    }
+  },
+  "five_sessions": {
+    "browser": "159.0.8154.113",
+    "sessions": 5,
+    "single_commit": true,
+    "conflicts": 4,
+    "cross_session_csrf": 403,
+    "replayed": true,
+    "changed_retry": 409,
+    "revoked_session": 401,
+    "unaffected_sessions": 4,
+    "nonlocal_page_requests": 0,
+    "data_origin": "synthetic",
+    "session_source": "disposable test records",
+    "secret_free_logs": true,
+    "reopened_version": 2
+  },
+  "coverage": {
+    "covered_lines": 2208,
+    "num_statements": 2557,
+    "percent_covered": 84.01154401154402,
+    "percent_covered_display": "84",
+    "missing_lines": 349,
+    "excluded_lines": 0,
+    "percent_statements_covered": 86.35119280406727,
+    "percent_statements_covered_display": "86",
+    "num_branches": 908,
+    "num_partial_branches": 137,
+    "covered_branches": 703,
+    "missing_branches": 205,
+    "percent_branches_covered": 77.42290748898678,
+    "percent_branches_covered_display": "77"
+  },
+  "graphics_repeat": {
+    "name": "harbour-works-v1",
+    "files": {
+      "index.html": "f1466ca377f493735731ebf36a14d36b44277729d5217c430c3f4ed47177586c",
+      "scene.mjs": "de8b560d666d65b5bc5152cf8813558efe43b008a10c863d80bf30fc8a4159a2",
+      "trial.css": "3756ff7c70dc9a6d982c04f854d39f9ca4486b7ad5fd42b7de407fadc9d4e234",
+      "three.module.js": "39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d",
+      "three.core.js": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7"
+    },
+    "first_view_bytes": 2188968,
+    "gzip_bytes": 437257,
+    "presets": [
+      {
+        "triangles": 19368,
+        "draw_calls": 6,
+        "buffer_bytes": 709112,
+        "target_bytes": 2429520,
+        "textures": 1,
+        "max_texture_edge": 0,
+        "people": 8,
+        "other_movers": 6,
+        "proxies": 42,
+        "family_triangles": {
+          "person": 312,
+          "tracked": 984,
+          "building": 180,
+          "aircraft": 420,
+          "radar": 216,
+          "ship": 240,
+          "water": 396
+        },
+        "level": "Low",
+        "first_paint_ms": 276.09999999403954,
+        "ready_ms": 168.19999998807907,
+        "prepare_ms": 9.5,
+        "frames": 120,
+        "p50_ms": 16.7,
+        "p95_ms": 16.8,
+        "max_ms": 16.9,
+        "checks": {
+          "triangles": true,
+          "draw_calls": true,
+          "texture_edge": true,
+          "estimated_bytes": true,
+          "movers": true,
+          "family_sizes": true
+        }
+      },
+      {
+        "triangles": 36048,
+        "draw_calls": 6,
+        "buffer_bytes": 709112,
+        "target_bytes": 4680960,
+        "textures": 1,
+        "max_texture_edge": 0,
+        "people": 16,
+        "other_movers": 12,
+        "proxies": 28,
+        "family_triangles": {
+          "person": 312,
+          "tracked": 984,
+          "building": 180,
+          "aircraft": 420,
+          "radar": 216,
+          "ship": 240,
+          "water": 792
+        },
+        "level": "Medium",
+        "first_paint_ms": 276.09999999403954,
+        "ready_ms": 168.19999998807907,
+        "prepare_ms": 8.5,
+        "frames": 120,
+        "p50_ms": 16.7,
+        "p95_ms": 16.8,
+        "max_ms": 16.9,
+        "checks": {
+          "triangles": true,
+          "draw_calls": true,
+          "texture_edge": true,
+          "estimated_bytes": true,
+          "movers": true,
+          "family_sizes": true
+        }
+      },
+      {
+        "triangles": 67824,
+        "draw_calls": 6,
+        "buffer_bytes": 709112,
+        "target_bytes": 7319520,
+        "textures": 1,
+        "max_texture_edge": 0,
+        "people": 32,
+        "other_movers": 24,
+        "proxies": 0,
+        "family_triangles": {
+          "person": 312,
+          "tracked": 984,
+          "building": 180,
+          "aircraft": 420,
+          "radar": 216,
+          "ship": 240,
+          "water": 792
+        },
+        "level": "High",
+        "first_paint_ms": 276.09999999403954,
+        "ready_ms": 168.19999998807907,
+        "prepare_ms": 7.0999999940395355,
+        "frames": 120,
+        "p50_ms": 16.7,
+        "p95_ms": 16.8,
+        "max_ms": 17,
+        "checks": {
+          "triangles": true,
+          "draw_calls": true,
+          "texture_edge": true,
+          "estimated_bytes": true,
+          "movers": true,
+          "family_sizes": true
+        }
+      }
+    ],
+    "browser": "159.0.8154.113",
+    "cold_load_ms": 704.69,
+    "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A78) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "toolchain": {
+    "node": "24.24.0",
+    "npm": "11.21.3",
+    "uv": "0.13.7",
+    "chrome": "159.0.8154.113",
+    "edge": "159.0.4402.78",
+    "firefox_esr": "153.9.0",
+    "geckodriver": "0.37.1",
+    "angular_core": "22.3.4",
+    "typescript": "6.0.3",
+    "three": "0.188.0"
+  },
+  "rebuild_scope": "Cache-only installs with the same dependencies, contracts and browser files as the final suite. The double-build snapshot preceded the non-provisioning backup guard and added CLI and session tests. The final backend suite exercised the guard. The clean installs tested the application, HTTP and launcher code with the same locks, generated contract and final browser bytes.",
+  "offline_rebuilds": [
+    {
+      "seconds": 328.1,
+      "python": {
+        "aimi-twin": "2.4.0",
+        "alembic": "1.20.1",
+        "annotated-doc": "0.0.7",
+        "annotated-types": "0.8.0",
+        "anyio": "4.16.0",
+        "argon2-cffi": "25.1.0",
+        "argon2-cffi-bindings": "26.2.0",
+        "certifi": "2026.11.20",
+        "cffi": "2.1.1",
+        "click": "8.5.1",
+        "colorama": "0.4.6",
+        "coverage": "7.18.0",
+        "fastapi": "0.168.4",
+        "greenlet": "3.5.6",
+        "h11": "0.16.0",
+        "httpcore": "1.0.9",
+        "httpx": "0.29.0",
+        "hypothesis": "6.179.0",
+        "idna": "3.22",
+        "iniconfig": "2.3.1",
+        "mako": "1.4.3",
+        "markupsafe": "3.0.4",
+        "opentelemetry-api": "1.46.2",
+        "packaging": "26.4",
+        "playwright": "1.66.1",
+        "pluggy": "1.7.0",
+        "psutil": "7.2.2",
+        "pycparser": "3.12",
+        "pydantic": "2.14.4",
+        "pydantic-core": "2.50.5",
+        "pygments": "2.21.1",
+        "pytest": "9.2.0",
+        "pytest-cov": "7.1.0",
+        "python-multipart": "0.0.37",
+        "ruff": "0.17.8",
+        "sortedcontainers": "2.4.0",
+        "sqlalchemy": "2.1.10",
+        "starlette": "1.11.2",
+        "structlog": "26.1.0",
+        "typing-extensions": "4.16.0",
+        "typing-inspection": "0.4.5",
+        "uvicorn": "0.58.0"
+      },
+      "npm_lock": "76f320b1e4038750af9a6ce0d204a347b8a8dd29b6b265c8554d5d31abea16c8",
+      "uv_lock": "08f4dbd6ed3216a0d84f1d2244c700da136dd2fbdc32d4acb7426bebc917c787",
+      "openapi": "2ee9ffaf5fbab93672c0459d69a33e9f1dddb4996323b1bab661455339e43960",
+      "types": "c190a71da264e95f37e593c468ff867974a3cb197c0ef6acc4c2d71c05f0e0a4",
+      "bundle": {
+        "brand.svg": "cbd191dedeca564f42d9710efd2a3faa3bc2a9cc50e48831e3d9989d7afec740",
+        "chunk-BO-OJL4o.js": "c04acbc36fa52875383d2a3dcb7a6605e4d11bce415f39b27728c50539e63ce2",
+        "chunk-By28KlSo.js": "e337bd73cbe0351dc57a65a6cc7808e6dbe469c5fdcee3e6056837ab10641fc5",
+        "chunk-CiK7VVue.js": "2a4f98d03092851c766e4ecfdfb168a65a3c676922f9e5b294d6925d3a1fd1f1",
+        "chunk-CRe-DWkr.js": "8dd43a421597427175e9bd722fe06671015df667a9aa55bbc3d6c6e71f0a3ea3",
+        "chunk-es_ohX7g.js": "40385701c88c71d63b6eed2a0732101e0c4afa8a3521aba327b9c65c5e8c2cce",
+        "chunk-nT8Zqv4O.js": "30262c73d3429d7ea5816b936c10640e741c55fb3a18bf7a9c726d687f9fb3ae",
+        "decoders/basis/basis_transcoder.js": "8478b5b6d6b74e7d3082b89f6417321d8d1dc0307f2b30d4484bb11b441696a1",
+        "decoders/basis/basis_transcoder.wasm": "6cf17dc889352c42e9acf8897107978d127005fe3386c36a0e3845e27967630a",
+        "decoders/basis/README.md": "a578df416c1e0852e9c36a1cf91b4d28d91a251294f87ce610a3bc7ca4df15e0",
+        "decoders/draco/draco_decoder.js": "8625489da79a805f4f2a7d511c3e52d8b4085608a9d2a4d5f4f9de5db0aea04f",
+        "decoders/draco/draco_decoder.wasm": "a680d927bed9cb864ddbd63521868891af2bfbe755092761b4837487618df8ac",
+        "decoders/draco/draco_wasm_wrapper.js": "8bb2952d2ba7d67e1414f8df819410cb0434a666be53f671fff75f68843d76f6",
+        "index.html": "66c7afdce438cff474857402a4e9767577c19be16897284fda650372b858211e",
+        "main-EUW7BNVU.js": "45a8a5aa00bcd2a8e8bba78300c1637b33b0e6f3d11313f93c0a0667f885bdc2",
+        "styles-O37D3DEO.css": "3447807869fbdf0ec2808b90c3d0568cfe9627c3d4af170b31424b28ae51cf6a"
+      }
+    },
+    {
+      "seconds": 482.9,
+      "python": {
+        "aimi-twin": "2.4.0",
+        "alembic": "1.20.1",
+        "annotated-doc": "0.0.7",
+        "annotated-types": "0.8.0",
+        "anyio": "4.16.0",
+        "argon2-cffi": "25.1.0",
+        "argon2-cffi-bindings": "26.2.0",
+        "certifi": "2026.11.20",
+        "cffi": "2.1.1",
+        "click": "8.5.1",
+        "colorama": "0.4.6",
+        "coverage": "7.18.0",
+        "fastapi": "0.168.4",
+        "greenlet": "3.5.6",
+        "h11": "0.16.0",
+        "httpcore": "1.0.9",
+        "httpx": "0.29.0",
+        "hypothesis": "6.179.0",
+        "idna": "3.22",
+        "iniconfig": "2.3.1",
+        "mako": "1.4.3",
+        "markupsafe": "3.0.4",
+        "opentelemetry-api": "1.46.2",
+        "packaging": "26.4",
+        "playwright": "1.66.1",
+        "pluggy": "1.7.0",
+        "psutil": "7.2.2",
+        "pycparser": "3.12",
+        "pydantic": "2.14.4",
+        "pydantic-core": "2.50.5",
+        "pygments": "2.21.1",
+        "pytest": "9.2.0",
+        "pytest-cov": "7.1.0",
+        "python-multipart": "0.0.37",
+        "ruff": "0.17.8",
+        "sortedcontainers": "2.4.0",
+        "sqlalchemy": "2.1.10",
+        "starlette": "1.11.2",
+        "structlog": "26.1.0",
+        "typing-extensions": "4.16.0",
+        "typing-inspection": "0.4.5",
+        "uvicorn": "0.58.0"
+      },
+      "npm_lock": "76f320b1e4038750af9a6ce0d204a347b8a8dd29b6b265c8554d5d31abea16c8",
+      "uv_lock": "08f4dbd6ed3216a0d84f1d2244c700da136dd2fbdc32d4acb7426bebc917c787",
+      "openapi": "2ee9ffaf5fbab93672c0459d69a33e9f1dddb4996323b1bab661455339e43960",
+      "types": "c190a71da264e95f37e593c468ff867974a3cb197c0ef6acc4c2d71c05f0e0a4",
+      "bundle": {
+        "brand.svg": "cbd191dedeca564f42d9710efd2a3faa3bc2a9cc50e48831e3d9989d7afec740",
+        "chunk-BO-OJL4o.js": "c04acbc36fa52875383d2a3dcb7a6605e4d11bce415f39b27728c50539e63ce2",
+        "chunk-By28KlSo.js": "e337bd73cbe0351dc57a65a6cc7808e6dbe469c5fdcee3e6056837ab10641fc5",
+        "chunk-CiK7VVue.js": "2a4f98d03092851c766e4ecfdfb168a65a3c676922f9e5b294d6925d3a1fd1f1",
+        "chunk-CRe-DWkr.js": "8dd43a421597427175e9bd722fe06671015df667a9aa55bbc3d6c6e71f0a3ea3",
+        "chunk-es_ohX7g.js": "40385701c88c71d63b6eed2a0732101e0c4afa8a3521aba327b9c65c5e8c2cce",
+        "chunk-nT8Zqv4O.js": "30262c73d3429d7ea5816b936c10640e741c55fb3a18bf7a9c726d687f9fb3ae",
+        "decoders/basis/basis_transcoder.js": "8478b5b6d6b74e7d3082b89f6417321d8d1dc0307f2b30d4484bb11b441696a1",
+        "decoders/basis/basis_transcoder.wasm": "6cf17dc889352c42e9acf8897107978d127005fe3386c36a0e3845e27967630a",
+        "decoders/basis/README.md": "a578df416c1e0852e9c36a1cf91b4d28d91a251294f87ce610a3bc7ca4df15e0",
+        "decoders/draco/draco_decoder.js": "8625489da79a805f4f2a7d511c3e52d8b4085608a9d2a4d5f4f9de5db0aea04f",
+        "decoders/draco/draco_decoder.wasm": "a680d927bed9cb864ddbd63521868891af2bfbe755092761b4837487618df8ac",
+        "decoders/draco/draco_wasm_wrapper.js": "8bb2952d2ba7d67e1414f8df819410cb0434a666be53f671fff75f68843d76f6",
+        "index.html": "66c7afdce438cff474857402a4e9767577c19be16897284fda650372b858211e",
+        "main-EUW7BNVU.js": "45a8a5aa00bcd2a8e8bba78300c1637b33b0e6f3d11313f93c0a0667f885bdc2",
+        "styles-O37D3DEO.css": "3447807869fbdf0ec2808b90c3d0568cfe9627c3d4af170b31424b28ae51cf6a"
+      }
+    }
+  ],
+  "graphics_report_sha256": "94e3f437314a0d57c0edc6164861566e6269cac614cbd50a26dfeefa791d59f6"
+}

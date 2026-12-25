@@ -1,0 +1,32 @@
+name: Offline foundation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      PYTHONUTF8: "1"
+      NG_CLI_ANALYTICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.7"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.24.0"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked build dependencies
+        run: |
+          uv sync --directory backend --locked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm install --global npm@11.21.3
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm ci --prefix frontend --no-audit --no-fund
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          frontend/node_modules/.bin/playwright.cmd install chromium
+      - name: Verify contracts, permissions, database, packages, builds and browser
+        run: backend/.venv/Scripts/python.exe tools/check.py

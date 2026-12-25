@@ -1,0 +1,162 @@
+import { test, expect, type Page } from '@playwright/test';
+import { AxeBuilder } from '@axe-core/playwright';
+
+async function verify(page: Page) {
+  await page.goto('/');
+  await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeVisible();
+  await expect(page.getByText('Contract example 001', { exact: true })).toBeVisible();
+}
+
+test('local health and API examples, keyboard, charts and focus restoration', async ({page, baseURL}) => {
+  const external: string[] = [];
+  const errors: string[] = [];
+  page.on('request', (r) => { if (new URL(r.url()).origin !== baseURL) external.push(r.url()); });
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await verify(page);
+  await expect(page.locator('app-service-map')).toContainText('Database');
+  await expect(page.locator('.comparison')).toContainText('Unknown');
+  for (const [id, amount] of [['001', '1.25'], ['002', '2.00']]) {
+    const inspect = page.getByRole('button',{ name: 'Inspect Contract example ' + id });
+    await inspect.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toContainText(amount + ' staff-hours');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(inspect).toBeFocused();
+  }
+  await page.getByRole('button',{name:'Chart'}).click();
+  await expect(page.locator('canvas')).toBeVisible();
+  await page.getByRole('button',{name:'Table'}).click();
+  await page.getByRole('button',{name:'Next'}).click();
+  await expect(page.getByText('Contract example 006', { exact:true })).toBeVisible();
+  await page.getByRole('button',{name:'Previous'}).click();
+  await expect(page.getByText('Contract example 001', { exact:true })).toBeVisible();
+  expect(external).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('360px, 200% equivalent and projector layouts preserve labels without page overflow', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await verify(page);
+  for (const width of [1440,1280,1100,1099,760,759,720,640,360]) {
+    await page.setViewportSize({width,height: width === 1440 ? 900 : 720});
+    const layout = await page.evaluate(() => {
+      const runtime = document.querySelector('.details')!.getBoundingClientRect();
+      const map = document.querySelector('.topology')!.getBoundingClientRect();
+      return {
+        stacked: runtime.top >= map.bottom,
+        block: getComputedStyle(document.querySelector('tbody tr')!).display === 'block',
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+        targets: [...document.querySelectorAll('button, a')].every(el => el.getBoundingClientRect().height >= 40),
+      };
+    });
+    expect(layout, String(width)).toEqual({ stacked: width<1100, block: width<760, overflow: false, targets: true });
+  }
+  await expect(page.locator('app-synthetic-banner')).toBeVisible();
+});
+
+test('cold failure, recovery, stale refresh, revocation and empty state', async ({page}) => {
+  const api = '**/api/v1/**';
+  await page.route(api, (route) => route.abort('failed'));
+  await page.goto('/');
+  await expect(page.getByText(/Cannot reach the local service/).first()).toBeVisible();
+  await expect(page.locator('tbody tr, .details dd')).toHaveCount(0);
+  await page.unroute(api);
+  await page.getByRole('button',{name:'Refresh'}).click();
+  await expect(page.getByText('Contract example 001', {exact:true})).toBeVisible();
+  const endpoint = '**/api/v1/fixture*';
+  const last = await page.locator('.samples .stamp').innerText();
+  await page.route(endpoint, (route) => route.abort('failed'), {times:1});
+  await page.getByRole('button',{name:'Refresh'}).click();
+  await expect(page.getByText(/Last verified snapshot/)).toBeVisible();
+  await expect(page.locator('.samples .stamp')).toHaveText(last);
+  await expect(page.getByText('Contract example 001', {exact:true})).toBeVisible();
+  await page.route(endpoint, (r) => r.fulfill({status:403, json:{code:'PERMISSION_DENIED',data_origin:'synthetic'}}), {times:1});
+  await page.getByRole('button',{name:'Refresh'}).click();
+  await expect(page.getByRole('alert')).toContainText('unavailable for your account');
+  await expect(page.locator('tbody tr')).toHaveCount(0);
+  await page.route(endpoint, (r) => r.fulfill({json:{data_origin:'synthetic',items:[],next_cursor:null,total:0}}), {times:1});
+  await page.getByRole('button',{name:'Refresh'}).click();
+  await expect(page.getByText('No example records are available.')).toBeVisible();
+});
+
+test('protected deep links return to the marked login screen and recover to the public shell', async ({page}) => {
+  await page.goto('/dt/decisions/private');
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('private');
+  await expect(page.getByRole('heading',{name:'Sign in'})).toBeVisible();
+  await expect(page.locator('app-service-map')).toContainText('Database');
+  await expect(page.locator('input')).toHaveCount(0);
+  await page.getByRole('link', {name: 'Open system overview'}).click();
+  await expect(page.getByText('Contract example 001',{exact:true})).toBeVisible();
+});
+
+test('automated WCAG A and AA checks on the loaded overview', async ({page}) => {
+  await verify(page);
+  const audit = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+  expect(audit.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n=>n.target) }))).toEqual([]);
+});
+
+test('five independent English browser contexts use separate, non-persistent state', async ({browser, baseURL}) => {
+  const contexts = await Promise.all(Array.from({length:5}, () => browser.newContext({baseURL,locale:'en-US'})));
+  try {
+    const pages = await Promise.all(contexts.map((c) => c.newPage()));
+    await Promise.all(pages.map(verify));
+    for (const c of contexts) expect((await c.storageState()).origins).toEqual([]);
+  } finally {
+    await Promise.all(contexts.map((c) => c.close()));
+  }
+});
+
+test('skip link keeps the login route and its marked service status', async ({page}) => {
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name:'Sign in' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name:'Skip to content' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+  await expect(page).toHaveURL(/\/login(?:#workspace)?$/);
+  await expect(page.getByText(/Last checked/)).toBeVisible();
+  const audit = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+  expect(audit.violations.map(v => v.id)).toEqual([]);
+});
+
+test('failed page turn retains rows, cursor and checked time until retry succeeds', async ({page}) => {
+  await verify(page);
+  const priorTime = await page.locator('.samples .stamp').innerText();
+  const next = page.getByRole('button', {name:'Next'});
+  await page.route('**/api/v1/fixture*', r => r.abort('failed'), {times:1});
+  await next.click();
+  await expect(page.getByRole('alert')).toContainText('Last verified snapshot');
+  await expect(page.locator('.samples .stamp')).toHaveText(priorTime);
+  await expect(page.locator('.paging')).toContainText('Page 1');
+  await expect(page.locator('tbody')).toContainText('Contract example 001');
+  await next.click();
+  await expect(page.locator('tbody')).toContainText('Contract example 006');
+  await page.getByRole('button', {name:'Chart'}).click();
+  await expect(page.getByText(/No recorded staff effort/)).toBeVisible();
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await page.getByRole('button',{name:'Previous'}).click();
+  await expect(page.locator('canvas')).toBeVisible();
+});
+
+test('broken evidence and an unavailable database never manufacture a successful result', async ({page}) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/api/v1/health', (route) => route.fulfill({json: {
+    data_origin:'synthetic', status:'degraded', database:'unavailable', schema:'unknown', sqlite_version:'3.53.1',
+    worker:'offline', feed:'offline', failed_jobs:0, oldest_waiting_ms:null, last_feed_contact_at:null,
+  }}));
+  await page.route('**/api/v1/fixture*', (route) => route.fulfill({json: {
+    data_origin:'synthetic', items:null, total:1, next_cursor:null,
+  }}));
+  await page.goto('/');
+  await expect(page.locator('.samples [role=alert]')).toContainText('verify');
+  await expect(page.getByText('Failed jobs').locator('..')).toContainText('Unknown');
+  await expect(page.getByText('Oldest waiting job').locator('..')).toContainText('Unknown');
+  await expect(page.locator('tbody tr')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+

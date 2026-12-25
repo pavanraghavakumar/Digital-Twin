@@ -1,0 +1,125 @@
+{
+  "name": "harbour-works-v1",
+  "files": {
+    "index.html": "f1466ca377f493735731ebf36a14d36b44277729d5217c430c3f4ed47177586c",
+    "scene.mjs": "de8b560d666d65b5bc5152cf8813558efe43b008a10c863d80bf30fc8a4159a2",
+    "trial.css": "3756ff7c70dc9a6d982c04f854d39f9ca4486b7ad5fd42b7de407fadc9d4e234",
+    "three.module.js": "39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d",
+    "three.core.js": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7"
+  },
+  "first_view_bytes": 2188968,
+  "gzip_bytes": 437257,
+  "presets": [
+    {
+      "triangles": 19368,
+      "draw_calls": 6,
+      "buffer_bytes": 709112,
+      "target_bytes": 2429520,
+      "textures": 1,
+      "max_texture_edge": 0,
+      "people": 8,
+      "other_movers": 6,
+      "proxies": 42,
+      "family_triangles": {
+        "person": 312,
+        "tracked": 984,
+        "building": 180,
+        "aircraft": 420,
+        "radar": 216,
+        "ship": 240,
+        "water": 396
+      },
+      "level": "Low",
+      "first_paint_ms": 357,
+      "ready_ms": 666.9000000059605,
+      "prepare_ms": 16.400000005960464,
+      "frames": 120,
+      "p50_ms": 16.7,
+      "p95_ms": 16.8,
+      "max_ms": 17.3,
+      "checks": {
+        "triangles": true,
+        "draw_calls": true,
+        "texture_edge": true,
+        "estimated_bytes": true,
+        "movers": true,
+        "family_sizes": true
+      }
+    },
+    {
+      "triangles": 36048,
+      "draw_calls": 6,
+      "buffer_bytes": 709112,
+      "target_bytes": 4680960,
+      "textures": 1,
+      "max_texture_edge": 0,
+      "people": 16,
+      "other_movers": 12,
+      "proxies": 28,
+      "family_triangles": {
+        "person": 312,
+        "tracked": 984,
+        "building": 180,
+        "aircraft": 420,
+        "radar": 216,
+        "ship": 240,
+        "water": 792
+      },
+      "level": "Medium",
+      "first_paint_ms": 357,
+      "ready_ms": 666.9000000059605,
+      "prepare_ms": 7.300000011920929,
+      "frames": 120,
+      "p50_ms": 16.7,
+      "p95_ms": 16.9,
+      "max_ms": 18.2,
+      "checks": {
+        "triangles": true,
+        "draw_calls": true,
+        "texture_edge": true,
+        "estimated_bytes": true,
+        "movers": true,
+        "family_sizes": true
+      }
+    },
+    {
+      "triangles": 67824,
+      "draw_calls": 6,
+      "buffer_bytes": 709112,
+      "target_bytes": 7319520,
+      "textures": 1,
+      "max_texture_edge": 0,
+      "people": 32,
+      "other_movers": 24,
+      "proxies": 0,
+      "family_triangles": {
+        "person": 312,
+        "tracked": 984,
+        "building": 180,
+        "aircraft": 420,
+        "radar": 216,
+        "ship": 240,
+        "water": 792
+      },
+      "level": "High",
+      "first_paint_ms": 357,
+      "ready_ms": 666.9000000059605,
+      "prepare_ms": 10.099999994039536,
+      "frames": 120,
+      "p50_ms": 16.7,
+      "p95_ms": 17.3,
+      "max_ms": 68.3,
+      "checks": {
+        "triangles": true,
+        "draw_calls": true,
+        "texture_edge": true,
+        "estimated_bytes": true,
+        "movers": true,
+        "family_sizes": true
+      }
+    }
+  ],
+  "browser": "159.0.8154.113",
+  "cold_load_ms": 1547.35,
+  "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A78) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+}

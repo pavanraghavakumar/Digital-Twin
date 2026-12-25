@@ -1,0 +1,39 @@
+[project]
+name = "aimi-twin"
+version = "2.4.0"
+description = "Offline synthetic Digital Twin demonstration"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "fastapi>=0.125,<1", "pydantic>=2.12,<3", "sqlalchemy>=2.0,<3",
+  "alembic>=1.17,<2", "uvicorn>=0.38,<1", "argon2-cffi>=25,<26",
+  "structlog>=25,<27", "psutil>=7,<9", "httpx>=0.28,<1",
+  "python-multipart>=0.0.22,<1"
+]
+
+[project.scripts]
+aimi = "aimi.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["aimi"]
+
+[dependency-groups]
+dev = ["pytest>=9,<10","hypothesis>=6.145,<7","pytest-cov>=7,<9","ruff>=0.14,<1","playwright>=1.56,<2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 110
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E4","E7","E9","F","I"]
+
+
+[tool.hatch.build.targets.wheel.force-include]
+"migrations" = "aimi/core/db/migrations"

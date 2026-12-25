@@ -1,0 +1,17 @@
+{
+  "ticket": "<issue URL>",
+  "feature": "DT-F02",
+  "screen_or_requirement": "DT-F02.A2",
+  "steps": [
+    "Load the ten-record fixture",
+    "Advance the clock to the interval boundary"
+  ],
+  "expected": "Current at the boundary, stale one millisecond later",
+  "actual": "<observed result>",
+  "screenshot_or_reason": "<local screenshot or reason unavailable>",
+  "correlation_id": "<request identifier>",
+  "reviewer": "<reviewer>",
+  "severity": "High",
+  "opened_at": 0,
+  "closure": null
+}

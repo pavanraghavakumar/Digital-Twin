@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harbour works · Graphics trial</title>
+<link rel="stylesheet" href="trial.css">
+<script type="module" src="scene.mjs"></script>
+</head>
+<body>
+<header><span>SYNTHETIC DATA · DEMONSTRATION</span><span>SYNTHETIC DATA · FICTIONAL SCENARIO</span></header>
+<main>
+<section>
+<div><h1>Harbour works</h1><small>Scripted prototype · Local coordinates in metres</small></div>
+<div class="actions"><label>Detail <select id="level"><option>Low</option><option selected>Medium</option><option>High</option></select></label><button id="pause">Pause</button><button id="reset">Reset</button></div>
+</section>
+<figure><canvas id="view" width="1104" height="530" aria-label="Scripted harbour, crew, vehicles, hangar, radar and vessels with an overhead map. Coordinates are listed below."></canvas>
+<figcaption id="status" role="status">Preparing the local scene…</figcaption></figure>
+<label>Scripted time <input type="range" min="0" max="24" step="0.1" id="seek" value="0"><output id="clock">0.0 s</output></label>
+<details><summary>Placement list and accessible alternative</summary>
+<p>Crews walk along the pier. Tracked service vehicles approach a hangar with an opening door. A rotating antenna overlooks the water. A training aircraft flies above the quay as a ship moves past the breakwater. All movement follows the same scripted clock.</p>
+<table><thead><tr><th>Object</th><th>East</th><th>North</th><th>Up</th><th>Detail</th></tr></thead><tbody id="list"></tbody></table></details>
+</main>
+</body></html>

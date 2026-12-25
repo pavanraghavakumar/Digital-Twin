@@ -1,0 +1,382 @@
+{
+  "criteria": {
+    "DT-F01.A1": {
+      "test": "test_dt_f01_a1",
+      "owner": 26,
+      "expected": "Two reports for `TA-01` and one for `TA-02` give two consolidated records, and the evidence endpoint returns all three reports."
+    },
+    "DT-F01.A2": {
+      "test": "test_dt_f01_a2",
+      "owner": 28,
+      "expected": "Two sources report different availability within the interval. Both values and times are shown, the assumption is labelled separately, and a baseline that includes it records the assumption ID and value."
+    },
+    "DT-F02.A1": {
+      "test": "test_dt_f02_a1",
+      "owner": 27,
+      "expected": "An older observation arriving after a newer one appears in history with both times, and the picture keeps the newer status."
+    },
+    "DT-F02.A2": {
+      "test": "test_dt_f02_a2",
+      "owner": 30,
+      "expected": "A ten-asset fixture returns 7, 2 and 1. Advancing the clock past the interval keeps the last known value and shows Stale."
+    },
+    "DT-F03.A1": {
+      "test": "test_dt_f03_a1",
+      "owner": 46,
+      "expected": "An area with two sites and one event shows three records, and the event opens its source report."
+    },
+    "DT-F03.A2": {
+      "test": "test_dt_f03_a2",
+      "owner": 42,
+      "expected": "After a facility update, the area and record endpoints return the same value and time. A report without a location appears under Unspecified."
+    },
+    "DT-F04.A1": {
+      "test": "test_dt_f04_a1",
+      "owner": 54,
+      "expected": "A 30-minute exercise returns milestones and an outcome within 60 seconds of the request, including queue time. Two runs with the same input have the same `result_sha256`."
+    },
+    "DT-F04.A2": {
+      "test": "test_dt_f04_a2",
+      "owner": 54,
+      "expected": "A report arriving after the baseline changes the picture, but a run on that baseline uses the captured value."
+    },
+    "DT-F05.A1": {
+      "test": "test_dt_f05_a1",
+      "owner": 56,
+      "expected": "A readiness-check fixture with two feasible staffing levels returns both, with different time and resource figures and a rationale."
+    },
+    "DT-F05.A2": {
+      "test": "test_dt_f05_a2",
+      "owner": 56,
+      "expected": "A fixture needing more staff-hours than allowed names the staff-hour constraint and the shortfall. An edited option has version 2 and can be run."
+    },
+    "DT-F06.A1": {
+      "test": "test_dt_f06_a1",
+      "owner": 59,
+      "expected": "Runs of 20 minutes with 120 staff-minutes and 25 minutes with 75 staff-minutes show 5 minutes gained and 0.75 additional staff-hours for the first. A run from another baseline is identified."
+    },
+    "DT-F06.A2": {
+      "test": "test_dt_f06_a2",
+      "owner": 60,
+      "expected": "After a revision, the first decision and its evidence are still returned, and the second shows who, when and why."
+    },
+    "DT-F07.A1": {
+      "test": "test_dt_f07_a1",
+      "owner": 69,
+      "expected": "A 20-minute projection and 24-minute outcome show a 4-minute delay, with links to the decision and its reports."
+    },
+    "DT-F07.A2": {
+      "test": "test_dt_f07_a2",
+      "owner": 69,
+      "expected": "A report received after the decision is absent from the replay at the decision time and present later. A note is returned after the exercise is closed and reopened."
+    },
+    "DT-F08.A1": {
+      "test": "test_dt_f08_a1",
+      "owner": 71,
+      "expected": "Open an exercise, process a report, run an option and record a decision."
+    },
+    "DT-F08.A2": {
+      "test": "test_dt_f08_a2",
+      "owner": 71,
+      "expected": "Restart all programs, reopen the exercise, and retrieve the decision and its note with their original exercise times."
+    },
+    "DT-F09.A1": {
+      "test": "test_dt_f09_a1",
+      "owner": 83,
+      "expected": "A five-case fixture reports 3 of 5 with the assumptions and outcome of each case."
+    },
+    "DT-F09.A2": {
+      "test": "test_dt_f09_a2",
+      "owner": 82,
+      "expected": "With one forced failure, the rate uses four cases, and the failed case is listed with a retry control."
+    },
+    "DT-F10.A1": {
+      "test": "test_dt_f10_a1",
+      "owner": 87,
+      "expected": "A handover delay traces to the delayed milestone. The revised option has the same injection ID, and the change in attainment is shown."
+    },
+    "DT-F11.A1": {
+      "test": "test_dt_f11_a1",
+      "owner": 89,
+      "expected": "A 1,000-record fixture with 400, 350 and 250 becomes 399, 351 and 250 after one update, and the change opens the report that caused it."
+    }
+  },
+  "demo_and_regression": {
+    "R1": {
+      "expected": "Verify pre-login and session tokens, role change, service renewal, cross-exercise rejection, planner versus approver, visible controls, archive access and recorded acting role.",
+      "owners": [
+        21
+      ]
+    },
+    "R2": {
+      "expected": "Interrupt every feed stage, replay a receipt, race confirmation against pause or reset and submit an expired worker result. Confirm one publication and no time drift. Check per-field conflicts, stale periods and out-of-order receipts.",
+      "owners": [
+        77
+      ]
+    },
+    "R3": {
+      "expected": "Exercise competing decisions, revised executions sharing activity codes, unmatched outcomes, superseded evidence, immutable completed runs and stale versions. Verify exact projection and variance at each instant.",
+      "owners": [
+        78
+      ]
+    },
+    "R4": {
+      "expected": "Test old packages, missing original models, version changes, disk full, interrupted restore and rollback. Compare checksums, user permissions, counts, original timestamps and replay after a disconnected restart.",
+      "owners": [
+        79
+      ]
+    },
+    "R5": {
+      "expected": "Render contents links and API placeholders, compare declared endpoints to the contract, check all 17 named page components plus authentication views, dialogs, players and management controls.",
+      "owners": [
+        103
+      ]
+    },
+    "DR-02.T1": {
+      "expected": "Continuous feed and interrupted delivery",
+      "owners": [
+        37,
+        77
+      ]
+    },
+    "DR-02.T2": {
+      "expected": "Pause and resume with no skipped interval",
+      "owners": [
+        35,
+        77
+      ]
+    },
+    "DR-02.T3": {
+      "expected": "Speed, exact stops, delayed receipt and completion",
+      "owners": [
+        67,
+        77
+      ]
+    },
+    "DR-02.T4": {
+      "expected": "Scoped and global resets, interrupted restore",
+      "owners": [
+        38,
+        79
+      ]
+    },
+    "DR-02.T5": {
+      "expected": "Only the approved branch can publish outcomes",
+      "owners": [
+        66,
+        67
+      ]
+    },
+    "DR-03.T1": {
+      "expected": "Visible picture and geography update within two seconds",
+      "owners": [
+        32,
+        104
+      ]
+    },
+    "DR-05.T1": {
+      "expected": "Automated North Hall walkthrough",
+      "owners": [
+        80
+      ]
+    },
+    "DR-05.T2": {
+      "expected": "Unaided presenter walkthrough",
+      "owners": [
+        80
+      ]
+    },
+    "DR-10.T1": {
+      "expected": "Synthetic provenance and inherited origin",
+      "owners": [
+        51,
+        103
+      ]
+    },
+    "DR-11.T1": {
+      "expected": "Offline asset inventory, corrupt import and restore",
+      "owners": [
+        51,
+        79
+      ]
+    },
+    "DR-12.T1": {
+      "expected": "Two movers, historical fixes and isolation",
+      "owners": [
+        47
+      ]
+    },
+    "DR-13.T1": {
+      "expected": "Saved replay from both entry points",
+      "owners": [
+        64
+      ]
+    },
+    "DR-14.T1": {
+      "expected": "First-viewer recognition and accessible alternatives",
+      "owners": [
+        76
+      ]
+    },
+    "DR-14.T2": {
+      "expected": "Cue boundaries, both orders and return paths",
+      "owners": [
+        75,
+        76
+      ]
+    },
+    "DR-14.T3": {
+      "expected": "Invalid packages, run pairs and restore",
+      "owners": [
+        73,
+        76
+      ]
+    },
+    "DR-14.T4": {
+      "expected": "Move the second arrival from 39 to 41",
+      "owners": [
+        72,
+        76
+      ]
+    },
+    "DR-15.T1": {
+      "expected": "Ground inventory and close-up inspection",
+      "owners": [
+        51
+      ]
+    },
+    "DR-16.T1": {
+      "expected": "Air inventory, imagery and stale reporting",
+      "owners": [
+        97
+      ]
+    },
+    "DR-17.T1": {
+      "expected": "Harbour assets and service decision",
+      "owners": [
+        100
+      ]
+    },
+    "DR-18.T1": {
+      "expected": "Three feeds, area switching and recovery",
+      "owners": [
+        102
+      ]
+    },
+    "DR-19.T1": {
+      "expected": "Profile interoperability and late correction",
+      "owners": [
+        91,
+        92
+      ]
+    },
+    "DR-20.T1": {
+      "expected": "Seeded and fixed cases, sensitivity and counting",
+      "owners": [
+        85,
+        97,
+        102
+      ]
+    },
+    "DR-21.T1": {
+      "expected": "Separate throughput, latency and scale trials",
+      "owners": [
+        101
+      ]
+    }
+  },
+  "screens": {
+    "Sign-in and password change": {
+      "checks": "Lockout, expired session, same message for every failure",
+      "reviewers": "All roles"
+    },
+    "ExerciseListPageComponent": {
+      "checks": "Valid, tampered and malformed packages; open, close, reopen",
+      "reviewers": "DT planner"
+    },
+    "PicturePageComponent": {
+      "checks": "Totals open their records; stale and conflict flags; live update; dropped stream",
+      "reviewers": "DT planner, viewer"
+    },
+    "UnresolvedReportsPageComponent": {
+      "checks": "Every unassociated report listed with its reason",
+      "reviewers": "DT planner"
+    },
+    "GeographyPageComponent": {
+      "checks": "All three scenes, selection, layer evidence, Unspecified, follow camera, story return, lost graphics and accessible list",
+      "reviewers": "DT viewer"
+    },
+    "BaselineListPageComponent": {
+      "checks": "Gaps and assumptions captured; later reports do not change it",
+      "reviewers": "DT planner"
+    },
+    "OptionListPageComponent": {
+      "checks": "Generate, dismiss, mark reference; shortfall when infeasible",
+      "reviewers": "DT planner"
+    },
+    "OptionEditorPageComponent": {
+      "checks": "New version on edit; cycle and missing predecessor rejected",
+      "reviewers": "DT planner"
+    },
+    "RunResultPageComponent": {
+      "checks": "Milestones, speed, outcome, incomplete activities, failed run, Play in 3D and return",
+      "reviewers": "DT planner"
+    },
+    "ComparisonPageComponent": {
+      "checks": "Signed differences, unlike conditions, individual run playback, preserved reference and decision controls",
+      "reviewers": "Decision owner"
+    },
+    "DecisionListPageComponent": {
+      "checks": "Revision chain in order",
+      "reviewers": "Decision owner"
+    },
+    "DecisionDetailPageComponent": {
+      "checks": "Evidence opens; earlier decision unchanged after a revision",
+      "reviewers": "Decision owner, DT reviewer"
+    },
+    "BatchResultPageComponent": {
+      "checks": "Case counts, per-activity ranges, failures, retries, seeded samples and individual playback",
+      "reviewers": "DT planner"
+    },
+    "RehearsalPageComponent": {
+      "checks": "Same event in both runs; delay trace",
+      "reviewers": "DT planner"
+    },
+    "ReviewPageComponent": {
+      "checks": "Receipt-aware replay, chosen execution, revisions, notes after reopen, skip, both stories, comparison and return",
+      "reviewers": "DT reviewer"
+    },
+    "UserAdminPageComponent": {
+      "checks": "Granting and revoking a role ends sessions",
+      "reviewers": "Administrator"
+    },
+    "SettingsPageComponent": {
+      "checks": "Validate changes and history. Check management metadata, scope-specific controls, archive verification and global reset restrictions.",
+      "reviewers": "Administrator"
+    },
+    "AuditPageComponent": {
+      "checks": "Search, read-only history, effective role and scoped reset operation IDs",
+      "reviewers": "Security auditor"
+    },
+    "Feed controls": {
+      "checks": "Start, pause, speed, exact pause points, exercise reset and isolation. Verify separate global administrator controls, service interruption and recovery.",
+      "reviewers": "Planner, administrator"
+    },
+    "Live screens": {
+      "checks": "Every row in 8.4, with a filter set, a record selected and a form half filled in",
+      "reviewers": "Planner, decision owner, reviewer"
+    },
+    "Synthetic labels": {
+      "checks": "Banner on every screen at every size; labels on charts and results",
+      "reviewers": "All roles"
+    },
+    "Demo story": {
+      "checks": "Every step gives the expected result; the story reads naturally; both endings work",
+      "reviewers": "Presenter, and one person new to the software"
+    },
+    "Second run": {
+      "checks": "Reset, then the whole story again with the same figures",
+      "reviewers": "Presenter"
+    }
+  }
+}

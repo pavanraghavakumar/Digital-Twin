@@ -1,0 +1,146 @@
+{
+  "DT-F01.A1": {
+    "records": 2,
+    "reports": 3
+  },
+  "DT-F01.A2": {
+    "availability": [
+      "known_available",
+      "known_limited"
+    ],
+    "observed_xt": [
+      1700000,
+      1790000
+    ],
+    "assumption_label": "Working assumption",
+    "captured_assumption_id_matches": true,
+    "captured_value": "known_limited"
+  },
+  "DT-F02.A1": {
+    "observed_xt": [
+      1600000,
+      1500000
+    ],
+    "received_xt": [
+      1700000,
+      1800000
+    ],
+    "current": "known_limited"
+  },
+  "DT-F02.A2": {
+    "totals": [
+      7,
+      2,
+      1
+    ],
+    "at_boundary": "current",
+    "one_ms_later": "stale",
+    "last_value_retained": true
+  },
+  "DT-F03.A1": {
+    "records": 3,
+    "event_opens_source": true
+  },
+  "DT-F03.A2": {
+    "area": [
+      "known_limited",
+      1750000
+    ],
+    "record": [
+      "known_limited",
+      1750000
+    ],
+    "missing_location": "Unspecified"
+  },
+  "DT-F04.A1": {
+    "milestones_present": true,
+    "outcome_present": true
+  },
+  "DT-F04.A2": {
+    "current": "known_limited",
+    "run_input": "known_available"
+  },
+  "DT-F05.A1": {
+    "feasible_count": 2,
+    "durations_min": [
+      30,
+      20
+    ],
+    "staff_min": [
+      30,
+      40
+    ],
+    "rationales_present": true
+  },
+  "DT-F05.A2": {
+    "constraint": "staff_hours",
+    "shortfall_hours": 0.5,
+    "version": 2,
+    "edited_run_started": true
+  },
+  "DT-F06.A1": {
+    "minutes_gained": 5,
+    "extra_staff_hours": 0.75,
+    "other_baseline_flagged": true
+  },
+  "DT-F06.A2": {
+    "initial_decision_unchanged": true,
+    "original_evidence_present": true,
+    "actor_recorded": true,
+    "time_recorded": true,
+    "reason_recorded": true
+  },
+  "DT-F07.A1": {
+    "delay_min": 4,
+    "decision_link": true,
+    "report_links": true
+  },
+  "DT-F07.A2": {
+    "visible_at_decision": false,
+    "visible_later": true,
+    "note_preserved": true
+  },
+  "DT-F08.A1": {
+    "completed": [
+      "open",
+      "report",
+      "run",
+      "decide"
+    ]
+  },
+  "DT-F08.A2": {
+    "restarted_offline": true,
+    "decision_xt": 1800000,
+    "note_xt": 1900000
+  },
+  "DT-F09.A1": {
+    "met": 3,
+    "denominator": 5,
+    "cases_with_outcome_and_assumptions": 5
+  },
+  "DT-F09.A2": {
+    "met": 3,
+    "denominator": 4,
+    "failed": 1,
+    "retry_visible": true
+  },
+  "DT-F10.A1": {
+    "delayed_activity": "handover",
+    "delay_traced": true,
+    "same_injection": true,
+    "attainment_change_shown": true
+  },
+  "DT-F11.A1": {
+    "before": [
+      400,
+      350,
+      250
+    ],
+    "after": [
+      399,
+      351,
+      250
+    ],
+    "change_opens_source": true
+  }
+}
