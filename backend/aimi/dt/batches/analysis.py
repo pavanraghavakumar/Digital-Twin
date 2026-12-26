@@ -34,8 +34,10 @@ def frequency(met, n, seeded):
     return dict(
         result,
         frequency=rate,
-        lower_95=max(0, (rate + shift / 2 - width) / (1 + shift)),
-        upper_95=min(1, (rate + shift / 2 + width) / (1 + shift)),
+        # At the boundaries the Wilson root is exact. Subtracting nearly
+        # equal floating-point terms otherwise excludes 0/3 or 10/10.
+        lower_95=0.0 if met == 0 else (rate + shift / 2 - width) / (1 + shift),
+        upper_95=1.0 if met == n else (rate + shift / 2 + width) / (1 + shift),
         label=f"Met in {met} of {n} {wording} cases",
     )
 

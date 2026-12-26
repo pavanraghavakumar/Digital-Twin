@@ -39,7 +39,14 @@ class SourceInput(Strict):
 class SourceEdit(Strict):
     enabled: bool
     reason: str = Field(min_length=5, max_length=500)
-    _reason = field_validator("reason")(business)
+
+    @field_validator("reason")
+    @classmethod
+    def reasoned(cls, value):
+        label = business(value)
+        if len(label) < 5:
+            raise ValueError("Give a reason of at least five characters.")
+        return label
 
 
 class BusinessValues(Strict):

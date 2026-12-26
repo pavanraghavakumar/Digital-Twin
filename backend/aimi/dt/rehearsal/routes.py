@@ -136,6 +136,26 @@ def inject(request: Request, xid: str, body: m.InjectionInput) -> m.InjectionDet
     return write(request, xid, "dt.injection.created", body.model_dump(), save)
 
 
+def _staff_blockers(run, item, milestones):
+    if item["start_xt"] is not None:
+        return [v for v, a in milestones.items() if a["end_xt"] == item["start_xt"]]
+    # No release was observed before the horizon. Follow a delayed holder
+    # only if its release would have made enough people available. A task
+    # larger than the whole team is blocked independently of the handover.
+    capacity = run["resources"]["max_concurrent_staff"]
+    if not capacity or item["staff"] > capacity:
+        return []
+    held = {key: a for key, a in milestones.items() if a["status"] == "incomplete"}
+    free = capacity - sum(a["staff"] for a in held.values())
+    return [
+        key
+        for key, a in held.items()
+        if free < item["staff"] <= free + a["staff"]
+        and a["planned_end_xt"] is not None
+        and a["planned_end_xt"] < run["horizon_xt"]
+    ]
+
+
 def trace(run, plan, event):
     if run["status"] != "succeeded":
         return []
@@ -159,9 +179,7 @@ def trace(run, plan, event):
                 break
             if cause == "staff":
                 path.append("staff")
-                candidates = [
-                    v for v, a in milestones.items() if a["end_xt"] and a["end_xt"] == item["start_xt"]
-                ]
+                candidates = _staff_blockers(run, item, milestones)
             else:
                 candidates = predecessors.get(current, [])
             delayed = [p for p in candidates if p not in path and milestones[p]["delay_cause"]]

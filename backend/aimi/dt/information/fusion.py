@@ -358,6 +358,10 @@ def derive(reports, resolutions):
 
 def _observe(by_field, report):
     for field in report["values"]:
+        # An area and its optional point are one claim. Keeping an independent
+        # "latest x/y" can discard the point chosen in an area resolution.
+        if field in ("x_m", "y_m"):
+            continue
         latest = by_field[field]
         sid = report["source_id"]
         if sid not in latest or order(report) > order(latest[sid]):
@@ -384,7 +388,16 @@ def _winners(by_field, resolutions):
             selected = next((r for r in rows if r["id"] == resolution["report_id"]), None)
         winner = selected or newest
         value = winner["values"][field]
-        support = sum(1 for r in recent if r["values"][field] == value)
+        if field == "area" and len(recent) > 1:
+            # Two reports can disagree on the position within the same area.
+            # This must be resolvable on the area, never one axis at a time.
+            support = sum(
+                1
+                for r in recent
+                if all(r["values"].get(k) == winner["values"].get(k) for k in ("area", "x_m", "y_m"))
+            )
+        else:
+            support = sum(1 for r in recent if r["values"][field] == value)
         confidence = round(winner["trust"] * winner["quality"] * support / (100 * len(recent)))
         result[field] = dict(
             field=field,
@@ -403,11 +416,10 @@ def _winners(by_field, resolutions):
             resolution_id=resolution["id"] if selected else None,
             head_resolution_id=resolution["id"] if resolution else None,
         )
-    # A point is inseparable from its area claim. A transfer without a replacement clears it.
-    for code in ("x_m", "y_m"):
-        if code in result and result[code]["report_id"] != result.get("area", {}).get("report_id"):
-            del result[code]
-    return result
+        if field == "area" and "x_m" in winner["values"]:
+            for axis in ("x_m", "y_m"):
+                result[axis] = dict(result[field], field=axis, value=winner["values"][axis])
+    return dict(sorted(result.items())) if "x_m" in result else result
 
 
 def reproject(j, rid):

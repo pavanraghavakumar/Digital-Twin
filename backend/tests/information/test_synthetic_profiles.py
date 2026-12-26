@@ -7,6 +7,7 @@ from statistics import quantiles
 from time import perf_counter
 from uuid import uuid4
 
+from aimi.app import create_app
 from aimi.dt import packages
 from aimi.dt.picture.common import instant
 from aimi.dt.picture.projection import check_projections, project, replay, reports_for
@@ -26,17 +27,35 @@ def test_dr19_profiles_round_trip_conflict_receipt_and_legacy(monkeypatch, tmp_p
     source = json.loads(fixture.read_text(encoding="utf-8"))
     with ExitStack() as stack:
         d = test_wave3.Demo(stack, tmp_path / "aimi.sqlite")
+        legacy = d.call("/reports")
+        assert legacy["total"] and all(r["profile"] is None for r in legacy["items"])
         assert d.call("/reports?profiles_only=true")["total"] == 0
         cloud = scopes[2]
+
+        def audits():
+            return d.db.execute(
+                """SELECT actor_role_code,scope_id,object_id FROM core_audit_event
+                WHERE exercise_id=? AND action='dt.report.submitted' ORDER BY seq""",
+                (cloud["generation"],),
+            ).fetchall()
 
         def send(rows):
             return d.call("/reports", rows, exercise=cloud)
 
         before = d.call("/summary", exercise=cloud)["total"]
-        first = send(source)
+        initial = audits()
+        d.call("/reports", source, exercise=cloud, client=d.client("viewer"), code=403)
+        d.call("/reports", source, exercise=cloud | {"generation": d.north["generation"]}, code=409)
+        assert d.call("/reports?profiles_only=true", exercise=cloud)["total"] == 0
+        assert audits() == initial
+        first = d.call("/reports", source, exercise=cloud, key="import")
+        assert d.call("/reports", source, exercise=cloud, key="import") == first
+        assert len(audits()) == len(initial) + 1
+        assert tuple(audits()[-1]) == ("DT_PLANNER", cloud["id"], cloud["id"])
         assert len(first["accepted"]) == 7 and len(first["unresolved"]) == 1, first["rejected"]
         duplicate = send(source)
         assert duplicate["accepted"] == first["accepted"]
+        assert duplicate["unresolved"] == first["unresolved"]
         assert duplicate["committed_seq"] == first["committed_seq"]
         wrong = send(
             [
@@ -53,7 +72,8 @@ def test_dr19_profiles_round_trip_conflict_receipt_and_legacy(monkeypatch, tmp_p
             ["profile_version", "unit", "different content", "data_origin", "source"],
             strict=True,
         ):
-            assert key in row["reason"]
+            assert key in row["reason"] and row["external_ref"] == source[0]["external_ref"]
+        assert wrong["committed_seq"] == first["committed_seq"]
         early = d.call("/reports?profiles_only=true&as_of_xt=2026-12-25T13:58:00Z", exercise=cloud)
         assert early["total"] == 7
         assert {r["profile"]["family"] for r in early["items"]} == {r["family"] for r in source}
@@ -72,12 +92,50 @@ def test_dr19_profiles_round_trip_conflict_receipt_and_legacy(monkeypatch, tmp_p
         assert known("58").conflicts[0].closed is None and known("59").conflicts[0].closed is not None
         complete = d.call("/reports?profiles_only=true", exercise=cloud)
         assert complete["total"] == 8 and complete["items"][0]["external_ref"] == "OFFLINE-LATE-1"
+        assert {r["profile"]["layer"] for r in complete["items"]} == {
+            "land",
+            "air",
+            "sea",
+            "imagery",
+            "coverage",
+            "communications",
+        }
+        originals = {r["external_ref"]: r for r in source}
+        for item in complete["items"]:
+            original = originals[item["external_ref"]]
+            assert item["data_origin"] == "synthetic" and item["basis"] == "recorded"
+            assert item["source"] == original["source"] and item["shared_ref"] == original["shared_ref"]
+            for key in ("observed_xt", "received_xt"):
+                assert instant(item[key]) == instant(original[key])
+            for key in (
+                "profile",
+                "profile_version",
+                "family",
+                "layer",
+                "quality",
+                "unit",
+                "area",
+                "point_m",
+                "coverage_m",
+            ):
+                assert item["profile"][key] == original.get(key)
+            assert item["values"].get("status_note") == original.get("annotation")
+            assert item["values"].get("availability") == original.get("availability")
         assert d.call("/summary", exercise=cloud)["total"] == before
         assert not check_projections(d.db, cloud["generation"])
+        d.app = create_app(d.path, feed_token=d.token, now=lambda: d.stamp)
+        d.http = d.client("demo-planner")
+        assert send(source)["committed_seq"] == first["committed_seq"]
+        assert d.call("/reports?profiles_only=true", exercise=cloud)["items"] == complete["items"]
+        assert (
+            d.call("/reports?profiles_only=true&as_of_xt=2026-12-25T13:58:00Z", exercise=cloud)["items"]
+            == early["items"]
+        )
+        assert d.call("/reports")["items"] == legacy["items"]
 
 
-def test_dt_f11_a1_synthetic_register_keyset_transfer_and_source(demo):
-    d = demo
+def install_register(d):
+    """Create the same 1,000 identifiable facilities for transfer and restart checks."""
     g = d.north["generation"]
     ids = [str(uuid4()) for _ in range(3)]
     kind = d.db.execute(
@@ -115,6 +173,13 @@ def test_dt_f11_a1_synthetic_register_keyset_transfer_and_source(demo):
     except BaseException:
         d.db.rollback()
         raise
+    return ids, subjects
+
+
+def test_dt_f11_a1_synthetic_register_keyset_transfer_and_source(demo):
+    d = demo
+    g = d.north["generation"]
+    ids, subjects = install_register(d)
 
     def distribution():
         result = d.call("/summary?ref_prefix=F11-")

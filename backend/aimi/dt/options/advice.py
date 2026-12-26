@@ -2,6 +2,7 @@
 
 import json
 import math
+import re
 from statistics import fmean
 from uuid import uuid4
 
@@ -30,6 +31,45 @@ LIMIT = (
 )
 
 
+def _consistent(fitted: ModelEvidence) -> bool:
+    """Validate the local recipe and reconcile each held-out slice before scoring."""
+    stats = fitted.validation
+    training = [i for i in range(learned.GROUPS) if i % 5]
+    held = [i for i in range(learned.GROUPS) if not i % 5]
+    if (
+        fitted.seed != learned.SEED
+        or not re.fullmatch("[0-9a-f]{64}", fitted.data_sha256)
+        or fitted.training_groups != training
+        or fitted.held_out_groups != held
+        or stats.metric != learned.METRIC
+        or stats.criterion != learned.CRITERION
+        or stats.training_count != 2 * len(training)
+        or stats.held_out_count != 2 * len(held)
+        or stats.exclusions != 0
+        or not 0 <= stats.outliers <= stats.held_out_count
+        or not 0 <= stats.lower_95 <= stats.brier <= stats.upper_95 <= 1
+        or set(stats.domains) != set(learned.DOMAINS)
+    ):
+        return False
+    for domain, values in stats.domains.items():
+        expected = sum(2 for group in held if learned.DOMAINS[group % len(learned.DOMAINS)] == domain)
+        if (
+            set(values) != {"n", "brier", "baseline_brier"}
+            or values["n"] != expected
+            or not 0 <= values["brier"] <= 1
+            or not 0 <= values["baseline_brier"] <= 1
+        ):
+            return False
+    return all(
+        math.isclose(
+            sum(row["n"] * row[key] for row in stats.domains.values()) / stats.held_out_count,
+            getattr(stats, key),
+            abs_tol=1e-12,
+        )
+        for key in ("brier", "baseline_brier")
+    )
+
+
 def model():
     try:
         fitted = ModelEvidence.model_validate(learned.fitted())
@@ -38,9 +78,7 @@ def model():
             fitted.version != learned.VERSION
             or set(fitted.coefficients) != set(learned.FEATURES)
             or not all(math.isfinite(v) for v in fitted.coefficients.values())
-            or not fitted.training_groups
-            or not fitted.held_out_groups
-            or set(fitted.training_groups) & set(fitted.held_out_groups)
+            or not _consistent(fitted)
             or not 0 <= stats.brier < stats.baseline_brier <= 1
         ):
             raise ValueError("Invalid model")

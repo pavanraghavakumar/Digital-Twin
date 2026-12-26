@@ -80,6 +80,32 @@ def test_grouped_evaluation_and_model_validation(monkeypatch):
         model()
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda m: m.update(seed=0),
+        lambda m: m.update(data_sha256="unidentified"),
+        lambda m: m["training_groups"].append(m["training_groups"][0]),
+        lambda m: m["held_out_groups"].pop(),
+        lambda m: m["validation"].update(held_out_count=1),
+        lambda m: m["validation"].update(upper_95=0.0),
+        lambda m: m["validation"].update(outliers=-1),
+        lambda m: m["validation"]["domains"].pop("allocation"),
+        lambda m: m["validation"]["domains"]["service"].update(n=0),
+        lambda m: m["validation"]["domains"]["service"].update(brier=0.0),
+        lambda m: m["coefficients"].update(intercept=float("nan")),
+    ],
+)
+def test_inconsistent_schedule_model_metadata_fails_closed(monkeypatch, change):
+    # model() returns a detached representation. Never modify the training cache.
+    candidate = model()
+    change(candidate)
+    monkeypatch.setattr(learned, "fitted", lambda: candidate)
+    with pytest.raises(Problem) as error:
+        model()
+    assert error.value.status == 503 and error.value.code == "MODEL_UNAVAILABLE"
+
+
 def test_out_of_support_schedule_cannot_win_nominal_partial_success():
     from aimi.dt.options.advice import rank
     from aimi.dt.simulation.engine import MINUTE

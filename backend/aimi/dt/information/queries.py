@@ -1,13 +1,23 @@
 """Authenticated SQL keyset windows. Counts, map and list share one SQLite read transaction."""
 
 import json
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 
-from aimi.core.http.operations import decode_cursor, encode_cursor, utc_iso
+from aimi.core.http.operations import decode_cursor, encode_cursor
+from aimi.core.http.operations import utc_iso as format_time
 
 from ..picture.common import checksum, invalid, missing
 from .fusion import source
 from .storage import MAX_BACKLOG
+
+
+def utc_iso(ms):
+    """The Windows timestamp conversion cannot represent early historical observations."""
+    if ms < 0:
+        value = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(milliseconds=ms)
+        return value.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    return format_time(ms)
 
 
 def as_of(j, seq):
@@ -112,7 +122,16 @@ def snapshot(j, paging, filters, as_of_seq=None):
         )
         table += " INDEXED BY " + index
     base = f" FROM {table} WHERE " + " AND ".join(conditions)
-    if as_of_seq is None and not (filters.get("business_key") or filters.get("prefix")):
+    # Revision 2 uses minute -1 for unreported status. Historical observations
+    # can share that bucket. An indexed range probe keeps ordinary current
+    # registers on the fast path without rewriting previously saved evidence.
+    if (
+        as_of_seq is None
+        and not (filters.get("business_key") or filters.get("prefix"))
+        and not j.db.execute(
+            "SELECT 1 FROM info_record WHERE generation=? AND stale_at<0 LIMIT 1", (j.g,)
+        ).fetchone()
+    ):
         params.update(
             minute=when // 60000, lo_time=when // 60000 * 60000, hi_time=when // 60000 * 60000 + 60000
         )
