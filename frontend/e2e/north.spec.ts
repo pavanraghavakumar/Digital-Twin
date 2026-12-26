@@ -85,6 +85,8 @@ test('North Hall through 09:30, live report latency, selection, evidence and the
   const {base}=await target(page);
   await expect(page.locator('.site-grid section')).toHaveCount(3);
   await row(page,'TF-02').getByRole('button').click();
+  await expect(page.locator('#evidence-view')).toBeFocused();
+  await expect(page).toHaveURL(/[?&]selected=[^&]+/);
   const selected=page.url();
   const geo=await page.context().newPage();
   const destination=new URL(selected);
@@ -105,8 +107,13 @@ test('North Hall through 09:30, live report latency, selection, evidence and the
   });
   await page.bringToFront();
   await expect(button(page,'Record Availability assumption')).toBeVisible();
+  const speed=page.waitForResponse(r=>r.request().method()==='PUT' && r.url().endsWith('/feed/speed'));
   await button(page,'4×').click();
+  expect((await speed).status()).toBe(200);
   await expect(button(page,'4×')).toHaveAttribute('aria-pressed','true');
+  // Wait for the other tab to receive the committed speed through the event stream.
+  // The command response alone can precede the status refresh that disables Start.
+  await expect(button(geo,'4×')).toHaveAttribute('aria-pressed','true');
   await page.evaluate(()=>{
     const observer=new MutationObserver(()=>{
       const text=document.querySelector('.picture-table .chosen')?.textContent;
