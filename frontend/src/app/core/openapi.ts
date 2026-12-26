@@ -16997,7 +16997,7 @@ export type CreateObjectiveErrors = {
      */
     415: ProblemBody;
     /**
-     * VALIDATION_FAILED
+     * VALIDATION_FAILED identifies invalid fields in errors.
      */
     422: ProblemBody;
     /**
@@ -17361,7 +17361,7 @@ export type CreateOptionErrors = {
      */
     415: ProblemBody;
     /**
-     * VALIDATION_FAILED
+     * VALIDATION_FAILED identifies invalid fields in errors. PLAN_CYCLE names cycle members in the predecessors error.
      */
     422: ProblemBody;
     /**
@@ -17495,6 +17495,10 @@ export type DismissOptionData = {
          * Distinct retry key for this operation and payload.
          */
         'Idempotency-Key': string;
+        /**
+         * Quoted current version of the resource being edited.
+         */
+        'If-Match': string;
     };
     path: {
         /**
@@ -17532,7 +17536,7 @@ export type DismissOptionErrors = {
      */
     405: ProblemBody;
     /**
-     * VERSION_CONFLICT
+     * VERSION_CONFLICT returns current_version for a stale If-Match. Refresh the option before submitting another edit. Other conflicts retain their code.
      */
     409: ProblemBody;
     /**
@@ -17590,6 +17594,10 @@ export type SetReferenceData = {
          * Distinct retry key for this operation and payload.
          */
         'Idempotency-Key': string;
+        /**
+         * Quoted current version of the resource being edited.
+         */
+        'If-Match': string;
     };
     path: {
         /**
@@ -17627,7 +17635,7 @@ export type SetReferenceErrors = {
      */
     405: ProblemBody;
     /**
-     * VERSION_CONFLICT
+     * VERSION_CONFLICT returns current_version for a stale If-Match. Refresh the option before submitting another edit. Other conflicts retain their code.
      */
     409: ProblemBody;
     /**
@@ -17779,6 +17787,10 @@ export type CreateOptionVersionData = {
          * Distinct retry key for this operation and payload.
          */
         'Idempotency-Key': string;
+        /**
+         * Quoted current version of the resource being edited.
+         */
+        'If-Match': string;
     };
     path: {
         /**
@@ -17816,7 +17828,7 @@ export type CreateOptionVersionErrors = {
      */
     405: ProblemBody;
     /**
-     * VERSION_CONFLICT
+     * VERSION_CONFLICT returns current_version for a stale If-Match. Refresh the option before submitting another edit. Other conflicts retain their code.
      */
     409: ProblemBody;
     /**
@@ -17828,7 +17840,7 @@ export type CreateOptionVersionErrors = {
      */
     415: ProblemBody;
     /**
-     * VALIDATION_FAILED
+     * VALIDATION_FAILED identifies invalid fields in errors. PLAN_CYCLE names cycle members in the predecessors error.
      */
     422: ProblemBody;
     /**
@@ -19911,7 +19923,7 @@ export type CreateRunErrors = {
      */
     415: ProblemBody;
     /**
-     * VALIDATION_FAILED
+     * VALIDATION_FAILED identifies invalid fields in errors. PLAN_CYCLE names cycle members in the predecessors error.
      */
     422: ProblemBody;
     /**

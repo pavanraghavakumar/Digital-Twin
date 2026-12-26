@@ -1,10 +1,13 @@
 """Search bounds, reproducible Pareto choices and immutable plan versions."""
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
+from test_admin_support import grant
 from test_admin_support import runtime as runtime
 from test_admin_support import store as store
 from test_picture import stamp
@@ -97,6 +100,105 @@ def test_dt_f05_a2(planning):
     assert x.request("/runs/" + original["id"])["result_sha256"] == original["result_sha256"]
     result = run(x, dict(x.run_body, option_version_id=edited["head"]["id"], max_staff_min=short["need"]))
     assert result["objective_met"] and result["completion_xt"] == stamp(55)
+
+
+def test_two_planners_cannot_fork_one_option_head(planning):
+    x = planning
+    grant(x.db, "none", "DT_PLANNER", x.xid)
+    draft = x.request("/options", dict(name="Shared alternative", plan=x.current["head"]["plan"]))
+    root = f"/options/{draft['id']}"
+    path = root + "/versions"
+    # Both sessions read version one. Neither may see the other's write before
+    # preparing its payload, even on a host that schedules the writers serially.
+    start = Barrier(2, timeout=30)
+
+    def propose(actor):
+        headers = {"Cookie": f"aimi_session={actor}", "Idempotency-Key": str(uuid4())}
+        base = x.request(root, headers=headers)
+        assert base["head"] == draft["head"] and base["version"] == 1
+        headers["If-Match"] = '"1"'
+        body = dict(plan=base["head"]["plan"], reason=f"Confirmed by {actor}")
+        start.wait()
+        return x.client.post(x.base + path, json=body, headers=headers), actor, headers, body
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = sorted(pool.map(propose, ["author", "none"]), key=lambda row: row[0].status_code)
+    saved, actor, headers, body = first
+    conflict, other, other_headers, other_body = second
+    assert (saved.status_code, conflict.status_code) == (200, 409)
+    assert conflict.json()["code"] == "VERSION_CONFLICT"
+    assert conflict.json()["current_version"] == saved.json()["version"] == 2
+    head = saved.json()["head"]
+    assert head["created_by"] == actor and head["rationale"]["reason"] == body["reason"]
+    assert head["derived_from_id"] == draft["head"]["id"]
+    assert saved.json()["data_origin"] == "synthetic" and saved.json()["generation"] == x.g
+    assert x.request(path, body, headers=headers) == saved.json()
+    history = x.request(path)
+    assert history["total"] == 2 and history["items"] == [head, draft["head"]]
+    assert x.request(root)["head"] == head
+    assert [
+        tuple(r)
+        for r in x.db.execute(
+            "SELECT actor_user_id,actor_role_code FROM core_audit_event WHERE action='dt.option.amended' "
+            "AND object_id=? AND exercise_id=?",
+            (draft["id"], x.g),
+        )
+    ] == [(actor, "DT_PLANNER")]
+    assert [
+        r[0]
+        for r in x.db.execute(
+            "SELECT seq FROM core_change_event WHERE topic='dt.option.amended' AND object_id=? AND exercise_id=?",
+            (draft["id"], x.g),
+        )
+    ] == [saved.json()["seq"]]
+
+    # The losing draft is still usable after an explicit review against the new head.
+    retry = x.request(path, other_body, headers={**other_headers, "If-Match": '"2"'})
+    assert retry["version"] == 3 and retry["head"]["derived_from_id"] == head["id"]
+    assert (
+        retry["head"]["created_by"] == other and retry["head"]["rationale"]["reason"] == other_body["reason"]
+    )
+
+
+def test_lean_edit_failure_cannot_publish_a_revision_or_consume_a_retry_key(planning):
+    x = planning
+    outcome = x.request("/option-generations", x.conditions)
+    lean = next(item for item in outcome["options"] if item["name"] == "Lean")
+    initial = lean["head"]
+    root = f"/options/{lean['id']}"
+    path = root + "/versions"
+    first = run(x, dict(x.run_body, option_version_id=initial["id"]))
+    patch = dict(plan=x.current["head"]["plan"], reason="Compare the original sequence with Lean.")
+    key = {"Idempotency-Key": str(uuid4())}
+    x.request(path, patch, 403, headers={"Cookie": "aimi_session=owner"})
+    x.request(path, patch, 409, headers={"X-Generation": "superseded"})
+    x.request(path, dict(patch, plan=patch["plan"][:-1]), 422)
+    x.db.execute("""CREATE TRIGGER reject_edit BEFORE INSERT ON core_audit_event
+                   WHEN NEW.action='dt.option.amended' BEGIN SELECT RAISE(ABORT,'audit unavailable'); END""")
+    x.request(path, patch, 500, headers=key)
+    assert x.request(root)["version"] == 1 and x.request(path)["items"] == [initial]
+    assert not x.db.execute(
+        "SELECT 1 FROM core_change_event WHERE topic='dt.option.amended' AND object_id=?", (lean["id"],)
+    ).fetchone()
+    assert not x.db.execute(
+        "SELECT 1 FROM core_audit_event WHERE action='dt.option.amended' AND object_id=?", (lean["id"],)
+    ).fetchone()
+    assert not x.db.execute(
+        "SELECT 1 FROM core_idempotency WHERE key=?", (key["Idempotency-Key"],)
+    ).fetchone()
+    x.db.execute("DROP TRIGGER reject_edit")
+
+    edited = x.request(path, patch, headers=key)
+    assert edited["version"] == 2 and edited["head"]["derived_from_id"] == initial["id"]
+    assert edited["head"]["content_sha256"] != initial["content_sha256"]
+    assert edited["head"]["evidence"] == initial["evidence"]
+    later = run(x, dict(x.run_body, option_version_id=edited["head"]["id"]))
+    assert later["option_version_id"] == edited["head"]["id"]
+    assert later["completion_xt"] == stamp(75) and not later["objective_met"]
+    x.request(root + "/dismiss", {}, headers={"If-Match": '"2"'})
+    assert x.request(path)["items"] == [edited["head"], initial]
+    assert x.request("/runs/" + first["id"])["result_sha256"] == first["result_sha256"]
+    assert first["completion_xt"] == stamp(55) and first["objective_met"]
 
 
 def test_reference_switch_dismiss_page_permissions_and_no_reference(planning):

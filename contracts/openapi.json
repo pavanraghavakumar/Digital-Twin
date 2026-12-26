@@ -33701,7 +33701,7 @@
                 }
               }
             },
-            "description": "VALIDATION_FAILED"
+            "description": "VALIDATION_FAILED identifies invalid fields in errors."
           },
           "429": {
             "content": {
@@ -34524,7 +34524,7 @@
                 }
               }
             },
-            "description": "VALIDATION_FAILED"
+            "description": "VALIDATION_FAILED identifies invalid fields in errors. PLAN_CYCLE names cycle members in the predecessors error."
           },
           "429": {
             "content": {
@@ -34809,6 +34809,17 @@
               "minLength": 1,
               "type": "string"
             }
+          },
+          {
+            "description": "Quoted current version of the resource being edited.",
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -34897,7 +34908,7 @@
                 }
               }
             },
-            "description": "VERSION_CONFLICT"
+            "description": "VERSION_CONFLICT returns current_version for a stale If-Match. Refresh the option before submitting another edit. Other conflicts retain their code."
           },
           "413": {
             "content": {
@@ -35025,6 +35036,17 @@
               "minLength": 1,
               "type": "string"
             }
+          },
+          {
+            "description": "Quoted current version of the resource being edited.",
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -35113,7 +35135,7 @@
                 }
               }
             },
-            "description": "VERSION_CONFLICT"
+            "description": "VERSION_CONFLICT returns current_version for a stale If-Match. Refresh the option before submitting another edit. Other conflicts retain their code."
           },
           "413": {
             "content": {
@@ -35455,6 +35477,17 @@
               "minLength": 1,
               "type": "string"
             }
+          },
+          {
+            "description": "Quoted current version of the resource being edited.",
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -35536,7 +35569,7 @@
                 }
               }
             },
-            "description": "VERSION_CONFLICT"
+            "description": "VERSION_CONFLICT returns current_version for a stale If-Match. Refresh the option before submitting another edit. Other conflicts retain their code."
           },
           "413": {
             "content": {
@@ -35566,7 +35599,7 @@
                 }
               }
             },
-            "description": "VALIDATION_FAILED"
+            "description": "VALIDATION_FAILED identifies invalid fields in errors. PLAN_CYCLE names cycle members in the predecessors error."
           },
           "429": {
             "content": {
@@ -40322,7 +40355,7 @@
                 }
               }
             },
-            "description": "VALIDATION_FAILED"
+            "description": "VALIDATION_FAILED identifies invalid fields in errors. PLAN_CYCLE names cycle members in the predecessors error."
           },
           "429": {
             "content": {

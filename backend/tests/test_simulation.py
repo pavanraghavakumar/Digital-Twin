@@ -129,6 +129,96 @@ def test_dt_f04_a2(planning):
     assert counts() == fixed
 
 
+def test_objective_commit_is_authorised_audited_once_and_freezes_resource_limits(planning):
+    x = planning
+    key = {"Idempotency-Key": str(uuid4())}
+    body = dict(
+        name="Resource envelope",
+        completion=["REPORT", "INSPECT"],
+        deadline_xt=stamp(59),
+        max_staff_min=125,
+        max_concurrent_staff=9,
+    )
+    x.client.cookies.set("aimi_session", "owner")
+    x.request("/objectives", body, 403, headers=key)
+    x.client.cookies.set("aimi_session", "author")
+    x.request("/objectives", body, 409, headers={**key, "X-Generation": "gen"})
+    x.request("/objectives", body, 403, headers={**key, "X-CSRF-Token": "wrong"})
+    assert x.request("/objectives")["total"] == 1
+    saved = x.request("/objectives", body, headers=key)
+    assert x.request("/objectives", dict(reversed(body.items())), headers=key) == saved
+    x.request("/objectives", dict(body, max_staff_min=126), 409, headers=key)
+    assert x.request("/objectives")["items"][0]["id"] == saved["id"]
+    assert [
+        tuple(row)
+        for row in x.db.execute(
+            """SELECT actor_user_id,actor_role_code,scope_id,object_id FROM core_audit_event
+            WHERE exercise_id=? AND action='dt.objective.created'""",
+            (x.g,),
+        )
+    ] == [("author", "DT_PLANNER", x.xid, saved["id"])]
+    change = x.db.execute(
+        "SELECT topic,object_id FROM core_change_event WHERE seq=?", (saved["seq"],)
+    ).fetchone()
+    assert tuple(change) == ("dt.objective.created", saved["id"])
+    request = dict(x.run_body, objective_id=saved["id"])
+    result = queue(x, request)
+    rerun = queue(x, dict(reversed(request.items())))
+    assert result["input_sha256"] == rerun["input_sha256"]
+    assert result["conditions_sha256"] == rerun["conditions_sha256"]
+    frozen = freeze(x.db, x.g, request)
+    assert checksum(frozen) == result["input_sha256"]
+    assert checksum(frozen["conditions"]) == result["conditions_sha256"]
+    assert frozen["conditions"]["completion"] == ["INSPECT", "REPORT"]
+    assert frozen["conditions"]["max_staff_min"] == 125
+    assert frozen["conditions"]["max_concurrent_staff"] == 9
+    assert frozen["conditions"]["deadline_xt"] == START + 59 * MINUTE
+    for change in [dict(horizon_xt=stamp(91)), dict(max_staff_min=120), dict(max_concurrent_staff=8)]:
+        altered = freeze(x.db, x.g, request | change)
+        assert checksum(altered["conditions"]) != result["conditions_sha256"]
+        assert checksum(altered) != result["input_sha256"]
+
+
+def test_validation_rejects_foreign_cases_and_invalid_graph_before_publication(planning):
+    x = planning
+    # The seed contains a real case for a different exercise. Its contents
+    # must be invisible even to a planner assigned to both scopes.
+    assert x.db.execute(
+        """SELECT 1 FROM dt_case c JOIN dt_case_set s ON c.case_set_id=s.id
+           WHERE s.exercise_id!=? AND c.id='case'""",
+        (x.g,),
+    ).fetchone()
+
+    def inventory():
+        return tuple(
+            x.db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+            for table in (
+                "dt_objective",
+                "dt_option",
+                "dt_option_version",
+                "dt_run",
+                "core_task",
+                "core_change_event",
+            )
+        )
+
+    before = inventory()
+    for case_id in ("case", "absent"):
+        assert x.request("/runs", dict(x.run_body, case_id=case_id), 404)["code"] == "NOT_FOUND"
+    plan = x.current["head"]["plan"]
+    cycle = [dict(r, predecessors=["REPORT"]) if r["code"] == "INSPECT" else r for r in plan]
+    problem = x.request("/options", dict(name="Cycle", plan=cycle), 422)
+    assert problem["code"] == "PLAN_CYCLE"
+    assert all(r["code"] in str(problem["errors"]) for r in plan)
+    unknown = [dict(r, predecessors=["MISSING"]) if r["code"] == "INSPECT" else r for r in plan]
+    missing = x.request("/options", dict(name="Absent predecessor", plan=unknown), 422)
+    assert missing["code"] != "PLAN_CYCLE" and "MISSING" in str(missing["errors"])
+    for limit in ("max_staff_min", "max_concurrent_staff"):
+        for value in (0, -1, True, 1.5):
+            x.request("/runs", dict(x.run_body, **{limit: value}), 422)
+    assert inventory() == before
+
+
 def test_scoped_validation_whole_minutes_foreign_keys_and_late_incomplete(planning):
     x = planning
     for field, value in [

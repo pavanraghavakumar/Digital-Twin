@@ -91,6 +91,52 @@ def test_horizon_charge_all_failure_reasons_and_blockers():
     assert exact["objective_met"] and exact["completion_xt"] == 5 * MINUTE
 
 
+def test_no_enabling_event_means_zero_effort_and_no_invented_finish():
+    data = exercise(
+        step("A", staff=3),
+        step("B", required_refs=["H"]),
+        step("C", predecessors=["A"]),
+        max_concurrent_staff=2,
+        available={"H": "known_unavailable"},
+        stop=24 * 60,
+    )
+    frozen = deepcopy(data)
+    result = simulate(data)
+    assert data == frozen and simulate(frozen) == result
+    assert result["completion_xt"] is None and result["staff_min"] == 0
+    assert not result["objective_met"]
+    assert result["failure_reasons"] == ["insufficient_resources", "incomplete_activity"]
+    assert [r["delay_cause"] for r in result["activities"]] == ["staff", "unavailable:H", "predecessor:A"]
+    for row in result["activities"]:
+        assert row["status"] == "not_started" and row["staff_min"] == 0
+        assert row["start_xt"] is None and row["end_xt"] is None
+
+
+def test_shortage_expires_before_a_start_and_exact_horizon_finish_respects_effort_limit():
+    data = exercise(
+        step("A", 4, 5),
+        step("B", 4, 5, predecessors=["A"]),
+        max_concurrent_staff=4,
+        max_staff_min=40,
+        deadline=12,
+        stop=12,
+        changes=[dict(kind="reduce_staff", at_xt=4 * MINUTE, amount=1, duration_min=3)],
+    )
+    original = deepcopy(data)
+    result = simulate(data)
+    assert original == data
+    assert activity(result, "A")["end_xt"] == 5 * MINUTE
+    assert activity(result, "B")["start_xt"] == 7 * MINUTE
+    assert activity(result, "B")["delay_cause"] == "temporary:staff"
+    assert result["objective_met"] and result["staff_min"] == 40
+    assert result["completion_xt"] == 12 * MINUTE
+    original["conditions"]["max_staff_min"] = 39
+    over = simulate(original)
+    assert not over["objective_met"] and over["failure_reasons"] == ["insufficient_resources"]
+    assert over["activities"] == result["activities"]
+    assert over["result_sha256"] != result["result_sha256"]
+
+
 def test_finishes_apply_then_simultaneous_changes_then_stable_starts():
     data = exercise(
         step("B"),

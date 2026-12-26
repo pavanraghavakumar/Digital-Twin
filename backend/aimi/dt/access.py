@@ -164,6 +164,7 @@ def change(
                 result.get("id", target)
                 if action
                 in {
+                    "dt.objective.created",
                     "dt.case_set.created",
                     "dt.case_set.sampled",
                     "dt.batch.created",

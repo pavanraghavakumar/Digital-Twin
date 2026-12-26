@@ -76,10 +76,23 @@ class ContractApp(FastAPI):
                         "setPausePoints",
                         "changeClock",
                         "applyUpdate",
+                        "createOptionVersion",
+                        "dismissOption",
+                        "setReference",
                     }:
                         headers["If-Match"] = (True, "Quoted current version of the resource being edited.")
                     if name == "streamExercise":
                         headers["Last-Event-ID"] = (False, "Last applied exercise event sequence.")
+                    if name in {"createOptionVersion", "dismissOption", "setReference"}:
+                        operation["responses"]["409"]["description"] = (
+                            "VERSION_CONFLICT returns current_version for a stale If-Match. "
+                            "Refresh the option before submitting another edit. Other conflicts retain their code."
+                        )
+                    if name in {"createOption", "createOptionVersion", "createRun", "createObjective"}:
+                        detail = "VALIDATION_FAILED identifies invalid fields in errors."
+                        if name != "createObjective":
+                            detail += " PLAN_CYCLE names cycle members in the predecessors error."
+                        operation["responses"]["422"]["description"] = detail
                     for header, (required, description) in headers.items():
                         params = operation.setdefault("parameters", [])
                         record = next(

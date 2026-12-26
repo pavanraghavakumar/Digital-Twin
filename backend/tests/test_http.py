@@ -206,6 +206,41 @@ def test_problems_logs_and_no_changes_on_failed_validation(client, tmp_path):
     assert all("duration_ms" in json.loads(line) for line in log.splitlines())
 
 
+def test_editing_an_option_requires_the_current_version_in_the_contract():
+    paths = json.loads(export())["paths"]
+    options = "/api/v1/dt/exercises/{xid}/options"
+    for action in ("/versions", "/dismiss", "/set-reference"):
+        operation = paths[options + "/{oid}" + action]["post"]
+        required = {p["name"] for p in operation["parameters"] if p["in"] == "header" and p["required"]}
+        assert {"X-Generation", "Idempotency-Key", "If-Match"} <= required
+        assert "current_version" in operation["responses"]["409"]["description"]
+        for status in ("409", "422"):
+            assert "application/problem+json" in operation["responses"][status]["content"]
+    for operation in (paths[options]["post"], paths[options + "/{oid}/versions"]["get"]):
+        assert all(p["name"] != "If-Match" for p in operation["parameters"])
+
+
+def test_planning_contract_exposes_predecessors_resource_bounds_and_problem_codes():
+    spec = json.loads(export())
+    schemas = spec["components"]["schemas"]
+    assert schemas["Step"]["properties"]["predecessors"]["type"] == "array"
+    assert "predecessors" in schemas["Step"]["required"]
+    for name in ("ObjectiveInput", "RunInput"):
+        for field in ("max_staff_min", "max_concurrent_staff"):
+            choices = schemas[name]["properties"][field]["anyOf"]
+            assert any(c["type"] == "integer" and c["exclusiveMinimum"] == 0 for c in choices)
+    for path in ("objectives", "runs", "options", "options/{oid}/versions"):
+        operation = spec["paths"]["/api/v1/dt/exercises/{xid}/" + path]["post"]
+        problem = operation["responses"]["422"]
+        assert "VALIDATION_FAILED" in problem["description"]
+        if path != "objectives":
+            assert "PLAN_CYCLE" in problem["description"]
+        assert (
+            problem["content"]["application/problem+json"]["schema"]["$ref"]
+            == "#/components/schemas/ProblemBody"
+        )
+
+
 def test_openapi_incompatible_edit():
     expected = export()
     assert '"staff_minutes"' in expected

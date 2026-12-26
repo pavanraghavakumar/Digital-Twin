@@ -1,5 +1,6 @@
 """North Hall approvals and recorded evidence through real, independently authenticated requests."""
 
+import hashlib
 import json
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
@@ -8,6 +9,7 @@ import pytest
 from test_picture import stamp
 from test_wave3 import demo as demo
 
+from aimi.dt.picture import check_projections
 from aimi.worker.compute import evaluate
 from aimi.worker.queue import claim, finish
 
@@ -229,6 +231,18 @@ def test_dt_f07_a2(demo):
     complete(d, "09:54")
     path = "/decisions/" + first["id"] + "/review"
     g = d.north["generation"]
+
+    # API reads use another connection. Snapshot all exercise tables so a write
+    # to evidence, the feed or a projection cannot hide behind an unchanged clock.
+    def journal_digest():
+        digest = hashlib.sha256()
+        for line in d.db.iterdump(filter="dt_%"):
+            digest.update(line.encode())
+            digest.update(b"\n")
+        return digest.digest()
+
+    assert check_projections(d.db, g) == []
+    sealed = journal_digest()
     before = tuple(d.db.execute("SELECT clock_xt,committed_seq FROM dt_exercise WHERE id=?", (g,)).fetchone())
 
     def hall(minute):
@@ -251,6 +265,7 @@ def test_dt_f07_a2(demo):
     assert d.call("/timeline?kind=outcome")["total"] == 3
     live = d.call("/records")["items"]
     at_end = d.call("/replay?at=" + stamp(54))["records"]
+    assert {r["id"] for r in at_end} == {r["id"] for r in live}
     assert [(r["id"], r["availability"], r["freshness"], r["has_conflict"]) for r in live] == [
         (r["id"], r["availability"], r["freshness"], r["conflict"]) for r in at_end
     ]
@@ -261,6 +276,9 @@ def test_dt_f07_a2(demo):
     for at in ("bad", stamp(-1), stamp(55)):
         d.call("/replay?at=" + at, code=422)
     d.call("/timeline?from=" + stamp(40) + "&to=" + stamp(39), code=422)
+    d.call("/replay?at=" + stamp(54), client=d.client(), code=401)
+    assert check_projections(d.db, g) == []
+    assert journal_digest() == sealed
     note = dict(
         kind="lesson", body="Verify the reported restriction before the check.", decision_id=first["id"]
     )
@@ -297,6 +315,7 @@ def test_dt_f07_a2(demo):
 def test_revision_during_feed_does_not_redirect_and_new_attempt_is_explicit(demo):
     d = setup(demo)
     first = approve(d)
+    at_approval = d.call("/replay?at=" + stamp(30))
     control(d)
     d.run()
     control(d, "pause")
@@ -322,6 +341,26 @@ def test_revision_during_feed_does_not_redirect_and_new_attempt_is_explicit(demo
     assert d.call(first_path + "/review")["sources"] == original["sources"]
     d.call(first_path + "/review?execution_id=" + second["id"], code=404)
     assert {r["activity_code"] for r in reviewed["sources"]} == {"EQUIP", "INSPECT", "REPORT"}
+    # Both branches have identical activity codes. Only the pinned run and
+    # attempt may determine whose receipts appear within each window.
+    for route, choice, review, start, end in (
+        (first_path, first, original, "09:30", "09:54"),
+        (later, next_choice, reviewed, "09:54", "10:23"),
+    ):
+        listing = d.call(route + "/executions")
+        assert listing["total"] == 1
+        (execution,) = listing["items"]
+        assert execution["id"] == review["execution"]["id"]
+        # Attempt numbering is local to the decision. The stable ID is global.
+        assert execution["state"] == "completed" and execution["attempt_no"] == 1
+        assert execution["started_xt"].endswith(start + ":00.000Z")
+        assert execution["finished_xt"].endswith(end + ":00.000Z")
+        assert execution["run_id"] == choice["primary_run_id"]
+        assert execution["option_version_id"] == choice["option_version_id"]
+        assert {r["execution_id"] for r in review["sources"]} == {execution["id"]}
+    assert d.call("/replay?at=" + stamp(30))["decisions"] == at_approval["decisions"]
+    assert d.call("/replay?at=" + stamp(30))["outcomes"] == []
+    assert check_projections(d.db, d.north["generation"]) == []
     assert not d.db.execute("PRAGMA foreign_key_check").fetchall()
 
 
