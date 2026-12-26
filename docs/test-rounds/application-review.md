@@ -44,6 +44,8 @@ The disposable browser server previously looked for a different heartbeat file t
 
 ## Repeatable engineering checks
 
+After publication of the application code in `744a49b`, fresh five-session runs in both Chrome and Edge passed racing writes, idempotent replay, CSRF, revocation and audit checks. Firefox ESR repeated its keyboard and zoom subset successfully. The expanded Edge run caught a fullscreen test expecting text from a separate local revision. The corrected test checks all three required synthetic and fictional notices in fullscreen. Its Chrome and Edge reruns passed, including seek, context loss and reset. That test-only change affects the handoff fingerprint. The records below remain tied to the original inputs.
+
 The automated capture used the same source fingerprint `bdaee720e5e8c7fbb480b8b804b5a396ee4f48e8a60e56a6a75818331070eaec` and the same EX-VERIFY package for the three runs. The fingerprint covers the inputs listed in `tools/wave_handoff.py`. It differs from a Git commit ID. Read the adjacent `.observation` records and criterion JSON files for each result. Logs containing local user paths remain with the operator, with digests in the capture summaries.
 
 | Capture | Passed | Observations and remaining gates |
