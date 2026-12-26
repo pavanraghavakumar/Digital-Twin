@@ -145,11 +145,14 @@ def main():
         shutdown = Path(work) / "worker.stop"
         if thread:
             thread.start()
+            # Scope the failed-case exercise to its own disposable Playwright store.
+            command = ["-m", "aimi.worker"]
+            if os.environ.get("AIMI_E2E_RETRY") == "1":
+                command = [str(ROOT / "frontend/e2e/retry_worker.py")]
             worker = subprocess.Popen(
                 [
                     sys.executable,
-                    "-m",
-                    "aimi.worker",
+                    *command,
                     "--db",
                     str(path),
                     "--heartbeat",

@@ -1,0 +1,495 @@
+{
+  "scope": "Static integrity only. Rights, visual fidelity and device performance require separate review.",
+  "detail_keys": [
+    "near",
+    "medium",
+    "far",
+    "proxy"
+  ],
+  "scenes": [
+    {
+      "exercise": "EX-LANTERN-01",
+      "name": "Lantern Basin",
+      "version": "1.0.0",
+      "source": "fixtures/EX-LANTERN-01/scene.json",
+      "source_sha256": "ae8c0adec61f152a055fe86a1d51579d4fc0d95c7006937ed8d7f8f260fd1254",
+      "families": 6,
+      "placements": 13,
+      "base_states": 35,
+      "cue_counts_opening_A_B": [
+        3,
+        9,
+        9
+      ],
+      "asset_owners": {
+        "Lantern Basin production": 6
+      },
+      "usage_rights": {
+        "original-local-trial": 6
+      },
+      "approval": {
+        "internal-provenance-only": 6
+      },
+      "verified_level_digests": 24,
+      "by_model": {
+        "Crew": {
+          "revision": "1.0.0",
+          "sha256": "fdc3318610f9b8a7091c92dea67c6439e55b98f1a2081ac81cd9d1a35fe2f580",
+          "instances": [
+            "crew-1",
+            "crew-2"
+          ]
+        },
+        "Dusk": {
+          "revision": "1.0.0",
+          "sha256": "a7e4354ae58b67c69ceb67ca5dc3aea4fad1ab439d316a6ea0ad9a317d5e1d69",
+          "instances": [
+            "dusk-1",
+            "dusk-2"
+          ]
+        },
+        "Luma": {
+          "revision": "1.0.0",
+          "sha256": "eb1d9e184d7b19137f5e0950473344c9b1554b4c01b65b9f74c78dede7f1ba7d",
+          "instances": [
+            "luma-1",
+            "luma-2",
+            "luma-3"
+          ]
+        },
+        "Set": {
+          "revision": "1.0.0",
+          "sha256": "b86be2982450dfc3bcbeb4520ccd366f70b9172e773d1e18030c19e6e5034a88",
+          "instances": [
+            "basin"
+          ]
+        },
+        "Sunbird": {
+          "revision": "1.0.0",
+          "sha256": "2a6cdbb7dcac1ff37e67da91699a2a56e6d8d3e92a0380199673bd35341244fa",
+          "instances": [
+            "sunbird-1",
+            "sunbird-2"
+          ]
+        },
+        "Vale": {
+          "revision": "1.0.0",
+          "sha256": "165ba71e0f9e780ebe8308ed4365a4e81c46035173b134e292f4945b527097bf",
+          "instances": [
+            "vale-1",
+            "vale-2",
+            "vale-3"
+          ]
+        }
+      }
+    },
+    {
+      "exercise": "EX-AIR-01",
+      "name": "Cloud Field",
+      "version": "1.0.0",
+      "source": "fixtures/EX-AIR-01/scene.json",
+      "source_sha256": "1c45fe5fc8663a3c02e0373033e9803dad884ffeb835e50eaaaa760eb2594a32",
+      "families": 25,
+      "placements": 42,
+      "base_states": 116,
+      "captioned_source_states": 116,
+      "additional_return_states": 6,
+      "asset_owners": {
+        "Local training content team": 23,
+        "3D artist": 2
+      },
+      "usage_rights": {
+        "original-local-trial": 25
+      },
+      "approval": {
+        "pending": 25
+      },
+      "verified_level_digests": 100,
+      "by_model": {
+        "airfield": {
+          "revision": "1.0.0",
+          "sha256": "eced9304eba7cce4fe0da86bb0d0799427c5b0ee0fefafad837d5fe84a2411c3",
+          "instances": [
+            "FIELD"
+          ]
+        },
+        "annotation": {
+          "revision": "1.0.0",
+          "sha256": "5c7b707e05a64f96ee3623948fe13efc80f92f0a980383b36bdd1772ded589e2",
+          "instances": [
+            "IMAGERY"
+          ]
+        },
+        "apron": {
+          "revision": "1.0.0",
+          "sha256": "015bbbbb2ddc3ba6b50698ec4d50df47b0b9038aa0e94066d67087ebd2298d93",
+          "instances": [
+            "APRON"
+          ]
+        },
+        "cart": {
+          "revision": "1.0.0",
+          "sha256": "d3bf16499d8b1cc2f79377c4f448c0cdba12d07ff22ce348b153dc123d03b4a3",
+          "instances": [
+            "CART"
+          ]
+        },
+        "communications": {
+          "revision": "1.0.0",
+          "sha256": "acf322fe9cd269e4c519f721ecaf24ecdee0978dec12775193512729510d6aa4",
+          "instances": [
+            "COMMS-1",
+            "COMMS-2"
+          ]
+        },
+        "console": {
+          "revision": "1.0.0",
+          "sha256": "bf448a34f9f85651ee0a7b97f0fa4bcc49bb405740ce48d080bf820aeb44768f",
+          "instances": [
+            "CONSOLE-1",
+            "CONSOLE-2"
+          ]
+        },
+        "control": {
+          "revision": "1.0.0",
+          "sha256": "519b60edcbf5cfd414e2fcc3f733266c5dc84e253efafe7a9d2300651a704091",
+          "instances": [
+            "TOWER"
+          ]
+        },
+        "dish": {
+          "revision": "1.0.0",
+          "sha256": "1b748a4957c4e630150729307fc481e86f79972773c03bcd89a2fa2bfa0c4f10",
+          "instances": [
+            "DISH"
+          ]
+        },
+        "drone-pad": {
+          "revision": "1.0.0",
+          "sha256": "aba1d3ce4308a44ff71dfcd91beff03ca6a87e175ffcbf5b6ca60defe911ada9",
+          "instances": [
+            "DRONE-PAD"
+          ]
+        },
+        "hangar": {
+          "revision": "1.0.0",
+          "sha256": "585e6a7a5864d6e9570bebb264a3c01d99b7c01eb8454747f58d5d6a04b27806",
+          "instances": [
+            "HANGAR-1",
+            "HANGAR-2"
+          ]
+        },
+        "helipad": {
+          "revision": "1.0.0",
+          "sha256": "aed885a416a6263cb4d310c7073e58f403ce441840e6cb07bc6a9bcdf41a4c54",
+          "instances": [
+            "PAD-1",
+            "PAD-2"
+          ]
+        },
+        "jet": {
+          "revision": "1.0.0",
+          "sha256": "9a7e77e12d7c684488e6293d43b08f0344bc18939fc6c9bfef8254efeb4f94f1",
+          "instances": [
+            "JET-01",
+            "JET-02"
+          ]
+        },
+        "panel": {
+          "revision": "1.0.0",
+          "sha256": "470d9f777118973c6e4a8c993018e8b77871d2e1d6063d692d3c8fba6f8fd85c",
+          "instances": [
+            "FIXED"
+          ]
+        },
+        "person": {
+          "revision": "1.0.0",
+          "sha256": "2fdd69acd0f4754e9f0a72dde6f05a52a40c76e413bf849352c48031b08ac33f",
+          "instances": [
+            "MARSHAL-1",
+            "MARSHAL-2",
+            "OPERATOR",
+            "PILOT-1",
+            "PILOT-2",
+            "PILOT-3",
+            "TECH-1",
+            "TECH-2"
+          ]
+        },
+        "post": {
+          "revision": "1.0.0",
+          "sha256": "29cd3955f06da80ec6b6f294ae49f9410292e3e15db1ef9622cbb78a889c941b",
+          "instances": [
+            "POST-01",
+            "POST-02"
+          ]
+        },
+        "quad": {
+          "revision": "1.0.0",
+          "sha256": "c3d8fae181ca11c73b566b704f3db2f2b3ee228879b697168e95c54f2ae4a341",
+          "instances": [
+            "QUAD-01",
+            "QUAD-02"
+          ]
+        },
+        "radar": {
+          "revision": "1.0.0",
+          "sha256": "eda10c7de89b683b191e0eebe42c14fe47eb3f20575bef09933a1d581a82bffe",
+          "instances": [
+            "RADAR"
+          ]
+        },
+        "rescue": {
+          "revision": "1.0.0",
+          "sha256": "18bf73ef8e1f1c1b63868e3b30be27dbede213a81c076b762afd55684c2129a2",
+          "instances": [
+            "RESCUE"
+          ]
+        },
+        "runway": {
+          "revision": "1.0.0",
+          "sha256": "a403bca9159a293d6f641c7a2711437691b3f4fd5ac3e434fb07993e0d78e372",
+          "instances": [
+            "RUNWAY"
+          ]
+        },
+        "sensor": {
+          "revision": "1.0.0",
+          "sha256": "d4c0d7e1e46a578228f6868f83a0c048476a8219f3f9f1fa96bcad224ba944bc",
+          "instances": [
+            "SENSOR-1",
+            "SENSOR-2",
+            "SENSOR-3"
+          ]
+        },
+        "survey": {
+          "revision": "1.0.0",
+          "sha256": "ff838cf2838880c791383cbc36e7b77c5f1a9769a4707675e56e128942ee18f0",
+          "instances": [
+            "SURVEY"
+          ]
+        },
+        "taxiways": {
+          "revision": "1.0.0",
+          "sha256": "57b13b1d1512a14093699bc2342ddc79312946c9735407f23feacd91f53632fa",
+          "instances": [
+            "TAXI-1",
+            "TAXI-2"
+          ]
+        },
+        "transport": {
+          "revision": "1.0.0",
+          "sha256": "cb426e421076a9710a4a6d4ae167efbda457f8998a23607c20f179f699c208eb",
+          "instances": [
+            "LIFT"
+          ]
+        },
+        "utility": {
+          "revision": "1.0.0",
+          "sha256": "718d4ba238607015f75ebe6ea899583d87adc74ea659b908a58d24d5d268840b",
+          "instances": [
+            "UTILITY"
+          ]
+        },
+        "weather": {
+          "revision": "1.0.0",
+          "sha256": "e3e5def9011932c6afa56d92c17a055aa55e1132701cc3918d9f5fa9fdb36501",
+          "instances": [
+            "WEATHER"
+          ]
+        }
+      }
+    },
+    {
+      "exercise": "EX-PORT-01",
+      "name": "Blue Quay",
+      "version": "1.0.0",
+      "source": "fixtures/EX-PORT-01/scene.json",
+      "source_sha256": "69081c7062e83ff2b50fddfd060a049c707a23796366c17caf753985ba13c4d7",
+      "families": 22,
+      "placements": 34,
+      "base_states": 87,
+      "captioned_source_states": 87,
+      "additional_return_states": 0,
+      "asset_owners": {
+        "Local training content team": 21,
+        "3D artist": 1
+      },
+      "usage_rights": {
+        "original-local-trial": 22
+      },
+      "approval": {
+        "pending": 22
+      },
+      "verified_level_digests": 88,
+      "by_model": {
+        "base": {
+          "revision": "1.0.0",
+          "sha256": "e5a25d403aea8ce0533cbe571a31b35760dfd33e0545afed3b5a163e12889c6d",
+          "instances": [
+            "BASE"
+          ]
+        },
+        "buoy": {
+          "revision": "1.0.0",
+          "sha256": "c5924ef4b1df2d9d0d6e88efb37aab68a06f8957520117001c654c1305a353a0",
+          "instances": [
+            "BUOY-1",
+            "BUOY-2",
+            "BUOY-3",
+            "BUOY-4"
+          ]
+        },
+        "cargo": {
+          "revision": "1.0.0",
+          "sha256": "e27edc761bd0010261932908ea32221bdb04b5fca31e22e0045b1635d6d70cd2",
+          "instances": [
+            "CARGO"
+          ]
+        },
+        "carrier-deck": {
+          "revision": "1.0.0",
+          "sha256": "b1e930e7d1c443a95535cf093058e89cdea666bc4d3d92b604884d3bc7952ece",
+          "instances": [
+            "CARRIER"
+          ]
+        },
+        "coast": {
+          "revision": "1.0.0",
+          "sha256": "93bda0e8ee61bbf148b741d1515beecd5bd649d639d614140353b808d24b848f",
+          "instances": [
+            "COAST"
+          ]
+        },
+        "console": {
+          "revision": "1.0.0",
+          "sha256": "378402ee253c04c39b8bea4489da45c27493593c5b64227e046c50fa2a020dc9",
+          "instances": [
+            "BOARD"
+          ]
+        },
+        "container": {
+          "revision": "1.0.0",
+          "sha256": "a2617c02d2fadd15973b09ed2dad1cbec155386ce943b11cd837ffc3be1ee126",
+          "instances": [
+            "LOAD"
+          ]
+        },
+        "crane": {
+          "revision": "1.0.0",
+          "sha256": "6df59b8acaf5f11b94f3ec7cf1e50d17455c4ffce4e52c5172b81b780c3f2842",
+          "instances": [
+            "CRANE"
+          ]
+        },
+        "dry-dock": {
+          "revision": "1.0.0",
+          "sha256": "a6dcebc5b53bdfb58232889a3a2024c0f7f700f16ca5cbb3efe3afef06aaab99",
+          "instances": [
+            "DOCK"
+          ]
+        },
+        "jet": {
+          "revision": "1.0.0",
+          "sha256": "d1fc701c169e84a645cf59b1898aaab79362f6ea8b7564cb5653bbfd1abb777b",
+          "instances": [
+            "DECK-PLANE"
+          ]
+        },
+        "lighthouse": {
+          "revision": "1.0.0",
+          "sha256": "fbc1937d3f12de1f32ee2d1bd7b7b3e09abe0869284ad8e686a58bdf09b5e457",
+          "instances": [
+            "BEACON"
+          ]
+        },
+        "observation": {
+          "revision": "1.0.0",
+          "sha256": "ab498b76df77f78e9399793e78b26e6582bee3691b2bac5d8e999263a9d2bb57",
+          "instances": [
+            "WATCH"
+          ]
+        },
+        "office": {
+          "revision": "1.0.0",
+          "sha256": "e1a920c4a2455d60c42634451f33c61b68b6b4ee3868dae483619dbe6e67ac83",
+          "instances": [
+            "OFFICE"
+          ]
+        },
+        "patrol": {
+          "revision": "1.0.0",
+          "sha256": "fc70d5820eb5ef5eef009352c5e3ad996362eb5ad8c9491218c2d3b3154cab12",
+          "instances": [
+            "PATROL-1",
+            "PATROL-2"
+          ]
+        },
+        "person": {
+          "revision": "1.0.0",
+          "sha256": "4444dd25532c1d3fdbb6352478c3689765b154b5757351fbf7be046522f107f0",
+          "instances": [
+            "CREW-1",
+            "CREW-2",
+            "CREW-3",
+            "CREW-4",
+            "DISPATCH",
+            "DOCK-1",
+            "DOCK-2",
+            "OFFICER"
+          ]
+        },
+        "pier": {
+          "revision": "1.0.0",
+          "sha256": "d9f50f1c89948bbb125b72e54d8cfd007ae13d6d67b0812762e1db34f7970a21",
+          "instances": [
+            "BERTH-01",
+            "PIER-02"
+          ]
+        },
+        "sling": {
+          "revision": "1.0.0",
+          "sha256": "c368fa164beb6752b5c6d7df570b1ff3e0fa96eb657d5fea3e00dd0f572ee895",
+          "instances": [
+            "SLING"
+          ]
+        },
+        "submarine": {
+          "revision": "1.0.0",
+          "sha256": "a31c566b841b35a083dfa50e232ef2b67e877b0c546c6e31605c9e8a3eff77f2",
+          "instances": [
+            "SUB"
+          ]
+        },
+        "support": {
+          "revision": "1.0.0",
+          "sha256": "bbb854dd8aed97d369708fcdfa73ffc48419b77d7d5de5d58b98c19e77dbcebc",
+          "instances": [
+            "SUPPORT"
+          ]
+        },
+        "training-ship": {
+          "revision": "1.0.0",
+          "sha256": "a8d9b2b15a18de491b12b49362b1215f07129195ffc767c999c7b788e935b96a",
+          "instances": [
+            "SHIP"
+          ]
+        },
+        "tug": {
+          "revision": "1.0.0",
+          "sha256": "2c05af49e12124a5ae55b6373374b471f749b73d98f7f629b4b64c55e939a610",
+          "instances": [
+            "TUG"
+          ]
+        },
+        "warehouse": {
+          "revision": "1.0.0",
+          "sha256": "64d5c57b392f7a29ad34b454e0d18b1e2f31c515bc94e7efdf6c79dfe4d2be94",
+          "instances": [
+            "STORE"
+          ]
+        }
+      }
+    }
+  ]
+}

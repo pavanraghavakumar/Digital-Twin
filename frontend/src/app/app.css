@@ -120,6 +120,8 @@ dialog::backdrop { background:#030912bb; backdrop-filter:blur(3px); }
 }
 @media(max-width:960px) {
   .shell { --rail:min(284px,85vw); --bar:64px; }
+  /* Reclaim the rail before the media-query event swaps it for the drawer. */
+  .shell > aside.side { display:none; }
   .profile div { display:none; }
   .topbar { gap:6px; }
   .topbar .icon-button:last-child { margin-right:-8px; }
