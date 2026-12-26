@@ -56,6 +56,7 @@ export class BattlePlayerComponent {
   readonly current=computed(()=>this.chart().units[this.follow()]!);
   readonly winner=computed(()=>this.state().blue===this.state().red?'Draw':this.state().blue>this.state().red?'Blue wins':'Red wins');
   private readonly canvas=viewChild.required<ElementRef<HTMLCanvasElement>>('surface3d');
+  private readonly playhead=viewChild<ElementRef<HTMLInputElement>>('playhead');
   private readonly samplePanel=viewChild.required<ElementRef<HTMLDetailsElement>>('samplePanel');
   private readonly ref=inject(ChangeDetectorRef);
   private readonly destroy=inject(DestroyRef);
@@ -124,13 +125,13 @@ export class BattlePlayerComponent {
   single(){
     this.cancelJob?.();
     this.request=undefined;
-    this.playing.set(false);this.time.set(0);
+    this.pauseAt(0);
     this.locked.set(0);this.sample.set(null);this.status.set('classic');
     this.show(simulate(this.battle(),this.run(),this.orders()),this.orders());
   }
   resample(trials=this.trials()){
     if(![1000,5000,10000].includes(trials))return;
-    this.playing.set(false);this.time.set(0);
+    this.pauseAt(0);
     if(this.viewer)this.viewer.dirty=true;
     this.trials.set(trials);
     this.calculate(this.orders(),[]);
@@ -210,10 +211,18 @@ export class BattlePlayerComponent {
     else this.playing.update(on=>!on);
     this.previous=0;
   }
+  private pauseAt(seconds:number){
+    this.playing.set(false);
+    this.time.set(seconds);
+    // The browser moves a range thumb before firing input. If seek and
+    // reset share a frame, Angular can see zero again and skip the DOM write.
+    // Reconcile the native control on explicit seeks, never on each tick.
+    const slider=this.playhead()?.nativeElement;
+    if(slider && slider.valueAsNumber!==seconds)slider.valueAsNumber=seconds;
+  }
   seek(value:number){
     if(this.blocked()||!Number.isFinite(value))return;
-    this.playing.set(false);
-    this.time.set(Math.max(0,Math.min(this.battle().seconds,value)));
+    this.pauseAt(Math.max(0,Math.min(this.battle().seconds,value)));
     if(this.viewer)this.viewer.dirty=true;
   }
   choose(index:number){

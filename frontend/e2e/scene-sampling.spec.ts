@@ -227,6 +227,42 @@ test('larger samples restart from the start and closing during calculation retir
   expect(problems).toEqual([]);
 });
 
+test('a last-frame seek and a reset in the same frame keep the thumb, time and map together',async({page})=>{
+  test.setTimeout(120_000);
+  const {player,problems}=await library(page);
+  await page.getByRole('button',{name:'Open Dust ridge',exact:true}).click();
+  const panel=player.locator('.sampling');
+  await expect(panel).toHaveAttribute('data-status','ready',{timeout:35_000});
+  await panel.locator('summary').click();
+  // A native range input changes immediately. Deliver the next command in
+  // the same browser task so the test cannot depend on a paint in between.
+  for(const mode of ['resample','classic'] as const){
+    await player.evaluate((el,action)=>{
+      const input=el.querySelector<HTMLInputElement>('.transport input[type=range]')!;
+      input.value=input.max;
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      if(action==='resample'){
+        const select=el.querySelector<HTMLSelectElement>('.sampling select')!;
+        select.value='5000';
+        select.dispatchEvent(new Event('change',{bubbles:true}));
+      }else{
+        const button=Array.from(el.querySelectorAll<HTMLButtonElement>('.sampling button'))
+          .find(b=>b.textContent.trim()==='Use single run')!;
+        button.click();
+      }
+    },mode);
+    if(mode==='resample')await expect(panel).toHaveAttribute('data-trials','5000',{timeout:35_000});
+    await expect(panel).toHaveAttribute('data-status',mode==='classic'?'classic':'ready',{timeout:35_000});
+    await expect(slider(player)).toHaveValue('0');
+    await expect(player.locator('.transport time').first()).toHaveText('00:00');
+    await expect(player.locator('.chart time')).toHaveText('00:00');
+    await expect(player.locator('.result')).toHaveCount(0);
+    await expect(button(player,'Play')).toBeEnabled();
+  }
+  await button(player,'Close battle').click();
+  expect(problems).toEqual([]);
+});
+
 test('cinema frames the selected model and preserves the sampled timeline across camera changes',async({page})=>{
   test.setTimeout(170_000);
   const {player,problems}=await library(page);

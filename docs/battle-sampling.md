@@ -57,3 +57,9 @@ In a production build using disposable test accounts, frontend lint and 276 unit
 | With workers and WebGL disabled at 360 px, Orchard line produced 867 Blue wins, 14 draws and 119 Red wins. | [360 px results](test-rounds/screens/sampling/sampled-mobile-360.png) |
 
 These observations apply to the game rules and variations tested. A different scenario, variation or choice history can change the distribution.
+
+### Rapid reset regression
+
+In Dust ridge, jump to the end and immediately switch from 1,000 to 5,000 trials. The simulation clock, map and slider must all return to 00:00 and playback must stay paused. Repeat with **Use single run**. Changing a next-phase choice still keeps the current time and the completed phases.
+
+A [Windows run](https://github.com/pavanraghavakumar/Digital-Twin/actions/runs/52007189948) caught the slider at 72 seconds after a reset. The [browser regression](../frontend/e2e/scene-sampling.spec.ts) reproduced it by seeking and resetting before the next paint. The player now updates the native slider as part of the explicit reset. The original sequence and the same-frame regression both passed in Chrome along with the other four sampling checks.

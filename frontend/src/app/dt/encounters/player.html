@@ -106,7 +106,7 @@
     <div class="transport">
       <button class="play" (click)="toggle()" [disabled]="!ready()||blocked()">{{end()?'Replay':playing()?'Pause':'Play'}}</button>
       <time>{{clock(time())}}</time>
-      <input aria-label="Simulation time" type="range" min="0" [disabled]="blocked()" [max]="battle().seconds" step=".1" [value]="time()" (input)="seek(+$any($event.target).value)">
+      <input #playhead aria-label="Simulation time" type="range" min="0" [disabled]="blocked()" [max]="battle().seconds" step=".1" [value]="time()" (input)="seek(+$any($event.target).value)">
       <time>{{clock(battle().seconds)}}</time>
       <select aria-label="Playback speed" [value]="rate()" (change)="rate.set(+$any($event.target).value)">
         @for(speed of [.5,1,2,4];track speed){<option [value]="speed" [selected]="speed===rate()">{{speed}}×</option>}
