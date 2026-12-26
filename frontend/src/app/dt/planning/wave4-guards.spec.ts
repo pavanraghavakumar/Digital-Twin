@@ -153,6 +153,40 @@ describe('review and comparison controls',()=>{
 });
 
 describe('run limits and projected timelines',()=>{
+  it('explains an invalid horizon before blur or submission and clears it on correction',()=>{
+    planning();
+    const fixture=TestBed.createComponent(RunInputsComponent);
+    fixture.componentRef.setInput('purpose','run');
+    const catalog={templates:[],baselines:[{id:'b',name:'Ready',baseline_xt:iso(0)}],
+      objectives:[{id:'o',name:'Complete',current:true,completion:['REPORT'],deadline_xt:iso(30),
+        max_concurrent_staff:9,max_staff_min:150}]};
+    fixture.componentRef.setInput('catalog',catalog);
+    fixture.detectChanges();
+    const input:HTMLInputElement=fixture.nativeElement.querySelector('[formControlName="horizon"]');
+    const edit=(value:string)=>{
+      input.value=value;
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      fixture.detectChanges();
+    };
+    input.focus();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    for(const value of ['0','','-1','1.5','5256001']){
+      edit(value);
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(fixture.nativeElement.textContent).toContain('The horizon must be after the baseline');
+      expect(document.activeElement).toBe(input);
+      expect(fixture.componentInstance.form.controls.horizon.touched).toBe(false);
+    }
+    fixture.componentRef.setInput('catalog',{...catalog});
+    fixture.detectChanges();
+    expect(fixture.componentInstance.read()).toBeNull();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Check the baseline');
+    edit('10');
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    expect(fixture.componentInstance.read()?.horizon_xt).toBe(iso(10));
+  });
   it('keeps defaults visible, checks the service bound and rejects a deadline before the evidence',()=>{
     planning();
     const fixture=TestBed.createComponent(RunInputsComponent);

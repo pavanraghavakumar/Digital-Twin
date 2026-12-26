@@ -46,8 +46,11 @@ export function parseEffort(value:string,unit:string) {
         <app-field-error name="deadline_xt" [problem]="problem()" [control]="form.controls.deadline" hint="Use the exercise date and time."/>
       </label>
       <label>Horizon · minutes from baseline
-        <input type="number" formControlName="horizon" min="1" step="1" required/>
-        <app-field-error name="horizon_xt" [problem]="problem()" [control]="form.controls.horizon" hint="The horizon must be after the baseline. Enter whole minutes."/>
+        @let horizon = form.controls.horizon;
+        <input type="number" formControlName="horizon" min="1" max="5256000" step="1" required
+          [attr.aria-invalid]="horizon.invalid && (horizon.dirty || horizon.touched) ? 'true' : null"/>
+        <app-field-error name="horizon_xt" [problem]="problem()" [control]="horizon" [showWhileEditing]="true"
+          hint="The horizon must be after the baseline. Enter 1 to 5,256,000 whole minutes."/>
       </label>
       <label>Concurrent staff limit
         <input type="number" formControlName="staff" step="1" min="1" max="2147483647" placeholder="Objective default"/>
@@ -84,6 +87,7 @@ export class RunInputsComponent implements OnInit {
   constructor(){
     // The parent submits the nested form and restored drafts change controls outside DOM events.
     this.form.events.pipe(takeUntilDestroyed()).subscribe(()=>this.detector.markForCheck());
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(()=>{this.message='';});
   }
   ngOnInit(){
     const data=this.catalog();

@@ -22,6 +22,7 @@ export class FieldErrorComponent {
   readonly name = input.required<string>();
   readonly problem = input<Problem | null>(null);
   readonly hint = input('Enter a value.');
+  readonly showWhileEditing = input(false);
   private readonly dismissed = signal<Problem | null>(null);
 
   constructor() {
@@ -36,7 +37,7 @@ export class FieldErrorComponent {
 
   error() {
     const control = this.control();
-    if (control.touched && control.invalid) return this.hint();
+    if (control.invalid && (control.touched || (this.showWhileEditing() && control.dirty))) return this.hint();
     if (this.dismissed() === this.problem()) return;
     return this.problem()?.fields.find(e => e.field.split('.').at(-1) === this.name())?.message;
   }

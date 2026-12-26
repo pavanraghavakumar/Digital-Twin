@@ -208,6 +208,12 @@ test('Planner corrects invalid input, reconciles competing edits and inspects in
   await press(button(editor,'Save new version'));
   await expect(link(page,'Evaluate Fast v3')).toBeVisible();
   await press(link(page,'Version 1'));
+  // RouterLink updates the query before the history panel renders. The previous
+  // version has a rehearsal link with the same name, so verify the selection first.
+  await expect(page).toHaveURL(url=>url.searchParams.get('version')===fast.option_version_id);
+  await expect(link(page,'Version 1')).toHaveAttribute('aria-current','page');
+  await expect(page.getByRole('heading',{name:'Fast v1',exact:true})).toBeVisible();
+  await expect(link(page,'Evaluate Fast v3')).toHaveCount(0);
   const optionTarget=new URL((await link(page,'Rehearse this version').getAttribute('href'))!,page.url());
   expect(optionTarget.searchParams.get('version')).toBe(fast.option_version_id);
   expect(optionTarget.searchParams.get('baseline')).toBe(ready.id);
@@ -215,10 +221,14 @@ test('Planner corrects invalid input, reconciles competing edits and inspects in
   const setup=page.locator('app-run-setup');
   await field(setup,'baseline_id').selectOption(ready.id);
   await field(setup,'horizon').fill('0');
+  await expect(field(setup,'horizon')).toHaveAttribute('aria-invalid','true');
+  await expect(setup).toContainText('The horizon must be after the baseline');
   await press(button(setup,'Run projection'));
   await expect(field(setup,'horizon')).toBeFocused();
   await expect(setup).toContainText('The horizon must be after the baseline');
   await field(setup,'horizon').fill('10');
+  await expect(field(setup,'horizon')).not.toHaveAttribute('aria-invalid','true');
+  await expect(setup).not.toContainText('The horizon must be after the baseline');
   const queued=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/runs'));
   await press(button(setup,'Run projection'));
   const submitted=await (await queued).json();
