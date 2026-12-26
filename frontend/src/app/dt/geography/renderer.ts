@@ -2,13 +2,13 @@
 import { drop, environment, normal, rotorTime, type Appearance } from './environment';
 import * as T from 'three';
 import type {Detail, Part, Point, Pose, Preset, Visual} from './playback';
-import { CameraGesture, overview, sceneLens } from './viewport';
+import { CameraGesture, focusFrame, mapInset, modelCentre, overview, sceneLens } from './viewport';
 import { AdaptiveDetail, assignDetails, limits, type Metrics } from './quality';
 
 export function enu(p:Point|Pose) { return new T.Vector3(p[0],p[2],-p[1]); }
 const color=new T.Color(), up=new T.Vector3(0,1,0);
 const order:Detail[]=['near','medium','far','proxy'];
-type Shape=Part['shape']|'shadow'|'ring'|'marker';
+type Shape=Part['shape']|'shadow'|'ring'|'marker'|'canopy'|'cutaway';
 const rad=Math.PI/180;
 
 const scale=(x:number,y:number,z:number)=>new T.Vector3(x,z,y);
@@ -30,6 +30,7 @@ export class YardRenderer {
   private readonly shadow=new T.MeshBasicMaterial({transparent:true,opacity:.22,depthWrite:false});
   private air=environment(normal,0);
   private still=false;
+  private waterCutaway=false;
   private readonly inset=new T.Scene();
   private readonly camera=new T.PerspectiveCamera(42,1,.1,600);
   private readonly map=new T.OrthographicCamera(-75,75,50,-50,.1,400);
@@ -91,8 +92,12 @@ export class YardRenderer {
     batch('tube',new T.CylinderGeometry(.5,.5,1,8),550);
     batch('cone',new T.ConeGeometry(.5,1,8),180);
     batch('ball',new T.SphereGeometry(.5,8,4),500);
+    batch('canopy',new T.SphereGeometry(.5,12,8),32,
+      new T.MeshStandardMaterial({transparent:true,opacity:.38,depthWrite:false,roughness:.26}));
+    batch('cutaway',new T.BoxGeometry(),1,
+      new T.MeshBasicMaterial({transparent:true,opacity:.38,depthWrite:false}));
     batch('shadow',new T.CircleGeometry(.5,16).rotateX(-Math.PI/2),180,shadow);
-    batch('ring',new T.RingGeometry(.44,.5,40).rotateX(-Math.PI/2),20,plain);
+    batch('ring',new T.RingGeometry(.478,.5,64).rotateX(-Math.PI/2),20,plain);
     batch('marker',new T.CircleGeometry(.5,8).rotateX(-Math.PI/2),350,plain);
     this.geometryBytes=bytes;
     const signal=this.listeners.signal;
@@ -125,7 +130,7 @@ export class YardRenderer {
     const mini=x>=p.x&&x<=p.x+p.w&&y>=p.y&&y<=p.y+p.h;
     const uv=mini?new T.Vector2(2*(x-p.x)/p.w-1,2*(y-p.y)/p.h-1):new T.Vector2(2*x/r.width-1,2*y/r.height-1);
     this.cast.setFromCamera(uv,mini?this.map:this.camera);
-    const batches=[...this.batches.entries()].filter(([key])=>mini?key==='marker':!['marker','ring','shadow'].includes(key));
+    const batches=[...this.batches.entries()].filter(([key])=>mini?key==='marker':!['marker','ring','shadow','cutaway'].includes(key));
     for(const hit of this.cast.intersectObjects(batches.map(([,b])=>b.mesh),false)) {
       const entry=batches.find(([,b])=>b.mesh===hit.object)?.[1].keys[hit.instanceId??-1];
       if(entry){this.pick(entry,this.room&&entry===this.selected);return;}
@@ -135,10 +140,9 @@ export class YardRenderer {
     const selected=this.current.find(v=>v.actor.actor_key===this.selected);
     if(action==='fit'){this.target.set(75,0,-50);this.radius=overview.distance;this.yaw=overview.yaw;this.pitch=overview.pitch;this.following=this.room=false;}
     if(action==='focus'&&selected?.pose){
-      this.room=false; this.target.copy(enu(selected.pose));
-      this.target.y+=selected.model.category==='building'?2:1;
-      this.radius=selected.model.category==='building'?28:selected.model.category==='person'?4.2:11;
-      this.pitch=.46; this.yaw=.52;
+      const frame=focusFrame(selected.model.bounds,selected.pose,selected.actor.height,this.width,this.height);
+      this.room=false; this.target.copy(enu(frame.centre));
+      this.radius=frame.distance;this.pitch=frame.pitch;this.yaw=frame.yaw;
     }
     if(action==='interior'&&selected?.pose&&selected.model.model_key==='headquarters'){
       this.following=false;this.room=true; this.target.copy(enu(selected.pose)).add(new T.Vector3(0,1.85,-1));
@@ -230,10 +234,10 @@ export class YardRenderer {
       }
     }
     if(vessel&&pose[2]===0&&this.quality.reduction<1&&this.quality.preset!=='Low'){
-      // A shallow, fragmented reflection at the waterline. No secondary render target.
+      // Translucent ripples overlap without writing competing coplanar depths.
       for(let i=0;i<6;i++){
         const width=.24+w*(.24-.028*i),y=wave*1.8+i;
-        this.put('box',new T.Vector3(w*.5+i*.29+Math.sin(y)*.13,.031,Math.cos(y)*.38),
+        this.put('shadow',new T.Vector3(w*.5+i*.29+Math.sin(y)*.13,.031,Math.cos(y)*.38),
           scale(width,d*(.79-.09*i),.025),i%2?this.air.water:actor.tint);
       }
     }
@@ -264,7 +268,19 @@ export class YardRenderer {
       const p=enu(part.at),s=scale(...part.size);
       let q=new T.Quaternion(),paint=part.color==='#ff00ff'?actor.tint:part.color;
       switch(part.joint) {
-        case 'water':paint=this.air.water;break;
+        case 'canopy':{
+          const seat=model.anchors['cockpit'];
+          if(!seat || seat[2]<=0)break;
+          // Preserve the sill and give seated crew clearance under the glass.
+          const sill=p.y-s.y/2;
+          s.y=Math.max(s.y,seat[2]+2.05-sill);
+          p.y=sill+s.y/2;
+          this.put('canopy',p,s,paint,q);
+          continue;
+        }
+        case 'water':
+          if(this.waterCutaway){this.put('cutaway',p,s,this.air.water,q);continue;}
+          paint=this.air.water;break;
         case 'beacon':paint=clip==='interrupted'?'#7c574d':Math.sin(wave*2.4)>.1?'#fff2a2':part.color;break;
         case 'display':paint=clip==='interrupted'?'#8f4132':clip==='operate'?'#76d7c5':part.color;break;
         case 'antenna':q=rot(0,wind*.76);break;
@@ -330,7 +346,7 @@ export class YardRenderer {
         scale(.54,.55,.31),'#bdae8d');
     }
   }
-  render(items:Visual[],selected:string|null,t:number,force=false,appearance:Appearance=normal) {
+  render(items:Visual[],selected:string|null,t:number,force=false,appearance:Appearance=normal,cutaway=false) {
     if(this.disposed)return;
     const now=performance.now();
     if(!force&&!this.dirty&&now-this.lastRender<28)return;
@@ -339,7 +355,10 @@ export class YardRenderer {
     if(this.selected!==selected&&this.room)this.command('fit');
     this.selected=selected;this.current=items;
     const focus=items.find(v=>v.actor.actor_key===selected);
-    if(this.following&&focus?.pose){this.target.copy(enu(focus.pose));this.target.y+=1;}
+    this.waterCutaway=!!(cutaway&&focus?.visible&&focus.model.model_key==='submarine'&&focus.pose&&focus.pose[2]<0);
+    if(this.following&&focus?.pose){
+      this.target.copy(enu(modelCentre(focus.model.bounds,focus.pose,focus.actor.height)));
+    }
     const gl=this.gl;
     const width=Math.max(1,this.canvas.clientWidth),height=Math.max(1,this.canvas.clientHeight);
     const ratio=Math.min(devicePixelRatio||1,limits[this.quality.preset].ratio)*(this.quality.reduction>=5?.68:1);
@@ -361,7 +380,7 @@ export class YardRenderer {
     for(const {mesh,keys} of this.batches.values()){mesh.count=0;keys.length=0;}
     this.still=appearance.reduced;
     const env=this.air=environment(appearance,t);
-    (this.world.background as T.Color).set(env.sky);
+    (this.world.background as T.Color).set(this.waterCutaway?env.water:env.sky);
     this.sky.color.set(env.skyLight);this.sky.intensity=env.ambient;
     this.sun.color.set(env.sun);this.sun.intensity=env.intensity;
     this.sun.position.set(-48,appearance.daylight==='Dusk'?39:90,60);
@@ -408,7 +427,7 @@ export class YardRenderer {
     gl.info.reset();
     gl.setScissorTest(false);gl.setViewport(0,0,this.width,this.height);
     gl.clear();gl.render(this.world,this.camera);
-    const w=Math.min(156,Math.round(this.width*.28)),h=Math.round(w*2/3),x=this.width-w-12,y=12;
+    const {w,h,x,y}=mapInset(this.width);
     Object.assign(this.panel,{x,y,w,h});
     gl.setScissorTest(true);gl.setScissor(x,y,w,h);gl.setViewport(x,y,w,h);
     gl.clear();gl.render(this.inset,this.map);gl.setScissorTest(false);

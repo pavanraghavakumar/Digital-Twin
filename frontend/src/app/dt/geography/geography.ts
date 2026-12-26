@@ -174,6 +174,7 @@ export class Geography {
   private epoch=0;
   private animation=0;
   private redraw=true;
+  private renderedCutaway=false;
   private drawTime=0;
   private statsTime=0;
   private requested=false;
@@ -421,10 +422,11 @@ export class Geography {
        &&this.advanceMs<90000*(this.stream.status.value()?.feed.speed??1)){
       this.drawTime=now;this.syncFrame();
     }
-    if(this.viewport&&(this.redraw||this.viewport.needsDraw)){
+    if(this.viewport&&(this.redraw||this.viewport.needsDraw||this.renderedCutaway!==this.cutaway())){
       try{
+        this.renderedCutaway=this.cutaway();
         const m=this.viewport.render(this.frame().filter(v=>!this.hidden().includes(v.model.category)),this.selection(),this.time()+this.advanceMs/30000,true,
-          {daylight:this.daylight(),weather:this.weather(),reduced:this.motion()});
+          {daylight:this.daylight(),weather:this.weather(),reduced:this.motion()},this.renderedCutaway);
         if(m&&(now-this.statsTime>500||(!this.playing()&&!this.liveRunning()))){
           this.metrics.set(m);this.profiled.set(this.viewport.quality.profiled);this.statsTime=now;
           this.changes.set([...this.viewport.quality.transitions]);

@@ -1,8 +1,39 @@
 import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { CameraGesture, cameraShortcut, overview, sceneLens } from './viewport';
+import { CameraGesture, cameraShortcut, focusFrame, mapInset, modelCentre, overview, sceneLens } from './viewport';
+import type { Family, Pose } from './playback';
 
 describe('responsive scene projection',()=>{
+  it.each([[320,570],[774,484],[1366,400]])('fits tall and long selections at %i by %i', (width,height)=>{
+    const {aspect,fov}=sceneLens(width,height);
+    const cases:Family['bounds'][]=[
+      [[-5.04,-13.92,-.48],[5.31,14.935,6.385]],
+      [[-2.1,-.5,0],[10.9,.5,11.655]],
+      [[-9.12,-8.1,0],[9.12,8,4.5]],
+      [[-2.5,-8,-1.425],[2.5,8,2.94]],
+    ];
+    for(const bounds of cases)for(const heading of [0,63,180,270]){
+      const pose:Pose=[60,35,heading===180 ? -9 : 0,heading];
+      const scale=1.15;
+      const {centre,yaw,pitch,distance}=focusFrame(bounds,pose,scale,width,height);
+      expect(modelCentre(bounds,pose,scale)).toEqual(centre);
+      const camera=new PerspectiveCamera(fov,aspect,.1,600);
+      const target=new Vector3(centre[0],centre[2],-centre[1]);
+      camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),
+        Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(distance).add(target);
+      camera.lookAt(target);
+      camera.updateMatrixWorld();
+      for(const [x] of bounds)for(const [,y] of bounds)for(const [,,z] of bounds){
+        const p=new Vector3(x,z*scale,-y).applyAxisAngle(new Vector3(0,1,0),-heading*Math.PI/180)
+          .add(new Vector3(60,pose[2],-35)).project(camera);
+        expect(Math.abs(p.x)).toBeLessThanOrEqual(.820001);
+        expect(Math.abs(p.y)).toBeLessThanOrEqual(.820001);
+        const inset=mapInset(width);
+        expect((p.x+1)*width/2 < inset.x || (p.y+1)*height/2 > inset.y+inset.h).toBe(true);
+        expect(Math.abs(p.z)).toBeLessThan(1);
+      }
+    }
+  });
   it.each([[240,180],[320,240],[360,640],[800,800],[1200,750],[1280,390]])(
     'frames every ground corner at %i by %i without stretching', (width,height)=>{
       const {aspect,fov}=sceneLens(width,height);

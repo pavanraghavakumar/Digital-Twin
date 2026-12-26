@@ -13,6 +13,12 @@ Sign in with an account assigned to the exercise. Start at **Exercises**. On nar
 | Battle library · 24 fictional scenarios | Choose **3D Combat**, select **Land**, **Sea** or **Air**, then open a card. Each environment has eight scenarios. | Open **Scene guide** to pause, read the objective and check the controls. Press **Play** to start or resume. The map, model and phase title follow one timeline. |
 | Valley crossing · six-turn practice | Open **3D Combat** from the sidebar, select **Go to six-turn practice** and expand **How to play**. In Blue command choose a move. On a phone, **Choose move** takes you straight to the controls. | Watch Red respond, inspect the turn result and choose the next move. **Skip** finishes the current animation. Use **Turn history** to replay exchanges, then **Return to current turn**. **Restart** clears the game. |
 
+## Inspect a selected model
+
+In **Training areas**, pause the tour and select a linked item. Choose **Focus** or press **F** on the 3D view to frame the selected model. **Follow selection** keeps the camera on its centre as it moves. Zoom, orbit and pan still work. Choose **Fit area** or press **Home** to return to the overview.
+
+In Blue Quay, choose **Locate submarine**, seek to 44 seconds, then choose **Focus**. **Depth cutaway** shows the hull below the water and the depth inset. Turn the cutaway off to restore the opaque surface. At 56 seconds the hull has surfaced, so the water remains opaque in either mode. These controls leave the saved positions, reports and exercise clock unchanged.
+
 ## Follow a scenario from start to finish
 
 1. Open a card. Reduced motion starts paused. Pick **Overview** for the whole scene or **Follow** and a name for one item. Open the guide when you need time to read.
