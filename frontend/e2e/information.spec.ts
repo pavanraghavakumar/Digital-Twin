@@ -68,6 +68,22 @@ test('operational reports reconcile across sessions, replay at receipt, respect 
     await expect(viewer.locator('.info-detail')).toContainText('A-001');
     await captureScreen(viewer,'information-evidence');
     const first=(await viewer.locator('[data-information-seq]').getAttribute('data-information-seq'))!;
+    // Keep the same DOM node focused while the writer publishes two new receipts.
+    await row(viewer).focus();
+    await b.setOffline(true);
+    await expect(viewer.locator('.info-stream')).toHaveAttribute('data-live','false');
+    for (const name of ['SECOND','THIRD']){
+      await register(writer,name+suffix);
+    }
+    const receipt=writer.locator('[data-information-seq]');
+    await expect(receipt).not.toHaveAttribute('data-information-seq',first);
+    const after=(await receipt.getAttribute('data-information-seq'))!;
+    await b.setOffline(false);
+    await expect(viewer.locator('.info-stream')).toHaveAttribute('data-live','true');
+    await expect(viewer.locator('[data-information-seq]')).toHaveAttribute('data-information-seq',after);
+    await expect(row(viewer)).toHaveCount(1);
+    await expect(row(viewer)).toBeFocused();
+    await expect(marker(viewer)).toHaveCount(1);
     await field(writer,'Reporting source').selectOption(business);
     const file=field(writer,'Business JSON file');
     const load=(source_id:string)=>file.setInputFiles({name:'business.json',mimeType:'application/json',

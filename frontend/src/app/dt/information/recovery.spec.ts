@@ -190,6 +190,72 @@ describe('operational updates in a scoped session',()=>{
     expect(page.view.value()).toBeNull();
   });
 
+  it('immediately leaves live mode while offline and only reopens once after validating a fresh receipt',()=>{
+    const first=online();
+    window.dispatchEvent(new Event('offline'));
+    expect(first.closed).toBe(true);
+    expect(page.channel.state()).toBe('reconnecting');
+    window.dispatchEvent(new Event('online'));
+    window.dispatchEvent(new Event('online'));
+    request('sources').flush(sources);
+    request('snapshot').flush(snapshot(3));render();
+    const reopened=Transport.current;
+    expect(reopened.url).toContain('after=3');
+    reopened.onopen?.();
+    vi.advanceTimersByTime(1500);
+    http.expectNone(req=>req.url.endsWith('/snapshot'));
+    expect(page.channel.state()).toBe('live');
+    page.review(1);render();
+    request('snapshot').flush({...snapshot(1),seq:3,replay:true});render();
+    window.dispatchEvent(new Event('offline'));
+    window.dispatchEvent(new Event('online'));
+    vi.advanceTimersByTime(2000);
+    expect(page.channel.state()).toBe('replay');
+    http.expectNone(req=>req.url.endsWith('/snapshot'));
+  });
+
+  it('recovers two missed writes, expires without a write and rejects the previous generation without losing focus',()=>{
+    const first=online();
+    const root:HTMLElement=fixture.nativeElement;
+    const row=root.querySelector<HTMLButtonElement>('.record-row[data-key="first"]')!;
+    row.focus();
+    first.onerror?.();
+    vi.advanceTimersByTime(500);
+    request('sources').flush(sources);
+    const recovered={...snapshot(3),next_transition_at:'2026-12-26T08:00:01Z'};
+    request('snapshot').flush(recovered);render();
+    const next=Transport.current;
+    expect(next.url).toContain('after=3');
+    next.onopen?.();
+    for(const seq of [3,2]){
+      next.receive({...change(seq),snapshot:snapshot(seq,'older')});render();
+    }
+    expect(page.view.value()).toEqual(recovered);
+    expect(document.activeElement).toBe(row);
+    http.expectNone(req=>req.url.endsWith('/snapshot'));
+
+    vi.advanceTimersByTime(1005);
+    const aged={...snapshot(3),server_at:'2026-12-26T08:00:01Z',as_of_at:'2026-12-26T08:00:01Z',stale:1};
+    aged.items[0]={...aged.items[0]!,freshness:'stale'};
+    request('sources').flush(sources);
+    request('snapshot').flush(aged);render();
+    expect(page.view.value()).toEqual(aged);
+    expect(document.activeElement).toBe(row);
+    expect(root.querySelectorAll('.record-row[data-key="first"]')).toHaveLength(1);
+
+    next.receive({...change(3,[],'freshness'),snapshot:recovered});render();
+    expect(page.view.value()).toEqual(aged);
+    next.receive({...change(4),generation:'old',snapshot:snapshot(4,'wrong')});
+    expect(next.closed).toBe(true);
+    request('sources').flush(sources);
+    request('snapshot').flush(snapshot(5));render();
+    expect(Transport.current.url).toContain('after=5');
+    expect(page.view.value()).toEqual(snapshot(5));
+    expect(document.activeElement).toBe(row);
+    next.receive({...change(6),snapshot:snapshot(6,'old')});render();
+    expect(page.view.value()).toEqual(snapshot(5));
+  });
+
   it('falls back to bounded polling when EventSource is unavailable and stops on teardown',()=>{
     vi.stubGlobal('EventSource',undefined);
     begin().flush(snapshot(1));render();

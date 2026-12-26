@@ -107,7 +107,23 @@ export class InformationChannel {
   private opening?:ReturnType<typeof setTimeout>;
   private cursor=0;
   constructor(private api:InformationApi,private applied:()=>number|null,private refresh:(event?:Change)=>void) {
-    api.ws.destroy.onDestroy(()=>this.close());
+    // Offline mode can leave a previously opened EventSource reporting OPEN.
+    // Retire its callbacks immediately and read the current snapshot on return.
+    const disconnected=()=>{
+      if(this.stream)this.retry();
+    };
+    const connected=()=>{
+      if(!this.timer || !this.api.active())return;
+      this.close('resync');
+      this.refresh();
+    };
+    window.addEventListener('offline',disconnected);
+    window.addEventListener('online',connected);
+    api.ws.destroy.onDestroy(()=>{
+      window.removeEventListener('offline',disconnected);
+      window.removeEventListener('online',connected);
+      this.close();
+    });
   }
   close(state:'closed'|'replay'|'resync'|'polling'|'reconnecting'='closed') {
     const stream=this.stream;
