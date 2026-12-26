@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -193,14 +193,49 @@ export class OptionEditorPageComponent {
       history:id==='new'?of([] as Version[]):this.api.versions(id)});
   },this.id,true);
   readonly selected=computed(()=>this.requested()?this.data.value()?.history.find(v=>v.id===this.requested()):this.data.value()?.item?.head);
+  readonly pending=signal<{item:Option;action:'dismiss'|'reference'}|null>(null);
+  readonly interrupted=signal(false);
+  readonly locked=computed(()=>this.submit.busy() || !!this.pending() || !this.readable());
+
+  constructor(){
+    // A stream refresh can start between pressing Enter and Material's afterClosed.
+    // Never write from the cached copy. Consume the confirmation once, after the
+    // current read settles, or discard it if the reviewed target is no longer valid.
+    effect(onCleanup=>{
+      const approval=this.pending();
+      if(!approval)return;
+      const {item,action}=approval;
+      if(!this.current(item)){
+        this.cancelPending();
+      } else if(this.data.state()==='refreshing'){
+        const expiry=setTimeout(()=>this.cancelPending(),10_000);
+        onCleanup(()=>clearTimeout(expiry));
+      } else {
+        this.pending.set(null);
+        untracked(()=>this.submit.run(action==='dismiss'?this.api.dismiss(item):this.api.reference(item),
+          ()=>this.data.refresh(),()=>this.data.refresh()));
+      }
+    });
+  }
+  private readable(){return this.data.state()==='ready' || this.data.state()==='refreshing';}
+  private current(item:Option){
+    const latest=this.data.value()?.item;
+    return this.readable() && this.ws.can('dt.option.edit') && !this.submit.busy() && this.id()===item.id &&
+      latest?.id===item.id && latest.version===item.version && latest.head.id===item.head.id &&
+      latest.status==='candidate' && latest.is_reference===item.is_reference;
+  }
+  cancelPending(){
+    this.pending.set(null);
+    this.interrupted.set(true);
+  }
   update(item:Option,action:'dismiss'|'reference'){
     const verb=action==='dismiss'?'Dismiss option':'Set as reference';
-    const valid=()=>this.ws.can('dt.option.edit') && this.data.state()==='ready' && !this.submit.busy() &&
-      this.data.value()?.item?.id===item.id && this.data.value()?.item?.version===item.version;
+    const valid=()=>!this.pending() && this.current(item) && (action==='dismiss' || !item.is_reference);
     if (!valid())return;
+    this.interrupted.set(false);
     const consequence=item.is_reference && action==='dismiss'?
       ' This removes the current reference. New alternatives will have no reference until you select another plan.':'';
     this.ws.confirm(verb+'?',item.name+' v'+item.head.version_no+'.'+consequence+' Earlier versions and their results remain available.',verb,valid,()=>
-      this.submit.run(action==='dismiss'?this.api.dismiss(item):this.api.reference(item),()=>this.data.refresh(),()=>this.data.refresh()));
+      this.pending.set({item,action}),()=>this.interrupted.set(true));
   }
 }

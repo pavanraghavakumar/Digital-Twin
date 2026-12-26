@@ -4,6 +4,13 @@
 </div>
 <app-query-status [view]="data" label="option"/>
 <app-submit-problem [problem]="submit.problem()"/>
+@if(pending()){
+  <div role="status">Checking the latest option before saving…
+    <button type="button" class="quiet" (click)="cancelPending()">Cancel change</button>
+  </div>
+} @else if(interrupted()){
+  <p class="warning" role="alert">No change was sent. Check the latest option and your access before trying again.</p>
+}
 @if(data.value();as record){
   <div class="plan-stack">
     @if(record.item;as item){
@@ -13,9 +20,9 @@
           @if(ws.can('dt.option.edit') && item.status!=='dismissed') {
             <div class="actions">
               @if(!item.is_reference){
-                <button type="button" class="quiet" [disabled]="submit.busy()" (click)="update(item,'reference')">Set as reference</button>
+                <button type="button" class="quiet" [disabled]="locked()" (click)="update(item,'reference')">Set as reference</button>
               }
-              <button type="button" class="quiet" [disabled]="submit.busy()" (click)="update(item,'dismiss')">Dismiss option</button>
+              <button type="button" class="quiet" [disabled]="locked()" (click)="update(item,'dismiss')">Dismiss option</button>
             </div>
           }
         </div>

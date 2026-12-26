@@ -111,10 +111,14 @@ export class Workspace {
   can(permission:string) {
     return this.api.store.revision===this.owner && this.api.allows(permission) && !this.api.store.session()?.forced;
   }
-  confirm(title:string,detail:string,action:string,valid:()=>boolean,accept:()=>void){
+  confirm(title:string,detail:string,action:string,valid:()=>boolean,accept:()=>void,invalidated?:()=>void){
     const current=computed(valid);
     confirmTarget(this.dialogs,{title,detail,action,current}).pipe(takeUntilDestroyed(this.destroy))
-      .subscribe(ok=>{if (ok && this.owner===this.api.store.revision && valid()) accept();});
+      .subscribe(ok=>{
+        if(!ok)return;
+        if(this.owner===this.api.store.revision && valid())accept();
+        else invalidated?.();
+      });
   }
   /** This memory belongs to the authorised user + content generation. Never use browser storage. */
   draft(name:string,form:AbstractControl,version=1) {
