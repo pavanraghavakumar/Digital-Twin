@@ -39,7 +39,17 @@ export const apiHeaders: HttpInterceptorFn = (request, next) => {
         if (err.status === 401 && !['LOGIN_FAILED', 'CURRENT_PASSWORD_INVALID'].includes(err.error?.code)) session.expire();
         else if (err.status === 403 && session.session() &&
             !['CSRF_FAILED','CURRENT_PASSWORD_INVALID'].includes(err.error?.code)) session.clear();
-        else if (invalidated.has(err.error?.code)) session.invalidateScope();
+        else if (invalidated.has(err.error?.code)) {
+          const scope = session.scope();
+          const replaced = err.status === 409 && err.error?.code !== 'ACCESS_CONTEXT_CHANGED' &&
+            scope && request.headers.get('X-Generation') === scope.generation &&
+            request.url.startsWith('/api/v1/dt/exercises/' + encodeURIComponent(scope.exercise) + '/');
+          session.invalidateScope();
+          // After a disconnected reset the first response may be HTTP, before
+          // either stream reconnects. Reload the authorised directory just as
+          // for a stream replacement. Never retry the old generation's writes.
+          if (replaced) window.location.replace('/dt/exercises');
+        }
       }
       return throwError(() => err);
     }),

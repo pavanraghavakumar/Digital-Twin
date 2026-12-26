@@ -130,3 +130,54 @@ test('operational reports reconcile across sessions, replay at receipt, respect 
     expect(errors).toEqual([]);
   } finally {await a.close();await b.close();}
 });
+
+test('a viewer disconnected during reset must reselect the new generation and cannot see retired receipts',async({browser})=>{
+  test.setTimeout(120_000);
+  const a=await browser.newContext(),b=await browser.newContext();
+  const writer=await a.newPage(),reader=await b.newPage();
+  const errors:string[]=[];
+  try{
+    for(const page of [writer,reader])page.on('pageerror',error=>errors.push(error.message));
+    await enter(writer,'planner');
+    await enter(reader,'viewer');
+    const old=new URL(reader.url()).searchParams.get('generation');
+    expect(old).toBeTruthy();
+    await writer.locator('summary').filter({hasText:'Sources and report history'}).click();
+    const source=await register(writer,'BEFORE-RESET');
+    await writer.locator('summary').filter({hasText:'Submit information'}).click();
+    await field(writer,'Reporting source').selectOption(source);
+    await field(writer,'Report business key').fill('PRIOR-ONLY');
+    await field(writer,'Native report ID').fill('PREVIOUS-001');
+    await field(writer,'Reported status').selectOption('limited');
+    await button(writer,'Submit report').click();
+    await reader.locator('.record-row[data-key="PRIOR-ONLY"]').press('Enter');
+    await expect(reader.locator('.info-detail')).toContainText('PREVIOUS-001');
+    await b.setOffline(true);
+    await expect(reader.locator('.info-stream')).toHaveAttribute('data-live','false');
+    await writer.locator('app-information a[href="/dt/exercises"]').click();
+    await writer.getByRole('link',{name:'Open picture',exact:true}).click();
+    await button(writer,'Reset this exercise').click();
+    await writer.getByRole('dialog').getByRole('button',{name:'Reset this exercise'}).click();
+    await expect(writer).toHaveURL(/\/dt\/exercises$/);
+    await b.setOffline(false);
+    await expect(reader).toHaveURL(/\/dt\/exercises$/);
+    await expect(reader.locator('.info-detail,.record-row,.map-point')).toHaveCount(0);
+    const snapshots=[];
+    for(const page of [reader,writer]){
+      await page.getByRole('link',{name:'Open picture',exact:true}).click();
+      const fresh=page.waitForResponse(r=>r.url().includes('/information/snapshot?')&&r.status()===200);
+      await page.getByRole('link',{name:'Live information',exact:true}).click();
+      await expect(page.locator('.info-stream')).toHaveAttribute('data-live','true');
+      const {generation,seq,items,total,counts,areas}=await (await fresh).json();
+      expect(generation).toBeTruthy();
+      expect(generation).not.toBe(old);
+      expect(generation).toBe(new URL(page.url()).searchParams.get('generation'));
+      expect(items).toEqual([]);
+      expect(total).toBe(0);
+      await expect(page.locator('app-information')).not.toContainText('PRIOR-ONLY');
+      snapshots.push({generation,seq,items,total,counts,areas});
+    }
+    expect(snapshots[0]).toEqual(snapshots[1]);
+    expect(errors).toEqual([]);
+  }finally{await a.close();await b.close();}
+});

@@ -149,17 +149,19 @@ def history(db, generation, entity_id):
     if None in previous:
         previous = None
     rows = db.execute(
-        """SELECT h.*,s.code AS source,p.x_m,p.y_m,p.z_m,r.receipt_seq
+        """SELECT h.*,s.code AS source,p.x_m,p.y_m,p.z_m,r.receipt_seq,a.code AS point_area
         FROM dt_state_change h JOIN dt_report r ON r.id=h.cause_report_id
         AND r.exercise_id=h.exercise_id AND r.entity_id=h.entity_id
         JOIN dt_source s ON s.id=r.source_id AND s.exercise_id=r.exercise_id
         LEFT JOIN dt_position p ON p.report_id=r.id AND p.exercise_id=r.exercise_id
+        LEFT JOIN dt_area a ON a.id=p.area_id AND a.exercise_id=r.exercise_id
         WHERE h.exercise_id=? AND h.entity_id=? ORDER BY r.receipt_seq,h.field_code""",
         (generation, entity_id),
     )
     items = []
     for r in rows:
         item = dict(r)
+        point_area = item.pop("point_area")
         replacement = [item.pop(name) for name in ("x_m", "y_m", "z_m")]
         seq = item.pop("receipt_seq")
         if None in replacement:
@@ -186,7 +188,12 @@ def history(db, generation, entity_id):
             item["position_action"] = action
             item["replacement_point_m"] = replacement if action == "replaced" else None
         elif r["field_code"] == "location" and r["applied_to_current"]:
-            previous = replacement
+            # A late fix might win the location field but immediately lose
+            # eligibility against the current area in the same receipt.
+            if replacement is not None and point_area != area:
+                item["applied_to_current"] = False
+            else:
+                previous = replacement
         items.append((seq, item))
     return [item for _, item in sorted(items, key=lambda pair: -pair[0])]
 

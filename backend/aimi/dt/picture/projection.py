@@ -22,6 +22,13 @@ class Projection:
     seen: set[str] = field(default_factory=set)
     last_seq: int = 0
 
+    def allows_registration(self):
+        """A move away and back cannot restore an obsolete registered point."""
+        return "location" not in self.seen and not any(
+            field == "area" and applied and old is not None and old != new
+            for field, old, new, *_, applied in self.changes
+        )
+
 
 def order(report):
     return report["observed_xt"], report["received_xt"], report["source_event_key"]

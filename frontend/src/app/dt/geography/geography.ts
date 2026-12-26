@@ -309,9 +309,19 @@ export class Geography {
         this.loading.set(false);if(!background)this.graphicsError.set('');
         if(payload.scene){
           try{
-            this.index.set(new SceneIndex(payload.scene,payload.fixes));
+            // A graphics retry fetches the unextended package. Rebuild the
+            // optional track only from the newly authorised version, before
+            // constructing the clock so it cannot clamp a late return to 90 s.
+            const before=this.scene(), scene=payload.scene;
+            const same=before?.generation===scene.generation && before.id===scene.id &&
+              before.area===scene.area && before.version===scene.version;
+            const extend=same && this.mode()==='scripted' && this.extended() && !!scene.return_track?.length;
+            const base=new SceneIndex(scene,payload.fixes);
+            this.original=extend?base:null;
+            this.extended.set(extend);
+            this.index.set(extend?new SceneIndex(transportReturn(scene),payload.fixes):base);
             this.capturePositions();
-            if(!background||!this.player)this.newPlayer(this.time());
+            if(!background||!this.player)this.newPlayer(this.time(),same?this.rate():1);
             this.syncFrame();
             if(!this.viewport&&!this.graphicsError())void this.openCanvas();
           }catch{this.markersOnly(true);}
@@ -375,12 +385,13 @@ export class Geography {
       if(this.session.scope()){this.generation=this.session.scope()!.generation;this.loadOverview();}
     }else this.reload();
   }
-  private newPlayer(at=0){
+  private newPlayer(at=0,rate=1){
     const s=this.scene();if(!s)return;
     const cuts=this.mode()==='track'?
       receiptEvents([...(this.index()?.tracks.values()??[])].flat(),s.start_xt,s.scale):this.index()!.events;
     this.player=new PlayerClock(this.mode()==='scripted'?'scripted':'track',this.generation+'/'+s.version,this.end(),cuts);
-    this.player.seek(at);this.time.set(this.player.position);this.rate.set(1);this.playing.set(false);
+    this.player.seek(at);this.player.speed(rate);
+    this.time.set(this.player.position);this.rate.set(rate);this.playing.set(false);
   }
   private liveRunning(){
     const feed=this.stream.status.value()?.feed;

@@ -14,6 +14,8 @@ Lighting supports Daylight, Dusk and Night. Each combines with Clear, Overcast, 
 
 ## Cloud Field · EX-AIR-01 · seed 16
 
+If graphics stop during the optional return, choose **Retry in Low detail**. The player checks the active exercise and scene version again. On the same version it rebuilds the extension, restores the selected actor, speed, lighting, weather and cursor, and stays paused. Press **Play** to continue. Removing the optional return restores the 90-second limit. A different generation must be selected again.
+
 The fictional site opens at 14:00 UTC on 25 December 2026. It contains two training jets, one transport, two helicopters, a fixed-wing survey model and two quadcopters. Three pilots board, two marshals signal, two technicians inspect or load, and one operator works at a console. The second jet and second quadcopter remain available for inspection. The apron, runway, two taxiways, two hangars, two helipads, weather station, control tower, cart and drone pad use named local start points.
 
 | Tour cursor | Inspect |

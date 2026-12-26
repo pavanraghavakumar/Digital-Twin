@@ -173,11 +173,20 @@ def _hydrate(db, generation, instant, selected):
             (generation, ids),
         )
     }
-    located = {
+    # The registered placement is a fallback only until the first position or
+    # a confirmed area round trip. Read the immutable history for this page
+    # so old stores and new projections use the same rule as cursor replay.
+    retired_placements = {
         r[0]
         for r in db.execute(
-            "SELECT DISTINCT entity_id FROM dt_position WHERE exercise_id=? AND entity_id IN (SELECT value FROM json_each(?))",
-            (generation, ids),
+            """SELECT entity_id FROM dt_position WHERE exercise_id=:g
+               AND entity_id IN (SELECT value FROM json_each(:ids))
+               UNION
+               SELECT entity_id FROM dt_state_change WHERE exercise_id=:g
+               AND entity_id IN (SELECT value FROM json_each(:ids))
+               AND field_code='area' AND applied_to_current=1
+               AND old_value IS NOT NULL AND old_value IS NOT new_value""",
+            {"g": generation, "ids": ids},
         )
     }
     result = []
@@ -214,7 +223,7 @@ def _hydrate(db, generation, instant, selected):
                 )
             )
         point = _point(winners["location"]) if "location" in winners else None
-        if key not in located:
+        if key not in retired_placements:
             point = _registered_point(row)
         item = {
             name: row[name]
@@ -236,6 +245,8 @@ def _hydrate(db, generation, instant, selected):
                 "reporting_interval_min",
             )
         }
+        if key in retired_placements and point is None:
+            item["location_id"] = item["location_name"] = None
         item.update(
             in_scope=bool(row["in_scope"]),
             tracks_availability=bool(row["tracks_availability"]),

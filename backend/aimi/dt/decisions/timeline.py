@@ -110,7 +110,7 @@ def snapshot(db, g, at):
         point = None
         if "location" in winners:
             point = _point(fixes[winners["location"]["id"]])
-        elif "location" not in view.seen:
+        elif view.allows_registration():
             point = _registered_point(dict(entity, area_id=state[4]))
         records.append(
             dict(
