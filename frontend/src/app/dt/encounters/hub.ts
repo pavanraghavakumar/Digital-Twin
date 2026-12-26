@@ -42,7 +42,7 @@ import { BattlePlayerComponent } from './player';
         }
       </div>
     </dialog>
-    <div #practiceTitle tabindex="-1" role="region" aria-label="Six-turn practice"><app-combat/></div>
+    <div #practiceTitle tabindex="-1" role="region" aria-label="Six-turn practice" [inert]="sessions().length>0"><app-combat/></div>
   `,
 })
 export class BattleHubComponent {

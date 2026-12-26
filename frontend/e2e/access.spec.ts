@@ -29,6 +29,12 @@ async function login(page:Page, name:string, title:string) {
 async function narrow(page:Page) {
   for (const width of [720,360]) {
     await page.setViewportSize({width,height:800});
+    // Wait for the responsive drawer's media query and the subsequent
+    // Angular render before measuring the newly selected viewport.
+    await page.evaluate(async()=>{
+      await document.fonts.ready;
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+    });
     const violations = await page.evaluate(() => ({
       overflows:document.documentElement.scrollWidth > window.innerWidth,
       small: [...document.querySelectorAll('button,a,input,select,textarea')]

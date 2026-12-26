@@ -17,6 +17,7 @@ export class CombatComponent {
   private request = 0;
   private previous = 0;
   private ambient = 0;
+  private onScreen = false;
   private dirty = true;
   private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   readonly ready = signal(false);
@@ -69,7 +70,15 @@ export class CombatComponent {
   readonly Math = Math;
 
   constructor(){
-    afterNextRender(()=>void this.open());
+    afterNextRender(()=>{
+      const visibility=new IntersectionObserver(([entry])=>{
+        this.onScreen=!!entry?.isIntersecting;
+        if(this.onScreen)this.dirty=true;
+      });
+      visibility.observe(this.viewport().nativeElement);
+      this.destroy.onDestroy(()=>visibility.disconnect());
+      void this.open();
+    });
     const switched=()=>{ if(document.hidden)this.playing.set(false); this.previous=0; };
     const syncScreen=()=>this.fullscreen.set(!!document.fullscreenElement && document.fullscreenElement===this.viewport().nativeElement);
     document.addEventListener('fullscreenchange',syncScreen);
@@ -140,7 +149,10 @@ export class CombatComponent {
         this.time.update(t=>Math.min(duration,t+elapsed*this.rate()));
         if(this.settled()){this.playing.set(false);this.dirty=true;}
       }
-      const drifting=!this.reduced && (this.playing() || !this.turn());
+      // The practice area is below the library. Never animate ambient smoke
+      // behind its modal or spend software rendering time on an idle frame.
+      const drifting=!this.reduced && (this.playing() ||
+        (!this.turn() && this.onScreen && !this.scene?.light && !this.viewport().nativeElement.closest('[inert]')));
       if(drifting)this.ambient+=elapsed;
       if(this.scene && (drifting || this.dirty || this.scene.needsDraw || this.playing())) {
         try {this.markers.set(this.scene.render(this.turn(),this.time(),this.reduced,this.turn()?this.time():this.ambient));}

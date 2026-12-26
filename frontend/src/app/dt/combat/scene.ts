@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { renderContext } from '../render-context';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { cues, heightField, position, units, type Exchange } from './scenario';
 
@@ -62,10 +63,11 @@ function vehicle(blue:boolean) {
   return group;
 }
 
-function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aerial:T.Texture) {
+function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aerial:T.Texture,light:boolean) {
   let seed=80371;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  const plane=new T.PlaneGeometry(460,460,320,320).rotateX(-Math.PI/2);
+  const resolution=light?160:320;
+  const plane=new T.PlaneGeometry(460,460,resolution,resolution).rotateX(-Math.PI/2);
   const points=plane.getAttribute('position'), colours:number[]=[];
   for(let i=0;i<points.count;i++) {
     const x=points.getX(i),z=points.getZ(i),h=elevation(x,z);
@@ -82,7 +84,7 @@ function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aeri
   ground.receiveShadow=true;
   world.add(ground);
   const {box,wheel,pine,rock,part,finish}=shapes(world);
-  for(let i=0;i<1650;i++) {
+  for(let i=0;i<(light?420:1650);i++) {
     const x=(random()-.5)*260,z=(random()-.5)*230;
     if((Math.abs(x)<58 && Math.abs(z)<30)||Math.abs(x-4*Math.sin(z*.07))<6||Math.abs(z)<6) continue;
     const y=elevation(x,z),size=2.2+random()*6;
@@ -104,7 +106,7 @@ function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aeri
     }
     part(box,'#645849',x-2.6,y+5.4,z,.9,3,.9);
   }
-  for(let i=0;i<680;i++) {
+  for(let i=0;i<(light?170:680);i++) {
     const x=(random()-.5)*125,z=(random()-.5)*86;
     if(Math.abs(x)<5||Math.abs(z)<4) continue;
     const size=random()*.85+.09;
@@ -117,6 +119,7 @@ export class CombatScene {
   private readonly world=new T.Scene();
   private readonly camera=new T.PerspectiveCamera(43,1,.2,460);
   private readonly renderer:T.WebGLRenderer;
+  readonly light:boolean;
   private readonly controls:OrbitControls;
   private readonly vehicles=units.map(unit=>vehicle(unit.side==='Blue'));
   private readonly effects=new T.Group();
@@ -134,8 +137,11 @@ export class CombatScene {
 
   constructor(private readonly canvas:HTMLCanvasElement, lost:()=>void, grid:Uint8Array, photo:HTMLImageElement) {
     this.elevation=heightField(grid);
-    this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
-    this.renderer.shadowMap.enabled=true;
+    const context=renderContext(canvas);
+    if(!context)throw new Error('WebGL 2 unavailable');
+    this.light=context.light;
+    this.renderer=new T.WebGLRenderer({canvas,context:context.gl,alpha:false});
+    this.renderer.shadowMap.enabled=!this.light;
     this.renderer.shadowMap.type=T.PCFShadowMap;
     this.world.background=new T.Color('#d9e3e3');
     this.world.fog=new T.FogExp2('#c7cabc',.0063);
@@ -150,7 +156,7 @@ export class CombatScene {
     this.aerial=new T.Texture(photo);
     this.aerial.colorSpace=T.SRGBColorSpace;
     this.aerial.needsUpdate=true;
-    landscape(this.world,this.elevation,this.aerial);
+    landscape(this.world,this.elevation,this.aerial,this.light);
     const sprite=document.createElement('canvas');
     sprite.width=sprite.height=96;
     const ctx=sprite.getContext('2d')!;
@@ -178,7 +184,7 @@ export class CombatScene {
 
   private resize() {
     const w=Math.max(this.canvas.clientWidth,1),h=Math.max(this.canvas.clientHeight,1);
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5,2048/Math.max(w,h)));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5,(this.light?720:2048)/Math.max(w,h)));
     this.renderer.setSize(w,h,false);
     this.camera.aspect=w/h;
     this.camera.updateProjectionMatrix();

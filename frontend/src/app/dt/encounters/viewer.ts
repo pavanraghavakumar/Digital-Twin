@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { renderContext } from '../render-context';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { airborne, naval, pose, sea, seedOf, terrain, town, trajectory, type Simulation } from './battles';
 import { craft } from './models';
@@ -14,6 +15,7 @@ export class Viewer {
   private readonly controls:OrbitControls;
   private readonly objects:ReturnType<typeof craft>[];
   private readonly renderer?:T.WebGLRenderer;
+  private readonly lightProfile:boolean;
   private readonly context?:CanvasRenderingContext2D;
   private readonly landscape?:ReturnType<typeof horizon>;
   private readonly glow:T.Sprite[]=[];
@@ -33,13 +35,14 @@ export class Viewer {
   get loaded(){return this.landscape?.loaded??Promise.resolve();}
 
   constructor(private readonly canvas:HTMLCanvasElement,sim:Simulation,lost:()=>void,forceCPU=false){
-    const gl=forceCPU?null:canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
-    if(gl) {
-      this.renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true});
-      this.renderer.shadowMap.enabled=sim.battle.domain==='Land';
+    const context=forceCPU?null:renderContext(canvas);
+    this.lightProfile=!!context?.light;
+    if(context) {
+      this.renderer=new T.WebGLRenderer({canvas,context:context.gl,alpha:false});
+      this.renderer.shadowMap.enabled=!context.light && sim.battle.domain==='Land';
       this.renderer.shadowMap.type=T.PCFShadowMap;
       this.renderer.toneMapping=T.ACESFilmicToneMapping;
-      this.landscape=horizon(sim.battle,this.world,seedOf(sim.battle,sim.run),()=>this.dirty=true);
+      this.landscape=horizon(sim.battle,this.world,seedOf(sim.battle,sim.run),()=>this.dirty=true,context.light);
       this.world.add(this.light);
       for(let i=0;i<170;i++){
         const sprite=new T.Sprite(new T.SpriteMaterial({map:this.landscape.mist,transparent:true,depthWrite:false}));
@@ -74,7 +77,7 @@ export class Viewer {
     const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight);
     this.lens.aspect=w/h;this.lens.updateProjectionMatrix();
     if(this.renderer){
-      this.renderer.setPixelRatio(Math.min(1.4,devicePixelRatio||1,2080/Math.max(w,h)));
+      this.renderer.setPixelRatio(Math.min(1.4,devicePixelRatio||1,(this.lightProfile?720:2080)/Math.max(w,h)));
       this.renderer.setSize(w,h,false);
     }else{this.canvas.width=w;this.canvas.height=h;}
     this.dirty=true;

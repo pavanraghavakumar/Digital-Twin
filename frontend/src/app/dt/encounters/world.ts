@@ -3,7 +3,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { randomSource, sea, terrain, town, type Battle } from './battles';
 import { Parts } from './models';
 
-export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void) {
+export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light=false) {
   const night=b.light==='Night',dusk=b.light==='Dusk',marine=sea(b);
   const snow=b.id==='snow'||b.id==='glacier', dry=['ridge','mesa','canyon','outpost'].includes(b.id);
   const textures:T.Texture[]=[],loading:Promise<void>[]=[];
@@ -34,7 +34,9 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void) {
     new T.MeshBasicMaterial({color:night?'#d0e7ff':'#fff5c7',fog:false}));
   orb.position.set(-104,dusk?32:95,-262);world.add(orb);
   const skyFile=dusk?'industrial_sunset_02_puresky':'kloofendal_48d_partly_cloudy_puresky';
-  loading.push(new HDRLoader().loadAsync('/battles/'+skyFile+'_1k.hdr').then(texture=>{
+  // The procedural sky and hemisphere lighting are already in the scene.
+  // Avoid the expensive environment-map convolution on software WebGL.
+  if(!light)loading.push(new HDRLoader().loadAsync('/battles/'+skyFile+'_1k.hdr').then(texture=>{
     if(disposed){texture.dispose();return;}
     textures.push(texture);texture.mapping=T.EquirectangularReflectionMapping;
     world.background=world.environment=texture;
@@ -94,7 +96,7 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void) {
     const land=new T.Mesh(ground,new T.MeshStandardMaterial({vertexColors:true,roughness:.97}));
     land.receiveShadow=true;world.add(land);
     const surface=dry||snow?'aerial_rocks_02':'aerial_grass_rock';
-    for(const type of ['diff','nor_gl']){
+    for(const type of light?['diff']:['diff','nor_gl']){
       loading.push(new T.TextureLoader().loadAsync('/battles/'+surface+'_'+type+'_1k.jpg').then(texture=>{
         if(disposed){texture.dispose();return;}
         textures.push(texture);texture.wrapS=texture.wrapT=T.RepeatWrapping;
