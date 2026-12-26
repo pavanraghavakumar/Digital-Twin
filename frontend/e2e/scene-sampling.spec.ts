@@ -1,0 +1,228 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { battles, simulate, snapshot, type Battle } from '../src/app/dt/encounters/battles';
+import { createSampler, type SampleResult } from '../src/app/dt/encounters/sampling';
+import { captureScreen } from './screen-capture';
+
+test.skip(!!process.env['AIMI_BASE_URL'],'Use the disposable local service and its isolated accounts only.');
+test.use({trace:'off',screenshot:'off',video:'off',reducedMotion:'reduce',actionTimeout:35_000});
+
+const button=(player:Locator,name:string)=>player.getByRole('button',{name,exact:true});
+const slider=(player:Locator)=>player.getByRole('slider',{name:'Simulation time',exact:true});
+
+async function library(page:Page){
+  const problems:string[]=[];
+  page.on('pageerror',error=>problems.push(error.message));
+  page.on('request',request=>{
+    const url=new URL(request.url());
+    if(url.protocol.startsWith('http') && url.hostname!=='127.0.0.1')problems.push(url.hostname);
+    if(url.pathname.startsWith('/api/v1/dt/') && !['GET','HEAD'].includes(request.method())){
+      problems.push(request.method()+' '+url.pathname);
+    }
+  });
+  await page.goto('/login');
+  await page.getByLabel('Username').fill('planner-a');
+  await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
+  await page.getByRole('button',{name:'Sign in',exact:true}).press('Enter');
+  await expect(page).not.toHaveURL(/\/login/);
+  const menu=page.getByRole('button',{name:'Open navigation'});
+  if(await menu.isVisible())await menu.click();
+  await page.locator('nav.areas').getByText('3D Combat').click();
+  await expect(page.locator('.library .scene')).toHaveCount(8);
+  const source=page.getByLabel('Scene source');
+  if(await source.count())await source.selectOption('practice');
+  await expect(page.locator('.library .scene').first()).toHaveAccessibleName(/^Open /);
+  return {player:page.locator('app-battle-player'),problems};
+}
+
+// Repeat the calculation outside the browser. The score displayed by the player must
+// also be derivable from the actual events in the selected sample, including its bonus.
+function reference(battle:Battle,run=1,orders=[0,0,0,0],locked:number[]=[]){
+  const sampler=createSampler({battleId:battle.id,run,orders,locked,trials:1000});
+  expect(sampler.step(1000)).toBe(1000);
+  const sample=sampler.finish();
+  const sim=simulate(battle,run,orders,sample.streams);
+  const end=snapshot(sim,battle.seconds);
+  expect([sample.blue,sample.red]).toEqual([end.blue,end.red]);
+  expect(sample.outcome).toBe(end.blue===end.red?'Draw':end.blue>end.red?'Blue':'Red');
+  expect(sample.counts[sample.outcome]).toBeGreaterThan(0);
+  expect(sample.counts.Blue+sample.counts.Draw+sample.counts.Red).toBe(1000);
+  expect(sample.chosen).toBeGreaterThanOrEqual(1);
+  expect(sample.chosen).toBeLessThanOrEqual(1000);
+  return {sample,sim,end,locked:locked.length};
+}
+
+async function verified(player:Locator,result:ReturnType<typeof reference>,engine='worker'){
+  const panel=player.locator('.sampling');
+  await expect(panel).toHaveAttribute('data-status','ready',{timeout:35_000});
+  await expect(panel.locator('summary')).toContainText('Monte Carlo');
+  const {sample,locked}=result;
+  const expected={
+    engine,locked,seed:sample.seed,trials:1000,trial:sample.chosen,streams:sample.streams.join(','),
+    'blue-wins':sample.counts.Blue,'red-wins':sample.counts.Red,draws:sample.counts.Draw,
+    'blue-score':sample.blue,'red-score':sample.red,outcome:sample.outcome,
+  };
+  for(const [key,value] of Object.entries(expected))await expect(panel).toHaveAttribute('data-'+key,String(value));
+}
+
+async function finalScore(player:Locator,sample:SampleResult,bonus:number){
+  await slider(player).press('End');
+  const winner=sample.outcome==='Draw'?'Draw':sample.outcome+' wins';
+  await expect(player.locator('.result strong')).toHaveText(winner+' · '+sample.blue+' – '+sample.red);
+  await expect(player.locator('.result')).toContainText(bonus+' objective points');
+  await expect(player.locator('.teams b')).toHaveText([sample.blue+' pts',sample.red+' pts']);
+  await expect(player.locator('.chart time')).toHaveText(await player.locator('.transport time').last().innerText());
+}
+
+test('3D practice automatically samples all three domains and replays the exact selected outcome',async({page})=>{
+  test.setTimeout(180_000);
+  const {player,problems}=await library(page);
+  for(const id of ['ridge','strait','canyon']){
+    const battle=battles.find(b=>b.id===id)!;
+    await page.locator('.filters button').filter({hasText:battle.domain}).click();
+    await page.getByRole('button',{name:'Open '+battle.name,exact:true}).click();
+    const result=reference(battle);
+    await verified(player,result);
+    await expect(player.locator('canvas')).toBeVisible();
+    await expect(button(player,'Play')).toBeEnabled({timeout:35_000});
+    await expect(slider(player)).toHaveValue('0');
+    await finalScore(player,result.sample,result.end.bonus);
+    await captureScreen(page,'sampled-'+id);
+    await button(player,'Replay this run').click();
+    await expect(player.locator('.result')).toHaveCount(0);
+    await finalScore(player,result.sample,result.end.bonus);
+    await verified(player,result);
+    await button(player,'Close battle').click();
+    await expect(player).toHaveCount(0);
+  }
+  expect(problems).toEqual([]);
+});
+
+test('a next-phase choice preserves completed exchanges and New variation starts a fresh calculation',async({page})=>{
+  test.setTimeout(120_000);
+  const {player,problems}=await library(page);
+  const battle=battles.find(b=>b.id==='ridge')!;
+  await page.getByRole('button',{name:'Open '+battle.name,exact:true}).click();
+  const first=reference(battle);
+  await verified(player,first);
+  await expect(button(player,'Play')).toBeEnabled({timeout:35_000});
+  const time=slider(player);
+  await time.evaluate((input:HTMLInputElement)=>{
+    input.value='12';
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  const prior=snapshot(first.sim,12);
+  expect(prior.impacts.length).toBeGreaterThan(0);
+  await expect(player.locator('.chart time')).toHaveText('00:12');
+  await expect(player.locator('.teams b')).toHaveText([prior.blue+' pts',prior.red+' pts']);
+  const event=await player.locator('.now .event').innerText();
+  const strength=await player.locator('.teams small').allTextContents();
+  const guard=player.locator('.actions button').filter({has:page.getByText('Guard',{exact:true})});
+  await guard.click();
+  await expect(guard).toHaveAttribute('aria-pressed','true');
+  await expect(player.locator('.sampling')).toHaveAttribute('data-locked','1',{timeout:35_000});
+  const changed=reference(battle,1,[0,1,0,0],first.sample.streams.slice(0,1));
+  await verified(player,changed);
+  await expect(time).toHaveValue('12');
+  await expect(player.locator('.teams b')).toHaveText([prior.blue+' pts',prior.red+' pts']);
+  await expect(player.locator('.teams small')).toHaveText(strength);
+  await expect(player.locator('.now .event')).toHaveText(event);
+  await player.locator('.chapters button').nth(1).click();
+  await expect(player.locator('.now h2')).toContainText('Blue · Guard');
+  await finalScore(player,changed.sample,changed.end.bonus);
+  await button(player,'New variation').click();
+  await expect(player.locator('.title')).toContainText('Simulation 2');
+  const fresh=reference(battle,2);
+  expect(fresh.sample.seed).not.toBe(first.sample.seed);
+  await verified(player,fresh);
+  await expect(button(player,'Play')).toBeEnabled({timeout:35_000});
+  await expect(time).toHaveValue('0');
+  await finalScore(player,fresh.sample,fresh.end.bonus);
+  await button(player,'Close battle').click();
+  await expect(player).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('mobile practice computes locally without a Worker or WebGL and keeps single-run mode separate',async({page})=>{
+  test.setTimeout(120_000);
+  await page.setViewportSize({width:360,height:800});
+  await page.addInitScript(()=>{
+    Object.defineProperty(window,'Worker',{value:undefined,configurable:true});
+    const original=HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype,'getContext',{value:function(type:string,...args:unknown[]){
+      return type==='webgl2'?null:Reflect.apply(original,this,[type,...args]);
+    }});
+  });
+  const {player,problems}=await library(page);
+  const battle=battles.find(b=>b.id==='orchard')!;
+  await page.getByRole('button',{name:'Open '+battle.name,exact:true}).click();
+  const result=reference(battle);
+  await verified(player,result,'local');
+  await expect(player.locator('.quality')).toBeVisible({timeout:35_000});
+  const panel=player.locator('.sampling');
+  const shortcut=button(player,'Show Monte Carlo results');
+  const quality=player.locator('.quality');
+  const [a,b]=await Promise.all([shortcut.boundingBox(),quality.boundingBox()]);
+  expect(a!.x>=b!.x+b!.width || a!.y>=b!.y+b!.height).toBe(true);
+  await shortcut.click();
+  await expect(panel.locator('summary')).toBeFocused();
+  await expect(panel).toHaveJSProperty('open',true);
+  const expand=async()=>{
+    if(!await panel.evaluate((details:HTMLDetailsElement)=>details.open))await panel.locator('summary').click();
+  };
+  await expand();
+  await captureScreen(page,'sampled-mobile',panel);
+  for(const el of [panel,player.locator('.layout')]){
+    expect(await el.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+  }
+  await finalScore(player,result.sample,result.end.bonus);
+  await expand();
+  await button(player,'Use single run').click();
+  await expect(panel).toHaveAttribute('data-status','classic');
+  await expect(slider(player)).toHaveValue('0');
+  await expect(button(player,'Play')).toBeEnabled();
+  const classic=snapshot(simulate(battle,1,[0,0,0,0]),battle.seconds);
+  await slider(player).press('End');
+  await expect(player.locator('.teams b')).toHaveText([classic.blue+' pts',classic.red+' pts']);
+  await expand();
+  await button(player,'Use Monte Carlo').click();
+  await verified(player,result,'local');
+  await expect(slider(player)).toHaveValue('0');
+  await expect(button(player,'Play')).toBeEnabled();
+  await finalScore(player,result.sample,result.end.bonus);
+  await page.keyboard.press('Escape');
+  await expect(player).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('larger samples restart from the start and closing during calculation retires the result',async({page})=>{
+  test.setTimeout(140_000);
+  const {player,problems}=await library(page);
+  const battle=battles.find(b=>b.id==='ridge')!;
+  const open=page.getByRole('button',{name:'Open '+battle.name,exact:true});
+  await open.click();
+  await verified(player,reference(battle));
+  const panel=player.locator('.sampling');
+  await panel.locator('summary').click();
+  await captureScreen(page,'sampled-distribution',panel);
+  await slider(player).press('End');
+  await panel.getByRole('combobox').selectOption('5000');
+  await expect(panel).toHaveAttribute('data-trials','5000',{timeout:35_000});
+  await expect(slider(player)).toHaveValue('0');
+  const sampler=createSampler({battleId:battle.id,run:1,orders:[0,0,0,0],locked:[],trials:5000});
+  sampler.step(5000);
+  const expanded=sampler.finish();
+  await expect(panel).toHaveAttribute('data-blue-wins',String(expanded.counts.Blue));
+  await expect(panel).toHaveAttribute('data-draws',String(expanded.counts.Draw));
+  await expect(panel).toHaveAttribute('data-red-wins',String(expanded.counts.Red));
+  await expect(panel).toHaveAttribute('data-trial',String(expanded.chosen));
+  const replay=simulate(battle,1,[0,0,0,0],expanded.streams);
+  await finalScore(player,expanded,snapshot(replay,battle.seconds).bonus);
+  await panel.getByRole('combobox').selectOption('10000');
+  await button(player,'Close battle').click();
+  await expect(player).toHaveCount(0);
+  await open.click();
+  await verified(player,reference(battle,2));
+  await expect(slider(player)).toHaveValue('0');
+  await button(player,'Close battle').click();
+  expect(problems).toEqual([]);
+});

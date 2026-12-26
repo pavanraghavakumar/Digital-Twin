@@ -1,10 +1,12 @@
 import { afterNextRender, ChangeDetectorRef, Component, computed, DestroyRef, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
-import { names, phaseAt, plans, simulate, snapshot, type Battle } from './battles';
+import { names, phaseAt, plans, simulate, snapshot, type Battle, type Simulation } from './battles';
 import { comparePlans, picture, relief } from './picture';
+import { sampleScene, type SampleEngine } from './sampling-job';
+import type { SampleRequest, SampleResult } from './sampling';
 import type { Camera, Tag, Viewer } from './viewer';
 
 @Component({
-  selector:'app-battle-player',templateUrl:'./player.html',styleUrl:'./player.css',
+  selector:'app-battle-player',templateUrl:'./player.html',styleUrls:['./player.css','./sampling.css'],
   host:{'(document:visibilitychange)':'visibility()','(document:keydown.escape)':'escape($event)'},
 })
 export class BattlePlayerComponent {
@@ -31,7 +33,18 @@ export class BattlePlayerComponent {
   readonly tags=signal<Tag[]>([]);
   readonly expanded=signal(false);
   readonly surface=signal(0);
-  readonly sim=computed(()=>simulate(this.battle(),this.run(),this.orders()));
+  readonly scene=signal<Simulation|null>(null);
+  readonly sim=computed(()=>this.scene()!);
+  readonly status=signal<'running'|'ready'|'error'|'classic'>('running');
+  readonly sample=signal<SampleResult|null>(null);
+  readonly engine=signal<SampleEngine>('worker');
+  readonly completed=signal(0);
+  readonly trials=signal(1000);
+  readonly locked=signal(0);
+  readonly calculating=computed(()=>this.status()==='running');
+  readonly blocked=computed(()=>this.calculating()||this.status()==='error');
+  private request?:SampleRequest;
+  private cancelJob?:()=>void;
   readonly state=computed(()=>snapshot(this.sim(),this.time()));
   readonly chart=computed(()=>picture(this.sim(),this.time(),this.state().hp));
   readonly mesh=computed(()=>relief(this.battle()));
@@ -42,6 +55,7 @@ export class BattlePlayerComponent {
   readonly current=computed(()=>this.chart().units[this.follow()]!);
   readonly winner=computed(()=>this.state().blue===this.state().red?'Draw':this.state().blue>this.state().red?'Blue wins':'Red wins');
   private readonly canvas=viewChild.required<ElementRef<HTMLCanvasElement>>('surface3d');
+  private readonly samplePanel=viewChild.required<ElementRef<HTMLDetailsElement>>('samplePanel');
   private readonly ref=inject(ChangeDetectorRef);
   private readonly destroy=inject(DestroyRef);
   private viewer?:Viewer;
@@ -50,11 +64,67 @@ export class BattlePlayerComponent {
   private epoch=0;
 
   constructor(){
-    afterNextRender(()=>{
+    afterNextRender(()=>this.calculate(this.orders(),[]));
+    this.destroy.onDestroy(()=>{
+      this.cancelJob?.();
+      this.epoch++;cancelAnimationFrame(this.frame);this.viewer?.dispose();
+    });
+  }
+  percent(value:number){return (value*100).toFixed(1)+'%';}
+  inspectSample(){
+    this.playing.set(false);
+    const panel=this.samplePanel().nativeElement;
+    panel.open=true;
+    panel.querySelector('summary')?.focus({preventScroll:true});
+    panel.scrollIntoView({block:'start',behavior:'instant'});
+  }
+  private show(scene:Simulation,orders:number[]){
+    const first=!this.scene();
+    this.orders.set(orders);
+    this.scene.set(scene);
+    if(first){
+      this.ref.detectChanges();
       this.canvas().nativeElement.focus({preventScroll:true});
       void this.create();
+    }else if(this.viewer)this.viewer.dirty=true;
+    this.previous=0;
+  }
+  private calculate(orders:number[],locked:number[]){
+    this.cancelJob?.();
+    if(this.scene())this.playing.set(false);
+    const request={battleId:this.battle().id,run:this.run(),orders:[...orders],locked:[...locked],trials:this.trials()};
+    this.request=request;
+    this.locked.set(locked.length);
+    this.sample.set(null);
+    this.status.set('running');
+    this.cancelJob=sampleScene(this.battle(),request,{
+      progress:(n,engine)=>{this.completed.set(n);this.engine.set(engine);},
+      done:(result,scene)=>{
+        if(this.destroy.destroyed || this.request!==request)return;
+        this.completed.set(result.trials);
+        this.sample.set(result);
+        this.status.set('ready');
+        this.show(scene,request.orders);
+      },
+      failed:()=>{this.playing.set(false);this.status.set('error');},
     });
-    this.destroy.onDestroy(()=>{this.epoch++;cancelAnimationFrame(this.frame);this.viewer?.dispose();});
+  }
+  retrySample(){
+    if(this.request)this.calculate(this.request.orders,this.request.locked);
+  }
+  single(){
+    this.cancelJob?.();
+    this.request=undefined;
+    this.playing.set(false);this.time.set(0);
+    this.locked.set(0);this.sample.set(null);this.status.set('classic');
+    this.show(simulate(this.battle(),this.run(),this.orders()),this.orders());
+  }
+  resample(trials=this.trials()){
+    if(![1000,5000,10000].includes(trials))return;
+    this.playing.set(false);this.time.set(0);
+    if(this.viewer)this.viewer.dirty=true;
+    this.trials.set(trials);
+    this.calculate(this.orders(),[]);
   }
   retry(){
     this.playing.set(false);
@@ -100,7 +170,7 @@ export class BattlePlayerComponent {
     const dt=this.previous?now-this.previous:0;
     if(!this.previous||dt>=(viewer.software?83:33)){
       this.previous=now;
-      const moving=this.playing()&&!document.hidden;
+      const moving=this.playing()&&!this.blocked()&&!document.hidden;
       if(moving){
         this.time.update(t=>Math.min(this.battle().seconds,t+Math.min(.33,dt*.001)*this.rate()));
         if(this.end())this.playing.set(false);
@@ -124,23 +194,25 @@ export class BattlePlayerComponent {
     else this.leave.emit();
   }
   toggle(){
-    if(!this.ready())return;
+    if(!this.ready()||this.blocked())return;
     this.recovering.set(false);
     if(this.end()){this.seek(0);this.playing.set(true);}
     else this.playing.update(on=>!on);
     this.previous=0;
   }
   seek(value:number){
-    if(!Number.isFinite(value))return;
+    if(this.blocked()||!Number.isFinite(value))return;
     this.playing.set(false);
     this.time.set(Math.max(0,Math.min(this.battle().seconds,value)));
     if(this.viewer)this.viewer.dirty=true;
   }
   choose(index:number){
     const chapter=this.index()+1;
-    if(chapter>=4)return;
-    this.orders.update(orders=>orders.map((v,i)=>i===chapter?index:v));
-    if(this.viewer)this.viewer.dirty=true;
+    if(this.blocked()||chapter>=4||!plans[index]||this.orders()[chapter]===index)return;
+    const orders=this.orders().map((v,i)=>i===chapter?index:v);
+    this.playing.set(false);
+    if(this.status()==='classic')this.show(simulate(this.battle(),this.run(),orders),orders);
+    else this.calculate(orders,this.sample()!.streams.slice(0,chapter));
   }
   setCamera(mode:Camera,id=this.follow()){
     this.camera.set(mode);this.follow.set(id);this.viewer?.camera(mode,id);

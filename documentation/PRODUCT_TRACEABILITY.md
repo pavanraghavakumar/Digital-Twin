@@ -4,6 +4,8 @@
 
 [Integrated library and service recovery](../docs/test-rounds/application-review.md#integrated-library-and-service-recovery) records Wave 6 changes and the remaining Wave 7 checks. The [scene guide](../docs/scene-guide.md) separates fictional playback from recorded evidence. All seven wave gates remain in force.
 
+**Wave 6 · 3D practice.** All 24 Battle Library scenarios now calculate a [Monte Carlo distribution and replay an actual sampled game](../docs/battle-sampling.md). The map, 3D scene and score use the same trial. The practice rules are fictional. They provide no independent validation of AI-01 (#109 and #118), readiness studies (#81–85), or recorded outcomes. Browser and user acceptance remain on #103.
+
 **Engineering review · 26 December 2026 · HOLD**
 The trials below used successive local builds on `main`. They do not constitute a single frozen, independently witnessed release round. “Pass in trial” applies only to the named observations. No claim of product equivalence, approval to deploy, security certification or human acceptance follows.
 

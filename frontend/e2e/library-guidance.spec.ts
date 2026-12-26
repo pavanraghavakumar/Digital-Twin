@@ -41,13 +41,19 @@ test('every library scene has instructions, a matching timeline and a local resu
       await expect(player.locator('.quality')).toBeVisible();
       await expect(player.locator('.objective')).toContainText(battle.objective);
       await expect(player.locator('.chapters button')).toHaveCount(4);
+      const sample=player.locator('.sampling');
+      await expect(sample).toHaveAttribute('data-status','ready');
+      await expect(sample).toHaveAttribute('data-trials','1000');
+      const selected=await sample.getAttribute('data-trial');
+      expect(Number(selected)).toBeGreaterThan(0);
+      expect(Number(selected)).toBeLessThanOrEqual(1000);
       const timeline=player.getByLabel('Simulation time');
       await expect(timeline).toHaveValue('0');
       await expect(timeline).toHaveAttribute('max',String(battle.seconds));
       if(battle===list[0]){
         await control('Play').click();
         await expect(control('Pause')).toBeEnabled();
-        await player.locator('summary').click();
+        await player.locator('.instructions summary').click();
         await expect(control('Play')).toBeEnabled();
         await expect(player.locator('.instructions ol')).toContainText(battle.objective);
         await expect.poll(()=>player.locator('canvas').evaluate(el=>{
@@ -56,7 +62,7 @@ test('every library scene has instructions, a matching timeline and a local resu
             ctx.getImageData(Math.floor(canvas.width/2),Math.floor(canvas.height/2),1,1).data[3]===255;
         })).toBe(true);
         await captureScreen(page,'battle-guide-'+domain.toLowerCase());
-        await player.locator('summary').click();
+        await player.locator('.instructions summary').click();
         await player.locator('.chapters button').nth(1).click();
         const at=String(battle.seconds/4);
         await expect(timeline).toHaveValue(at);
@@ -69,6 +75,8 @@ test('every library scene has instructions, a matching timeline and a local resu
       }
       await timeline.press('End');
       await expect(player.locator('.result')).toBeVisible();
+      await expect(player.locator('.result')).toContainText('Trial '+selected+' of 1,000');
+      await expect(sample).toHaveAttribute('data-trial',selected!);
       await expect(player.locator('.chart time')).toHaveText(await player.locator('.transport time').last().innerText());
       await control('Close battle').click();
       await expect(player).toHaveCount(0);

@@ -121,17 +121,20 @@ export function randomSource(seed:number) {
   let value=seed>>>0;
   return ()=>((value=(Math.imul(value,1664525)+1013904223)>>>0)/4294967296);
 }
-export const seedOf=(b:Battle,run:number)=>((battles.findIndex(m=>m.id===b.id)+1)*39217+run*7193)>>>0;
+const battleIndices=new Map(battles.map((b,i)=>[b.id,i]));
+const battleIndex=(b:Battle)=>battleIndices.get(b.id)??-1;
+export const seedOf=(b:Battle,run:number)=>((battleIndex(b)+1)*39217+run*7193)>>>0;
 export type Side='Blue'|'Red';
 export interface Unit {id:number; side:Side; name:string; kind:Kind; slot:number; hull:number; lost:number; lane:number}
 export interface Event {at:number; end:number; source:number; target:number; hit:number; lost:boolean; effect:'burst'|'trail'|'spray'}
 export interface Phase {at:number; name:string; blue:number; red:number; reason:string; suggestion:number; repaired:number[]}
-export interface Simulation {battle:Battle; run:number; units:Unit[]; events:Event[]; phases:Phase[]}
+export interface Simulation {battle:Battle; run:number; units:Unit[]; events:Event[]; phases:Phase[]; streams?:readonly number[]}
 export const phaseAt=(b:Battle,t:number)=>Math.max(0,Math.min(3,Math.floor(t*4/b.seconds)));
 
 // Each chapter owns its random stream. Changing a future order never changes past frames.
-export function simulate(battle:Battle,run:number,orders:readonly number[]):Simulation {
+export function simulate(battle:Battle,run:number,orders:readonly number[],streams?:readonly number[]):Simulation {
   const seed=seedOf(battle,run), rand=randomSource(seed), units:Unit[]=[], events:Event[]=[], phases:Phase[]=[];
+  const index=battleIndex(battle);
   for(const side of ['Blue','Red'] as const){
     const group=side==='Blue'?battle.blue:battle.red;
     group.forEach((kind,i)=>{
@@ -144,12 +147,15 @@ export function simulate(battle:Battle,run:number,orders:readonly number[]):Simu
   const hp=units.map(unit=>unit.hull);
   const living=(side:Side)=>units.filter(unit=>unit.side===side&&hp[unit.id]!>0);
   for(let chapter=0;chapter<4;chapter++) {
-    const length=battle.seconds/4, at=chapter*length, random=randomSource(seed+chapter*104729);
+    // Lanes and camera paths belong to the variation. Only a chapter's game events
+    // and Red preset vary across Monte Carlo trials.
+    const stream=streams?.[chapter]??run;
+    const length=battle.seconds/4, at=chapter*length, random=randomSource(seedOf(battle,stream)+chapter*104729);
     const blue=orders[chapter]??0;
     const hurt=(side:Side)=>living(side).filter(u=>hp[u.id]!<u.hull*.57).length;
     const repeated=blue===0&&chapter>0&&orders[chapter-1]===0;
     const outnumbered=living('Red').length<living('Blue').length;
-    const red=hurt('Red')>=2?2:repeated?1:outnumbered||blue===2?0:(run+chapter+battles.indexOf(battle))%2;
+    const red=hurt('Red')>=2?2:repeated?1:outnumbered||blue===2?0:(stream+chapter+index)%2;
     const reason=!living('Red').length?'Red has no active units.':red===2?'Two or more Red units fell below 57% strength. Rally restores up to 18 points per active unit.':
       repeated?'Blue repeated Pressure. Red chose Guard to reduce incoming damage.':
       outnumbered?'Red has fewer active units and chose Pressure to increase the pace.':
@@ -185,7 +191,7 @@ export function simulate(battle:Battle,run:number,orders:readonly number[]):Simu
         effect:airborne(shooter.kind)||n%3===0?'trail':naval(shooter.kind)?'spray':'burst'});
     }
   }
-  return {battle,run,units,events,phases};
+  return {battle,run,units,events,phases,...(streams?{streams:[...streams]}:{})};
 }
 
 export function snapshot(sim:Simulation,time:number) {
@@ -222,7 +228,7 @@ export function terrain(b:Battle,x:number,z:number) {
 }
 export function pose(sim:Simulation,u:Unit,time:number):Pose {
   const t=Math.min(time,u.lost), b=sim.battle, side=u.side==='Blue'?1:-1;
-  const k=u.slot, lost=Math.max(0,time-u.lost), p=t/b.seconds, phase=sim.run*.37+k*1.43+battles.indexOf(b)*.64;
+  const k=u.slot, lost=Math.max(0,time-u.lost), p=t/b.seconds, phase=sim.run*.37+k*1.43+battleIndex(b)*.64;
   const flight=airborne(u.kind),ship=naval(u.kind);
   let x=0,y=0,z=0,yaw=0,bank=0,pitch=0;
   if(flight&&u.kind!=='helicopter'){

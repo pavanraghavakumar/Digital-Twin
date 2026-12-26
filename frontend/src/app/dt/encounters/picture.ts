@@ -45,7 +45,7 @@ export function comparePlans(sim:Simulation,next:number){
   const orders=sim.phases.map(p=>p.blue), b=sim.battle;
   const stop=next===3?b.seconds:(next+1)*b.seconds/4-.00001;
   return plans.map((plan,index)=>{
-    const branch=simulate(b,sim.run,orders.map((order,i)=>i===next?index:order));
+    const branch=simulate(b,sim.run,orders.map((order,i)=>i===next?index:order),sim.streams);
     const state=snapshot(branch,stop);
     const surviving=branch.units.filter(u=>u.side==='Blue'&&u.kind===b.key&&state.hp[u.id]!>0).length;
     const strength=branch.units.filter(u=>u.side==='Blue').reduce((v,u)=>v+state.hp[u.id]!,0);

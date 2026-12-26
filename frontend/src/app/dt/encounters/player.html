@@ -7,6 +7,21 @@
   </div>
 </header>
 <div class="notice">SYNTHETIC DATA · DEMONSTRATION / SYNTHETIC DATA · FICTIONAL SCENARIO</div>
+@if(!scene()){
+  <div class="sample-loading">
+    <section>
+      <h2>Monte Carlo · {{battle().name}}</h2>
+      @if(calculating()){
+        <p role="status">Simulating {{trials().toLocaleString('en-US')}} games with the current choices…</p>
+        <progress aria-label="Games calculated" [max]="trials()" [value]="completed()"></progress>
+      }@else{
+        <p role="alert">The calculation could not be verified. No result was selected.</p>
+        <button (click)="retrySample()">Retry sampling</button>
+      }
+      <button (click)="single()">Use single run</button>
+    </section>
+  </div>
+}@else{
 <div class="layout">
   <div class="playback" role="region" aria-label="Scene playback">
     <details class="instructions" (toggle)="guide.open && playing.set(false)" #guide>
@@ -14,7 +29,8 @@
       <ol>
         <li><b>Follow the objective.</b> {{battle().objective}} The caption names the current phase. The map and model share one clock.</li>
         <li><b>Inspect the scene.</b> Pause, drag the slider or select a chapter. Select Follow and a name to inspect an item. Choose Overview to restore the wide view.</li>
-        <li><b>Try another choice.</b> In Next phase, select an option, then press Play. On a phone, scroll below the map. A preview estimates the next phase using local game rules.</li>
+        <li><b>Read the odds.</b> Monte Carlo plays many games locally and picks a real trial for the animation. Expand the results below the map to see trial counts, uncertainty and the seed.</li>
+        <li><b>Try another choice.</b> In Next phase, select an option, then press Play. Monte Carlo resamples the remaining phases and keeps earlier events. Single run uses the original game rules once.</li>
         <li><b>Review the result.</b> After phase four, Replay repeats your choices. New variation starts over. Close returns to the library. Choices stay in this session and never update exercise records.</li>
       </ol>
     </details>
@@ -39,7 +55,18 @@
           <button class="tag" [class.red]="u.side==='Red'" [style.left.%]="tag.x" [style.top.%]="tag.y" (click)="setCamera('Follow',tag.id)" [title]="names[u.kind]">{{u.name}}</button>
         }
       }
-      @if(!ready()||error()){
+      @if(blocked()){
+        <div class="message">
+          @if(calculating()){
+            <span role="status">Calculating {{completed()}} of {{trials()}} games…</span>
+            <progress aria-label="Games calculated" [max]="trials()" [value]="completed()"></progress>
+          }@else{
+            <span role="alert">The new result could not be verified. Playback is paused.</span>
+            <button (click)="retrySample()">Retry sampling</button>
+          }
+          <button (click)="single()">Use single run</button>
+        </div>
+      }@else if(!ready()||error()){
         <div class="message" role="status">
           @if(error()){
             Graphics unavailable. Use the timeline and map, or retry without losing your place.
@@ -50,11 +77,15 @@
         <div class="message result" role="status">
           <strong>{{winner()}} · {{state().blue}} – {{state().red}}</strong>
           <span>Final score includes {{state().bonus}} objective points.</span>
+          @if(sample();as s){<small>Monte Carlo · Trial {{s.chosen}} of {{s.trials.toLocaleString('en-US')}}</small>}
           <button (click)="toggle()">Replay this run</button>
         </div>
       }
       @if(software() && ready()){
         <button class="quality" (click)="retry()">Reduced detail · Retry 3D</button>
+      }
+      @if(sample() && ready()){
+        <button class="sample-link" aria-label="Show Monte Carlo results" (click)="inspectSample()">Monte Carlo ↓</button>
       }
       <div class="scene-caption">
         <span>0{{index()+1}} / 04 &nbsp; {{state().phase.name}}</span>
@@ -64,9 +95,9 @@
       </div>
     </div>
     <div class="transport">
-      <button class="play" (click)="toggle()" [disabled]="!ready()">{{end()?'Replay':playing()?'Pause':'Play'}}</button>
+      <button class="play" (click)="toggle()" [disabled]="!ready()||blocked()">{{end()?'Replay':playing()?'Pause':'Play'}}</button>
       <time>{{clock(time())}}</time>
-      <input aria-label="Simulation time" type="range" min="0" [max]="battle().seconds" step=".1" [value]="time()" (input)="seek(+$any($event.target).value)">
+      <input aria-label="Simulation time" type="range" min="0" [disabled]="blocked()" [max]="battle().seconds" step=".1" [value]="time()" (input)="seek(+$any($event.target).value)">
       <time>{{clock(battle().seconds)}}</time>
       <select aria-label="Playback speed" [value]="rate()" (change)="rate.set(+$any($event.target).value)">
         @for(speed of [.5,1,2,4];track speed){<option [value]="speed" [selected]="speed===rate()">{{speed}}×</option>}
@@ -74,7 +105,7 @@
     </div>
     <div class="chapters">
       @for(p of sim().phases;track p.at;let i=$index){
-        <button [attr.aria-pressed]="i===index()" (click)="seek(p.at)"><small>{{clock(p.at)}}</small>{{p.name}}</button>
+        <button [attr.aria-pressed]="i===index()" [disabled]="blocked()" (click)="seek(p.at)"><small>{{clock(p.at)}}</small>{{p.name}}</button>
       }
     </div>
     <div class="objective">{{battle().objective}} <small>Hit +1 · Unit disabled +3 · Highest score wins.</small></div>
@@ -113,6 +144,55 @@
       </svg>
       <small>Tracks · Recent movement &nbsp; / &nbsp; Gold · Exchange</small>
     </section>
+    @let result = sample();
+    <details #samplePanel class="sampling" [attr.data-status]="status()" [attr.data-engine]="result?engine():null"
+      [attr.data-locked]="locked()" [attr.data-seed]="result?.seed" [attr.data-trials]="result?.trials"
+      [attr.data-blue-wins]="result?.counts?.Blue" [attr.data-red-wins]="result?.counts?.Red"
+      [attr.data-draws]="result?.counts?.Draw" [attr.data-trial]="result?.chosen"
+      [attr.data-blue-score]="result?.blue" [attr.data-red-score]="result?.red"
+      [attr.data-streams]="result?.streams?.join(',')" [attr.data-outcome]="result?.outcome">
+      <summary>
+        @if(result){
+          <strong>Monte Carlo</strong> · {{result.trials.toLocaleString('en-US')}} trials
+          <span class="odds" aria-hidden="true">
+            <span [style.flex-grow]="result.counts.Blue"></span>
+            <span [style.flex-grow]="result.counts.Draw"></span>
+            <span [style.flex-grow]="result.counts.Red"></span>
+          </span>
+          <span class="odds-values">
+            <span>Blue {{percent(result.counts.Blue/result.trials)}}</span>
+            <span>Draw {{percent(result.counts.Draw/result.trials)}}</span>
+            <span>Red {{percent(result.counts.Red/result.trials)}}</span>
+          </span>
+        }@else if(status()==='classic'){<strong>Single run</strong> · Original rules}
+        @else{<strong>Monte Carlo</strong> · {{calculating()?'Updating…':'Unavailable'}}}
+      </summary>
+      @if(result){
+        <div class="distribution">
+          <p>Playing trial <b>{{result.chosen}}</b> · Seed {{result.seed}}</p>
+          <p>Blue won {{result.counts.Blue}} games, Red won {{result.counts.Red}} and {{result.counts.Draw}} ended in a draw.</p>
+          <dl>
+            <dt>Mean score · Blue / Red</dt><dd>{{result.meanBlue.toFixed(1)}} / {{result.meanRed.toFixed(1)}}</dd>
+            <dt>Blue lead · 5th–95th percentile</dt><dd>{{result.lead90[0]}} to {{result.lead90[1]}}</dd>
+            <dt>Blue wins · 95% interval</dt><dd>{{percent(result.blue95[0])}}–{{percent(result.blue95[1])}}</dd>
+          </dl>
+          @if(locked()){<p>{{locked()===1?'Phase 1 is fixed.':'Phases 1–'+locked()+' are fixed.'}} Only later phases vary.</p>}
+          <p>These odds apply only to this fictional game. The player draws an outcome using its frequency, then replays a trial with a typical score margin for that outcome. The interval describes sampling uncertainty.</p>
+          <label>Trials per variation
+            <select #sampleCount [value]="trials()" (change)="resample(+sampleCount.value)">
+              @for(n of [1000,5000,10000];track n){<option [value]="n" [selected]="trials()===n">{{n.toLocaleString('en-US')}}</option>}
+            </select>
+          </label>
+          <small>Changing the trial count or mode restarts playback with your choices.</small>
+          <button (click)="single()">Use single run</button>
+        </div>
+      }@else if(status()==='classic'){
+        <div class="distribution">
+          <p>One seeded game is playing without a probability estimate. Switching modes restarts playback.</p>
+          <button (click)="resample()">Use Monte Carlo</button>
+        </div>
+      }
+    </details>
     <section class="teams">
       @for(side of chart().sides;track side.side){
         <div [class.red]="side.side==='Red'">
@@ -134,9 +214,9 @@
     @if(alternatives().length){
       <section class="actions">
         <h2>Next phase · {{battle().chapters[index()+1]}}</h2>
-        <p>Choose Blue’s next move. Each preview runs to the end of that phase.</p>
+        <p>Each preview shows one possible phase. {{sample()?'Changing your choice recalculates the odds.':'Choose a move to update the next phase.'}}</p>
         @for(option of alternatives();track option.index;let best=$first){
-          <button (click)="choose(option.index)" [attr.aria-pressed]="orders()[index()+1]===option.index">
+          <button (click)="choose(option.index)" [disabled]="blocked()" [attr.aria-pressed]="orders()[index()+1]===option.index">
             <span class="row"><strong>{{option.plan.name}}</strong>@if(best){<em>Suggested</em>}<b>{{option.blueScore}} – {{option.redScore}}</b></span>
             <span>{{option.plan.detail}}</span>
             <small>Red · {{option.red}} &nbsp; / &nbsp; {{option.surviving}} key units active</small>
@@ -149,3 +229,4 @@
     }
   </aside>
 </div>
+}
