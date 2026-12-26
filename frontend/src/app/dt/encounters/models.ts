@@ -22,7 +22,8 @@ export class Parts {
     this.put(new T.BoxGeometry(w,h,d),c,x,y,z,rx,ry,rz);
   }
   soft(c:string,x:number,y:number,z:number,w:number,h:number,d:number,r:number){
-    this.put(new RoundedBoxGeometry(w,h,d,2,r),c,x,y,z);
+    // Small fittings are also rasterised triangle by triangle in the CPU view.
+    this.put(new RoundedBoxGeometry(w,h,d,1,r),c,x,y,z);
   }
   tube(c:string,x:number,y:number,z:number,r:number,h:number,axis:'x'|'y'|'z'='y',r2=r){
     this.put(new T.CylinderGeometry(r2,r,h,10),c,x,y,z,axis==='z'?Math.PI/2:0,0,axis==='x'?-Math.PI/2:0);
@@ -74,7 +75,9 @@ export class Parts {
           float grain=fleck(floor(modelPoint*92.));
           diffuseColor.rgb*=.83+.29*grain;
           ${camouflage?`
-            float paint=smoothstep(.105,.14,diffuseColor.r+diffuseColor.g+diffuseColor.b);
+            // Keep the coloured identification stripes and lights readable.
+            float chroma=max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b)-min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b);
+            float paint=smoothstep(.105,.14,diffuseColor.r+diffuseColor.g+diffuseColor.b)*(1.-smoothstep(.23,.36,chroma));
             vec3 pattern=mix(vec3(.42,.45,.38),vec3(.95),smoothstep(.408,.424,chip));
             pattern=mix(pattern,vec3(1.4,1.32,1.08),smoothstep(.579,.60,chip));
             diffuseColor.rgb*=mix(vec3(1.),pattern,paint);
@@ -89,7 +92,7 @@ export class Parts {
 
 export function craft(unit:Unit) {
   const p=new Parts(), blue=unit.side==='Blue',kind=unit.kind;
-  const trim=blue?'#487fa2':'#a64a3b', dark='#242a2a',glass='#253a40',pale='#dbe2dc';
+  const trim=blue?'#318bca':'#d0503a', dark='#242a2a',glass='#203d4c',pale='#dbe2dc';
   const body=blue?'#6b7c87':'#968476',deck=blue?'#455968':'#635c56';
   const group=new T.Group();
   let rotor:T.Group|undefined;
@@ -104,6 +107,7 @@ export function craft(unit:Unit) {
       suit.soft('#424634',-.216,1.219,0,.21,.436,.386,.074);
       suit.soft(cloth,-.278,1.226,0,.156,.272,.303,.036);
       suit.soft(gear,-.233,1.411,0,.226,.123,.386,.044);
+      suit.box(trim,-.361,1.324,0,.014,.052,.265);
       suit.soft(gear,-.175,1.007,0,.273,.118,.424,.047);
       for(const sign of [-1,1]){
         suit.box(gear,-.349,1.238,sign*.086,.019,.305,.027);
@@ -116,7 +120,9 @@ export function craft(unit:Unit) {
       suit.tube('#c19876',.028,1.51,0,.092,.18);
       suit.put(new T.SphereGeometry(.149,13,10).scale(.94,1.12,.88),'#9b7659',.057,1.66,0);
       suit.put(new T.SphereGeometry(.182,14,9,0,Math.PI*2,0,1.71).scale(1,.82,.96),gear,.036,1.69,0);
-      suit.box('#293237',.18,1.674,0,.058,.068,.235);
+      suit.box(glass,.183,1.674,0,.06,.074,.235);
+      suit.box('#77929a',.214,1.698,0,.008,.013,.204);
+      suit.box(gear,.186,1.727,0,.136,.028,.247);
       suit.soft(cloth,.1,1.54,0,.19,.118,.25,.04);
       suit.box('#554c35',.149,1.702,0,.15,.026,.282);
       for(let i=0;i<4;i++)suit.box(cloth,.246,1.15,-.177+i*.117,.076,.19,.098);
@@ -126,7 +132,7 @@ export function craft(unit:Unit) {
         a.put(new T.CapsuleGeometry(.081,.182,4,8),cloth,.044,-.156,0,0,0,.25);
         a.put(new T.CapsuleGeometry(.063,.209,4,8),cloth,.209,-.264,-sign*.069,sign*.5,0,1.38);
         a.box(gear,.36,-.22,-sign*.134,.115,.103,.118);
-        a.box(trim,.043,-.087,sign*.078,.115,.054,.015);
+        a.box(trim,.043,-.087,sign*.078,.122,.078,.015);
         arm.add(a.mesh('fabric'));root.add(arm);arms.push(arm);
         leg.position.set(0,.91,sign*.117);
         l.put(new T.CapsuleGeometry(.099,.269,4,8),cloth,.029,-.213,0,0,0,.13);
@@ -149,9 +155,12 @@ export function craft(unit:Unit) {
       p.box(pale,-.4,1.46,.94,15.6,.035,.06);
       p.box('#e7c378',-.4,1.46,-.66,15.6,.035,.06);
       for(let i=0;i<10;i++)p.box(pale,i*1.47-6.9,1.46,.15,.76,.04,.08);
-      for(let i=0;i<4;i++){
-        p.box(pale,-7+i*1.8,1.58,-1.56,1.22,.1,.22);
-        p.box(pale,-7.12+i*1.8,1.58,-1.56,.32,.09,1.02);
+      // Parked silhouettes on the clear deck behind and ahead of the island.
+      for(const x of [-7.52,-5.85,-4.18,.86,2.53,4.2]){
+        p.box(pale,x,1.55,-1.56,1.18,.19,.21);
+        for(const sign of [-1,1])p.box(body,x-.084,1.55,-1.56+sign*.296,.32,.075,.68,0,-sign*.48);
+        p.box(trim,x-.48,1.714,-1.56,.21,.24,.056,0,0,.4);
+        p.box(glass,x+.24,1.663,-1.56,.24,.089,.144);
       }
     }
     const sx=carrier?-2:.2,sz=carrier?-1.55:0;
@@ -159,14 +168,16 @@ export function craft(unit:Unit) {
       const z=side*(carrier?2.3:1.25),y=carrier?1.46:1.12;
       for(let i=0;i<=26;i++)p.box(deck,-7.3+i*.48,y+.14,z,.028,.29,.028);
       for(const level of [.15,.29])p.box(body,-1.06,y+level,z,12.52,.025,.025);
-      for(let i=0;i<9;i++)p.box(dark,-5.9+i*1.1,.85,side*1.44,.22,.125,.053);
+      for(let i=0;i<8;i++)p.box(dark,-4.75+i*1.1,.85,side*1.394,.22,.125,.053);
+      p.box(trim,-.96,.52,side*1.52,7.84,.114,.051);
+      p.box(side<0?'#e46a50':'#5fcdb7',sx+.72,2.79,sz+side*(carrier?.61:1.08),.18,.134,.079);
       p.tube(body,sx-.76,3.37,sz+side*.29,.025,2.3);
       p.tube(deck,sx+.62,3.14,sz+side*.38,.035,1.34);
       p.put(new T.SphereGeometry(.167,10,8),pale,sx+.62,3.82,sz+side*.38);
       for(let i=-2;i<=2;i++)p.box(body,sx+.34+i*.4,2.51,sz+side*(carrier?.59:1.058),.048,.41,.064);
     }
     p.box(body,sx,1.76,sz,carrier?3:4,1.42,carrier?1:1.94);
-    p.box(dark,sx+.34,2.51,sz,2.17,.36,carrier?1.17:2.1);
+    p.box(glass,sx+.34,2.51,sz,2.17,.36,carrier?1.17:2.1);
     p.box(pale,sx+.34,2.76,sz,2.26,.15,carrier?1.27:2.2);
     p.tube(body,sx-.4,3.55,sz,.22,2.4,'y',.08);
     p.box(deck,sx-.4,4.22,sz,.22,.15,1.37);
@@ -181,22 +192,32 @@ export function craft(unit:Unit) {
   } else if(kind==='helicopter'){
     p.hull(body,[[-5,.15,.42,.78],[-1.65,.46,-.52,.84],[-1,.89,-.8,.99],[1.25,.95,-.73,.88],[2.3,.58,-.45,.52],[2.64,.1,-.23,.16]]);
     p.box(glass,1.53,.36,0,1.22,.8,1.65,0,0,-.32);
+    p.box(deck,2.124,.168,0,.062,.814,.073,0,0,-.32);
+    p.box(deck,1.67,.746,0,1.24,.061,1.69,0,0,-.32);
+    p.tube(deck,-4.86,1.16,0,.11,.51,'z');
+    for(const angle of [.39,1.96])p.box(dark,-4.86,1.16,.25,.08,1.43,.043,0,0,angle);
     p.box(trim,-3.8,.56,0,.32,.5,.56);p.box(deck,-4.87,1.08,0,.66,1.74,.16,0,0,.28);
     p.tube(dark,0,1.23,0,.12,.95);
     for(const side of [-1,1]){
       p.box(dark,0,-1.05,side*.75,3.3,.12,.16);
       p.box(deck,.3,-.82,side*.75,.15,.58,.12);
       p.box(glass,.06,.28,side*.87,1,.76,.06);
+      p.box(deck,.06,.28,side*.918,.052,.76,.056);
+      p.box(trim,-.19,-.195,side*.894,1.29,.13,.051);
     }
     rotor=new T.Group();
     const blades=new Parts();
-    for(let j=0;j<2;j++)blades.box(dark,0,0,0,10.5,.05,.19,0,j*Math.PI/2);
+    for(let j=0;j<2;j++){
+      blades.box(dark,0,0,0,10.5,.05,.19,0,j*Math.PI/2);
+      for(const sign of [-1,1])blades.box('#f1bd51',j?0:sign*5.08,0,j?sign*5.08:0,.24,.058,.2,0,j*Math.PI/2);
+    }
     rotor.add(blades.mesh());rotor.position.y=1.68;group.add(rotor);
   } else if(airborne(kind)) {
     const heavy=kind==='bomber',fast=kind==='interceptor';
     p.hull(body,[[-4.8,.52,-.36,.43],[-2.6,.86,-.54,.59],[1.09,.72,-.48,.67],[3.4,.51,-.36,.38],[5.6,.012,.05,.09]]);
     p.put(new T.SphereGeometry(1,12,7).scale(1.21,.56,.46),glass,1.58,.57,0);
-    p.box(pale,1.4,1,0,.11,.18,.7);
+    p.put(new T.TorusGeometry(.475,.036,4,14).scale(1,1.21,1),deck,1.4,.57,0,0,Math.PI/2);
+    p.box('#8dafbd',1.92,1.07,-.09,.55,.026,.095,0,0,-.135);
     for(const side of [-1,1]) {
       const wing=heavy?4.9:fast?2.56:3.15;
       const shape=new T.Shape();
@@ -205,8 +226,9 @@ export function craft(unit:Unit) {
       shape.lineTo(tip-.57,wing+.56);shape.lineTo(-2.48,.45);shape.closePath();
       p.put(new T.ExtrudeGeometry(shape,{depth:.09,bevelEnabled:true,bevelSegments:1,bevelThickness:.04,bevelSize:.04}),
         body,0,side*.04,0,side*Math.PI/2);
-      p.box(trim,tip,.03,side*(wing+.47),1.03,.135,.13);
-      p.box(deck,-1.85,.07,side*(wing*.52+.55),.8,.125,.11,0,side*.48);
+      p.box(trim,tip,.005,side*(wing+.4),1.03,.195,.32);
+      p.box(deck,-1.85,.025,side*(wing*.52+.55),.8,.168,.11,0,side*.48);
+      p.box(trim,-3.86,.13,side*1.92,.97,.15,.21,0,side*-.38);
       p.box(deck,-3.84,.12,side*1.23,1.42,.12,1.83,0,side*-.38);
       p.box(body,-3.85,1.03,side*.63,1.36,1.86,.13,.21*side,0,.38);
       p.box(trim,-4.12,1.63,side*.76,1.25,.25,.16,.21*side,0,.38);
@@ -241,27 +263,51 @@ export function craft(unit:Unit) {
         p.tube('#2c3020',-3.236,1.265,side*.834,.19,.34,'x');
         for(let i=0;i<6;i++)p.box('#2a2c21',-3.187,1.03+i*.111,side*.41,.068,.043,.72);
       }
-      for(let i=-3;i<=3;i++) {
-        if(!tracked&&i!==-2&&i!==2)continue;
-        p.tube(dark,i*1.02,.6,z,.59,.71,'z');
-        p.tube('#596055',i*1.02,.6,z+side*.38,.39,.09,'z');
-        p.tube('#30352d',i*1.02,.6,z+side*.431,.279,.049,'z');
-        p.tube(paint,i*1.02,.6,z+side*.47,.141,.047,'z');
+      const wheels=tracked?[-3.06,-2.04,-1.02,0,1.02,2.04,3.06]:truck?[-2.38,-1.04,2.07]:[-2.04,2.04];
+      for(const x of wheels) {
+        p.tube(dark,x,.6,z,.59,.71,'z');
+        p.tube('#596055',x,.6,z+side*.38,.39,.09,'z');
+        p.tube('#30352d',x,.6,z+side*.431,.279,.049,'z');
+        p.tube(paint,x,.6,z+side*.47,.141,.047,'z');
+        if(!tracked)p.box(paint,x,1.261,z,1.38,.125,.75);
       }
-      p.box(trim,-1.6,1.41,side*1.45,.62,.42,.17);
+      p.box(trim,-1.6,1.41,side*(tracked?1.807:1.45),.62,.25,tracked?.058:.17);
+      p.box('#c64e36',-3.182,1.004,side*.837,.081,.171,.31);
+      p.box('#f6e4b5',3.494,1.027,side*.814,.115,.19,.3);
     }
     if(truck){
-      p.box('#726d4c',-1.22,2.14,0,4,1.98,2.88);
-      p.box(paint,1.96,2.09,0,1.92,1.67,2.6);
-      p.box(glass,2.15,2.38,0,1.69,.67,2.68);
-      for(let i=0;i<5;i++)p.box('#4a503b',-2.93+.81*i,2.16,0,.09,2.05,2.93);
+      // Distinct cab, chassis, arched canvas canopy and tailgate. The glass
+      // sits outside the frame so the windscreen stays visible in close-up.
+      const canvas=blue?'#76795a':'#957959',strap=blue?'#454c3e':'#5e4839';
+      p.box(paint,-1.23,1.624,0,3.98,.7,2.89);
+      p.hull(canvas,[[-3.18,1.43,1.865,3.064],[-2.96,1.48,1.865,3.147],[.41,1.48,1.865,3.147],[.65,1.43,1.865,3.064]]);
+      p.box(strap,-3.197,2.4,0,.038,.914,2.1);
+      p.box(canvas,-3.221,2.4,0,.028,.824,1.98);
+      p.box(paint,1.91,1.777,0,1.985,1.33,2.625);
+      p.box(glass,1.91,2.573,0,1.991,.745,2.651);
+      p.box(paint,1.91,2.98,0,2.112,.147,2.798);
+      p.box(paint,2.913,2.566,0,.056,.735,.088);
+      p.box(dark,3.07,1.665,0,.4,.739,1.78);
+      for(let j=0;j<4;j++)p.box('#56605a',3.276,1.43+j*.147,0,.044,.043,1.64);
+      for(const side of [-1,1]){
+        for(const x of [.954,1.41,2.855])p.box(paint,x,2.565,side*1.32,.105,.75,.067);
+        p.box(dark,1.535,2.068,side*1.332,.27,.063,.062);
+        p.box(dark,2.614,2.481,side*1.481,.069,.063,.384);
+        p.box(dark,2.614,2.416,side*1.649,.129,.376,.195);
+        for(const x of [-2.832,-1.22,.234]){
+          p.box(strap,x,2.271,side*1.25,.092,.842,.044,side*.622);
+          p.box(strap,x,2.878,side*1.292,.092,.684,.045,-side*.639);
+          p.box(strap,x,3.151,side*.539,.092,.036,1.078);
+        }
+        p.box(trim,-1.228,1.728,side*1.465,3.767,.147,.052);
+      }
     }else{
       p.hull(paint,[[-1.94,1.07,1.63,2.57],[.48,1.3,1.69,2.68],[1.85,.78,1.85,2.23]]);
       p.tube(deck,3.54,2.16,0,.12,tracked?5.2:2.72,'x');
       p.tube(dark,-.46,2.73,-.2,.48,.17);
       p.tube(paint,-.46,2.838,-.2,.422,.091);
       p.tube(paint,1.88,2.16,0,.254,.86,'x',.181);
-      for(const x of [2.52,4.15,5.88])p.tube('#35372e',x,2.16,0,.144,.174,'x');
+      for(const x of tracked?[2.52,4.15,5.88]:[2.52,3.57,4.76])p.tube('#35372e',x,2.16,0,.144,.174,'x');
       p.soft(paint,.26,2.735,.59,.63,.27,.44,.051);
       p.box(glass,.58,2.78,.59,.048,.12,.29);
       for(let i=-1;i<=1;i++)p.box('#343824',-1.18,2.63,i*.28,.61,.069,.15);

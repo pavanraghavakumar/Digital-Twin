@@ -6,7 +6,7 @@ import type { SampleRequest, SampleResult } from './sampling';
 import type { Camera, Tag, Viewer } from './viewer';
 
 @Component({
-  selector:'app-battle-player',templateUrl:'./player.html',styleUrls:['./player.css','./sampling.css'],
+  selector:'app-battle-player',templateUrl:'./player.html',styleUrls:['./player.css','./sampling.css','./cinema.css'],
   host:{'(document:visibilitychange)':'visibility()','(document:keydown.escape)':'escape($event)'},
 })
 export class BattlePlayerComponent {
@@ -23,6 +23,7 @@ export class BattlePlayerComponent {
   readonly playing=signal(!this.reduced);
   readonly rate=signal(1);
   readonly camera=signal<Camera>(this.reduced?'Follow':'Director');
+  readonly cinema=signal(false);
   readonly follow=signal(0);
   readonly orders=signal([0,0,0,0]);
   readonly ready=signal(false);
@@ -71,7 +72,15 @@ export class BattlePlayerComponent {
     });
   }
   percent(value:number){return (value*100).toFixed(1)+'%';}
+  toggleCinema(){
+    this.cinema.update(on=>!on);
+    this.expanded.set(false);
+    this.ref.detectChanges();
+    this.canvas().nativeElement.focus({preventScroll:true});
+    this.canvas().nativeElement.closest('.playback')?.scrollTo(0,0);
+  }
   inspectSample(){
+    if(this.cinema())this.toggleCinema();
     this.playing.set(false);
     const panel=this.samplePanel().nativeElement;
     panel.open=true;
@@ -191,6 +200,7 @@ export class BattlePlayerComponent {
     if(e.defaultPrevented)return;
     e.preventDefault();
     if(this.expanded())this.expanded.set(false);
+    else if(this.cinema())this.toggleCinema();
     else this.leave.emit();
   }
   toggle(){

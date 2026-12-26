@@ -5,7 +5,8 @@ import { AreaReliefComponent, type PlacedObject } from '../geography/relief';
 import type { CombatScene, Viewpoint } from './scene';
 
 @Component({
-  selector:'app-combat', imports:[IconComponent,AreaReliefComponent], templateUrl:'./combat.html', styleUrl:'./combat.css',
+  selector:'app-combat', imports:[IconComponent,AreaReliefComponent], templateUrl:'./combat.html',
+  styleUrls:['./combat.css','./valley.css'],
 })
 export class CombatComponent {
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('battle');

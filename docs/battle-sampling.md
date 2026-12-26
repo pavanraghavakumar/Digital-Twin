@@ -4,6 +4,8 @@ The 24 fictional Land, Sea and Air practice scenarios calculate their outcomes l
 
 ## Start a simulation
 
+The [view guide and latest screenshots](test-rounds/scene-usability.md) show the difference between Battle Library, six-turn practice and the recorded area map. Select **Cinema** to enlarge playback. Press **Escape** to restore the analysis panel.
+
 1. Sign in with exercise read access and open **3D Combat**. If a scene source selector is present, choose **Practice scenarios**. Choose **Land**, **Sea** or **Air**, then open a scenario.
 2. The player calculates automatically. With reduced motion enabled, press **Play** when ready. Use **Pause**, the time slider and the phase buttons to inspect events.
 3. Open **Monte Carlo** below the map. On a narrow screen the **Monte Carlo ↓** shortcut pauses playback and moves focus to the results. The coloured strip and text show Blue wins, draws and Red wins across all trials. The team scores below it apply to the current moment of the selected trial.

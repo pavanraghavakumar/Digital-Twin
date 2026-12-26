@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { renderContext } from '../render-context';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { airborne, naval, pose, sea, seedOf, terrain, town, trajectory, type Simulation } from './battles';
+import { airborne, naval, pose, sea, seedOf, terrain, town, trajectory, water, type Simulation } from './battles';
 import { craft } from './models';
 import { horizon } from './world';
 
@@ -60,7 +60,18 @@ export class Viewer {
       this.context=context;
     }
     this.objects=sim.units.map(u=>craft(u));
-    this.objects.forEach(model=>this.world.add(model.group));
+    this.objects.forEach((model,i)=>{
+      this.world.add(model.group);
+      const {kind}=sim.units[i]!;
+      if(!this.landscape||airborne(kind)||naval(kind))return;
+      // Contact shading remains available on systems with shadow maps disabled.
+      const foot=kind==='patrol';
+      const shade=new T.Mesh(new T.PlaneGeometry(foot?5.8:10.3,foot?6.2:5.9),
+        new T.MeshBasicMaterial({map:this.landscape.mist,color:0x160f08,transparent:true,
+          depthWrite:false,opacity:foot?.36:.58,polygonOffset:true,polygonOffsetFactor:-1}));
+      shade.rotation.x=-Math.PI/2;shade.position.set(foot?-.83:-.18,.052,0);
+      model.group.add(shade);
+    });
     this.controls=new OrbitControls(this.lens,canvas);
     this.controls.enablePan=false;
     this.controls.minDistance=7;
@@ -93,41 +104,83 @@ export class Viewer {
   }
   private compose(sim:Simulation,t:number,reduced:boolean) {
     const air=sim.battle.domain==='Air',seaFight=sim.battle.domain==='Sea';
-    const high=air?(sim.battle.id==='escort'?43:28):seaFight?4:2;
+    const high=air?(sim.battle.id==='escort'?41:sim.battle.id==='coast'?22:27):seaFight?6:3;
     const chapter=Math.floor(t/8);
     const cue=sim.events.find(e=>e.at>=chapter*8 && e.end<chapter*8+8);
-    const id=this.mode==='Follow'?this.tracking:chapter===0?0:cue?.source??0;
+    const pick=this.mode==='Follow'?this.tracking:chapter===0?0:cue?.source??0;
+    const id=this.mode==='Director'&&!this.objects[pick]!.group.visible?
+      Math.max(0,this.objects.findIndex(o=>o.group.visible)):pick;
     const subject=sim.units[id]!;
     const target=this.controls.target;
     const ratio=Math.min(1.85,Math.max(1,1.46/this.lens.aspect));
     const object=this.objects[id]!.group;
-    const original=object.position.clone();original.y=Math.max(original.y,0)+1;
+    const original=object.position.clone();
+    const afloat=naval(subject.kind),flying=airborne(subject.kind);
+    const aim=subject.kind==='carrier'?2.75:afloat?1.65:flying?.15:subject.kind==='patrol'?.96:1.24;
+    original.y=Math.max(original.y,0)+aim;
     if(this.manual){
       if(this.mode==='Follow'){
         this.lens.position.add(original.clone().sub(target));target.copy(original);
       }
     }else if(this.mode==='Follow' || (this.mode==='Director'&&!reduced&&chapter%3!==1)){
       const side=subject.side==='Blue'?1:-1;
-      const dist=subject.kind==='carrier'?40:naval(subject.kind)?28:airborne(subject.kind)?19:subject.kind==='patrol'?6:16;
+      const dist=subject.kind==='carrier'?39:subject.kind==='frigate'?23:subject.kind==='bomber'?24:
+        subject.kind==='patrol'?7.3:subject.kind==='rover'?11.2:afloat?15:flying?16.5:14.6;
       if(this.mode==='Follow'||chapter===0){
-        this.relative.set(-dist*.85,dist*(town(sim.battle)?.99:.42),dist*(town(sim.battle)?.16:.68)).applyAxisAngle(new T.Vector3(0,1,0),object.rotation.y);
+        // Look along the street in town. Elsewhere, keep the foreground clear
+        // by looking across a lane from above the height of the adjacent model.
+        const street=town(sim.battle)&&!flying;
+        const lift=street?.79:flying?.32:afloat?.49:.61;
+        this.relative.set(-dist*(street?.84:.79),dist*lift,dist*(street?.10:flying?.62:.71))
+          .applyAxisAngle(new T.Vector3(0,1,0),object.rotation.y);
         this.lens.position.copy(original).addScaledVector(this.relative,ratio);target.copy(original);
       }else{
         const other=cue?this.objects[cue.target]!.group.position:new T.Vector3(0,high,0);
         const wide=chapter%3===0;
         target.copy(original).lerp(other,wide?.49:.14);target.y=Math.max(target.y,1);
-        const distance=wide?Math.max(41,original.distanceTo(other)*.89):dist*1.26;
+        const distance=wide?Math.max(43,original.distanceTo(other)*1.17):Math.max(dist*1.34,original.distanceTo(other)*.45);
         this.relative.set(-side*.6,town(sim.battle)?1.04:.38+.06*Math.sin(t*.34),.89).multiplyScalar(distance*ratio);
         this.lens.position.copy(target).add(this.relative);
       }
     }else{
       target.set(0,high,0);
-      if(this.mode==='Overhead')this.relative.set(0,111,1);
+      if(this.mode==='Overhead'){
+        // Fit the occupied floor and the highest flying model. Projected
+        // positions can wait indefinitely or use different local clocks.
+        let west=Infinity,east=-Infinity,north=Infinity,south=-Infinity;
+        for(const u of sim.units){
+          const object=this.objects[u.id]!.group;
+          if(!object.visible)continue;
+          const {x,z}=object.position;
+          const r=u.kind==='carrier'?16:u.kind==='bomber'?11:naval(u.kind)?8:6;
+          west=Math.min(west,x-r);east=Math.max(east,x+r);
+          north=Math.min(north,z-r);south=Math.max(south,z+r);
+        }
+        if(Number.isFinite(west))target.set((west+east)/2,0,(north+south)/2);
+        const slope=Math.tan(T.MathUtils.degToRad(this.lens.fov*.5));
+        let height=53;
+        for(const u of sim.units){
+          const object=this.objects[u.id]!.group;
+          if(!object.visible)continue;
+          const {x,y,z}=object.position;
+          const r=u.kind==='carrier'?16:u.kind==='bomber'?11:naval(u.kind)?8:6;
+          const size=Math.max((Math.abs(x-target.x)+r)/this.lens.aspect,Math.abs(z-target.z)+r);
+          height=Math.max(height,y+size*1.19/slope);
+        }
+        this.relative.set(0,Math.min(216,height)/ratio,.4);
+      }
       else if(this.mode==='Director'&&!reduced){
         const angle=.28*Math.cos(t*.113)+(seaFight?.34:0);
         this.relative.set(Math.sin(angle)*91,air?34:seaFight?37:48,Math.cos(angle)*84);
-      }else this.relative.set(5,air?54:67,82);
+      }else this.relative.set(6,air?65:81,air?108:104);
       this.lens.position.copy(target).addScaledVector(this.relative,ratio);
+    }
+    const floor=terrain(sim.battle,this.lens.position.x,this.lens.position.z);
+    this.lens.position.y=Math.max(floor+2.5,this.lens.position.y);
+    if(this.world.fog instanceof T.FogExp2){
+      const b=sim.battle;
+      const strength=b.id==='fog'?.014:b.id==='storm'?.009:b.light==='Night'?.0064:.0042;
+      this.world.fog.density=this.mode==='Overhead'?strength*.35:strength;
     }
     this.controls.update();this.lens.updateMatrixWorld();
   }
@@ -161,7 +214,7 @@ export class Viewer {
       const down=u.lost<=t;
       model.group.position.set(p.x,p.y,p.z);
       model.group.rotation.set(p.bank,p.yaw,p.pitch,'YZX');
-      model.group.visible=!(down && (u.kind==='patrol'||(airborne(u.kind)&&p.y<0)||(naval(u.kind)&&t-u.lost>13)));
+      model.group.visible=!(down && (u.kind==='patrol'||(airborne(u.kind)&&t-u.lost>.72)||(naval(u.kind)&&t-u.lost>13)));
       model.walkers.forEach(({root,legs,arms},i)=>{
         const angle=reduced?0:Math.sin(t*4.6+i*1.75)*.23;
         root.position.y=Math.abs(angle)*.089;
@@ -179,9 +232,10 @@ export class Viewer {
         const size=u.kind==='carrier'?1.6:u.kind==='cutter'?.58:1;
         for(const side of [-1,1])for(let j=0;j<7;j++){
           const n=j+(reduced?0:(t*.9)%1);
-          const spray=new T.Vector3((-3-n*2.6)*size,.28,side*(1.35+n*.64)*size)
+          const spray=new T.Vector3((-5.1-n*2.1)*size,0,side*(1.22+n*.56)*size)
             .applyAxisAngle(new T.Vector3(0,1,0),p.yaw).add(centre);
-          this.puff(spray,(.97+n*.44)*size,'#ddf5f5',.72-n*.084,1.6);
+          spray.y=water(spray.x,spray.z,reduced?0:t,b.id==='storm')+.34;
+          this.puff(spray,(.68+n*.20)*size,'#ddf5f5',.52-n*.061,1.3);
         }
       }else if(airborne(u.kind)&&u.kind!=='helicopter') {
         for(let i=0;i<6;i++){
@@ -191,7 +245,9 @@ export class Viewer {
       }else if(!airborne(u.kind)&&!reduced){
         for(let j=0;j<4;j++){
           const s=(t*.61+j*.25)%1;
-          this.puff(centre.clone().add(new T.Vector3((u.side==='Blue'?-1:1)*(3+s*4),.44+s,0)),1.6+s*3,'#d6b58b',.49*(1-s));
+          const trail=new T.Vector3(-2.82-s*4,.35+s*.74,j%2?.92:-.92)
+            .applyAxisAngle(new T.Vector3(0,1,0),p.yaw).add(centre);
+          this.puff(trail,1.25+s*3,b.id==='snow'?'#e2eef9':'#d6b58b',.42*(1-s));
         }
       }
       if(b.light==='Night')this.puff(centre.clone().add(new T.Vector3(0,2.5,0)),1.8,u.side==='Blue'?'#61dbff':'#ff6351',.92);

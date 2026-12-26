@@ -1,3 +1,5 @@
+import { markFor } from './staging';
+
 /** All coordinates, timings, effects and points are local to a fictional game. */
 export type Domain='Land'|'Sea'|'Air';
 export type Kind='tank'|'rover'|'transport'|'helicopter'|'fighter'|'interceptor'|'bomber'|'cutter'|'frigate'|'carrier'|'patrol';
@@ -228,42 +230,68 @@ export function terrain(b:Battle,x:number,z:number) {
 }
 export function pose(sim:Simulation,u:Unit,time:number):Pose {
   const t=Math.min(time,u.lost), b=sim.battle, side=u.side==='Blue'?1:-1;
-  const k=u.slot, lost=Math.max(0,time-u.lost), p=t/b.seconds, phase=sim.run*.37+k*1.43+battleIndex(b)*.64;
+  const mark=markFor(sim,u),k=mark.rank,lost=Math.max(0,time-u.lost),p=t/b.seconds;
+  const phase=sim.run*.37+battleIndex(b)*.64;
   const flight=airborne(u.kind),ship=naval(u.kind);
   let x=0,y=0,z=0,yaw=0,bank=0,pitch=0;
   if(flight&&u.kind!=='helicopter'){
-    const a=t*(b.id==='canyon'?.184:b.id==='escort'?.112:.127+k*.004)+phase*.39+side*.14;
-    const radius=(b.id==='escort'?49:b.id==='sunset'?43:38)+k*2;
-    x=-side*radius*Math.cos(a);
-    z=Math.sin(a)*side*(b.id==='canyon'?18:29)+u.lane*.38;
-    y=(b.id==='escort'?40:b.domain==='Sea'?16:23)+k*2.8+Math.sin(2*a+phase)*5.4;
-    yaw=Math.atan2(-side*Math.cos(a)*(b.id==='canyon'?18:29),side*radius*Math.sin(a));
-    bank=-.27-.32*Math.cos(a*2)+.18*Math.sin(a+phase);
-    pitch=.13*Math.cos(2*a+phase);
-    y-=Math.min(65,lost*lost*3.8);bank+=lost*1.2; pitch-=Math.min(.8,lost*.5);
+    // A common angular velocity keeps neighbours spaced throughout the loop.
+    // The two rings cross in plan view at different heights. The nose follows
+    // the tangent, with a continuous roll and pitch through each turn.
+    const angular=b.id==='canyon'?.162:b.id==='escort'?.102:.124;
+    const a=t*angular*side+phase*.39+side*.57+k*Math.PI*2/mark.count;
+    const rx=b.id==='escort'?53:b.id==='sunset'?47:42,rz=b.id==='canyon'?20:28;
+    const deck=b.id==='escort'?34:b.id==='runway'||b.id==='coast'||b.domain==='Sea'?26:18;
+    if(mark.independent){
+      // Saved activities can wait or finish at unrelated times. Give each a
+      // separate corridor instead of assuming that their clocks agree.
+      const centre=(k-(mark.count-1)/2)*16;
+      x=(p-.5)*96;z=centre+1.25*Math.sin(p*Math.PI*2);
+      yaw=-Math.atan2(2.5*Math.PI*Math.cos(p*Math.PI*2),96);
+      bank=.14*Math.sin(p*Math.PI*2);pitch=.06*Math.cos(p*Math.PI);
+      y=deck+6*Math.sin(p*Math.PI)+k%2*5;
+    }else{
+      x=rx*Math.cos(a);z=rz*Math.sin(a);
+      const dx=-rx*Math.sin(a)*angular*side,dz=rz*Math.cos(a)*angular*side;
+      const climb=.15*t+phase+k*.36;
+      y=deck+(side<0?16:0)+2.35*Math.sin(climb);
+      yaw=Math.atan2(-dz,dx);
+      bank=side*(.17+.31*Math.cos(a)**2);
+      pitch=Math.atan2(.3525*Math.cos(climb),Math.hypot(dx,dz));
+    }
+    y-=Math.min(65,lost*lost*3.8);bank+=Math.min(.62,lost*.8);pitch-=Math.min(.46,lost*.48);
   }else if(u.kind==='helicopter'){
-    x=-side*(26+17*Math.sin(.12*t+phase));z=u.lane*.62+8*Math.cos(.14*t+phase);
-    y=12+k*.94+1.6*Math.sin(t*.65+phase)-lost*lost*2.8;
-    yaw=(side===1?0:Math.PI)+.5*Math.sin(t*.17);bank=.12*Math.sin(t*.28);pitch=-.08;
+    const sweep=t*.093+phase+k*.8;
+    x=-side*(25+15*Math.sin(sweep));z=mark.centre+1.25*Math.cos(sweep);
+    y=(town(b)?18:15)+.72*Math.sin(t*.65+phase+k)-lost*lost*2.8;
+    yaw=(side===1?0:Math.PI)+.36*Math.sin(t*.17);bank=.08*Math.sin(t*.28);pitch=-.06;
   }else if(ship){
-    const fast=u.kind==='cutter', rate=fast?1.18:.75;
-    x=side*((p*rate-.62)*84+k*3);z=u.lane*.64-side*18+(fast?5:2)*Math.sin(.118*t+phase);
-    yaw=(side===1?0:Math.PI)-.26*Math.cos(t*.118+phase)*side;
+    const fast=u.kind==='cutter',length=fast?99:72,curve=.055*t+phase+k*.49;
+    const drift=fast?.85:.54;
+    x=side*(p*length-49+(k%2?5:-3)+1.4*Math.sin(phase+k));
+    z=mark.centre+drift*Math.sin(curve);
+    yaw=Math.atan2(-drift*.055*Math.cos(curve),side*length/b.seconds);
     y=water(x,z,t,b.id==='storm')-.08-Math.min(4,lost*.28);
-    bank=.04*Math.sin(t*1.3+phase)+Math.min(.54,lost*.074);pitch=.022*Math.sin(t*1.8+phase);
+    bank=.04*Math.sin(t*1.3+phase)+Math.min(.38,lost*.054);pitch=.022*Math.sin(t*1.8+phase);
   }else{
     const convoy=['ridge','snow','outpost'].includes(b.id)&&side===1;
-    x=side*((convoy?78:36)*p-(convoy?51:43)+5*Math.sin(phase)+2*Math.sin(phase+t*.14));
-    z=u.lane*(convoy?.6:.86)+(convoy?-6:0)+2.8*Math.sin(t*.108+phase);
-    if(town(b))z=Math.round(u.lane/16)*16;
-    if(u.kind==='patrol')x=side*(-34+46*p+k*1.4);
-    y=town(b)?.4:terrain(b,x,z); yaw=(side===1?0:Math.PI)-(town(b)?0:.28*Math.cos(t*.108+phase)*side);
-    pitch=side*(terrain(b,x+2,z)-terrain(b,x-2,z))*.25;
+    const length=convoy?79:u.kind==='patrol'?47:51;
+    const turn=.066*t+phase+k*.24,street=town(b);
+    x=side*(length*p-(convoy?50:43)+(k%2?4.5:-3.5)+1.65*Math.sin(phase+k));
+    z=street?mark.road:mark.centre+.57*Math.sin(turn);
+    yaw=Math.atan2(street?0:-.57*.066*Math.cos(turn),side*length/b.seconds);
+    if(street)y=.40;
+    else{
+      const half=u.kind==='patrol'?.7:2.2;
+      const front=terrain(b,x+half,z),back=terrain(b,x-half,z);
+      y=(front+back+2*terrain(b,x,z))*.25;
+      pitch=Math.atan2(side*(front-back),2*half);
+      bank=-side*Math.atan2(terrain(b,x,z+1.4)-terrain(b,x,z-1.4),2.8);
+    }
   }
   return {x,y,z,yaw,bank,pitch};
 }
 
-// One trajectory drives the scene, the inset and the software renderer.
 export function trajectory(sim:Simulation,e:Event,fraction:number) {
   const from=pose(sim,sim.units[e.source]!,e.at),to=pose(sim,sim.units[e.target]!,e.end);
   const t=Math.max(0,Math.min(1,fraction));

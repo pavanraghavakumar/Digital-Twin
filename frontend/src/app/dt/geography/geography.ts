@@ -104,7 +104,7 @@ export class Geography {
     if(!this.scene()){
       if(this.snapshot()?.scene_id==='lantern-basin')return 'For playback, open Lantern Basin below the area records.';
       return this.error()?'Use Linked items while the scene is unavailable. Retry area to check again.':
-        'This area has no timeline. Select a model or search Linked items to inspect a record.';
+        'This map shows exercise reports. Select a position or a linked item to inspect its evidence. Practice games run separately in 3D Combat.';
     }
     if(this.mode()==='live'){
       const feed=this.stream.status.value()?.feed;

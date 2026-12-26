@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { craft } from '../encounters/models';
+import { separateLabels, sightlines } from './framing';
 import { renderContext } from '../render-context';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { cues, heightField, position, units, type Exchange } from './scenario';
@@ -8,59 +10,66 @@ export type Viewpoint = 'Valley' | 'Overhead' | 'Blue' | 'Red';
 // Group repeated shapes into a single draw per material and shape. The terrain,
 // buildings and vehicles are original geometry with no network assets.
 function shapes(parent:T.Object3D) {
-  const batches = new Map<T.BufferGeometry,{matrix:T.Matrix4;paint:T.Color}[]>();
-  const box = new T.BoxGeometry(), wheel = new T.CylinderGeometry(.5,.5,1,12),
-    rock = new T.DodecahedronGeometry(.5), pine = new T.ConeGeometry(.5,1,8);
+  type Part={mesh:T.InstancedMesh;index:number;matrix:T.Matrix4};
+  type Cluster={centre:T.Vector3;radius:number;hidden:boolean;parts:Part[]};
+  const clusters:Cluster[]=[];
+  let cluster:Cluster|undefined;
+  function group(x:number,y:number,z:number,radius:number){
+    cluster={centre:new T.Vector3(x,y,z),radius,hidden:false,parts:[]};
+    clusters.push(cluster);
+  }
+  const batches = new Map<T.BufferGeometry,{matrix:T.Matrix4;paint:T.Color;cluster?:Cluster}[]>();
+  const box=new T.BoxGeometry(), wheel=new T.CylinderGeometry(.5,.5,1,9),
+    rock=new T.DodecahedronGeometry(.5), crown=new T.IcosahedronGeometry(.5,0);
   const part = (shape:T.BufferGeometry, paint:string, x:number,y:number,z:number,
                 w:number,h:number,d:number, rx=0,ry=0,rz=0) => {
     const matrix = new T.Matrix4().compose(new T.Vector3(x,y,z),
       new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),new T.Vector3(w,h,d));
     if (!batches.has(shape)) batches.set(shape,[]);
-    batches.get(shape)!.push({matrix,paint:new T.Color(paint)});
+    batches.get(shape)!.push({matrix,paint:new T.Color(paint),cluster});
   };
   function finish() {
     const material = new T.MeshStandardMaterial({roughness:.91,flatShading:true});
     batches.forEach((parts,shape)=>{
       const mesh = new T.InstancedMesh(shape,material,parts.length);
-      parts.forEach(({matrix,paint},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,paint);});
+      parts.forEach(({matrix,paint,cluster},i)=>{
+        mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,paint);
+        cluster?.parts.push({mesh,index:i,matrix});
+      });
       mesh.castShadow=mesh.receiveShadow=true;
+      mesh.computeBoundingSphere();
       parent.add(mesh);
     });
+    const buried=new T.Matrix4().makeTranslation(0,-600,0);
+    return (eye:T.Vector3,vehicles:T.Group[])=>{
+      const blocked=sightlines(eye,vehicles.map(vehicle=>vehicle.position));
+      const changed=new Set<T.InstancedMesh>();
+      for(const item of clusters){
+        const hidden=blocked(item.centre,item.radius);
+        if(hidden===item.hidden)continue;
+        item.hidden=hidden;
+        for(const {mesh,index,matrix} of item.parts){
+          mesh.setMatrixAt(index,hidden?buried:matrix);
+          changed.add(mesh);
+        }
+      }
+      changed.forEach(mesh=>mesh.instanceMatrix.needsUpdate=true);
+    };
   }
-  return {box,wheel,rock,pine,part,finish};
+  return {box,wheel,rock,crown,part,finish,group,ungroup:()=>{cluster=undefined;}};
 }
 
-function vehicle(blue:boolean) {
-  const group = new T.Group();
-  const {box,wheel,part,finish} = shapes(group);
-  const paint = blue?'#586951':'#927754', trim=blue?'#46d7fc':'#ff7250';
-  const dark='#272c29', metal='#41473b';
-  for(const side of [-1,1]) {
-    const z=side*1.42;
-    part(box,dark,0,.67,z,6.7,1.18,.68);
-    for(let i=-3;i<=3;i++) {
-      part(wheel,metal,i*.92,.62,z+side*.31,1.02,.18,1.02,Math.PI/2);
-      part(wheel,dark,i*.92,.62,z+side*.42,.46,.08,.46,Math.PI/2);
-    }
-    for(let i=-3;i<=3;i++) part(box,paint,i*.95,1.35,z+side*.27,.91,.66,.22);
-    for(let i=-1;i<=1;i++) part(box,paint,i*.85,2.16,side*1.09,.81,.65,.28,side*-.2);
-    part(box,trim,-1.4,2.15,side*1.25,.42,.54,.065);
-    part(box,'#d7b984',3.15,1.39,side*1.12,.22,.22,.34);
-  }
-  part(box,paint,0,1.29,0,6.2,1.03,2.95);
-  part(box,paint,3,1.26,0,1.34,.68,2.86,0,0,-.43);
-  part(wheel,metal,0,1.88,0,2.9,.4,2.36);
-  part(box,paint,-.26,2.21,0,3.55,.76,2.28);
-  part(box,paint,1.42,2.24,0,.78,.6,2,0,0,-.38);
-  part(wheel,metal,.14,2.67,-.42,.9,.19,.9);
-  part(box,dark,.45,2.82,-.42,.28,.22,.42);
-  part(wheel,metal,3.78,2.24,0,.19,5,.19,0,0,Math.PI/2);
-  part(wheel,dark,6.23,2.24,0,.28,.6,.28,0,0,Math.PI/2);
-  part(wheel,dark,-1.76,3.38,.79,.04,2.26,.04);
-  for(let i=0;i<5;i++) part(box,metal,-2.86+.17*i,1.83,0,.1,.04,1.8);
-  part(box,trim,-.91,2.608,0,.42,.04,2);
-  finish();
-  return group;
+// Reuse the detailed library mesh. These six vehicles share two immutable
+// geometries and materials while each vehicle has its own transform.
+function vehicles(){
+  const models=new Map<string,T.Group>();
+  return units.map((unit,id)=>{
+    const original=models.get(unit.side);
+    if(original)return original.clone();
+    const {group}=craft({id,name:unit.name,side:unit.side,slot:id%3,kind:'tank',lane:unit.lane,hull:100,lost:Infinity});
+    models.set(unit.side,group);
+    return group;
+  });
 }
 
 function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aerial:T.Texture,light:boolean) {
@@ -83,36 +92,49 @@ function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aeri
   const ground=new T.Mesh(plane,new T.MeshStandardMaterial({map:aerial,vertexColors:true,roughness:1}));
   ground.receiveShadow=true;
   world.add(ground);
-  const {box,wheel,pine,rock,part,finish}=shapes(world);
+  const {box,wheel,crown,rock,part,finish,group,ungroup}=shapes(world);
   for(let i=0;i<(light?420:1650);i++) {
     const x=(random()-.5)*260,z=(random()-.5)*230;
-    if((Math.abs(x)<58 && Math.abs(z)<30)||Math.abs(x-4*Math.sin(z*.07))<6||Math.abs(z)<6) continue;
+    if((Math.abs(x)<62 && Math.abs(z)<39)||Math.abs(x-4*Math.sin(z*.07))<6||Math.abs(z)<6) continue;
     const y=elevation(x,z),size=2.2+random()*6;
     if(random()<.21) {
+      group(x,y,z,size*.56);
       part(rock,'#706c5a',x,y,z,size*.84,size*.57,size,0,random()*3);
     } else {
-      part(wheel,'#503f32',x,y+size*.24,z,.32,size*.58,.32);
-      const leaf=random()<.5?'#374e32':'#475d39';
-      part(pine,leaf,x,y+size*.53,z,size*.59,size*.83,size*.59);
-      part(pine,leaf,x,y+size*.78,z,size*.42,size*.69,size*.42);
+      group(x,y+size*.56,z,size*.72);
+      part(wheel,'#503f32',x,y+size*.26,z,.31,size*.63,.31);
+      const leaf=random()<.5?'#415c3d':'#50693f';
+      for(let j=0;j<4;j++){
+        const width=size*(.61-j*.084),a=i*.77+j*2.4;
+        part(crown,j===0?'#344e35':j===3?'#647446':leaf,
+          x+Math.cos(a)*size*.062,y+size*(.45+j*.155),z+Math.sin(a)*size*.075,
+          width,size*.475,width*.96,.08,a,.12);
+      }
     }
   }
   for(const [x,z] of [[-21,-29],[15,-33],[26,-31],[-36,30],[39,30],[-9,-25]] as const) {
     const y=elevation(x,z);
+    group(x,y+3,z,6.6);
     part(box,'#998a70',x,y+2.05,z,7.4,4.7,5.7);
     for(const side of [-1,1]) {
       part(box,'#734a39',x,y+5.2,z+side*1.55,8.3,.36,3.82,side*.48);
       for(const dx of [-2.35,0,2.35])part(box,'#363430',x+dx,y+2.5,z+side*2.86,1.12,1.6,.1);
     }
+    for(const side of [-1,1]){
+      part(box,'#685848',x+side*3.71,y+1.34,z,.12,2.72,1.58);
+      part(box,'#d6bf93',x+side*3.79,y+2.84,z,.42,.15,1.95);
+      for(const dx of [-2.35,0,2.35])part(box,'#c2ad8e',x+dx,y+1.64,z+side*2.93,1.44,.12,.28);
+    }
     part(box,'#645849',x-2.6,y+5.4,z,.9,3,.9);
   }
+  ungroup();
   for(let i=0;i<(light?170:680);i++) {
     const x=(random()-.5)*125,z=(random()-.5)*86;
-    if(Math.abs(x)<5||Math.abs(z)<4) continue;
+    if(Math.abs(x)<5||Math.abs(z)<4||units.some(u=>Math.abs(u.lane-z)<2.6)) continue;
     const size=random()*.85+.09;
     part(rock,random()<.5?'#726b4d':'#867c57',x,elevation(x,z),z,size,size*.58,size*.73,random(),random());
   }
-  finish();
+  return finish();
 }
 
 export class CombatScene {
@@ -121,7 +143,11 @@ export class CombatScene {
   private readonly renderer:T.WebGLRenderer;
   readonly light:boolean;
   private readonly controls:OrbitControls;
-  private readonly vehicles=units.map(unit=>vehicle(unit.side==='Blue'));
+  private readonly vehicles=vehicles();
+  private readonly clearView:ReturnType<typeof landscape>;
+  private focused?:number;
+  private lastTime=-1;
+  private lastTurn?:Exchange;
   private readonly effects=new T.Group();
   private readonly trail = new T.Mesh(new T.SphereGeometry(1,10,6),new T.MeshBasicMaterial({color:'#ffde79'}));
   private readonly flash=new T.PointLight('#ff8c32',0,18);
@@ -143,8 +169,10 @@ export class CombatScene {
     this.renderer=new T.WebGLRenderer({canvas,context:context.gl,alpha:false});
     this.renderer.shadowMap.enabled=!this.light;
     this.renderer.shadowMap.type=T.PCFShadowMap;
-    this.world.background=new T.Color('#d9e3e3');
-    this.world.fog=new T.FogExp2('#c7cabc',.0063);
+    this.world.background=new T.Color('#adcfdf');
+    this.renderer.toneMapping=T.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure=1.05;
+    this.world.fog=new T.FogExp2('#c8d4cc',.005);
     const key=new T.DirectionalLight('#ffe3b1',2.55);
     key.position.set(-54,65,34);
     key.castShadow=true;
@@ -156,7 +184,7 @@ export class CombatScene {
     this.aerial=new T.Texture(photo);
     this.aerial.colorSpace=T.SRGBColorSpace;
     this.aerial.needsUpdate=true;
-    landscape(this.world,this.elevation,this.aerial,this.light);
+    this.clearView=landscape(this.world,this.elevation,this.aerial,this.light);
     const sprite=document.createElement('canvas');
     sprite.width=sprite.height=96;
     const ctx=sprite.getContext('2d')!;
@@ -164,6 +192,15 @@ export class CombatScene {
     gradient.addColorStop(0,'#fff');gradient.addColorStop(.42,'#ffffffac');gradient.addColorStop(1,'#ffffff00');
     ctx.fillStyle=gradient;ctx.fillRect(0,0,96,96);
     this.texture=new T.CanvasTexture(sprite);
+    // Soft contact shade is also available when the GPU omits shadow maps.
+    const contact=new T.PlaneGeometry(10.6,6.2);
+    const shaded=new T.MeshBasicMaterial({map:this.texture,color:0x1b160f,transparent:true,
+      opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+    this.vehicles.forEach(vehicle=>{
+      const shade=new T.Mesh(contact,shaded);
+      shade.rotation.x=-Math.PI/2;shade.position.set(-.24,.065,0);
+      vehicle.add(shade);
+    });
     this.effects.add(this.flash,this.trail);
     for(let i=0;i<88;i++){
       const puff=new T.Sprite(new T.SpriteMaterial({map:this.texture,transparent:true,depthWrite:false}));
@@ -172,7 +209,7 @@ export class CombatScene {
     this.controls=new OrbitControls(this.camera,canvas);
     this.controls.minDistance=12;
     this.controls.maxDistance=185;
-    this.controls.maxPolarAngle=Math.PI*.473;
+    this.controls.maxPolarAngle=Math.PI*.455;
     this.controls.enablePan=false;
     this.controls.addEventListener('change',()=>this.dirty=true);
     this.controls.addEventListener('start',()=>this.manual=true);
@@ -193,25 +230,32 @@ export class CombatScene {
   }
   view(mode:Viewpoint) {
     this.mode=mode;
+    this.focused=undefined;
     this.manual=false;
-    const scale=Math.max(1,1.48/this.camera.aspect);
+    const scale=Math.min(2.28,Math.max(1,1.48/this.camera.aspect));
     this.controls.target.set(0,1,0);
-    if(mode==='Valley')this.camera.position.set(9,42,68).multiplyScalar(scale);
+    if(mode==='Valley')this.camera.position.set(8,44,65).multiplyScalar(scale);
     else if(mode==='Overhead')this.camera.position.set(0,83,1).multiplyScalar(scale);
     else {
       const sign=mode==='Blue'?-1:1;
-      this.controls.target.set(sign*12,1,sign<0?9:5);
-      this.camera.position.set(sign*41,8,sign<0?27:24);
+      // Frame the three named vehicles on the chosen side, keeping the
+      // crossing in view. Adjust for a portrait stage and browser zoom.
+      this.controls.target.set(sign*16,1.8,sign<0?2:-3);
+      this.camera.position.copy(this.controls.target).addScaledVector(
+        new T.Vector3(sign*43,17,9),Math.max(1,1.6/this.camera.aspect));
     }
     this.controls.update();
     this.dirty=true;
   }
   centre(name:string) {
-    const subject=this.vehicles[units.findIndex(row=>row.name===name)];
+    const index=units.findIndex(row=>row.name===name);
+    const subject=this.vehicles[index];
     if(!subject)return;
+    this.focused=index;
     this.manual=true;
     this.controls.target.copy(subject.position).y+=1;
-    this.camera.position.copy(this.controls.target).add(new T.Vector3(subject.position.x<0?-12:12,9,15));
+    this.camera.position.copy(this.controls.target).addScaledVector(
+      new T.Vector3(subject.position.x<0?-10:10,7.4,11),Math.max(1,1.05/this.camera.aspect));
     this.controls.update();
     this.dirty=true;
   }
@@ -227,9 +271,23 @@ export class CombatScene {
     const elevation=this.elevation;
     this.vehicles.forEach((vehicle,i)=>{
       const {x,z}=position(i,time,turn);
-      vehicle.position.set(x,elevation(x,z),z);
-      vehicle.rotation.set(0,i<3?0:Math.PI,(i<3?1:-1)*Math.atan2(elevation(x+3,z)-elevation(x-3,z),6),'YXZ');
+      const side=i<3?1:-1;
+      const centre=elevation(x,z),front=elevation(x+2.8,z),back=elevation(x-2.8,z);
+      vehicle.position.set(x,(front+back+2*centre)*.25,z);
+      vehicle.rotation.set(-side*Math.atan2(elevation(x,z+1.4)-elevation(x,z-1.4),2.8),
+        i<3?0:Math.PI,side*Math.atan2(front-back,5.6),'YZX');
     });
+    if(this.focused!==undefined){
+      const target=this.vehicles[this.focused]!.position.clone();
+      target.y+=1;
+      this.camera.position.add(target.clone().sub(this.controls.target));
+      this.controls.target.copy(target);
+      this.controls.update();
+    }
+    if(this.dirty||this.lastTurn!==turn||this.lastTime!==time){
+      this.clearView(this.camera.position,this.vehicles);
+      this.lastTurn=turn;this.lastTime=time;
+    }
     const effects=reduced?[]:cues(turn,time);
     const point=(at:{x:number;z:number},y:number)=>new T.Vector3(at.x,elevation(at.x,at.z)+y,at.z);
     // The short travel and light windows never overlap. The two smoke windows do.
@@ -253,37 +311,40 @@ export class CombatScene {
       const age=impact?(cue?.phase??0)-.55:ambient;
       puff.visible=!impact || (age>=0 && age<2.45);
       if(!puff.visible)return;
-      const base=cue?point(cue.to,.4):i<22?new T.Vector3(-11,0,-24):new T.Vector3(13,0,25);
+      const base=cue?point(cue.to,.4):i<22?point({x:-17,z:-40},0):point({x:28,z:-43},0);
       const n=i%22;
       const p=impact?Math.min(1,age*.28+n*.017):((reduced?0:age*.12)+n/22)%1;
       const glow=p<.21;
       puff.position.set(base.x+p*6+Math.sin(i*9)*(.42+p*2),base.y+p*(impact?10:16)+.6,
         base.z+Math.sin(i*7)*(.6+p*2));
-      puff.scale.setScalar((glow?2.3:3.8)+p*7);
+      puff.scale.setScalar((glow?2.3:3.8)+p*(impact?7:4));
       puff.material.color.set(glow?(n%2?'#ff9a2d':'#ffe68e'):'#373937');
-      puff.material.opacity=(glow?.95:.72)*(1-p)*(impact?Math.min(1,(2.45-age)*2):1);
+      puff.material.opacity=(glow?.95:.72)*(1-p)*(impact?Math.min(1,(2.45-age)*2):.34);
     });
     this.renderer.render(this.world,this.camera);
     this.dirty=false;
-    return this.vehicles.map((unit,index)=>{
+    const anchors=this.vehicles.map((unit,index)=>{
       const point=unit.position.clone().add(new T.Vector3(0,4,0)).project(this.camera);
       return {name:units[index]!.name, blue:index<3, left:50+point.x*50, top:50-point.y*50,
-        visible:Math.abs(point.z)<1 && Math.abs(point.x)<.88 && Math.abs(point.y)<.89};
+        visible:Math.abs(point.z)<1 && Math.abs(point.x)<.98 && Math.abs(point.y)<.98};
     });
+    return separateLabels(anchors,this.canvas.clientWidth,this.canvas.clientHeight,
+      this.focused===undefined?undefined:units[this.focused]?.name);
   }
   dispose() {
     this.listeners.abort();
     this.observer.disconnect();
     this.controls.dispose();
-    const materials=new Set<T.Material>();
+    const materials=new Set<T.Material>(),geometries=new Set<T.BufferGeometry>();
     this.world.traverse(object=>{
       if(object instanceof T.DirectionalLight)object.shadow.dispose();
       if(object instanceof T.InstancedMesh)object.dispose();
       if(object instanceof T.Mesh || object instanceof T.Sprite) {
-        if(object instanceof T.Mesh)object.geometry.dispose();
+        if(object instanceof T.Mesh)geometries.add(object.geometry);
         for(const m of Array.isArray(object.material)?object.material:[object.material])materials.add(m);
       }
     });
+    geometries.forEach(g=>g.dispose());
     materials.forEach(m=>m.dispose());
     this.texture.dispose();
     this.aerial.dispose();

@@ -1,0 +1,41 @@
+import { Box3, Mesh } from 'three';
+import { describe, expect, it } from 'vitest';
+import { names, type Kind } from './battles';
+import { craft } from './models';
+
+// Neutral pose in world units, including the group scale. Keep fittings within
+// the same footprint as the model used to lay out each playback lane.
+const limits:Record<Kind,[number,number,number,number,number]>={
+  // rear, nose, half-width, below pivot, above pivot
+  patrol:[2.2,.6,2,.02,1.9],tank:[3.7,6.2,1.9,0,4.4],rover:[2.6,3.9,1.55,0,3.5],
+  transport:[3.3,3.5,1.85,0,3.1],helicopter:[5.6,5.3,5.3,1.12,2.1],
+  fighter:[5,5.4,3.7,.6,2.2],interceptor:[4.3,4.7,2.7,.53,1.9],bomber:[6.8,7.6,7.5,1.1,3],
+  cutter:[4.5,4.5,.9,.56,2.8],frigate:[7.7,7.7,1.6,1,4.9],carrier:[15,13.4,4,1.7,8.4],
+};
+
+describe('battle model geometry',()=>{
+  it('keeps every model inside its envelope with a single mesh for all fixed details',()=>{
+    for(const kind of Object.keys(names) as Kind[]){
+      const {group,walkers,rotor}=craft({id:0,slot:0,side:'Blue',name:'A1',kind,hull:100,lane:0,lost:Infinity});
+      const [rear,nose,width,below,above]=limits[kind];
+      const {min,max}=new Box3().setFromObject(group,true);
+      const extent=[-min.x,max.x,Math.max(-min.z,max.z),-min.y,max.y];
+      const envelope=[rear,nose,width,below,above];
+      expect(extent.every((n,i)=>Number.isFinite(n)&&n<=envelope[i]!),kind).toBe(true);
+      expect(walkers.length).toBe(kind==='patrol'?3:0);
+      expect(!!rotor).toBe(kind==='helicopter');
+      let meshes=0;
+      group.traverse(node=>{
+        if(!(node instanceof Mesh))return;
+        meshes++;
+        const vertices=node.geometry.getAttribute('position').count;
+        expect(vertices%3).toBe(0);
+        expect(node.geometry.getAttribute('color').count).toBe(vertices);
+        expect(node.geometry.getAttribute('normal').count).toBe(vertices);
+        node.geometry.dispose();
+        node.material.dispose();
+      });
+      expect(meshes,kind).toBe(1+walkers.length*5+Number(!!rotor));
+    }
+  });
+});

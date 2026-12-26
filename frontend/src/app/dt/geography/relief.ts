@@ -1,5 +1,6 @@
 import { Component, computed, effect, ElementRef, input, output, signal, viewChild } from '@angular/core';
 import type { Visual } from './playback';
+import { drawRecordGrid, gridSpacing, recordedLocations } from './record-map';
 
 export interface PlacedObject {
   key:string; label:string; kind:string; x:number; y:number; visual:Visual|null;
@@ -13,7 +14,7 @@ const groundScale=.69, upScale=Math.sqrt(1-groundScale*groundScale);
 // zoomed camera follows the selected pose, including its height above ground.
 export function reliefProjection(
   items:PlacedObject[], bounds:number[][], selected:string|null,
-  width:number, height:number, scale=1, angle=startAngle,
+  width:number, height:number, scale=1, angle=startAngle,records=false,
 ) {
   const visible=items.filter(item=>Number.isFinite(item.x) && Number.isFinite(item.y)
     && Number.isFinite(item.elevation??0)
@@ -49,16 +50,17 @@ export function reliefProjection(
   // Label boxes use CSS pixels so they remain readable on narrow screens.
   // Look for an open slot above or below each model when the camera rotates.
   const tags:{x:number;y:number}[]=[];
-  const labelled=rows.filter(row=>row.selectable && (row.kind==='armour'||row.key===selected));
+  const labelled=rows.filter(row=>row.selectable && (records||row.kind==='armour'||row.key===selected));
+  if(records)labelled.sort((a,b)=>Number(b.key===selected)-Number(a.key===selected));
   for(const row of labelled) {
     const half=row.kind==='armour'?34:82;
     const x=Math.max(half,Math.min(width-half,row.u));
-    const lift=Math.min(56,Math.max(24,3.6*factor+14));
+    const lift=records?Math.min(142,Math.max(54,9*factor+22)):Math.min(56,Math.max(24,3.6*factor+14));
     const slots=[-lift,24,-lift-22,46,-lift-44,68].map(offset=>row.v+offset)
       .filter(y=>y>=11 && y<=height-11);
-    const open=(y:number)=>tags.every(tag=>Math.abs(tag.x-x)>=68 || Math.abs(tag.y-y)>=22);
+    const open=(y:number)=>tags.every(tag=>Math.abs(tag.x-x)>=(records?165:68) || Math.abs(tag.y-y)>=(records?28:22));
     const y=slots.find(v=>open(v) && labelled.every(other=>other===row ||
-      Math.abs(other.u-x)>39 || Math.abs(other.v-v)>17)) ?? slots.find(open) ?? slots[0];
+      Math.abs(other.u-x)>39 || Math.abs(other.v-v)>17)) ?? slots.find(open) ?? (records?undefined:slots[0]);
     if(y!==undefined) {
       tags.push({x,y});
       row.tag={x:x-row.u+20,y:y-row.v+20};
@@ -71,8 +73,16 @@ export function reliefProjection(
 // lack a scene package. Only the supplied positions are used for placement.
 @Component({
   selector:'app-area-relief',
+  styleUrl:'./record-map.css',
+  host:{'[class.record-map]':'records()'},
   template:`
     <div class="lens" role="group" aria-label="Area camera">
+      @if(records()){
+        <div class="framing" role="group" aria-label="Map framing">
+          <button type="button" [attr.aria-pressed]="!full() && scale()===1" (click)="frame(false)">Fit positions</button>
+          <button type="button" [attr.aria-pressed]="full() && scale()===1" (click)="frame(true)">Full area</button>
+        </div>
+      }
       <button type="button" aria-label="Rotate area left" (click)="rotate(-1)">↶</button>
       <button type="button" aria-label="Rotate area right" (click)="rotate(1)">↷</button>
       <button type="button" aria-label="Zoom into selection" [disabled]="scale()>=3" (click)="zoom(1)">+</button>
@@ -81,6 +91,16 @@ export function reliefProjection(
     </div>
     <div class="map" role="group" aria-label="Area markers in the local grid">
       <canvas #surface role="img" aria-label="3D area with selectable objects"></canvas>
+      @if(records()){
+        @if(!locations().points.length){
+          <div class="empty" role="status">
+            <strong>{{total()?'No reported positions':'No matching records'}}</strong>
+            <span>{{total()?'Select a linked record to see its status and history.':'Check the selected area and search filters.'}}</span>
+          </div>
+        }@else{
+          <span class="grid-note">Grid · {{spacing()}} m</span>
+        }
+      }
       @for (item of lens().rows;track item.key) {
         @if (item.selectable) {
           <button type="button" class="marker" [style.left.px]="item.u" [style.top.px]="item.v"
@@ -93,7 +113,24 @@ export function reliefProjection(
           </button>
         }
       }
-    </div>`,
+    </div>
+    @if(records()){
+      <div class="record-summary" aria-live="polite">
+        <span>{{items().length}} of {{total()}} located · {{locations().points.length}} {{locations().points.length===1?'position':'positions'}}</span>
+        @if(locations().here.length>1){
+          <div class="co-located" role="group" aria-label="Records at this position">
+            <span>Same position</span>
+            @for(row of locations().here;track row.key){
+              <button type="button" [attr.aria-pressed]="selected()===row.key" [title]="row.label" (click)="picked.emit(row.key)">{{row.key}}</button>
+            }
+          </div>
+        }@else if(selected() && !locations().here.length){
+          <span>Selection outside the plotted records</span>
+        }@else if(locations().here[0];as row){
+          <span>E {{row.x}} · N {{row.y}} m</span>
+        }
+      </div>
+    }`,
   styles:`
     :host { display:grid; position:absolute; inset:0; grid-template-rows:auto minmax(0,1fr); overflow:hidden; }
     .map { position:relative; overflow:hidden; }
@@ -114,6 +151,12 @@ export class AreaReliefComponent {
   readonly items=input.required<PlacedObject[]>();
   readonly boundary=input.required<number[][]>();
   readonly photo=input<HTMLImageElement>();
+  readonly records=input(false);
+  readonly total=input(0);
+  readonly area=input('');
+  readonly full=signal(false);
+  readonly locations=computed(()=>recordedLocations(this.items(),this.selected()));
+  readonly spacing=computed(()=>gridSpacing(this.lens().factor));
   readonly selected=input<string|null>(null);
   readonly picked=output<string>();
   readonly scale=signal(1);
@@ -123,11 +166,17 @@ export class AreaReliefComponent {
   rotate(direction:number){this.angle.update(a=>a+direction*Math.PI/8);}
   zoom(direction:number){this.scale.update(s=>Math.min(3,Math.max(1,s+direction)));}
 
-  reset(){this.scale.set(1);this.angle.set(startAngle);}
-  readonly lens=computed(()=>reliefProjection(this.items(),this.boundary(),this.selected(),
-    this.size().width,this.size().height,this.scale(),this.angle()));
+  frame(full:boolean){this.full.set(full);this.scale.set(1);}
+  reset(){this.frame(false);this.angle.set(startAngle);}
+  readonly lens=computed(()=>{
+    const locations=this.records()?this.locations():null;
+    const bounds=locations?.extent.length&&!this.full()?locations.extent:this.boundary();
+    return reliefProjection(locations?.points??this.items(),bounds,this.selected(),
+      this.size().width,this.size().height,this.scale(),this.angle(),this.records());
+  });
 
   constructor() {
+    effect(()=>{this.area();this.reset();});
     effect(cleanup=>{
       const canvas=this.surface().nativeElement;
       const measure=()=>this.size.set({width:canvas.clientWidth,height:canvas.clientHeight});
@@ -144,6 +193,9 @@ export class AreaReliefComponent {
       const w=Math.round(width*ratio),h=Math.round(height*ratio);
       if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h;}
       ctx.setTransform(w/width,0,0,h/height,0,0);
+      if(this.records()){
+        drawRecordGrid(ctx,this.lens(),this.boundary(),groundScale);
+      }else{
       const ground=ctx.createLinearGradient(0,0,0,height);
       ground.addColorStop(0,'#798970');ground.addColorStop(1,'#b2aa7c');
       ctx.fillStyle=ground;ctx.fillRect(0,0,width,height);
@@ -159,6 +211,7 @@ export class AreaReliefComponent {
         ctx.fillStyle=i%2?'#f7f0b014':'#353a2316';
         ctx.fillRect(i*223.19%width,(i*i*1.83)%height,2+i%8,1+i%3);
       }
+      }
       const face=(points:number[][],fill:string)=>{
         ctx.fillStyle=fill;ctx.beginPath();
         for(const p of points)ctx.lineTo(p[0]!,p[1]!);
@@ -169,7 +222,8 @@ export class AreaReliefComponent {
         const pose=data?.pose;
         const heading=(pose?.[3]??0)*Math.PI/180;
         const a=c*Math.cos(heading)-s*Math.sin(heading),b=s*Math.cos(heading)+c*Math.sin(heading);
-        const size=data || row.kind==='armour' || row.kind==='flare'?factor:Math.max(1.4,factor);
+        const size=this.records()?Math.min(15,Math.max(2.9,factor),height/19,width/22):
+          data || row.kind==='armour' || row.kind==='flare'?factor:Math.max(1.4,factor);
         const point=(x:number,y:number,z:number)=>[row.u+(x*a+y*b)*size,
           row.v+(x*b-y*a)*size*groundScale-z*size*upScale];
         const block=(x:number,y:number,z:number,w:number,d:number,h:number,paint:string)=>{
@@ -184,6 +238,14 @@ export class AreaReliefComponent {
           }
           face(top,paint);
         };
+        if(this.records()){
+          const selected=row.key===this.selected();
+          ctx.save();ctx.translate(row.u,row.ground);
+          ctx.scale(1,groundScale);ctx.beginPath();ctx.arc(0,0,Math.max(22,size*9.4),0,Math.PI*2);
+          ctx.fillStyle=selected?'#3dcebe20':'#8aa5cd22';ctx.fill();
+          ctx.lineWidth=selected?2.2:1.2;ctx.strokeStyle=selected?'#6ff4dc':'#afd5ff';ctx.stroke();
+          ctx.restore();
+        }
         if(row.kind!=='scenery' && row.kind!=='flare'){
           ctx.fillStyle='#202d254f';ctx.beginPath();ctx.ellipse(row.u+3,row.ground+2,size*2.2,size,0,0,Math.PI*2);ctx.fill();
         }
@@ -202,8 +264,16 @@ export class AreaReliefComponent {
             block(x,y,z*data.actor.height,w,d,h*data.actor.height,p.color==='#ff00ff'?data.actor.tint:p.color);
           }
         }else if(row.kind==='site'||/hall|store|shelter|desk|building/i.test(row.label)){
-          block(0,0,3,13,9,6,'#c8b594');block(0,0,6.3,14,10,.6,'#546771');
-          block(0,-4.55,2,3,.3,4,'#30434b');
+          block(0,0,.12,15,11,.24,'#7897ab');
+          block(0,0,3,13,9,6,'#d5e1e8');block(0,0,6.3,14,10,.6,'#407c99');
+          block(0,0,6.69,12.8,8.8,.23,'#548ea9');
+          block(-3,1,7.18,3.4,2.45,.92,'#bdced6');
+          for(const sign of [-1,1]){
+            block(0,sign*4.55,2,2.75,.25,4,'#254e69');
+            block(0,sign*4.85,4.12,3.6,1,.27,'#38b6ab');
+            for(const x of [-5,-2.8,2.8,5])block(x,sign*4.55,3.6,1.32,.17,1.55,'#32627c');
+            for(const y of [-3,0,3])block(sign*6.53,y,3.6,.15,1.6,1.55,'#32627c');
+          }
         }else if(/vehicle|truck|car|transport/i.test(row.label)){
           block(0,0,.8,5,10,1.6,'#222b30');block(0,0,2.1,5.2,9.5,1.8,'#566859');
           block(0,2.7,3.6,4.7,3,1.5,'#344759');block(0,2.7,4.5,5,3.4,.35,'#86947b');

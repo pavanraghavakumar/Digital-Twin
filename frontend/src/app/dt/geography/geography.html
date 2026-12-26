@@ -141,18 +141,19 @@
           </button>
         }
       </div>
-      <div class="viewport">
+      <div class="viewport" [style.min-height]="scene()?null:'clamp(23rem,48vh,32rem)'">
         @for (surface of surfaces();track surface) {
         <canvas #viewport [hidden]="!graphics()" tabindex="0" role="img"
           aria-label="Interactive local 3D scene. Use the linked records or camera controls below."
           aria-describedby="geo-camera-help" (keydown)="keys($event)"></canvas>
         }
         @if(!graphics() && snapshot() && (!scene() || graphicsError())) {
-          <app-area-relief [items]="placed()" [boundary]="snapshot()!.boundary" [selected]="selection()" (picked)="select($event)"/>
+          <app-area-relief [items]="placed()" [boundary]="snapshot()!.boundary" [selected]="selection()"
+            [records]="!scene()" [total]="filtered().length" [area]="selectedArea()" (picked)="select($event)"/>
         }
       </div>
       @if(!scene() && !loading()) {
-        <p class="hint">Simplified 3D view. Object shapes are illustrative. Select a model to inspect its record.</p>
+        <p class="hint">Recorded positions use the exercise’s local grid in metres. Models are illustrations. Records at one position share a marker. Records without coordinates stay in Linked items.</p>
       }
       @if(scene()) {
         <div class="caption" aria-label="Current activity">
@@ -283,6 +284,9 @@
           @for(row of filtered();track row.key){
             <button type="button" [attr.aria-pressed]="selection()===row.key" (click)="select(row.key)">
               <span>{{row.label}}</span><small>{{row.key}} · {{row.status|label}}</small>
+              @if(!scene() && (!row.record?.position || coordinate(row,0)===null || coordinate(row,1)===null)){
+                <small>Position not reported</small>
+              }
             </button>
           } @empty {<p>No matching items in this area.</p>}
         </div>
@@ -362,6 +366,11 @@
           @if(row.record;as r) {
             @if(mode()==='live'){
               <p>Recorded · {{r.availability|label}} · {{r.freshness|label}}</p>
+              @if(!scene()){
+                @if(coordinate(row,0)!==null && coordinate(row,1)!==null){
+                  <p>Local position · E {{coordinate(row,0)|number:'1.0-2'}} m · N {{coordinate(row,1)|number:'1.0-2'}} m</p>
+                }@else{<p>No reported position. The map cannot locate this record.</p>}
+              }
               @for (field of r.fields; track field.field_code) {
                 @if (field.field_code==='status_note' && field.report_id) {
                   <p>Work report · {{field.value}} · {{field.freshness|label}} · {{field.observed_xt|xt:true}}</p>

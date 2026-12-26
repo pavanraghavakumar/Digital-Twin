@@ -226,3 +226,45 @@ test('larger samples restart from the start and closing during calculation retir
   await button(player,'Close battle').click();
   expect(problems).toEqual([]);
 });
+
+test('cinema frames the selected model and preserves the sampled timeline across camera changes',async({page})=>{
+  test.setTimeout(170_000);
+  const {player,problems}=await library(page);
+  const shots=[
+    ['ridge',0],['town',0],['strait',1],['canyon',0],
+  ] as const;
+  for(const [id,unit] of shots){
+    const b=battles.find(v=>v.id===id)!;
+    await page.locator('.filters button').filter({hasText:b.domain}).click();
+    await page.getByRole('button',{name:'Open '+b.name,exact:true}).click();
+    await verified(player,reference(b));
+    await expect(button(player,'Play')).toBeEnabled({timeout:35_000});
+    const canvas=player.locator('canvas');
+    await player.locator('.chapters button').nth(1).click();
+    await player.getByLabel('Follow unit').selectOption(String(unit));
+    const cursor=String(b.seconds/4);
+    await expect(slider(player)).toHaveValue(cursor);
+    const scores=await player.locator('.teams b').allTextContents();
+    const sample=await player.locator('.sampling').getAttribute('data-trial');
+    const width=await canvas.evaluate(c=>c.clientWidth);
+    await button(player,'Cinema').click();
+    await expect(canvas).toBeFocused();
+    await expect(player.locator('aside')).toBeHidden();
+    await expect(player.locator('.match-strip b')).toHaveText(scores.map(s=>s.split(' ')[0]!));
+    await expect.poll(()=>canvas.evaluate(c=>c.clientWidth)).toBeGreaterThan(width);
+    await expect(player.locator('.scene-caption')).toContainText(b.chapters[1]!);
+    await captureScreen(page,'cinema-'+id);
+    await button(player,'Overhead').click();
+    await expect(button(player,'Overhead')).toHaveAttribute('aria-pressed','true');
+    await captureScreen(page,'overhead-'+id);
+    await page.keyboard.press('Escape');
+    await expect(player.locator('aside')).toBeVisible();
+    await expect(slider(player)).toHaveValue(cursor);
+    await expect(player.locator('.sampling')).toHaveAttribute('data-trial',sample!);
+    await expect(player.locator('.teams b')).toHaveText(scores);
+    await expect(button(player,'Play')).toBeEnabled();
+    await button(player,'Close battle').click();
+    await expect(player).toHaveCount(0);
+  }
+  expect(problems).toEqual([]);
+});

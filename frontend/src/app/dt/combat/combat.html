@@ -1,8 +1,8 @@
 <div class="combat-heading">
   <div>
-    <p class="eyebrow">3D Combat · Simulation</p>
+    <p class="eyebrow">3D Combat · Six-turn practice</p>
     <h2>Valley crossing</h2>
-    <p class="subtitle">You play Blue. Choose a move each turn and lead on points after six turns.</p>
+    <p class="subtitle">You play Blue. Choose a move each turn and lead on points after six turns. This fictional game runs independently of the selected exercise.</p>
   </div>
   @if (history().length) {
     <button type="button" class="outline" (click)="restart()"><app-icon name="refresh"/>Restart</button>
@@ -21,6 +21,7 @@
   <section #theatre class="panel theatre" aria-label="3D battlefield">
     @if(fullscreen()){<p class="screen-label">Valley crossing · SYNTHETIC DATA · DEMONSTRATION / SYNTHETIC DATA · FICTIONAL SCENARIO</p>}
     <div class="camera-row" role="group" aria-label="Camera">
+      <span class="practice-label">Practice only</span>
       @if (simplified()) {
         <span>Software 3D · WebGL 2 unavailable</span>
         <button type="button" class="outline" (click)="open()">Retry 3D</button>
@@ -55,6 +56,8 @@
             @if (time()<1.6) { Blue · {{moves[current.action].label}} }
             @else if (!settled()) { Red · {{moves[current.response].label}} }
             @else { {{earlier() ? 'Replay complete' : finished() ? outcome() : 'Turn complete'}} }
+          } @else if (focus()) {
+            <span>{{focus()}}</span>Select Valley to see both teams
           } @else { <span>Ready</span>Choose a move in Blue command }
         </div>
       }
@@ -112,7 +115,7 @@
           @if(settled()){ <p class="earned">{{turnSummary(current)}}</p> }
         } @else { <p>Red is responding…</p> }
       } @else {
-        <p>Pick one move below. Red responds automatically. The numbers show the change in energy.</p>
+        <p>Pick one move below. Red responds automatically using the game rules. The numbers show the change in energy.</p>
       }
     </div>
     @if (earlier()) {

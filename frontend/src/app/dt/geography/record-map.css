@@ -1,0 +1,113 @@
+:host(.record-map) {
+  container: location-map / inline-size;
+  grid-template-rows: auto minmax(0,1fr) auto;
+  background: #0c2136;
+  color: #ecf7ff;
+  font-variant-numeric: tabular-nums;
+}
+:host(.record-map) .lens, .record-summary, .co-located, .framing {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+:host(.record-map) .lens {
+  justify-content: flex-end;
+  padding: .43rem .65rem;
+  border-block: 1px solid #3b556a;
+  background: #10283c;
+}
+:host(.record-map) .lens button,.co-located button {
+  min-height: 34px;
+  border: 1px solid #52748d;
+  border-radius: 6px;
+  background: #142f47;
+  color: #effaff;
+  line-height: 1.15;
+  cursor: pointer;
+}
+:host(.record-map) .lens button:disabled { opacity: .48; cursor: default; }
+:host(.record-map) .lens button:enabled:hover,.co-located button:hover {
+  border-color:#81f3df;
+  background:#224661;
+}
+:host(.record-map) button:focus-visible { outline: 3px solid #ffdb91; outline-offset: 2px; }
+:host(.record-map) .framing button,.co-located button {
+  width: auto;
+  max-width: 100%;
+  padding: .38rem .64rem;
+  font-size: .81rem;
+  overflow-wrap: anywhere;
+}
+:host(.record-map) .framing button[aria-pressed=true],.co-located button[aria-pressed=true] {
+  background: #10504f;
+  color: #a4ffec;
+  border-color: #5eeee3;
+}
+.framing { margin-right:auto; }
+.grid-note {
+  position:absolute;
+  left: .75rem;
+  bottom: .7rem;
+  padding: .28rem .56rem;
+  background:#0a2136ed;
+  border: 1px solid #52748d;
+  border-radius:5px;
+  font-size:.76rem;
+  pointer-events:none;
+}
+.record-summary {
+  justify-content:space-between;
+  border-top: 1px solid #3b556a;
+  color:#d3e8fa;
+  font-size:.81rem;
+  background: #10283c;
+  padding:.53rem .75rem;
+  max-height:6.5rem;
+  overflow:auto;
+}
+.co-located { min-width:0; }
+.co-located span { margin-right:.3rem; }
+:host(.record-map) .marker[aria-pressed=true] {
+  outline:none;
+  background:transparent;
+  z-index:1;
+}
+:host(.record-map) .marker:focus-visible { outline:3px solid #ffdb91; }
+:host(.record-map) .marker span {
+  padding:.28rem .52rem;
+  background:#092239f5;
+  border:1px solid #7494aa;
+  box-shadow:0 3px 12px #04162755;
+  color:white;
+  pointer-events:auto;
+  cursor:pointer;
+  box-sizing:border-box;
+}
+:host(.record-map) .marker[aria-pressed=true] span { border-color:#72eee0; }
+.empty {
+  display:grid;
+  gap:.3rem;
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  background:#10283ce8;
+  border:1px solid #52748d;
+  border-radius:8px;
+  width:min(77%,23rem);
+  padding:1rem;
+  text-align:center;
+  font-size:.86rem;
+}
+@container location-map (max-width:32rem) {
+  :host(.record-map) .lens,.framing,.record-summary { justify-content:center; }
+  .framing { width:100%; margin:0; }
+  :host(.record-map) .lens button { width:34px; min-height:30px; }
+  :host(.record-map) .lens button.reset { width:51px; }
+  :host(.record-map) .framing button { width:auto; }
+  .record-summary { padding:.46rem; }
+  .co-located { justify-content:center; }
+  .co-located button { padding:.28rem .35rem; min-height:30px; }
+  .grid-note { font-size:.68rem; bottom:.42rem; left:.42rem; }
+}

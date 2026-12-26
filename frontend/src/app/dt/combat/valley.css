@@ -1,0 +1,35 @@
+.camera-row .practice-label {
+  padding:.3rem .6rem;
+  margin-inline:0 .45rem;
+  color:#ffdf9a;
+  background:#32281a;
+  border:1px solid #76623c;
+  border-radius:6px;
+  font-size:.75rem;
+  font-weight:600;
+  white-space:nowrap;
+}
+.stage .marker {
+  border-radius:6px;
+  box-shadow:0 1px 6px #040b1761;
+  font-variant-numeric:tabular-nums;
+  color:#fff;
+}
+.stage .marker[aria-pressed=true] {
+  outline:2px solid #f4fffe;
+  outline-offset:2px;
+}
+.stage .marker::after {
+  content:"";
+  position:absolute;
+  top:100%;
+  left:50%;
+  height:6px;
+  border-left:1px solid currentColor;
+  pointer-events:none;
+}
+.stage .stage-caption:not(.software) { color:#fff; background:#09172cf2 }
+.stage .stage-caption span { color:#85f3e3 }
+@container (max-width:600px){
+  .camera-row .practice-label { flex:1 0 100%; margin:0 0 .3rem; text-align:center; }
+}

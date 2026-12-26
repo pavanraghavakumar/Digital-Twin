@@ -73,6 +73,7 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
       varying vec3 wp; uniform vec3 deep,sky,light; uniform float clock,storm;
       void main(){
         vec2 p=wp.xz;
+        p+=vec2(sin(p.y*.17+clock*.2)+cos(p.x*.26),cos(p.x*.12+clock*.29)+sin(p.y*.24))*.44;
         float t=clock;
         float a=sin(dot(p,vec2(.24,.1))+t*1.3)+.52*sin(p.y*.57+p.x*.3-t);
         float b=sin(p.y*.48-p.x*.21-t*.86)+.36*sin(p.x*1.7+p.y*1.3+t*2.);
@@ -84,7 +85,9 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
         float chop=sin(4.3*p.x+3.6*p.y+a*3.+t)*cos(6.7*p.y-1.3*p.x+b*2.-t);
         float shimmer=pow(max(0.,chop),5.)*.29;
         vec3 rgb=mix(deep,sky,clamp(.035+rim*.65+.033*a+.024*streak+chop*.027,.0,.92))+light*spec*(.91+shimmer*7.);
-        rgb=mix(rgb,sky,smoothstep(65.,300.,distance(cameraPosition,wp)));
+        float glint=pow(max(0.,.5+.5*sin(p.x*4.4+2.1*a+cos(p.y*10.3+b)+t)),10.);
+        rgb+=glint*vec3(.021,.042,.047)*(.3+abs(b));
+        rgb=mix(rgb,sky,smoothstep(95.,355.,distance(cameraPosition,wp)));
         gl_FragColor=vec4(rgb,1.);
         #include <colorspace_fragment>
       }`,
@@ -100,14 +103,21 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
       loading.push(new T.TextureLoader().loadAsync('/battles/'+surface+'_'+type+'_1k.jpg').then(texture=>{
         if(disposed){texture.dispose();return;}
         textures.push(texture);texture.wrapS=texture.wrapT=T.RepeatWrapping;
-        texture.repeat.setScalar(b.domain==='Air'?12:26);texture.anisotropy=4;
+        texture.repeat.setScalar(b.domain==='Air'?10:17);texture.anisotropy=4;
         if(type==='diff'){
           texture.colorSpace=T.SRGBColorSpace;
           land.material.map=texture;
           land.material.color.setScalar(snow?2.25:dry?2.6:3.75);
-          if(snow)land.material.onBeforeCompile=shader=>{
-            shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
-              '#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.74,0.81,0.92),0.68);');
+          land.material.onBeforeCompile=shader=>{
+            // A second rotated texture scale breaks up the repeated rows
+            // visible from the high camera. Both samples use the offline map.
+            const snowTint=snow?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.74,0.81,0.92),0.68);':'';
+            shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',[
+              'vec2 offsetUV=mat2(.57,-.32,.32,.57)*vMapUv;',
+              'float weight=.36+.21*sin(vMapUv.x*2.1+sin(vMapUv.y*3.3))+.13*cos(vMapUv.y*4.5);',
+              'diffuseColor*=mix(texture2D(map,vMapUv),texture2D(map,offsetUV),weight);',
+              snowTint,
+            ].join('\n'));
           };
         }else{land.material.normalMap=texture;land.material.normalScale.setScalar(snow?.33:.89);}
         land.material.needsUpdate=true;redraw();
@@ -132,8 +142,11 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
       const x=(rng()-.5)*325;
       const z=side*(marine?(['isles','narrows','coast','reef'].includes(b.id)?80:104)+rng()*65:44+rng()*95);
       const s=marine?17+rng()*40:.42+Math.pow(rng(),2)*6;
+      // Keep the nearest silhouette beyond the last navigation lane,
+      // including large rotated outcrops in the narrow channels.
+      const shore=marine?side*Math.max(Math.abs(z),44+s*.99):z;
       const y=marine?-2:terrain(b,x,z)-s*.19;
-      item.position.set(x,y,z);item.scale.set(s,s*(marine?.32:.53),s*.53);
+      item.position.set(x,y,shore);item.scale.set(s,s*(marine?.32:.53),s*.53);
       item.rotation.set(0,rng()*(marine?.4:3),rng()*.21);
       item.updateMatrix();rocks.setMatrixAt(i,item.matrix);
     }
@@ -191,23 +204,27 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
       p.box('#286880',0,.17,0,10,.17,97);
       for(let j=-2;j<=2;j++){
         const z=j*16;
-        p.box('#55595a',0,.23,z,157,.3,6.7);
+        p.box('#55595a',0,.23,z,157,.3,10.7);
+        for(const side of [-1,1]){
+          p.box('#acada6',0,.245,z+side*5.58,156,.38,.48);
+          p.box('#e1dcba',0,.395,z+side*4.98,156,.018,.075);
+        }
         for(let k=-13;k<14;k++)p.box('#cfbc91',k*5,.39,z,2.75,.02,.12);
-        for(const side of [-1,1])p.box('#848581',0,.79,z+side*3.4,13,.96,.34);
+        for(const side of [-1,1])p.box('#848581',0,.79,z+side*5.56,13,.96,.34);
       }
     }
     for(let i=0;i<(town(b)?64:b.id==='outpost'||b.id==='runway'?10:0);i++){
       const x=(i%2?1:-1)*(10+Math.floor(i/2)%8*8.6),z=town(b)?-24+Math.floor(i/16)*16:(i%2?1:-1)*(38+rng()*12);
       const h=town(b)?4+rng()*9:3+rng()*4;
-      const y=terrain(b,x,z);
-      p.box(i%3===0?'#ac9076':'#b6ac91',x,y+h*.5,z,6.4,h,6.6);
-      p.box('#604f47',x,y+h,z,6.76,.57,6.94);
+      const y=terrain(b,x,z),depth=town(b)?1.98:3.3;
+      p.box(i%3===0?'#ac9076':'#b6ac91',x,y+h*.5,z,6.4,h,2*depth);
+      p.box('#604f47',x,y+h,z,6.76,.57,2*depth+.24);
       p.box('#776d61',x+1.4,y+h+.63,z-1,.88,.82,1.4);
       for(let level=2;level<h;level+=3)for(const side of [-1,1]){
         for(const dx of [-2,0,2]){
-          p.box(night&&i%3===0?'#ffdca0':'#354454',x+dx,y+level,z+side*3.33,1.14,1.32,.06);
-          p.box('#796f60',x+dx,y+level-.69,z+side*3.4,1.32,.1,.28);
-          p.box('#988c7f',x+dx,y+level,z+side*3.38,.049,1.35,.036);
+          p.box(night&&i%3===0?'#ffdca0':'#354454',x+dx,y+level,z+side*(depth+.03),1.14,1.32,.06);
+          p.box('#796f60',x+dx,y+level-.69,z+side*(depth+.1),1.32,.1,.28);
+          p.box('#988c7f',x+dx,y+level,z+side*(depth+.08),.049,1.35,.036);
         }
       }
     }

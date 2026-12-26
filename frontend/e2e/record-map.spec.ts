@@ -1,0 +1,71 @@
+import { expect, test } from '@playwright/test';
+import { AxeBuilder } from '@axe-core/playwright';
+import { captureScreen } from './screen-capture';
+
+test.skip(!!process.env['AIMI_BASE_URL'],'Use only the local disposable database.');
+test.use({trace:'off',screenshot:'off',video:'off',reducedMotion:'reduce'});
+
+test('a shared record position can be inspected, reframed and filtered without inventing locations',async({page})=>{
+  test.setTimeout(110_000);
+  const errors:string[]=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/login');
+  await page.getByLabel('Username').fill('north-planner');
+  await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  const picture=page.getByRole('link',{name:'Open picture',exact:true});
+  if(await picture.count())await picture.first().click();
+  await page.locator('nav.areas a[href*="/geography"]').first().click();
+  const area=page.locator('app-geography');
+  await area.locator('.areas button').filter({hasText:'Coordination desk'}).click();
+  const map=area.locator('app-area-relief.record-map');
+  const button=(name:string)=>map.getByRole('button',{name,exact:true});
+  const list=area.locator('.list');
+  await expect(list.locator('button')).toHaveCount(4);
+  await list.getByRole('button',{name:/OP-01/}).click();
+  await expect(map.locator('.marker')).toHaveCount(1);
+  await expect(map.locator('.record-summary')).toContainText('4 of 4 located · 1 position');
+  await expect(map.locator('.co-located button')).toHaveCount(4);
+  await expect(map.locator('.marker')).toContainText('Coordination desk');
+  await expect(button('Fit positions')).toHaveAttribute('aria-pressed','true');
+  await expect(map.locator('canvas')).toBeVisible();
+  await expect(map.locator('.grid-note')).toContainText(/Grid · [\d.]+ m/);
+  await captureScreen(page,'desk-records',area.locator('.workspace'));
+  const scale=await map.locator('.grid-note').innerText();
+  await button('Full area').click();
+  await expect(button('Full area')).toHaveAttribute('aria-pressed','true');
+  await expect(map.locator('.grid-note')).not.toHaveText(scale);
+  await button('Fit positions').click();
+  await button('SV-10').click();
+  await expect(area.locator('.detail h2')).toHaveText('Support vehicle 10');
+  await expect(map.locator('.marker')).toContainText('Support vehicle 10');
+  await button('Rotate area left').click();
+  await button('Zoom into selection').click();
+  await expect(button('Zoom out of selection')).toBeEnabled();
+  await button('Reset area camera').click();
+  await expect(button('Fit positions')).toHaveAttribute('aria-pressed','true');
+  await expect(button('SV-10')).toHaveAttribute('aria-pressed','true');
+  const search=area.getByRole('searchbox');
+  await search.fill('SV-10');
+  await expect(map.locator('.record-summary')).toContainText('1 of 1 located');
+  await expect(map.locator('.record-summary')).toContainText('E 700 · N 100 m');
+  await search.fill('no such place');
+  await expect(map.locator('.empty')).toContainText('No matching records');
+  await expect(map.locator('.marker')).toHaveCount(0);
+  await area.getByRole('button',{name:'Clear search'}).click();
+  await expect(map.locator('.marker')).toHaveCount(1);
+  await expect(map.locator('.co-located button')).toHaveCount(4);
+  const audit=await new AxeBuilder({page}).include('app-area-relief.record-map')
+    .withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+  expect(audit.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
+  for(const width of [1280,720,360]){
+    await page.setViewportSize({width,height:820});
+    await expect.poll(()=>map.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1)).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+    await button('OP-01').press('Enter');
+    await expect(area.locator('.detail h2')).toHaveText('Coordination desk');
+    await captureScreen(page,'desk-map',map);
+  }
+  expect(errors).toEqual([]);
+});

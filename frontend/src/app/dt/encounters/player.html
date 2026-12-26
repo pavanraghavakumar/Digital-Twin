@@ -22,13 +22,13 @@
     </section>
   </div>
 }@else{
-<div class="layout">
+<div class="layout" [class.cinema]="cinema()">
   <div class="playback" role="region" aria-label="Scene playback">
     <details class="instructions" (toggle)="guide.open && playing.set(false)" #guide>
       <summary>Scene guide <span aria-live="polite">{{error()?'Retry graphics or use the map':!ready()?'Preparing the scene…':end()?'Review the score or replay':playing()?'Pause to inspect the map':recovering()?'Graphics changed. Press Play to continue.':'Paused. Press Play or choose a phase.'}}</span></summary>
       <ol>
         <li><b>Follow the objective.</b> {{battle().objective}} The caption names the current phase. The map and model share one clock.</li>
-        <li><b>Inspect the scene.</b> Pause, drag the slider or select a chapter. Select Follow and a name to inspect an item. Choose Overview to restore the wide view.</li>
+        <li><b>Inspect the scene.</b> Pause, drag the slider or select a chapter. Select Follow and a name to inspect an item. Choose Overview for the whole scene. Cinema hides the side panel. Press Escape to bring it back.</li>
         <li><b>Read the odds.</b> Monte Carlo plays many games locally and picks a real trial for the animation. Expand the results below the map to see trial counts, uncertainty and the seed.</li>
         <li><b>Try another choice.</b> In Next phase, select an option, then press Play. Monte Carlo resamples the remaining phases and keeps earlier events. Single run uses the original game rules once.</li>
         <li><b>Review the result.</b> After phase four, Replay repeats your choices. New variation starts over. Close returns to the library. Choices stay in this session and never update exercise records.</li>
@@ -38,6 +38,10 @@
       @for(mode of views;track mode){
         <button (click)="setCamera(mode)" [attr.aria-pressed]="mode===camera()">{{mode}}</button>
       }
+      <button class="cinema-toggle" type="button" (click)="toggleCinema()" [attr.aria-pressed]="cinema()" title="Expand the scene or restore the analysis panel">
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M2 8V3h5m6 0h5v5m0 4v5h-5m-6 0H2v-5"/></svg>
+        {{cinema()?'Exit cinema':'Cinema'}}
+      </button>
       <select aria-label="Follow unit" [value]="follow()" (change)="setCamera('Follow',+$any($event.target).value)">
         @for(v of chart().units;track v.unit.id){
           <option [value]="v.unit.id">{{v.unit.name}} · {{names[v.unit.kind]}} {{v.alive?'':'(out)'}}</option>
@@ -86,6 +90,11 @@
       }
       @if(sample() && ready()){
         <button class="sample-link" aria-label="Show Monte Carlo results" (click)="inspectSample()">Monte Carlo ↓</button>
+      }
+      @if(cinema() && !blocked()){
+        <div class="match-strip" aria-label="Current practice scores">
+          <span>Blue <b>{{state().blue}}</b></span><time>{{clock(time())}}</time><span><b>{{state().red}}</b> Red</span>
+        </div>
       }
       <div class="scene-caption">
         <span>0{{index()+1}} / 04 &nbsp; {{state().phase.name}}</span>
