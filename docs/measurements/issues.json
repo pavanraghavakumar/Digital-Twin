@@ -1050,13 +1050,13 @@
   {
     "number": 52,
     "title": "Validate objectives, activity dependencies and frozen run inputs",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "4.1",
     "dependencies": [],
     "entry_gates": [
       51
     ],
-    "body_sha256": "3d573da1fc3919b63872d484f5afc8cef422f768f5d6878f6660019ff4ff4c21",
+    "body_sha256": "76b130c225bd541b0d6126172fd3ea812adda068f0982cd8d60162a6eda3d276",
     "criteria": [
       "Reject a horizon at or before baseline, missing predecessors, duplicates and invalid resources. Return 422 PLAN_CYCLE naming cycle members.",
       "Stable input order produces equal digests. Changing only a staffing choice alters the input but preserves external conditions. Changing event timing changes conditions.",
@@ -1068,13 +1068,13 @@
   {
     "number": 53,
     "title": "Implement the deterministic discrete-event readiness simulator",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "4.2",
     "dependencies": [],
     "entry_gates": [
       51
     ],
-    "body_sha256": "2a007a2a743f69d05c1d3f91c63da3e790c9fd9804144bf2be29c5fbe8cecfb3",
+    "body_sha256": "42c2c7d46cb5b05ca5ffa615e4b78568875153944fdc28ff5da8bf97c04aceef",
     "criteria": [
       "Readiness from 09:30 yields Current 10:15/75 missed, Fast 09:50/120 met and Lean 09:55/75 met. Restricted blocks inspection.",
       "Cover simultaneous releases, unavailable records, insufficient staff, horizon equality and partial charges. Objective requires every condition by deadline and within limits.",
@@ -1108,13 +1108,13 @@
   {
     "number": 55,
     "title": "Manage versioned plans, a single reference and dismissals",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "4.2",
     "dependencies": [],
     "entry_gates": [
       51
     ],
-    "body_sha256": "63980eb0d6313c3f1b0d71ec112fbdf65eaa250b190fca3ad08a558b6617c903",
+    "body_sha256": "09f057e59ab0d5fd3c6fb36044f87d453319dbd5d6021baf2f93e7b85f5f5199",
     "criteria": [
       "An edit creates runnable version 2 without changing version 1 or its runs. Concurrent edits cannot fork the head.",
       "A dismissed option remains inspectable. Switching reference leaves exactly one reference. Absence of a reference is supported.",
@@ -1268,13 +1268,13 @@
   {
     "number": 63,
     "title": "Expose read-only playback data from a pinned successful run",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "4.4",
     "dependencies": [],
     "entry_gates": [
       51
     ],
-    "body_sha256": "26a946c6d1e0c04af3d1cff23f9c2f7f711f1eef7e99146347f5de7f99c2fd07",
+    "body_sha256": "7b6596850130576b1c05e6965ca7973de6233f79043a7d5ed8ae97e7a4ae1694",
     "criteria": [
       "New reports or a package upgrade do not change saved activity timing, evidence or totals. A missing original yields timeline fallback.",
       "Incomplete and never-started work stays distinct. Scene metadata cannot override finish, effort or attainment.",

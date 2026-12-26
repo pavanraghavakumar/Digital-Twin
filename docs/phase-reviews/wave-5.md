@@ -2,6 +2,8 @@
 
 **Core preview. Release remains on hold.** This review covers #66–80 and #108, including the dependencies from [Wave 4](wave-4.md). See the [issue checklist](waves-4-5/verification.json) for the original acceptance text and verification files. Engineering runs used synthetic records in isolated on-disk stores. They did not change the operator's data or confer independent acceptance.
 
+The [engineering retest](../test-rounds/retest-4caa0e9.md) adds execution, replay, story and browser evidence to #66, #68, #72 and #73. Entry still requires #65.
+
 ## Implementation and verification order
 
 See [engineering results](waves-4-5/results.md) for the separate browser, session, unit and integration runs.

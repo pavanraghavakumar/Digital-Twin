@@ -2,6 +2,8 @@
 
 **Engineering evidence, 25–26 December 2026. Release remains on hold.** The [issue checklist](waves-4-5/verification.json) covers #52 through #65 and links each issue to its implementation step and verification sources. The review used the local working tree including the existing interface changes. The [previous review](wave-3.md) and the independent acceptance requirements still apply. No reviewer's signature has been inferred from an automated result.
 
+The [engineering retest](../test-rounds/retest-4caa0e9.md) closed #52, #53, #55 and #63 against all 19 scoped checks. The phase review remains open.
+
 ## What changed
 
 The [engineering results](waves-4-5/results.md) identify the tested builds, regressions and limits of the browser and hardware evidence.
