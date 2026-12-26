@@ -10,6 +10,14 @@ The [clean Windows run on 178c0f4](https://github.com/pavanraghavakumar/Digital-
 
 The subsequent [scene update](../scene-guide.md) integrates the local sidebar, role-filtered scene links, Valley crossing and software projection. It restores the fictional disclosures, adds instructions and corrects playback speed display, seek effects, altitude selection and narrow-screen captions. The first expanded run counted an empty damage message as a damage entry. The message now has its own element. The test requires an empty item list and the visible explanation. Use the current main Actions result for the full run. All earlier fingerprints, screenshot counts and entry hashes below apply only to the builds on which they were captured. No human sign-off was supplied.
 
+### Guided playback on 1415f70
+
+The local Angular run passed 226 tests in 23 files. Chrome passed all 17 standard cases in the combined combat, training, Yard and Lantern player rerun. Four opt-in unattended presentations were outside that command. The earlier Yard attempt timed out while opening the directory. It now waits for the specific Glass Yard row before following its Training areas link. The speed checks require the selector to agree with the 1× playback clock, including on reset. A 360-pixel fallback check verifies that all six vehicle labels clear the turn caption.
+
+The native Firefox ESR 153.9.0 check originally tried to focus an identically named shortcut inside the closed navigation drawer. After targeting the visible exercise tab and checking focus, the run passed the 125%, 150% and 200% native zoom samples, administrative roles, planning, review, Yard and the first Valley crossing turn by keyboard at 200%. The trial emitted WebGL viewport and depth-filter warnings and a Firefox-internal shutdown error. Reference-device approval remains open.
+
+The local production check fetched all 68 bundled assets, both entry pages and protected deep links, compared 120 API paths, confirmed the running worker and verified SQLite quick-check and foreign-key integrity in both installations. The guided entry digest is `5404f2d89e3cba78fad60da649223d4c5ee42f55977706c1431535d616899dde`. The asset catalogue digest is `0606fe4ae87fe86ccc6eea2cbf21b90c23dd7e2efa4cb7fad8fc5c0c9c986a32`. The five-exercise review installation is separate from the operator's data. The local scene gallery contains 18 updated screenshots and four earlier practice screenshots. See the [guide](../scene-guide.md) for a selection.
+
 ## Coverage and acceptance
 
 The GitHub read-back covers 117 issues with 744 checklist lines. There are 116 delivery tasks and master tracker #107. PR #110 was reviewed separately. Engineering notes were added to all 65 outstanding delivery issues and the master. The 489 open checklist lines, task order and dependencies were retained. No issue was closed in this pass.

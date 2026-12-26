@@ -215,10 +215,12 @@ try {
         ['Comparisons', 'app-comparison-list'], ['Decisions', 'app-decision-list'],
         ['Review', 'app-review-page'],
       ]) {
-        const link = "[...document.querySelectorAll('a')].find(e => e.innerText.trim() === " +
+        // The closed mobile drawer can contain an identically named shortcut.
+        const link = "[...document.querySelectorAll('main nav.exercise-tabs a')].find(e => e.getClientRects().length && e.innerText.trim() === " +
           JSON.stringify(label) + ")";
         await waitFor(link);
         await run(link + '.focus()');
+        assert(await run('return document.activeElement === ' + link), 'Keyboard focus did not reach ' + label);
         await press('\uE007');
         await waitFor("document.querySelector('" + page + "')");
         await checkLayout();
