@@ -14,12 +14,18 @@ PY = sys.executable
 NPM = shutil.which("npm.cmd" if os.name == "nt" else "npm") or "npm"
 
 
-def run(cwd, *args):
+def run(cwd, *args, extra_env=None):
     print(f"[{cwd.name}] {' '.join(map(str, args))}", flush=True)
     code = subprocess.run(
         args,
         cwd=cwd,
-        env={**os.environ, "NG_CLI_ANALYTICS": "false", "PYTHONUTF8": "1", "npm_config_offline": "true"},
+        env={
+            **os.environ,
+            "NG_CLI_ANALYTICS": "false",
+            "PYTHONUTF8": "1",
+            "npm_config_offline": "true",
+            **(extra_env or {}),
+        },
     ).returncode
     if code:
         raise SystemExit(code)
@@ -51,7 +57,10 @@ if __name__ == "__main__":
         for target in ("lint", "test", "build"):
             run(FE, NPM, "run", target)
     if stage in ("all", "smoke"):
-        run(FE, NPM, "run", "e2e")
+        run(FE, NPM, "run", "e2e", extra_env={"AIMI_E2E_REGISTER": "0"})
+        if not os.environ.get("AIMI_BASE_URL"):
+            # A fresh server keeps the thousand added records out of the ten-record rehearsal.
+            run(FE, NPM, "run", "e2e", "--", "e2e/register.spec.ts", extra_env={"AIMI_E2E_REGISTER": "1"})
         # Keep the authenticated race separate from the public shell and any operator home.
         chrome = Path("C:/Program Files/Google/Chrome/Application/chrome.exe")
         channel = os.getenv("AIMI_BROWSER") or ("chrome" if chrome.is_file() else "chromium")

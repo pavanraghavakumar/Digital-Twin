@@ -19,15 +19,27 @@ Use the exercise views inside an open, assigned exercise. Exercise times use UTC
 
 Restricted blocks inspection. The difference between Fast and Lean is five minutes for 45 additional staff-minutes.
 
+### Recovering from a planning error
+
+- A duplicate baseline name returns focus to the name field. The selected assumptions remain checked. Choose a unique name and review the snapshot again before saving.
+- A missing predecessor or cycle returns focus to an affected row. Check the activity code and prerequisites in all highlighted rows. Saving after a competing edit requires reviewing the current version. **Keep edits on latest version** retains your draft and focuses the reason for the change. **Discard edits and reload** replaces the draft with the latest saved plan.
+- Dismissing the reference requires confirmation. The warning explains that new alternatives will have no reference for calculating differences. Set another saved option as the reference to resume comparisons. Existing approvals, plan versions and run results remain available.
+- **Rehearse this version** opens analysis from the selected plan version or a saved projection. Check the baseline, objective and horizon before choosing a prepared event. An earlier version remains distinct from the latest edit. A rehearsal leaves recorded outcomes unchanged.
+- **Never started** means no work began. **Incomplete** means the activity began and did not finish before the horizon. Neither supplies a completion time. A worker failure shows the retry action only when the installed engine supports it. After a lost connection, use **Refresh result** to check the saved state before requesting another run.
+
 ## Replay
 
 From a completed result or comparison choose **Play in 3D**. Press Play or move the replay slider. At 1×, one wall second advances one exercise minute. Previous event and Next event move to saved boundaries. On a comparison, set the time to 09:50 and switch from Fast to Lean. Fast has finished and Lean has five minutes of reporting left. Switching keeps the clock fixed.
+
+Focus the replay slider and use the arrow keys to move one exercise second at a time. Home and End reach the exact start and horizon. A replay heading identifies a prepared event time or a sampled duration when stored. Expand **Projection evidence** for the original case or injection ID.
 
 Timing comes only from the saved projection. Station models and paths are illustrative. A missing binding remains listed. If graphics fail, use the list, minimap and summary or retry in Low. Return to results or press Escape to return focus to the original action. Replay never advances the feed or records an outcome.
 
 ## Decision owner and planner
 
 A separate decision owner opens the saved comparison. Select the exact completed Fast run as primary. Retain the other two valid runs as supporting evidence. Explain why the additional margin is worth the effort, list the TF-02 assumption, and enter “TF-02 becomes unavailable” as the reconsideration condition. Review the exercise, versions and evidence, then confirm. A stale draft requires reviewing the newer decision first. Revisions require a reason and preserve the prior approval.
+
+If an approval is revised in another window, read the current approval, check the evidence, and choose **Use reviewed revision**. Focus moves to the revision reason and your proposed rationale stays in place. To verify the earlier record, open **Previous decision**, its primary projection, then the named baseline. Expand the availability field under TF-02 and open the source report to check the original observation and receipt times.
 
 At 09:30 the planner starts the feed to pin the approved version. A change of decision cannot redirect an active attempt. After completion, open the current decision and enter a reason to request another attempt. Choose the specific attempt in Review. Do not combine observations from different executions.
 
@@ -38,6 +50,8 @@ Open Review, select a decision revision and execution attempt, and compare the o
 Show evidence at approval, step through receipts, or use the evidence slider. The known picture at 09:30 excludes the 09:26 observation until receipt at 09:40. Check again at 09:45 for conflict closure. Event type and time filters restrict the timeline and stepping. New observations do not move a manually selected instant. The original rationale and latest outcome summary remain available above the cursor.
 
 Add a lesson to the decision or to a timeline event. A follow-up also needs an assigned owner and due date. Correct note creates a linked correction and keeps the earlier text. Return to picture restores the active exercise. The optional Lantern Basin chapter is separate. Close it to resume review or choose Skip.
+
+When a field is missing, the note dialog focuses it and keeps the other entries. If a previous owner is no longer assigned, select an available owner. Escape dismisses an unfinished note and keeps its draft in memory for that decision or event. **Cancel** discards it. Select a particular execution attempt before reloading if you need to remain on the same attempt while a new one starts.
 
 ## Offline operation and recovery
 

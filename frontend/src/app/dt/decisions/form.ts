@@ -93,6 +93,9 @@ export class DecisionFormComponent implements OnInit {
     this.form.controls.head.setValue(this.head()?.id??'');
     this.changed.set(false);
     this.send.problem.set(null);
+    this.host.nativeElement.querySelector<HTMLElement>(
+      this.head()?'[formControlName="revision_reason"]':'[formControlName="primary_run_id"]'
+    )?.focus();
   }
   valid(){
     const primary=this.primary();
@@ -107,7 +110,11 @@ export class DecisionFormComponent implements OnInit {
     const exercise=this.stream.status.value();
     if(!this.ws.can('dt.decision.record') || exercise?.status!=='open' || this.stale() || this.send.busy() || !this.ready())return;
     if(!p || this.form.invalid || !this.valid()){
-      this.host.nativeElement.querySelector<HTMLElement>('select.ng-invalid,textarea.ng-invalid,button[data-review-unavailable]')?.focus();
+      const invalid=this.host.nativeElement.querySelector<HTMLElement>('select.ng-invalid,textarea.ng-invalid,button[data-review-unavailable]');
+      (invalid ?? this.host.nativeElement.querySelector<HTMLElement>(
+        this.head() && !this.form.controls.revision_reason.value.trim()?
+          '[formControlName="revision_reason"]':'[formControlName="primary_run_id"]'
+      ))?.focus();
       return;
     }
     const values=this.form.getRawValue();

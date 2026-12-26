@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -53,6 +53,7 @@ export class PlanEditorComponent implements OnInit {
   readonly item=input.required<Option|null>();
   readonly templates=input.required<Template[]>();
   readonly ws=new Workspace();
+  private readonly host=inject<ElementRef<HTMLElement>>(ElementRef);
   private api=inject(DtOptionService);
   private fb=inject(FormBuilder).nonNullable;
   readonly submit=new Action();
@@ -129,12 +130,30 @@ export class PlanEditorComponent implements OnInit {
     this.expected.set(this.item()!.version);
     this.submit.problem.set(null);
     this.remember();
+    this.focus('reason');
+  }
+  private focus(name:string,within:HTMLElement=this.host.nativeElement){
+    within.querySelector<HTMLElement>('[formControlName="'+name+'"]')?.focus();
+  }
+  private focusError(){
+    if(this.form.controls.name.invalid){this.focus('name');return;}
+    const i=this.validation().findIndex(errors=>errors.length);
+    if(i<0){this.focus('reason');return;}
+    const row=this.host.nativeElement.querySelectorAll('fieldset')[i];
+    if(!row)return;
+    const {code,mode}=this.rows.at(i).getRawValue();
+    const template=this.template(code);
+    if(!template || this.rows.controls.some((item,j)=>j!==i && item.controls.code.value===code))
+      this.focus('code',row);
+    else if(!template.modes.some(m=>m.staff+'/'+m.duration_min===mode))this.focus('mode',row);
+    else this.focus('predecessors',row);
   }
   save(){
     const item=this.item();
     const plan=this.check();
     this.form.markAllAsTouched();
-    if(!plan.length || this.form.invalid || this.stale() || this.submit.busy() || !this.ws.can('dt.option.edit'))return;
+    if(this.stale() || this.submit.busy() || !this.ws.can('dt.option.edit'))return;
+    if(!plan.length || this.form.invalid){this.focusError();return;}
     const {name,reason}=this.form.getRawValue();
     const body={plan,reason:reason.trim()};
     const request=item?this.api.revise(item.id,this.expected(),body):this.api.create({...body,name:name.trim()});
@@ -144,6 +163,11 @@ export class PlanEditorComponent implements OnInit {
       this.expected.set(result.version);
       if(item)this.updated.emit();
       this.ws.go(['options',result.id],{version:result.head.id});
+    },problem=>{
+      // The other writer's stream update may be delayed or lost during a disconnect.
+      // Fetch the new head without replacing the draft or retrying a write.
+      if(problem.code==='VERSION_CONFLICT')this.updated.emit();
+      this.focus('reason');
     });
   }
 }
@@ -174,7 +198,9 @@ export class OptionEditorPageComponent {
     const valid=()=>this.ws.can('dt.option.edit') && this.data.state()==='ready' && !this.submit.busy() &&
       this.data.value()?.item?.id===item.id && this.data.value()?.item?.version===item.version;
     if (!valid())return;
-    this.ws.confirm(verb+'?',item.name+' v'+item.head.version_no+'. Earlier versions and their results remain available.',verb,valid,()=>
+    const consequence=item.is_reference && action==='dismiss'?
+      ' This removes the current reference. New alternatives will have no reference until you select another plan.':'';
+    this.ws.confirm(verb+'?',item.name+' v'+item.head.version_no+'.'+consequence+' Earlier versions and their results remain available.',verb,valid,()=>
       this.submit.run(action==='dismiss'?this.api.dismiss(item):this.api.reference(item),()=>this.data.refresh(),()=>this.data.refresh()));
   }
 }

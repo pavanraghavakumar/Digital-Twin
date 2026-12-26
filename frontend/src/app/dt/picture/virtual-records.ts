@@ -59,6 +59,7 @@ export class VirtualRecordsComponent {
   private prior='';
   private restore=0;
   private keepFocus:string|null=null;
+  private focusedNode:Element|null=null;
   private frame?:number;
   private key=0;
   constructor(){
@@ -70,8 +71,13 @@ export class VirtualRecordsComponent {
         this.prior=fingerprint;
         this.key++;this.read?.unsubscribe();
         const viewport=this.viewport();
-        this.keepFocus=same ? document.activeElement?.getAttribute('data-record')??null:null;
-        this.restore=same ? Math.floor((viewport?.measureScrollOffset()??0)/96):0;
+        const active=document.activeElement;
+        const continuing=same && this.keepFocus && (active===document.body || active===this.focusedNode);
+        if(!continuing){
+          this.focusedNode=same && viewport?.elementRef.nativeElement.contains(active)?active:null;
+          this.keepFocus=this.focusedNode?.getAttribute('data-record')??null;
+          this.restore=same ? (viewport?.measureScrollOffset()??0)/96:0;
+        }
         this.restore=Math.min(this.restore,Math.max(0,page.total-1));
         this.items.set(page.items);this.loaded.emit(page.items);
         this.error.set('');this.next.set(page.next_cursor);this.busy.set(false);
@@ -84,15 +90,28 @@ export class VirtualRecordsComponent {
     if(this.frame)cancelAnimationFrame(this.frame);
     if(this.restore+6>=this.items().length && this.next()){this.more();return;}
     this.frame=requestAnimationFrame(()=>{
-      this.viewport()?.scrollToIndex(this.restore);
-      if(this.keepFocus){
-        const nodes=this.viewport()?.elementRef.nativeElement.querySelectorAll<HTMLElement>('[data-record]')??[];
-        Array.from(nodes).find(e=>e.dataset['record']===this.keepFocus)?.focus({preventScroll:true});
-        this.keepFocus=null;
-      }
-      this.measure(this.restore);
-      this.restore=0;
+      this.viewport()?.scrollToOffset(this.restore*96);
+      this.measure(Math.floor(this.restore));
+      this.restoreFocus(this.key,performance.now()+1000);
     });
+  }
+  private restoreFocus(key:number,deadline:number){
+    if(key!==this.key)return;
+    const active=document.activeElement;
+    if(this.keepFocus && (active===document.body || active===this.focusedNode)){
+      // The CDK applies the offset before recycling its rendered rows. Wait
+      // for the matching ID, never a row number or a recycled button's old ID.
+      const nodes=this.viewport()?.elementRef.nativeElement.querySelectorAll<HTMLElement>('[data-record]')??[];
+      const row=Array.from(nodes).find(e=>e.dataset['record']===this.keepFocus);
+      if(row)row.focus({preventScroll:true});
+      else if(performance.now()<deadline && this.items().some(item=>item.id===this.keepFocus)){
+        this.frame=requestAnimationFrame(()=>this.restoreFocus(key,deadline));
+        return;
+      }
+    }
+    this.focusedNode=null;
+    this.keepFocus=null;
+    this.restore=0;
   }
   private measure(index:number){
     this.visible.set(Math.max(0,Math.min(this.items().length-index,Math.ceil((this.viewport()?.getViewportSize()??480)/96))));

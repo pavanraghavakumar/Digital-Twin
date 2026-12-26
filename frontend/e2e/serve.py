@@ -125,6 +125,17 @@ def main():
         with closing(initialize(path)) as db:
             if secret:
                 seed_access(db, secret)
+                # Only the dedicated picture run uses this expanded register.
+                # The ordinary North Hall rehearsal must still start at ten.
+                if os.environ.get("AIMI_E2E_REGISTER") == "1":
+                    from types import SimpleNamespace
+
+                    from tests.information.test_synthetic_profiles import install_register
+
+                    generation = db.execute(
+                        "SELECT active_id FROM dt_exercise_scope WHERE code='EX-NORTH-01'"
+                    ).fetchone()[0]
+                    install_register(SimpleNamespace(db=db, north={"generation": generation}))
         seed(path)
         stop = Event()
         thread = Thread(target=feed_loop, args=(port, token, secret, stop), daemon=True) if secret else None

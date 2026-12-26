@@ -5,11 +5,11 @@
   @if(run();as r){
     <header class="intro">
       <div><app-basis-label basis="projected"/> <strong>{{r.option_name}} · v{{r.version_no}}</strong>
-        <p>{{r.baseline_name}} · {{r.case_id||'Base case'}} · {{r.package_version}}</p></div>
+        <p>{{r.baseline_name}} · {{conditions(r)}} · {{r.package_version}}</p></div>
       @if((options.value()?.length??0)>1){
         <label>Compare at this time<select [disabled]="options.busy()" [value]="selected()" (change)="change($any($event.target).value)">
           @for(choice of options.value();track choice.id){
-            <option [value]="choice.id" [selected]="choice.id===selected()">{{choice.option_name}} · v{{choice.version_no}} · {{choice.case_id||'Base case'}} · {{choice.id.slice(0,8)}}</option>
+            <option [value]="choice.id" [selected]="choice.id===selected()">{{choice.option_name}} · v{{choice.version_no}} · {{conditions(choice)}} · {{choice.id.slice(0,8)}}</option>
           }
         </select></label>
       }
@@ -31,8 +31,9 @@
           @for(rate of rates;track rate){<option [value]="rate" [selected]="rate===c.rate">{{rate}}×</option>}
         </select></label>
       </div>
-      <input type="range" min="0" [max]="c.duration" step="0.0166666666667" [value]="c.position"
-        aria-label="Replay time" [attr.aria-valuetext]="now()|xt:true" (input)="seek($any($event.target).valueAsNumber)"/>
+      <input type="range" min="0" [max]="c.duration" step="any" [value]="c.position"
+        aria-label="Replay time" [attr.aria-valuetext]="now()|xt:true" (keydown)="stepSecond($event)"
+        (input)="seek($any($event.target).valueAsNumber)"/>
       <div class="bar-labels"><span>{{w.start|xt}}</span><span>1× = one exercise minute per second</span><span>{{w.start+c.duration*60000|xt}}</span></div>
       </section>
       @if(now()<parse(r.baseline_xt)){<p class="warning">Before this run begins.</p>}
@@ -75,6 +76,8 @@
       <p class="notice"><strong>Saved result</strong> · {{r.completion_xt|xt}} · {{margin(r.completion_xt,r.deadline_xt)}} · {{r.staff_min|effort}} · {{r.staff_min|effort:true}}</p>
       @for(reason of r.failure_reasons;track $index){<p class="warning">{{reason}}</p>}
       <details><summary>Projection evidence</summary><p>Run {{r.id}} · baseline {{r.baseline_id}} · option version {{r.option_version_id}}</p>
+        @if(r.case_id){<p>Case {{r.case_id}}</p>}
+        @if(r.conditions['injection_id'];as injection){<p>Event {{injection}}</p>}
         <p>Engine {{r.engine_version}} · {{r.result_sha256}}</p>
         @for(a of r.assumptions;track $index){<p><app-basis-label basis="assumed"/> {{a}}</p>}
       </details>

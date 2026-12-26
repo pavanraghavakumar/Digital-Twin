@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -60,6 +60,7 @@ export class BaselineDialogComponent {
   readonly ws=new Workspace();
   private readonly api=inject(DtSimulationService);
   private readonly ref=inject(MatDialogRef<BaselineDialogComponent,BaselineDetail>);
+  private readonly host=inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly existing=inject<BaselineHeader[]>(MAT_DIALOG_DATA);
   readonly preview=new View(()=>this.api.preview());
   readonly submit=new Action();
@@ -81,6 +82,10 @@ export class BaselineDialogComponent {
   }
   save(){
     this.form.markAllAsTouched();
+    if(this.form.controls.name.invalid){
+      this.host.nativeElement.querySelector<HTMLInputElement>('[formControlName="name"]')?.focus();
+      return;
+    }
     const data=this.preview.value();
     if(!data || !this.validSelection() || this.form.invalid || !this.ws.can('dt.baseline.create') ||
         this.submit.busy() || this.preview.state()!=='ready')return;

@@ -6,9 +6,34 @@ import { XtPipe } from '../api';
 import { speeds } from '../geography/playback';
 import { QueryStatusComponent, View, margin } from '../planning/state';
 import { DtSimulationService } from '../runs/service';
+import type { Run } from '../runs/service';
 import type { RunSelection } from './launcher';
 import { replayClock, project, type ReplayCursor } from './projection';
 import type { ProjectedStage } from './stage';
+
+/** Use only changes frozen with the projection, never the current event catalogue. */
+export function replayConditions(run:Pick<Run,'conditions'|'case_id'>){
+  const conditions=run.conditions;
+  const labels:string[]=[];
+  const injection=conditions['injection_xt'];
+  if(conditions['injection_id']){
+    const stamp=typeof injection==='string'?Date.parse(injection):NaN;
+    labels.push(Number.isFinite(stamp)?'Event '+new Date(stamp).toISOString().slice(11,16):'Prepared event');
+  }
+  const changes=conditions['changes'];
+  if(Array.isArray(changes)){
+    for(const change of changes){
+      if(!change || typeof change!=='object')continue;
+      if((change.kind==='duration'||change.kind==='delay_activity') && typeof change.code==='string' &&
+        Number.isInteger(change.minutes) && change.minutes>=0)labels.push(change.code+' +'+change.minutes+' min');
+      else if(change.kind==='headcount' && Number.isInteger(change.people) && change.people>0)
+        labels.push(change.people+' staff');
+    }
+  }
+  if(labels.length)return labels.join(' · ');
+  if(run.case_id)return 'Case '+run.case_id.slice(0,8);
+  return Array.isArray(changes)&&changes.length?'Changed conditions':'Base case';
+}
 
 @Component({
   selector:'app-run-playback',host:{class:'planning'},
@@ -97,6 +122,7 @@ export class RunPlaybackComponent {
   readonly stations=computed(()=>this.rows().filter(row=>!!row.activity.binding));
   readonly rates=speeds;
   readonly margin=margin;
+  readonly conditions=replayConditions;
   readonly parse=Date.parse;
   constructor(){
     effect(onCleanup=>{
@@ -134,7 +160,23 @@ export class RunPlaybackComponent {
     this.pause();
     if(this.options.value()?.some(run=>run.id===id))this.selected.set(id);
   }
-  seek(value:number){this.pause();this.window()?.clock.seek(value);this.update();}
+  // The slider is in minutes. Decimal fractions for one second made the
+  // browser round End down to one second before the final saved state.
+  seek(value:number){
+    this.pause();
+    const clock=this.window()?.clock;
+    if(clock)clock.seek(value>=clock.duration?clock.duration:Math.round(value*60)/60);
+    this.update();
+  }
+  stepSecond(event:KeyboardEvent){
+    const clock=this.window()?.clock;
+    if(!clock || event.ctrlKey || event.metaKey || event.altKey)return;
+    const direction=event.key==='ArrowRight'||event.key==='ArrowUp'?1:
+      event.key==='ArrowLeft'||event.key==='ArrowDown'?-1:0;
+    if(!direction)return;
+    event.preventDefault();
+    this.seek((Math.round(clock.position*60)+direction)/60);
+  }
   step(direction:1|-1){this.pause();this.window()?.clock.step(direction);this.update();}
   speed(value:number){this.window()?.clock.speed(value);this.update();}
   reset(){this.pause();this.window()?.clock.reset();this.update();}

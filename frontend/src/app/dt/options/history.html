@@ -14,8 +14,8 @@
             <div class="actions">
               @if(!item.is_reference){
                 <button type="button" class="quiet" [disabled]="submit.busy()" (click)="update(item,'reference')">Set as reference</button>
-                <button type="button" class="quiet" [disabled]="submit.busy()" (click)="update(item,'dismiss')">Dismiss option</button>
               }
+              <button type="button" class="quiet" [disabled]="submit.busy()" (click)="update(item,'dismiss')">Dismiss option</button>
             </div>
           }
         </div>
@@ -36,8 +36,11 @@
             }
           </div>
           @if(ws.can('dt.run.execute')){
-            <div><a class="cta" [routerLink]="ws.link('runs')" [queryParams]="{generation:ws.scope.generation,option:item.id,version:version.id}">
-              Evaluate {{item.name}} v{{version.version_no}}</a></div>
+            <div class="actions"><a class="cta" [routerLink]="ws.link('runs')" [queryParams]="{generation:ws.scope.generation,option:item.id,version:version.id}">
+              Evaluate {{item.name}} v{{version.version_no}}</a>
+              <a [routerLink]="ws.link('analysis')" [queryParams]="{generation:ws.scope.generation,option:item.id,
+                version:version.id,baseline:version.evidence?.baseline_id}">Rehearse this version</a>
+            </div>
           }
         } @else {<p class="warning">That saved version is unavailable. Choose a version from this exercise.</p>}
       </section>

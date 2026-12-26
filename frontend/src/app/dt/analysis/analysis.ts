@@ -1,20 +1,23 @@
-import { Component, computed, effect, inject, linkedSignal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, linkedSignal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe, DecimalPipe, KeyValuePipe, PercentPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { forkJoin, of, switchMap } from 'rxjs';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { auditTime, forkJoin, map, of, skip, switchMap } from 'rxjs';
 import type {
   CaseSet, Cell, GetBatchAnalysisResponse, GetBatchResponse, GetRecommendationResponse, GetRehearsalResponse,
-  CreateInjectionResponse, ListEventTemplatesResponse, Parameter, CreateCaseSetResponse, GetRunResponse,
+  CreateInjectionResponse, ListEventTemplatesResponse, Parameter, CreateCaseSetResponse, GetRunResponse, Projection,
 } from '../../core/openapi';
+import { DtStreamService } from '../../core/stream';
+import { InvalidPayload } from '../../core/identity';
 import { part, XtPipe, LabelPipe } from '../api';
-import { Action, collect, formatAssumption, QueryStatusComponent, SubmitProblemComponent, View, Workspace, toggle } from '../planning/state';
+import { Action, collect, duration, exact, formatAssumption, margin, QueryStatusComponent, SubmitProblemComponent, View, Workspace, toggle } from '../planning/state';
 import { DtOptionService } from '../options/service';
 import { DtSimulationService } from '../runs/service';
 import { RunInputsComponent } from '../runs/inputs';
 import { PlaybackLauncherComponent } from '../run-playback/launcher';
 import { BasisLabelComponent } from '../../shared/primitives';
+import { casePage, inspectionStudy, needsResults, statusOf } from './evidence';
 
 type Study='batches'|'rehearsals'|'recommendations';
 
@@ -53,8 +56,9 @@ export function numbers(text:string):number[] {
 
 export function visibleCells<T extends Pick<Cell,'name'|'sample_id'|'case_no'|'status'>>(cells:T[],filter:string,search:string) {
   const q=search.trim().toLowerCase();
-  return cells.filter(c=>(!filter || c.status===filter) &&
-    (!q || c.name.toLowerCase().includes(q) || c.sample_id.toLowerCase().includes(q) || String(c.case_no)===q));
+  return cells.filter(c=>(!filter || statusOf(c)===filter) &&
+    (!q || (/^\d+$/.test(q)? String(c.case_no)===q :
+      c.name.toLowerCase().includes(q) || c.sample_id.toLowerCase().includes(q))));
 }
 
 @Component({
@@ -69,6 +73,8 @@ export class AnalysisPageComponent {
   private readonly simulation=inject(DtSimulationService);
   private readonly library=inject(DtOptionService);
   private readonly route=inject(ActivatedRoute);
+  private readonly stream=inject(DtStreamService,{optional:true});
+  private readonly host=inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly params=toSignal(this.route.paramMap,{requireSync:true});
   private readonly query=toSignal(this.route.queryParamMap,{requireSync:true});
   readonly id=computed(()=>this.params().get('id') || this.query().get('advice') || '');
@@ -76,24 +82,55 @@ export class AnalysisPageComponent {
     this.params().get('id')?'batches':'recommendations');
   readonly input=viewChild(RunInputsComponent);
   readonly submit=new Action();
-  readonly catalogue=new View(()=>forkJoin({catalog:this.simulation.catalog(),options:this.library.list(),
-    events:this.api.get<ListEventTemplatesResponse>('/event-templates')}));
-  readonly sets=new View(()=>collect<CaseSet>(this.api,'/case-sets'));
+  readonly origin=computed(()=>{
+    const q=this.query();
+    return {option:q.get('option')||'',version:q.get('version')||'',run:q.get('run')||'',baseline:q.get('baseline')||'',
+      alternatives:q.get('study')==='alternatives',consider:q.getAll('consider').slice(0,7)};
+  });
+  readonly returnRun=computed(()=>this.query().get('returnRun'));
+  readonly catalogue=new View(()=>{
+    const origin=this.origin();
+    return forkJoin({catalog:this.simulation.catalog(),options:this.library.list(),
+      events:this.api.get<ListEventTemplatesResponse>('/event-templates'),
+      version:origin.option && origin.version?this.library.version(origin.option,origin.version):of(null),
+      run:origin.run?this.simulation.run(origin.run):of(null),
+    }).pipe(map(data=>{
+      const {run,version,options}=data;
+      if((origin.version && (!version || version.option_id!==origin.option ||
+           !options.some(option=>option.id===origin.option))) ||
+          (run && (run.option_id!==origin.option || run.option_version_id!==origin.version ||
+            run.run_generation!==this.ws.scope.generation || run.baseline_id!==origin.baseline)))throw new InvalidPayload();
+      const choices=options.map(o=>version && o.id===version.option_id?{...o,head:version}:o);
+      return {...data,options:choices};
+    }));
+  },()=>JSON.stringify(this.origin()));
+  readonly sets=new View(()=>!this.id() ? collect<CaseSet>(this.api,'/case-sets'):of([] as CaseSet[]),this.id);
   private readonly historySelection=studyHistory(this.id,this.kind);
   readonly tab=this.historySelection.tab;
   readonly cursor=this.historySelection.cursor;
   readonly history=new View(()=>this.api.get<HistoryPage>('/'+this.tab(),{
     limit:'20',...(this.cursor()?{cursor:this.cursor()}:{})}),()=>this.tab()+this.cursor());
   readonly batch=new View(()=>this.kind()==='batches' && this.id()
-    ?this.api.get<GetBatchResponse>('/batches/'+part(this.id())):of(null),this.id);
-  readonly detailKey=computed(()=>this.batch.value()?.id===this.id() && this.batch.value()?.finished?
-    this.id()+'-'+this.batch.value()?.version:'');
+    ?this.api.get<GetBatchResponse>('/batches/'+part(this.id())).pipe(exact<GetBatchResponse>(this.id())):of(null),this.id);
+  readonly detailKey=computed(()=>this.batch.value()?.id===this.id()?this.id():'');
   readonly analysis=new View(()=>this.detailKey()
-    ?this.api.get<GetBatchAnalysisResponse>('/batches/'+part(this.id())+'/analysis'):of(null),this.detailKey);
+    ?this.api.get<GetBatchAnalysisResponse>('/batches/'+part(this.id())+'/analysis')
+      .pipe(exact<GetBatchAnalysisResponse>(this.id())):of(null),this.detailKey);
+  readonly inspection=computed(()=>inspectionStudy(this.analysis.value()));
+  readonly reference=new View(()=>{
+    const key=this.inspection()?.reference;
+    return key?this.simulation.run(key).pipe(map(run=>{
+      const study=this.analysis.value();
+      if(run.baseline_id!==study?.baseline_id || run.objective_id!==study.objective_id ||
+        run.horizon_xt!==study.horizon_xt || run.run_generation!==study.generation ||
+        run.conditions['injection_id']!=null || run.conditions['case_set_id']!==study.case_set_id)throw new InvalidPayload();
+      return run;
+    })):of(null);
+  },()=>this.inspection()?.reference??'');
   readonly rehearsal=new View(()=>this.kind()==='rehearsals' && this.id()
-    ?this.api.get<GetRehearsalResponse>('/rehearsals/'+part(this.id())):of(null),this.id);
+    ?this.api.get<GetRehearsalResponse>('/rehearsals/'+part(this.id())).pipe(exact<GetRehearsalResponse>(this.id())):of(null),this.id);
   readonly advice=new View(()=>this.kind()==='recommendations' && this.id()
-    ?this.api.get<GetRecommendationResponse>('/recommendations/'+part(this.id())):of(null),this.id);
+    ?this.api.get<GetRecommendationResponse>('/recommendations/'+part(this.id())).pipe(exact<GetRecommendationResponse>(this.id())):of(null),this.id);
   selected:string[]=[];
   caseId='';
   eventId='';
@@ -119,8 +156,64 @@ export class AnalysisPageComponent {
   readonly sections:Study[]=['batches','rehearsals','recommendations'];
   readonly attemptCount=attemptCount;
   readonly formatAssumption=formatAssumption;
+  readonly statusOf=statusOf;
+  readonly margin=margin;
   readonly cases=computed(()=>this.analysis.value()?.cells??[]);
+  readonly replayGroups=computed(()=>{
+    const groups=new Map<string,string[]>();
+    for(const row of this.cases()){
+      if(row.status!=='succeeded')continue;
+      const ids=groups.get(row.case_id)??[];
+      ids.push(row.run_id);
+      groups.set(row.case_id,ids);
+    }
+    return groups;
+  });
+  readonly eventChoices=computed(()=>{
+    const r=this.rehearsal.value();
+    if(!r?.comparable)return [];
+    return [r.control,r.affected,r.revised].filter((v):v is Projection=>v?.status==='succeeded').map(v=>v.id);
+  });
+  private prepared?:RunInputsComponent;
   constructor(){
+    if(this.stream){
+      // Coalesce worker bursts. Polling below also covers a disconnected stream.
+      toObservable(this.stream.changed).pipe(skip(1),auditTime(750),takeUntilDestroyed()).subscribe(()=>{
+        const batch=this.batch.value(),study=this.rehearsal.value();
+        if(batch?.finished && batch.failed && !this.batch.busy())this.batch.refresh();
+        if(study && study.status!=='pending' && (!study.revised || study.status==='failed') &&
+          !this.rehearsal.busy())this.rehearsal.refresh();
+      });
+    }
+    effect(()=>{
+      const batch=this.batch.value(),shown=this.analysis.value();
+      if(batch && shown && needsResults(batch,shown) && !this.analysis.busy() && !this.analysis.problem()){
+        untracked(()=>this.analysis.refresh());
+      }
+    });
+    effect(()=>{
+      const data=this.catalogue.value(),input=this.input();
+      if(!data || !input || this.prepared===input)return;
+      this.prepared=input;
+      this.selected=data.version?[data.version.id]:[];
+      if(data.run){
+        const r=data.run;
+        // Only preselect exact versions in the authorised catalogue. A revision
+        // created after the link was opened must never replace the requested one.
+        const origin=this.origin();
+        if(origin.alternatives){
+          const visible=new Set(data.options.map(option=>option.head.id));
+          this.selected=[...new Set([r.option_version_id,...origin.consider.filter(id=>visible.has(id))])];
+        }
+        input.form.patchValue({baseline_id:r.baseline_id,objective_id:r.objective_id,
+          horizon:duration(r.baseline_xt,r.horizon_xt),deadline:new Date(r.deadline_xt).toISOString().slice(0,-1),
+          staff:r.resources.max_concurrent_staff,unit:'minutes',effort:r.resources.max_staff_min?.toString()??''});
+      }
+    });
+    effect(()=>{
+      const sets=this.sets.value();
+      if(sets && !this.caseId)this.caseId=sets.find(s=>s.method==='fixed' && s.count===5)?.id??'';
+    });
     effect(cleanup=>{
       const batch=this.batch.value();
       const rehearsal=this.rehearsal.value();
@@ -137,9 +230,16 @@ export class AnalysisPageComponent {
       this.offset=0;
       this.search='';
       this.filter='';
+      this.revised='';
+      this.cancellation='';
+      this.submit.problem.set(null);
+      this.message='';
     });
   }
   matches(){return visibleCells(this.cases(),this.filter,this.search);}
+  page(count:number){return casePage(this.offset,count,this.pageSize);}
+  currentSet(){return this.sets.value()?.find(s=>s.id===this.caseId);}
+  private focus(selector:string){this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus();}
   rowStatus(row:Entry){
     return studyStatus(row,this.tab(),this.kind(),this.id(),this.batch.value(),this.rehearsal.value());
   }
@@ -150,18 +250,32 @@ export class AnalysisPageComponent {
       this.catalogue.value()?.options.find(o=>o.head.id===id)?.name ?? id;
   }
   open(type:Study,id:string){
-    if(type==='recommendations')this.ws.go(['analysis'],{advice:id});
+    if(type==='recommendations'){
+      const source=this.catalogue.value()?.run;
+      this.ws.go(['analysis'],source?{advice:id,returnRun:source.id}:{advice:id});
+    }
     else this.ws.go([type,id]);
   }
   create(){
     this.message='';
-    if (!this.ws.can('dt.option.edit'))return;
+    if (!this.ws.can('dt.option.edit')||this.submit.busy())return;
     const name=this.caseName.trim();
     const values=numbers(this.values);
     const fixed=this.caseMode==='fixed';
     const head=this.variable==='headcount';
     if(!name||(!head&&!this.activity)||(fixed&&!values.length)){
       this.message='Give this set a name and choose the activity and valid case values.';return;
+    }
+    const valid=(n:number)=>Number.isFinite(n) && n>=(head?1:0) && n<=(head?10000:1440);
+    const whole=(n:number)=>Number.isInteger(n) && valid(n);
+    if(!fixed && (!Number.isSafeInteger(this.seed) || this.seed<0 ||
+        !Number.isInteger(this.count) || this.count<1 || this.count>2000)){
+      this.message='Use a non-negative whole seed and 1 to 2,000 whole cases.';return;
+    }
+    if((fixed || this.law==='discrete')?values.some(n=>!whole(n)):
+       this.law==='fixed'?!whole(this.low):!valid(this.low)||!valid(this.high)||this.high<=this.low){
+      this.message=head?'Use 1 to 10,000 people. Uniform bounds must increase.':
+        'Use 0 to 1,440 minutes. Uniform bounds must increase. Fixed and discrete values must be whole numbers.';return;
     }
     const range:Parameter={kind:head?'headcount':'duration',unit:head?'people':'min',
       ...(!head?{code:this.activity}:{}),distribution:this.law};
@@ -170,8 +284,8 @@ export class AnalysisPageComponent {
     if(this.law==='discrete'){
       range.values=values;
       range.weights=numbers(this.weights);
-      if(!fixed&&(!values.length || values.length!==range.weights.length || range.weights.some(n=>n<=0) ||
-        Math.abs(range.weights.reduce((a,b)=>a+b,0)-1)>1e-10)){
+      if(!fixed&&(!values.length || new Set(values).size!==values.length || values.length!==range.weights.length || range.weights.some(n=>n<=0) ||
+        Math.abs(range.weights.reduce((a,b)=>a+b,0)-1)>=1e-10)){
         this.message='Provide one positive weight per distinct value. The weights must sum to one.';return;
       }
     }
@@ -184,16 +298,26 @@ export class AnalysisPageComponent {
   }
   launch(type:Study){
     this.message='';
+    if(this.submit.busy()||!this.ws.can('dt.run.execute'))return;
     const input=this.input();
     const conditions=input?.read();
-    if(!conditions||!this.ws.can('dt.run.execute'))return;
+    if(!conditions)return;
     const option_version_ids=this.selected.slice();
     if(!this.selected.length){this.message='Select at least one version.';return;}
+    if(this.selected.length>8 || this.selected.some(id=>!this.catalogue.value()?.options.some(o=>o.head.id===id))){
+      this.message='Choose up to eight listed option versions.';return;
+    }
     if(type==='rehearsals'){
       const time=input?.baseline()?.baseline_xt;
-      if(!this.eventId||!time||!Number.isSafeInteger(this.eventOffset)||this.eventOffset<0||
-         this.eventOffset>5256000||option_version_ids.length!==1){
-        this.message='Select one version and an event, then enter a whole-minute offset.';return;
+      if(!this.ws.can('dt.option.edit'))return;
+      if(!this.catalogue.value()?.events.items.some(event=>event.id===this.eventId) ||
+          !time || option_version_ids.length!==1){
+        this.message='Select one version and a prepared event.';return;
+      }
+      const limit=duration(time,conditions.horizon_xt);
+      if(!Number.isSafeInteger(this.eventOffset)||this.eventOffset<0||this.eventOffset>limit){
+        this.message='Enter a whole-minute event offset between 0 and '+limit+'.';
+        this.focus('[data-event-offset]');return;
       }
       const injection={baseline_id:conditions.baseline_id,event_template_id:this.eventId,
         horizon_xt:conditions.horizon_xt,at_xt:new Date(Date.parse(time)+this.eventOffset*60000).toISOString()};
@@ -202,30 +326,81 @@ export class AnalysisPageComponent {
           option_version_id:option_version_ids[0],injection_id:i.id}))),r=>this.open(type,r.id));
       return;
     }
-    if (!this.caseId || (type==='recommendations' && this.selected.length<2)){
+    const set=this.currentSet();
+    if (!set || (type==='recommendations' && this.selected.length<2)){
       this.message='Choose a case set. Learned recommendations require at least two alternatives.';return;
+    }
+    if(type==='batches'&&set.count*this.selected.length>4000){
+      this.message='Choose fewer options or cases. A batch can contain at most 4,000 runs.';return;
     }
     this.submit.run(this.api.post<GetBatchResponse|GetRecommendationResponse>('/'+type,
       {...conditions,case_set_id:this.caseId,option_version_ids}),r=>{this.history.refresh();this.open(type,r.id);});
   }
   cancel(batch:GetBatchResponse){
     const reason=this.cancellation.trim();
-    if(reason.length<10){this.message='Explain the cancellation in at least 10 characters.';return;}
-    if(!this.ws.can('dt.run.execute')||batch.finished)return;
-    this.ws.confirm('Cancel outstanding cases?',reason,'Cancel batch',()=>this.batch.value()?.id===batch.id&&!this.batch.value()?.finished,
+    if(!this.ws.can('dt.run.execute')||batch.finished||this.submit.busy())return;
+    if(reason.length<10){this.message='Explain the cancellation in at least 10 characters.';this.focus('[data-cancel-reason]');return;}
+    this.message='';
+    this.ws.confirm('Cancel outstanding cases?',reason,'Cancel batch',()=>this.batch.value()?.id===batch.id &&
+      this.batch.value()?.version===batch.version && !this.batch.value()?.finished && this.ws.can('dt.run.execute'),
       ()=>this.submit.run(this.api.post<GetBatchResponse>('/batches/'+part(batch.id)+'/cancel',{reason},batch.version),()=>{
-        this.batch.refresh();this.cancellation='';this.history.refresh();
-      }));
+        if(this.id()!==batch.id)return;
+        this.refreshStudy();this.cancellation='';this.message='Outstanding cases cancelled. Completed results remain available.';
+        this.focus('[data-progress]');
+      },()=>this.recover(batch.id,'[data-cancel-reason]')));
+  }
+  refreshStudy(){
+    if(this.kind()==='batches'){
+      this.batch.refresh();
+      if(this.detailKey())this.analysis.refresh();
+    } else if(this.kind()==='rehearsals')this.rehearsal.refresh();
+    this.history.refresh();
+  }
+  private recover(id:string,focus:string){
+    if(this.id()!==id || !this.ws.can('dt.run.execute'))return;
+    this.focus(focus);
+    if(['VERSION_CONFLICT','RETRY_UNAVAILABLE','REHEARSAL_CHANGED','BATCH_FINAL'].includes(this.submit.problem()?.code??'')){
+      this.refreshStudy();
+      this.message='Another action changed this study. Review the current attempts before continuing.';
+    }
   }
   retry(cell:Cell){
-    if(!cell.retryable||!this.ws.can('dt.run.execute'))return;
+    const id=this.id();
+    if(!cell.retryable || this.analysis.value()?.id!==id || this.analysis.busy() || this.submit.busy() ||
+      !this.cases().some(c=>c.run_id===cell.run_id && c.retryable && c.version===cell.version) ||
+      !this.ws.can('dt.run.execute'))return;
+    this.message='';
     this.submit.run(this.api.post<GetRunResponse>('/runs/'+part(cell.run_id)+'/retry',{},cell.version),()=>{
-      this.batch.refresh();this.analysis.refresh();this.history.refresh();
-    });
+      if(this.id()!==id)return;
+      this.refreshStudy();
+      this.message='Retry submitted for '+cell.name+'. The failed attempt remains in its history.';
+      this.focus('[data-case-search]');
+    },()=>this.recover(id,'[data-case-search]'));
+  }
+  retryRehearsal(run:Projection){
+    const current=this.rehearsal.value();
+    if(!current || current.id!==this.id() || this.rehearsal.busy() || this.submit.busy() || !current.comparable ||
+      !this.ws.can('dt.run.execute') || ![current.control,current.affected,current.revised].some(v=>
+        v?.id===run.id && v.version===run.version && v.status==='failed'))return;
+    this.message='';
+    this.submit.run(this.api.post<GetRunResponse>('/runs/'+part(run.id)+'/retry',{},run.version),()=>{
+      if(this.id()!==current.id)return;
+      this.refreshStudy();this.message='Retry submitted with the same saved conditions.';
+      this.focus('[data-event-status]');
+    },()=>this.recover(current.id,'[data-event-status]'));
   }
   revise(item:GetRehearsalResponse){
-    if(!this.revised||!this.ws.can('dt.run.execute')||item.revised)return;
+    if(!this.revised || !this.ws.can('dt.run.execute') || item.revised || this.submit.busy() ||
+      item.id!==this.id() || item.status!=='complete' || !item.comparable ||
+      this.rehearsal.value()?.version!==item.version)return;
+    if(this.revised===item.affected.option_version_id ||
+        !this.catalogue.value()?.options.some(o=>o.head.id===this.revised)){
+      this.message='Choose a different saved plan version.';this.focus('[data-revision]');return;
+    }
+    this.message='';
     this.submit.run(this.api.post<GetRehearsalResponse>('/rehearsals/'+part(item.id)+'/revision',
-      {option_version_id:this.revised},item.version),()=>{this.rehearsal.refresh();this.history.refresh();});
+      {option_version_id:this.revised},item.version),()=>{
+        if(this.id()===item.id){this.refreshStudy();this.focus('[data-event-status]');}
+      },()=>this.recover(item.id,'[data-revision]'));
   }
 }

@@ -13,30 +13,64 @@
   <app-query-status [view]="batch" label="batch progress"/>
   @if(batch.value();as b){
     <section class="panel paper">
-      <div class="panel-heading"><h2>Paired case study</h2>
-        <button type="button" class="quiet" (click)="batch.refresh()" [disabled]="batch.busy()">Refresh progress</button>
+      <div class="panel-heading"><h2 data-progress tabindex="-1">Paired case study</h2>
+        <button type="button" class="quiet" (click)="refreshStudy()" [disabled]="batch.busy()">Refresh progress</button>
       </div>
       <progress aria-label="Terminal cases" [max]="b.total" [value]="b.total-b.pending"></progress>
       <p role="status">{{b.evaluated}} of {{b.total}} evaluated · {{b.pending}} pending · {{b.failed}} failed · {{b.cancelled}} cancelled · {{b.incomplete}} incomplete</p>
       @if(!b.finished && ws.can('dt.run.execute')){
-        <div class="actions"><label>Reason for cancellation <input [(ngModel)]="cancellation" maxlength="1000"></label>
+        <div class="actions"><label>Reason for cancellation <input data-cancel-reason [(ngModel)]="cancellation" maxlength="1000"></label>
         <button type="button" class="quiet" [disabled]="submit.busy()" (click)="cancel(b)">Cancel batch</button></div>
       }
       @if(b.finished && b.evaluated===0){<p>No evaluated cases. Attainment and completion ranges are unavailable.</p>}
     </section>
-    @if(b.finished){<app-query-status [view]="analysis" label="case results"/>}
+    <app-query-status [view]="analysis" label="case results"/>
   }
   @if(analysis.value();as a){
     <section class="panel paper">
       <h2>{{a.case_set.name}}</h2>
       <p>{{a.case_set.method | label}} · {{a.case_set.count}} shared cases · {{a.case_set.generator_version ?? 'Explicit inputs'}}
       @if(a.case_set.seed!=null){ · Seed {{a.case_set.seed}} }</p>
+      @if(!a.finished){<p class="notice">Partial results · {{a.evaluated}} evaluated of {{a.total}}. Counts and ranges will update as more results arrive.</p>}
       <details><summary>Frozen inputs and calculation</summary><p>{{a.case_set.rounding}} · {{a.quantile_method}}</p>
         <p class="small-code">{{a.case_set.input_sha256}}</p>
         @for(x of a.case_set.ranges;track $index){<p>{{x.code ?? 'Staff limit'}} · {{x.distribution}} ·
           {{x.values?.join(', ') ?? x.value ?? x.low}} @if(x.high!=null){to {{x.high}}} {{x.unit}} @if(x.weights){ · weights {{x.weights.join(', ')}}}</p>}
       </details>
     </section>
+    @if(inspection();as comparison){
+      <section class="panel paper">
+        <h2>Inspection sensitivity</h2>
+        <p>Projected only. The same plans use the same baseline, with six extra minutes on inspection. Recorded delays are separate.</p>
+        <app-query-status [view]="reference" label="sensitivity conditions"/>
+        @if(reference.value();as ref){
+          <p>{{ref.baseline_name}} · {{ref.baseline_xt | xt}} to {{ref.horizon_xt | xt}} EX · deadline {{ref.deadline_xt | xt}} EX</p>
+          <p>{{ref.resources.max_concurrent_staff ?? 'Unrestricted'}} people · {{ref.resources.max_staff_min ?? 'Unrestricted'}} staff-min limit</p>
+          @for(note of ref.assumptions;track $index){<p>Working assumption · {{formatAssumption(note)}}</p>}
+          @if(!comparison.ready){<p class="notice">Paired changes unavailable until both conditions have a completed result for every option.</p>}
+          <div class="plan-grid">
+            @for(row of comparison.rows;track row.version){
+              <article class="result">
+                <h3>{{title(row.version)}}</h3>
+                @for(cell of [row.before,row.after];track cell.case_id){
+                  <p><a [routerLink]="ws.link('runs',cell.run_id)" [queryParams]="ws.query">{{$first?'Original':'Inspection +6 min'}}</a>
+                  · {{statusOf(cell) | label}}
+                  @if(cell.status==='succeeded'){
+                    · {{cell.completion_xt | xt}} · {{margin(cell.completion_xt,ref.deadline_xt)}} · {{cell.staff_min ?? 'Unknown'}} staff-min
+                    @if(cell.failure_reasons.length){ · {{cell.failure_reasons.join(', ') | label}} }
+                  }</p>
+                }
+                @if(comparison.ready){<p>Finish change {{row.time}} min · effort change {{row.effort}} staff-min</p>}
+                @if(row.before.status==='succeeded'){
+                  <app-playback-launcher [id]="row.before.run_id" [choices]="comparison.ids" [name]="title(row.version)+' inspection sensitivity'"/>
+                }
+              </article>
+            }
+          </div>
+          <p class="secondary">Switch runs in replay to keep the same exercise time. Each frequency below uses its own evaluated cases from the {{a.case_set.count}} shared inputs.</p>
+        }
+      </section>
+    }
     <div class="plan-grid">
       @for(o of a.alternatives;track o.option_version_id){
         <section class="panel paper">
@@ -63,7 +97,7 @@
         </section>
       }
     </div>
-    @for(pair of a.pairs;track pair.option_version_id){
+    @for(pair of a.pairs;track pair.reference_version_id+'|'+pair.option_version_id){
       <section class="panel paper">
         <h2>{{title(pair.option_version_id)}} compared with {{title(pair.reference_version_id)}}</h2>
         <p>{{a.direction}} · {{pair.evaluated}} evaluated pairs · both met {{pair.both_met}} · neither met {{pair.neither_met}}</p>
@@ -74,37 +108,39 @@
     <section class="panel paper">
       <h2>Case evidence</h2>
       <div class="actions">
-        <label>Find case <input #caseSearch type="search" placeholder="Name, number or sample ID" [(ngModel)]="search" (ngModelChange)="offset=0"></label>
+        <label>Find case <input data-case-search #caseSearch type="search" placeholder="Name, number or sample ID" [(ngModel)]="search" (ngModelChange)="offset=0"></label>
         <label>Result status <select [(ngModel)]="filter" (ngModelChange)="offset=0"><option value="">All results</option>
-          @for(k of ['succeeded','queued','running','failed','cancelled'];track k){<option [value]="k">{{k | label}}</option>}
+          @for(k of ['succeeded','incomplete','queued','running','failed','cancelled'];track k){<option [value]="k">{{k | label}}</option>}
         </select></label>
       </div>
       @let found=matches();
+      @let start=page(found.length);
       <div class="wide-link"><p role="status" class="muted">
-        @if(found.length){Showing {{offset+1}}–{{offset+found.slice(offset,offset+pageSize).length}} of {{found.length}} results}
+        @if(found.length){Showing {{start+1}}–{{start+found.slice(start,start+pageSize).length}} of {{found.length}} results}
         @else{0 results}
       </p>
       @if(filter || search){<button type="button" class="quiet" (click)="search='';filter='';offset=0;caseSearch.focus()">Clear filters</button>}</div>
-      @for(c of found.slice(offset,offset+pageSize);track c.run_id){
+      @for(c of found.slice(start,start+pageSize);track c.case_id+'|'+c.option_version_id){
         <article class="result">
-          <h3>{{c.name}} · {{title(c.option_version_id)}} · {{c.status | label}}</h3>
+          <h3>{{c.name}} · {{title(c.option_version_id)}} · {{statusOf(c) | label}}</h3>
           <span class="small-code">{{c.sample_id}}</span>
           @for(change of c.changes;track $index){<p>{{change.code ?? 'Staff limit'}} · {{change.minutes!=null?change.minutes+' min change':change.people+' people'}}</p>}
           <p>{{c.completion_xt | xt}} · {{c.staff_min ?? 'Unknown'}} staff-min · {{c.objective_met==null?'Not evaluated':c.objective_met?'Met':'Missed'}}</p>
           @for(reason of c.failure_reasons;track reason){<p>{{reason}}</p>}
           <div class="actions">
             <a [routerLink]="ws.link('runs',c.run_id)" [queryParams]="ws.query">View run</a>
-            @if(c.status==='succeeded'){<app-playback-launcher [id]="c.run_id" [name]="c.name+' '+title(c.option_version_id)"/>}
-            @if(c.retryable&&ws.can('dt.run.execute')){<button class="quiet" [disabled]="submit.busy()" (click)="retry(c)">Retry failed case</button>}
+            @if(c.status==='succeeded'){<app-playback-launcher [id]="c.run_id" [choices]="replayGroups().get(c.case_id) ?? []" [name]="c.name+' '+title(c.option_version_id)"/>}
+            @if(c.retryable&&ws.can('dt.run.execute')){<button class="quiet" [disabled]="submit.busy()||analysis.busy()" (click)="retry(c)">Retry failed case</button>}
           </div>
           <details><summary>{{attemptCount(c.attempts.length)}}</summary>
-            @for(item of c.attempts;track item.id){<p>{{item.status | label}} · {{item.error_code ?? 'No error'}} · <span class="small-code">{{item.input_sha256}}</span></p>}
+            @for(item of c.attempts;track item.id){<p><a [routerLink]="ws.link('runs',item.id)" [queryParams]="ws.query">Attempt {{$index+1}}</a>
+              · {{item.status | label}} · {{item.error_code ?? 'No error'}} · <span class="small-code">{{item.input_sha256}}</span></p>}
           </details>
         </article>
       }@empty{<p>No case matches these filters.</p>}
       <div class="actions">
-        <button class="quiet" [disabled]="offset===0" (click)="offset=offset-pageSize">Previous cases</button>
-        <button class="quiet" [disabled]="offset+pageSize>=found.length" (click)="offset=offset+pageSize">Next cases</button>
+        <button class="quiet" [disabled]="start===0" (click)="offset=start-pageSize">Previous cases</button>
+        <button class="quiet" [disabled]="start+pageSize>=found.length" (click)="offset=start+pageSize">Next cases</button>
       </div>
     </section>
   }
@@ -113,31 +149,54 @@
   <app-query-status [view]="rehearsal" label="event results"/>
   @if(rehearsal.value();as r){
     <section class="panel paper">
-      <span class="eyebrow">Projected rehearsal · {{r.status | label}}</span>
+      <span class="eyebrow" data-event-status tabindex="-1" role="status">Projected rehearsal · {{r.status | label}}</span>
       <h2>{{r.injection.template.name}} at {{r.injection.at_xt | xt}}</h2>
+      <p>{{r.control.baseline_name}} · {{r.control.baseline_xt | xt}} to {{r.control.horizon_xt | xt}} EX · deadline {{r.control.deadline_xt | xt}} EX</p>
+      <p class="secondary">These projections leave the selected execution and its recorded outcomes unchanged.</p>
       <p>Event effect · {{r.event_effect | label}}</p>
+      @if(r.event_effect==='no_effect'){<p class="notice">The prepared event did not change the original activity timeline.</p>}
+      @if(r.status==='failed'){<p role="alert">A calculation failed. Its attempt is preserved. Review the failure before retrying.</p>}
+      <button class="quiet" type="button" [disabled]="rehearsal.busy()" (click)="refreshStudy()">Refresh rehearsal</button>
       <details><summary>Frozen event binding</summary><p class="small-code">{{r.injection.id}} · {{r.injection.effect_sha256}}</p></details>
       @if(!r.comparable){<p role="alert">Conditions differ. No paired result is available.</p>}
       @for(run of [r.control,r.affected,r.revised];track $index){
         @if(run){
           <article class="result">
             <h3>{{['Original','With event','Revision with identical event'][$index]}} · {{run.option_name}} v{{run.version_no}}</h3>
+            <p class="small-code">{{$first?'Control without event':'Event '+r.injection.id}}</p>
             <p>{{run.status | label}} · {{run.completion_xt | xt}} · {{run.staff_min ?? 'Unknown'}} staff-min · {{run.objective_met==null?'Not evaluated':run.objective_met?'Met':'Missed'}}</p>
-            @if(run.status==='succeeded'){<app-playback-launcher [id]="run.id" [name]="run.option_name+' '+$index"/>}
+            @if(run.status==='succeeded'){
+              <p>{{margin(run.completion_xt,run.deadline_xt)}} @if(run.failure_reasons.length){ · {{run.failure_reasons.join(', ') | label}} }</p>
+            }@else{<p>{{run.progress}} @if(run.error_code){ · {{run.error_code | label}} }</p>}
+            <div class="actions">
+              <a [routerLink]="ws.link('runs',run.id)" [queryParams]="ws.query">View run</a>
+              @if(run.status==='succeeded'){<app-playback-launcher [id]="run.id" [choices]="eventChoices()" [name]="run.option_name+' '+['original','with event','revision'][$index]"/>}
+              @if(run.status==='failed' && r.comparable && ws.can('dt.run.execute')){
+                <button class="quiet" [disabled]="submit.busy()||rehearsal.busy()" (click)="retryRehearsal(run)">Retry failed run</button>
+              }
+            </div>
+            @let attempts=r.attempts[['control','affected','revised'][$index]!]??[];
+            @if(attempts.length>1){<details><summary>{{attemptCount(attempts.length)}}</summary>
+              @for(previous of attempts;track previous){<p><a class="small-code" [routerLink]="ws.link('runs',previous)" [queryParams]="ws.query">Attempt {{$index+1}} · {{previous}}</a></p>}
+            </details>}
             @if($index>0&&r.comparable){
               @let delta=$index===1?r.affected_minus_control:r.revised_minus_affected;
               @if(delta){<p>Change from previous · {{delta.finish_delta_min ?? 'Unknown'}} min · {{delta.staff_delta_min ?? 'Unknown'}} staff-min</p>}
               @for(t of ($index===1?r.trace:r.revised_trace);track t.activity_code){
-                <p><strong>{{t.activity_code}}</strong> · {{t.cause | label}} · {{t.path.join(' → ')}} · {{t.start_xt | xt}}–{{t.end_xt | xt}} · {{t.delay_min ?? 'Unknown'}} min delay</p>
+                <p><strong>{{t.activity_code}}</strong> · {{t.cause | label}} · <span class="small-code">{{t.path.join(' → ')}}</span> · {{t.start_xt | xt}}–{{t.end_xt | xt}} · {{t.delay_min ?? 'Unknown'}} min delay
+                @if(t.injection_id){ · event at {{r.injection.at_xt | xt}} EX }@else{ · no event link }</p>
               }
             }
           </article>
         }
       }
-      @if(ws.can('dt.run.execute')&&!r.revised&&r.status==='complete'){
-        <div class="actions"><label>Revised version <select [(ngModel)]="revised">
+      @if(ws.can('dt.run.execute')&&!r.revised&&r.comparable&&r.status==='complete'){
+        <app-query-status [view]="catalogue" label="revision options"/>
+        <div class="actions"><label>Revised version <select data-revision [(ngModel)]="revised">
           <option value="">Choose a plan</option>
-          @for(o of catalogue.value()?.options;track o.id){<option [value]="o.head.id">{{o.name}} v{{o.head.version_no}}</option>}
+          @for(o of catalogue.value()?.options;track o.id){
+            @if(o.head.id!==r.affected.option_version_id){<option [value]="o.head.id">{{o.name}} v{{o.head.version_no}}</option>}
+          }
         </select></label>
         <button class="primary" [disabled]="submit.busy()||!revised" (click)="revise(r)">Rehearse revision</button></div>
       }
@@ -152,6 +211,9 @@
       <h2>{{r.model.name}} · {{r.model.version}}</h2>
       <p class="notice"><strong>{{r.validation_state}}</strong></p>
       <p>{{r.explanation}}</p>
+      @if(returnRun();as source){
+        <a [routerLink]="ws.link('twin')" [queryParams]="{generation:ws.scope.generation,run:source}">Return to the selected simulation</a>
+      }
       <p>{{r.case_count}} shared cases · model target {{r.model.target}}</p>
       @for(a of r.assumptions;track $index){<p>{{formatAssumption(a)}}</p>}
       <details><summary>Model, evaluation and evidence</summary>
@@ -209,7 +271,13 @@
         <p class="secondary">Use one shared baseline and objective for every option below.</p>
         @if(!data.catalog.baselines.length){<p><a [routerLink]="ws.link('baselines')" [queryParams]="ws.query">Capture a baseline</a> before starting a study.</p>}
         @else {
-          <app-run-inputs purpose="study" [catalog]="data.catalog" [problem]="submit.problem()"/>
+          @if(data.run){<p class="notice">Copied the saved baseline, objective and limits from
+            <a [routerLink]="ws.link('runs',data.run.id)" [queryParams]="ws.query">{{data.run.option_name}} v{{data.run.version_no}}</a>.
+            @if(origin().alternatives){
+              Review the available versions and choose a shared case set for the local model. Select at least two versions.
+            } @else {Select a prepared event below.}
+            Previous case changes and events stay with the saved run.</p>}
+          <app-run-inputs [purpose]="origin().run?'study-'+origin().run:'study'" [initial]="origin().baseline" [catalog]="data.catalog" [problem]="submit.problem()"/>
           <fieldset class="reviewable"><legend>Option versions · select the reference first</legend>
             <p class="soft" role="status">{{selected.length}} selected @if(selected.length){ · Reference {{title(selected[0]!)}} }</p>
             <div class="study-choices">
@@ -229,6 +297,21 @@
           <option value="">Choose a case set</option>
           @for(s of sets.value();track s.id){<option [value]="s.id">{{s.name}} · {{s.count}} {{s.method}}</option>}
         </select></label>
+        @if(currentSet();as set){
+          <p>{{set.count}} {{set.method==='fixed'?'fixed':'sampled'}} cases · {{set.frozen_at?'Inputs frozen':'Inputs freeze on first use'}}
+            @if(set.seed!=null){ · Seed {{set.seed}} · {{set.generator_version}} }</p>
+          <details><summary>Preview shared inputs</summary>
+            <p class="small-code">{{set.input_sha256}}</p>
+            @for(rule of set.ranges;track $index){
+              <p>{{rule.code ?? 'Staff limit'}} · {{rule.distribution}} · {{rule.values?.join(', ') ?? rule.value ?? rule.low}}
+                @if(rule.high!=null){to {{rule.high}}} {{rule.unit}} @if(rule.weights){ · weights {{rule.weights.join(', ')}}}</p>
+            }
+            @for(item of set.cases.slice(0,5);track item.id){
+              <p>{{item.name}} @for(change of item.changes;track $index){ · {{change.code ?? 'Staff limit'}} {{change.minutes!=null?change.minutes+' min change':change.people+' people'}} }</p>
+            }
+            @if(set.count>5){<p>First five cases shown. Open the study for every realised input.</p>}
+          </details>
+        }
         @if(ws.can('dt.option.edit')){
           <details><summary>Create a fixed or Monte Carlo set</summary>
             <div class="plan-form">
@@ -259,17 +342,17 @@
         </div>
         <p class="secondary">The local model learns from simulated examples. Scores are unvalidated for real operations. Approval stays with the decision owner.</p>
       </section>
-      <section class="panel paper">
+      @if(ws.can('dt.option.edit')){<section class="panel paper">
         <h2>Rehearse an event</h2>
         <div class="plan-form">
           <label>Prepared event <select [(ngModel)]="eventId"><option value="">Select an event</option>
             @for(e of data.events.items;track e.id){<option [value]="e.id">{{e.name}}</option>}
           </select></label>
-          <label>Minutes from baseline <input type="number" min="0" [(ngModel)]="eventOffset"></label>
+          <label>Minutes from baseline <input data-event-offset type="number" min="0" [(ngModel)]="eventOffset"></label>
         </div>
         <button class="primary launch-event" [disabled]="submit.busy()||!input()||!eventId||selected.length!==1" (click)="launch('rehearsals')">Rehearse one option</button>
         <p class="secondary">Select one option. The same event will be used for its revision.</p>
-      </section>
+      </section>}
     }@else{<p>Read-only access. Select a saved study to inspect its results.</p>}
   }
 }
