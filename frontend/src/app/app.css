@@ -4,22 +4,24 @@
 .login-page {
   position:relative;
   isolation:isolate;
-  --login-edge:clamp(32px,5vw,104px);
-  --mast-height:clamp(64px,10dvh,96px);
+  --login-edge:clamp(32px,4vw,88px);
+  --mast-height:clamp(58px,9dvh,84px);
   color-scheme:light;
-  --ink:#172044;
-  --muted:#59637d;
-  --hover:#edeeff;
+  --ink:#18232e;
+  --muted:#53606d;
+  --hover:#edf0f3;
   --amber:#834500;
   --coral:#b42336;
-  --login-accent:#4b3ec1;
+  --login-accent:#213649;
+  --login-outline:#f0ca9b;
   color:var(--ink);
-  background:#162743;
+  --login-matte:#182936;
+  background:var(--login-matte);
 }
 .login-page > header { position:static; background:none; border:0; }
 .login-page .mast { max-width:1800px; padding:6px var(--login-edge); min-height:var(--mast-height); }
-.login-page .wordmark { font-size:22px; gap:12px; white-space:nowrap; letter-spacing:-.7px; }
-.login-page .wordmark img { filter:brightness(.62) saturate(2.2) hue-rotate(78deg); }
+.login-page .wordmark { color:white; font-size:22px; gap:12px; white-space:nowrap; letter-spacing:-.7px; }
+.login-page .wordmark img { filter:grayscale(1) brightness(1.6); }
 .login-page > main { display:flex; flex-direction:column; max-width:1800px; padding:0; }
 .terrain {
   position:absolute;
@@ -28,28 +30,25 @@
   overflow:hidden;
   pointer-events:none;
 }
-.landscape { display:block; width:100%; height:100%; object-fit:cover; object-position:28% 40%; }
-@media(min-aspect-ratio:3/2) { .landscape { object-position:55% 40%; } }
+.landscape { display:block; width:100%; height:100%; object-fit:cover; object-position:16% 36%; }
 .terrain::after {
   content:'';
   position:absolute;
   inset:0;
   background:
-    linear-gradient(0deg,#081731e6,transparent 29%),
-    radial-gradient(ellipse 60% 38% at 7% 89%,#071832d4 0%,#0b1d3fb8 43%,transparent 92%);
+    radial-gradient(ellipse 60% 34% at 12% 1%,#0b2036c4,#0b203674 58%,transparent 90%),
+    radial-gradient(ellipse 74% 23% at 10% 100%,#081d2d99,#081d2d67 58%,transparent);
 }
 @media(max-width:820px) and (min-height:541px), (max-width:539px) {
-  .terrain { bottom:auto; height:clamp(310px,57dvh,740px); }
-  .terrain::after {
-    background:linear-gradient(transparent 38%,#0f21449e 53%,#112548cc 68%,#162743 91%);
-  }
-  .landscape { object-position:19% 43%; }
+  .terrain { bottom:auto; height:clamp(288px,calc(100dvh - 410px),840px); }
+  .landscape { object-position:15% 44%; }
+  .terrain::after { background:linear-gradient(#0b2036a8,transparent 34%,transparent 50%,#102433bf 68%,var(--login-matte) 94%); }
 }
 @media(max-width:759px) {
   .login-page { --login-edge:clamp(16px,5vw,30px); --mast-height:68px; }
   .login-page .wordmark { font-size:18px; gap:8px; }
 }
-@media(max-height:660px) {
+@media(max-width:820px) and (max-height:660px), (max-height:540px) {
   .login-page { --mast-height:56px; }
   .login-page .mast { padding-block:4px; }
 }

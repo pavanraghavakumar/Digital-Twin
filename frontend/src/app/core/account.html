@@ -2,52 +2,48 @@
   <div class="login-screen">
     <div class="identity">
       <div class="scene-intro">
-        <h1>Tactical Digital <span>Twin</span></h1>
-        <p>Follow both sides of a simulation in 3D.<br>Replay key decisions and compare outcomes.</p>
+        <h1>Tactical Digital Twin</h1>
+        <p>Explore land, sea and air scenarios in 3D. Replay decisions and compare outcomes.</p>
       </div>
-      <div class="scene-note">
-        <strong>Preview your next move</strong>
-        <span>Compare three options and see how the other side responds.</span>
-      </div>
-      <!-- Public catalogue facts only. The login test verifies them against the bundled scenarios. -->
-      <div class="scenario-summary">
-        <div class="catalogue-heading">
-          <strong id="scenario-total">24 scenarios</strong>
-          <div class="catalogue-details">
-            <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>64–96 seconds</span>
-            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></svg>4 phases each</span>
-          </div>
+      <div class="scene-footer">
+        <div class="scene-note">
+          <strong>Preview your next move</strong>
+          <span>Compare three plans and see how the other side responds.</span>
         </div>
-        <dl aria-labelledby="scenario-total">
-          <div>
-            <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 10 5l8 14H2Zm12-7 3-5 6 12h-5M7 10.3l2.1 1.6 2.3-1.5 2.2 1.6"/></svg>Land</dt>
-            <dd>8</dd>
+        <!-- Public catalogue facts only. The login test verifies them against the bundled scenarios. -->
+        <div class="scenario-summary">
+          <div class="catalogue-heading">
+            <strong id="scenario-total">24 scenarios</strong>
+            <div class="catalogue-details">
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>64–96 seconds</span>
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></svg>4 phases each</span>
+            </div>
           </div>
-          <div>
-            <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7q2.5-3 5 0t5 0 5 0 5 0M2 12q2.5-3 5 0t5 0 5 0 5 0M2 17q2.5-3 5 0t5 0 5 0 5 0"/></svg>Sea</dt>
-            <dd>8</dd>
-          </div>
-          <div>
-            <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 10 7 3v2l-7-1-.5 5 2.5 1.5v1l-4-1-4 1v-1l2.5-1.5-.5-5-7 1v-2l7-3 .6-6a1.4 1.4 0 0 1 2.8 0Z"/></svg>Air</dt>
-            <dd>8</dd>
-          </div>
-        </dl>
-        <ul class="catalogue-examples" aria-label="Examples by domain">
-          <li><span class="sr-only">Land examples</span>Dust ridge · Iron bridge</li>
-          <li><span class="sr-only">Sea examples</span>Twin fleets · Greywater</li>
-          <li><span class="sr-only">Air examples</span>Cloud escort · Glacier run</li>
-        </ul>
+          <dl aria-labelledby="scenario-total">
+            <div>
+              <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 10 5l8 14H2Zm12-7 3-5 6 12h-5M7 10.3l2.1 1.6 2.3-1.5 2.2 1.6"/></svg>Land</dt>
+              <dd>8</dd>
+            </div>
+            <div>
+              <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7q2.5-3 5 0t5 0 5 0 5 0M2 12q2.5-3 5 0t5 0 5 0 5 0M2 17q2.5-3 5 0t5 0 5 0 5 0"/></svg>Sea</dt>
+              <dd>8</dd>
+            </div>
+            <div>
+              <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 10 7 3v2l-7-1-.5 5 2.5 1.5v1l-4-1-4 1v-1l2.5-1.5-.5-5-7 1v-2l7-3 .6-6a1.4 1.4 0 0 1 2.8 0Z"/></svg>Air</dt>
+              <dd>8</dd>
+            </div>
+          </dl>
+          <ul class="catalogue-examples" aria-label="Examples by domain">
+            <li><span class="sr-only">Land examples</span>Dust ridge · Iron bridge</li>
+            <li><span class="sr-only">Sea examples</span>Twin fleets · Greywater</li>
+            <li><span class="sr-only">Air examples</span>Cloud escort · Glacier run</li>
+          </ul>
+        </div>
       </div>
     </div>
 
     <section class="welcome" aria-labelledby="sign-in">
       <div class="welcome-heading">
-        <div class="access-symbol" aria-hidden="true">
-          <svg viewBox="0 0 24 24" focusable="false">
-            <path d="M12 2 3.8 5.4v6c0 4.9 3.4 8.2 8.2 10.6 4.8-2.4 8.2-5.7 8.2-10.6v-6L12 2Z"/>
-            <path d="m8.5 11.8 2.3 2.3 4.9-5"/>
-          </svg>
-        </div>
         <h2 id="sign-in">Sign in</h2>
         @if (auth.notice(); as notice) {
           <p class="notice" role="status">{{ notice }}</p>
