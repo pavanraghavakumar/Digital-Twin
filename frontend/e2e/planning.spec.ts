@@ -59,8 +59,21 @@ async function prepare(page:Page){
   await expect(button(page,'Revise Availability assumption')).toBeFocused();
   const start=button(page,'Start');
   await expect(start).toBeEnabled();
+  // The save and its stream notification can each refresh the status strip.
+  // If Start becomes disabled during focus transfer, Enter would otherwise
+  // reopen the assumption dialog. Retry focus only, never the write.
+  await expect.poll(async()=>{
+    if (!await start.isEnabled()) return false;
+    await start.focus();
+    return start.evaluate(async el=>{
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+      return el.matches(':enabled:focus');
+    });
+  },{message:'Start has keyboard focus after the status refresh'}).toBe(true);
+  await expect(start).toBeFocused();
   const resumed=page.waitForResponse(r=>r.request().method()==='POST' && r.url().endsWith('/feed/start'));
-  await start.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(dialog(page)).toHaveCount(0);
   expect((await resumed).status()).toBe(200);
   await time(page,'09:30');
 }

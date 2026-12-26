@@ -13,6 +13,21 @@ The [scene guide](../scene-guide.md) now covers the land, sea and air library, t
 - **#79, #114 and #117**. Recovery rechecks privileged authority, file identity, staging integrity and retention ordering. A local test cannot approve the installation, key custody, disconnected recovery or independent security review.
 - **#109, #113 and #118**. Continue to require an authorised held-out dataset and independent evaluation. Fictional scores, synthetic training and self-tests cannot clear these gates.
 
+### Verified build 0c4a6e6
+
+The [clean Windows run](https://github.com/pavanraghavakumar/Digital-Twin/actions/runs/51947721912) passed 723 backend, 241 Angular and 72 standard browser tests. The five-session concurrency checks passed. The six opt-in cases skipped by that job passed separately on 6c89720, before the sign-in change. The production service matched 120 API paths and 102 served assets. The schema check returned `v24_analysis`, SQLite reported no foreign key violations and the worker was running.
+
+| Check | Observed | Limit |
+| --- | --- | --- |
+| North Hall | Chrome compared two baselines, verified the blocked inspection and three projections, replayed Fast, approved it as a separate owner and recorded completion at 09:54 with 136 staff-minutes. The review was inaccessible after logout. The same rationale, actuals and notes reappeared after signing in again. | An initial attempt timed out restarting the feed after saving an assumption. The unchanged repeat passed. The keyboard test now checks that Start retains focus during a refresh and sends Enter only once. |
+| Layout and controls | Edge passed 12 selected checks on repeat. Firefox ESR passed native 125%, 150% and 200% zoom checks and the selected keyboard workflows at 200%. | The first Edge run timed out clicking Submit information. Keep that observation in longer testing. Presentation hardware, assistive technology and human sign-off remain open. |
+| Visible change across five Chrome sessions | Twenty writes produced 100 list and map observations with no loss or duplication. Median 71.45 ms, p95 85.80 ms, p99 216.70 ms and maximum 242.90 ms. | All five first-write observations missed 100 ms. A separate 6c89720 trial missed 33 of 100. Both runs include cold samples. |
+| Load and restart | Against the same backend at 1db7cff, 100,100 entities survived reopening at sequence 133,102. In 60 seconds the client scheduled six million events, held 5,967,000 upstream and submitted 33,000. All submitted events were durable after two batch retries. | The rate including drain was 506.68 events/s. This misses 100,000/s. The host has two physical cores and about 8 GB of RAM. The independent sustained run is outstanding. |
+| Simulation | The synthetic 24-hour schedule took 2.602 s cold and 0.091 and 0.106 s warm with identical results. Paired workloads completed 200, 2,000 and 4,000 jobs. A cancelled batch rejected late publication. | The 48-handover schedule includes queueing and persistence. Its timings do not establish the advertised range on representative workloads. |
+| Recovery | The local installer rejected media missing a preview. It verified 1,669 signed files on intact media. Encrypted recovery into a second home restored 80 files and matched the digest and sequence of 12 records. A separate lost-response test retained exactly 204 unique feed records. | Temporary keys and loopback checks leave physical isolation, key custody and independent approval open. |
+
+The revised keyboard check passed all three Chrome rehearsals against the same production bundle. Both Fast runs finished at 09:54 with 136 staff-minutes. Lean finished at 09:59 with 83 staff-minutes. The check retries focus acquisition only. It still requires the real feed request, a 200 response, the 09:30 checkpoint, the correct decision and outcome, and a clean reset in a disposable store.
+
 The following sections describe earlier builds. Keep their measurements separate when comparing runs.
 
 ## Follow-up on the scenes
