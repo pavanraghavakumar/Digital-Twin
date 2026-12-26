@@ -11,7 +11,6 @@ from aimi.core.archives.service import (
     DB_KEY,
     ArchiveStore,
     active,
-    get_archive,
     journal,
     now,
     public,
@@ -48,6 +47,23 @@ def _release_leases(db, generation, stamp):
     )
 
 
+def _check_staged_content(store, manifest, rollback):
+    """Recheck bytes after staging, without holding SQLite's writer lock."""
+    seen = set()
+    for source in (manifest, rollback):
+        for key, meta in source["files"].items():
+            pin = meta["sha256"], meta["bytes"]
+            if pin not in seen:
+                store.blobs.verify(key, meta)
+                seen.add(pin)
+    for key, meta in manifest["files"].items():
+        if key == DB_KEY:
+            continue
+        path = local_file(store.content, key)
+        if not path.is_file() or path.stat().st_size != meta["bytes"] or digest(path) != meta["sha256"]:
+            raise ArchiveError(f"Staged content missing or changed for {key}.", 503, "ARCHIVE_UNAVAILABLE")
+
+
 def restore(store: ArchiveStore, archive_id: str, operation: str, expected: dict[str, str]):
     """Require explicit prior-generation confirmation. A committed operation is replayable."""
     with closing(connect(store.path)) as db:
@@ -62,7 +78,7 @@ def restore(store: ArchiveStore, archive_id: str, operation: str, expected: dict
                     raise ArchiveError("Operation ID has different inputs.", 409, "IDEMPOTENCY_MISMATCH")
                 return result
             raise ArchiveError("Prior operation was interrupted. Preview again and use a new operation ID.")
-        row, manifest, path = store.inspect(db, archive_id)
+        row, manifest, _ = store.inspect(db, archive_id)
         scope = row["scope_id"]
         if not expected or set(manifest["generations"]) != set(expected):
             raise ArchiveError("Confirm the exact set of affected exercises.")
@@ -72,6 +88,8 @@ def restore(store: ArchiveStore, archive_id: str, operation: str, expected: dict
         )
         try:
             rollback = store.snapshot(db, scope, generations, operation)
+            rollback_row, rollback_manifest = store.pinned(db, rollback["id"])
+            path = store.blobs.verify(DB_KEY, manifest["files"][DB_KEY])
             with closing(readonly(path)) as frozen:
                 candidates = [Candidate.stage(frozen, k, v) for k, v in manifest["generations"].items()]
                 for key in manifest["packages"]:
@@ -99,6 +117,7 @@ def restore(store: ArchiveStore, archive_id: str, operation: str, expected: dict
                 if not local.exists():
                     store.blobs.copy(original, local, meta["sha256"], file)
             store.checkpoint("before_activation")
+            _check_staged_content(store, manifest, rollback_manifest)
             result = {
                 "data_origin": "synthetic",
                 "operation_id": operation,
@@ -113,10 +132,11 @@ def restore(store: ArchiveStore, archive_id: str, operation: str, expected: dict
 
             def activate(conn):
                 store.check(conn)
-                if (
-                    active(conn, scope, members=expected) != expected
-                    or get_archive(conn, archive_id)["manifest_json"] != row["manifest_json"]
-                ):
+                for pinned in (row, rollback_row):
+                    current, _ = store.pinned(conn, pinned["id"])
+                    if current["manifest_json"] != pinned["manifest_json"]:
+                        raise ArchiveError("Archive or generation changed. Preview again.")
+                if active(conn, scope, members=expected) != expected:
                     raise ArchiveError("Archive or generation changed. Preview again.")
                 conn.execute("PRAGMA defer_foreign_keys=ON")
                 stamp = now()

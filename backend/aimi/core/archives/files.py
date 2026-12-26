@@ -93,9 +93,15 @@ def checked_key(key: str) -> str:
 
 
 def local_file(root: Path, key: str) -> Path:
-    path = root.joinpath(*checked_key(key).split("/"))
+    path = root
+    for part in ("", *checked_key(key).split("/")):
+        path = path / part
+        if path.is_symlink() or path.is_junction():
+            raise ArchiveError("Linked archive or package paths are unavailable.")
     if not path.resolve().is_relative_to(root.resolve()):
         raise ArchiveError("Package key escapes the local content directory.")
+    if path.is_file() and path.stat().st_nlink != 1:
+        raise ArchiveError("Linked archive or package files are unavailable.")
     return path
 
 
@@ -185,9 +191,15 @@ def inventory(db: sqlite3.Connection, scopes: dict[str, str]) -> tuple[dict, dic
 
 
 class BlobStore:
-    def __init__(self, root: Path):
-        self.root = root
+    def __init__(self, root: Path, *, base: Path | None = None):
+        self._base = base or root.parent
+        self._key = root.relative_to(self._base).as_posix()
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
+
+    @property
+    def root(self) -> Path:
+        # The archive directory can be redirected after a request has started.
+        return local_file(self._base, self._key)
 
     def blob(self, sha: str) -> Path:
         return local_file(self.root, checksum(sha))

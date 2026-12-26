@@ -10,7 +10,18 @@ Sign in with an account assigned to the exercise. Start at **Exercises**. On nar
 | Cloud Field · air | Choose **Cloud Field tour · Scripted**, then **Play**. | Inspect **PILOT-2** at 52 seconds. To see the landing, choose **LIFT** and enable **Include transport return**. The slider extends from 90 to 130 seconds. |
 | Blue Quay · maritime | Choose **Blue Quay tour · Scripted**. Choose **Locate submarine** and **Details**. | With **Depth cutaway** enabled, compare the depth at 44 seconds to the surface position at 56 seconds. |
 | Lantern Basin · paired fictional stories | Open **Lantern Basin** from Geography or Review. Choose either story and use **Play** or **Next event** through the final hold at 45 seconds. | Watch the other story in the same tab. **Compare endings** unlocks when both are fully covered. It compares the maps at minute 40. A jump on the slider skips viewing credit. Use **Replay** or return to the missed interval. **Back** returns to the original screen. |
-| Valley crossing · six-turn practice | Open **3D Combat** from the sidebar and expand **How to play**. In Blue command choose a move. On a phone, **Choose move** takes you straight to the controls. | Watch Red respond, inspect the turn result and choose the next move. **Skip** finishes the current animation. Use **Turn history** to replay exchanges, then **Return to current turn**. **Restart** clears the game. |
+| Battle library · 24 fictional scenarios | Choose **3D Combat**, select **Land**, **Sea** or **Air**, then open a card. Each environment has eight scenarios. | Open **Scene guide** to pause, read the objective and check the controls. Press **Play** to start or resume. The map, model and phase title follow one timeline. |
+| Valley crossing · six-turn practice | Open **3D Combat** from the sidebar, select **Go to six-turn practice** and expand **How to play**. In Blue command choose a move. On a phone, **Choose move** takes you straight to the controls. | Watch Red respond, inspect the turn result and choose the next move. **Skip** finishes the current animation. Use **Turn history** to replay exchanges, then **Return to current turn**. **Restart** clears the game. |
+
+## Follow a scenario from start to finish
+
+1. Open a card. Reduced motion starts paused. Pick **Overview** for the whole scene or **Follow** and a name for one item. Open the guide when you need time to read.
+2. Use the four chapter buttons or the time slider to move through the scenario. The End key on the slider goes to the result. **Enlarge** expands the scene. Escape returns from the enlarged view.
+3. Before the last chapter, compare the options under **Next phase**. Scroll past the map on small screens. A preview uses local game rules. Pick a choice and resume playback to see its effect.
+4. At the result, **Replay** uses the same choices. **New variation** starts another local run. **Next battle** stays in the selected environment. **Close battle** returns keyboard focus to the original card.
+5. If graphics fail, keep using the map and timeline. **Retry 3D** or **Retry graphics** tries again at the current time. The reduced-detail view stays available if hardware rendering is unavailable.
+
+This library is fictional. Its scores and previews never become observed reports, recommendations or approvals. They provide no evidence for the independently tested behaviour model in #109. [Browser checks](../frontend/e2e/library-guidance.spec.ts) exercise every card with hardware rendering disabled. [Additional checks](../frontend/e2e/encounters.spec.ts) cover normal playback, changing options and mobile controls.
 
 ## When the scene looks still
 

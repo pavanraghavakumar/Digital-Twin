@@ -18,7 +18,9 @@
       <button type="button" class="quiet" (click)="review(null)">Return to live</button></div>
   } @else {
     @if(channel.state()==='reconnecting' || view.problem()){
-      <p class="notice" role="alert">Live data may be incomplete. The last verified picture is retained while reconnecting.</p>
+      <p class="notice" role="alert">Live data may be incomplete. @if(view.value()){Showing the last verified picture.}</p>
+    }@else if(channel.state()==='polling'){
+      <p class="notice" role="status">The event stream is unavailable. Checking for updates every two seconds.</p>
     }
     <app-info-intake/>
   }
@@ -45,8 +47,8 @@
         <div><h2>{{data.total}} matching {{data.total===1?'record':'records'}}</h2>
           <p class="soft">Receipt {{data.as_of_seq}} · As of {{data.as_of_at|date:'yyyy-MM-dd HH:mm:ss':'UTC'}} UTC</p></div>
         <form class="actions" (ngSubmit)="review(sequence)">
-          <label>Receipt to replay<input type="number" name="seq" min="0" [max]="data.seq" [(ngModel)]="sequence" required/></label>
-          <button class="quiet" type="submit" [disabled]="sequence==null || sequence<0 || sequence>data.seq">Replay receipt</button>
+          <label>Receipt to replay<input type="number" name="seq" min="0" step="1" [max]="data.seq" [(ngModel)]="sequence" required/></label>
+          <button class="quiet" type="submit" [disabled]="sequence==null || sequence%1!==0 || sequence<0 || sequence>data.seq">Replay receipt</button>
         </form>
       </div>
       <div class="info-summary">
@@ -97,6 +99,11 @@
       } @else {<p>No records match. Clear filters or check the source history.</p>}
     </section>
   } @else if(view.problem()){<button class="quiet" type="button" (click)="first();reset()">Restart this search</button>}
-  @if(selected();as id){<app-info-evidence [recordId]="id" [receipt]="replay()" (dismiss)="selected.set('')"/>}
+  @if(selected();as id){
+    @if(view.value() && !selectedRow()){
+      <p class="notice" role="status">The selected record is outside this page of results. Its evidence remains open below.</p>
+    }
+    <app-info-evidence [recordId]="id" [receipt]="replay()" (dismiss)="selected.set('')"/>
+  }
 </div>
 }

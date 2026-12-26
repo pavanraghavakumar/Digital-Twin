@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, inject, signal, viewChild, ElementRef 
 import { NavigationEnd, NavigationError, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { NgTemplateOutlet } from '@angular/common';
+import { Location, NgTemplateOutlet } from '@angular/common';
 import { IconComponent, initials } from './shared/icon';
 import { timeout, type Observable, type Subscription } from 'rxjs';
 import { AuthService } from './core/session';
@@ -24,10 +24,12 @@ export class AppComponent {
   readonly operator = computed(() => this.auth.allowed('dt.exercise.read'));
   readonly matchPage = {paths:'subset', queryParams:'ignored', matrixParams:'ignored', fragment:'ignored'} as const;
   private readonly router = inject(Router);
-  readonly route = signal(this.router.url);
+  // Router.url is still "/" while the initial lazy route loads. Paint the
+  // requested shell immediately, then use NavigationEnd for resolved redirects.
+  readonly route = signal(inject(Location).path(true) || '/');
   readonly loadFailed = signal(false);
   reload() { window.location.reload(); }
-  readonly loginPage = computed(() => this.route().split(/[?#]/)[0] === '/login' && !this.auth.store.session());
+  readonly loginPage = computed(() => /^\/login\/?(?:[?#]|$)/.test(this.route()) && !this.auth.store.session());
   readonly protectedArea = computed(() => /^\/(dt|admin|account)(\/|$)/.test(this.route()));
   readonly initials = initials;
   readonly compact = signal(false);

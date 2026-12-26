@@ -33,7 +33,15 @@ def main(argv: list[str] | None = None):
                 parser.error("Administrator authentication failed.")
             finally:
                 del secret
-        result = ArchiveStore(args.db, args.actor).create(args.scope)
+
+        def reauthorize(db):
+            # The prompt and online backup can both outlive a password rotation.
+            if not db.execute(
+                "SELECT 1 FROM core_user WHERE id=? AND password_hash=?", (args.actor, record[0])
+            ).fetchone():
+                raise ArchiveError("Administrator authentication failed.", 403, "PERMISSION_DENIED")
+
+        result = ArchiveStore(args.db, args.actor, reauthorize=reauthorize).create(args.scope)
     except ArchiveError as exc:
         parser.error(str(exc))
     except StorageError, sqlite3.Error, OSError:

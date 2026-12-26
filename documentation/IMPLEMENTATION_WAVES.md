@@ -1,5 +1,7 @@
 # Digital Twin v2.4 implementation waves
 
+[Integrated library and service recovery](../docs/test-rounds/application-review.md#integrated-library-and-service-recovery) records Wave 6 changes and the remaining Wave 7 checks. The [scene guide](../docs/scene-guide.md) separates fictional playback from recorded evidence. All seven wave gates remain in force.
+
 [Master tracker #107](https://github.com/pavanraghavakumar/Digital-Twin/issues/107) · [All issues](https://github.com/pavanraghavakumar/Digital-Twin/issues) · [Source plan, §§10 and 12](IMPLEMENTATION_PLAN_Digital_Twin_v2.4_FINAL.md) · Reviewed 26 December 2026
 
 **Seven major waves cover 117 issues.** Issues #1–#106 deliver and verify the original demo. #107 tracks delivery, [#108](https://github.com/pavanraghavakumar/Digital-Twin/issues/108) adds the Wave 5 story scorecard and [#109](https://github.com/pavanraghavakumar/Digital-Twin/issues/109) adds the Wave 6 adversary AI model. Start with [#1](https://github.com/pavanraghavakumar/Digital-Twin/issues/1), then develop #2, #3, #8, #12 and #13 in parallel. Do not begin Wave 2 until [#14](https://github.com/pavanraghavakumar/Digital-Twin/issues/14) records approval.

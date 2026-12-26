@@ -4,6 +4,17 @@
 
 Use the [capability matrix](../../documentation/PRODUCT_TRACEABILITY.md), [issue-by-issue verification register](ticket-review.md), [seven-wave order](../../documentation/IMPLEMENTATION_WAVES.md) and [handoff procedure](wave-handoff.md) together. These runs used successive local builds. They cannot supply an independent release decision.
 
+## Integrated library and service recovery
+
+The [scene guide](../scene-guide.md) now covers the land, sea and air library, the separate six-turn game and the exercise tours. The login artwork, navigation, all 24 previews, models and fallback belong in the same build. Run `tools/verify_runtime.py` against a fresh production build to check the local catalogue and source assets, served bytes, entry points, schema, worker and API contract. Use a clean checkout for this check. A different untracked file under public also counts as a source change.
+
+- **#103 and #104**. Chrome visited all 24 cards with WebGL disabled, verified their objectives, timelines and local results, and returned focus to each card. One card in each environment also exercised guide pause, canvas repaint, chapter selection, graphics retry and enlargement. Sign-in passed the narrow, slow-route, validation and same-browser pixel checks. Full device and independent presentation reviews remain open.
+- **#111, #112, #115 and #116**. Journal writes now batch validated rows and preload current winners within a bounded query. The authenticated stream wakes on commit, rechecks permissions and still supports replay. Angular resynchronises if event streaming fails and protects in-flight edits. The focused information suite passed 26 tests with all 106 branches in fusion covered. Use the five-session browser profile and the sustained load trial for acceptance. SQL call counts alone cannot establish either target.
+- **#79, #114 and #117**. Recovery rechecks privileged authority, file identity, staging integrity and retention ordering. A local test cannot approve the installation, key custody, disconnected recovery or independent security review.
+- **#109, #113 and #118**. Continue to require an authorised held-out dataset and independent evaluation. Fictional scores, synthetic training and self-tests cannot clear these gates.
+
+The following sections describe earlier builds. Keep their measurements separate when comparing runs.
+
 ## Follow-up on the scenes
 
 The [clean Windows run on 178c0f4](https://github.com/pavanraghavakumar/Digital-Twin/actions/runs/51931162581) passed 698 backend tests with one warning, 202 frontend tests, 60 standard browser cases and the five-session concurrency checks. Local Chrome and Edge each passed the 60 standard cases. This supersedes the outstanding regression note below for that revision. Six opt-in cases were excluded from the standard command.

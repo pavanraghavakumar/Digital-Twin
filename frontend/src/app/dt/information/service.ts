@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
-import { EMPTY, Observable, defer, expand, map, reduce, timeout } from 'rxjs';
+import { EMPTY, Observable, Subject, defer, expand, map, reduce, timeout } from 'rxjs';
 import type { GetInformationSnapshotResponse } from '../../core/openapi';
 import { InvalidPayload } from '../../core/identity';
 import { exerciseUrl, Query, writeOptions } from '../api';
@@ -27,7 +27,10 @@ export class InformationApi {
   readonly ws=new Workspace();
   readonly scope=this.ws.scope;
   readonly url=exerciseUrl(this.scope.exercise)+'/information';
-  readonly refresh=signal(0);
+  // Deliver every event to the interested views, even when the browser batches
+  // several notifications into one render. Each view coalesces its own reads.
+  private readonly notifications=new Subject<Change|undefined>();
+  readonly changes=this.notifications.asObservable();
   readonly canManage=()=>this.ws.can('dt.baseline.create');
   readonly canWrite=()=>this.ws.can('dt.report.ingest');
   readonly canResolve=()=>this.ws.can('dt.assumption.record');
@@ -56,13 +59,15 @@ export class InformationApi {
   write<T extends Stamp>(path:string,body:unknown,version?:number,method='POST') {
     return this.accept(this.http.request<T>(method,this.url+path,{body,...writeOptions(this.scope.generation,version)}));
   }
-  last?:Change;
-  changed(event?:Change){this.last=event;this.refresh.update(n=>n+1);}
+  changed(event?:Change){
+    if(this.active())untracked(()=>this.notifications.next(event));
+  }
 }
 
 /** Schedule at most one trailing read if another event arrives during a read. */
 export class LiveView<T> extends View<T> {
   private pending=false;
+  override clear(){this.pending=false;super.clear();}
   constructor(request:()=>Observable<T>,identity:()=>string=()=>'') {
     super(request,identity);
     effect(()=>{
@@ -83,28 +88,46 @@ export interface Change extends Stamp {
 }
 export function reconcile(event:Change,scope:{exercise:string;generation:string},after:number) {
   operational(event,scope.generation);
-  if(event.scope_id!==scope.exercise || event.topic==='resync' || !Number.isSafeInteger(event.predecessor)) return 'resync';
+  if(event.scope_id!==scope.exercise || !Number.isSafeInteger(event.predecessor) || event.predecessor<0 ||
+     (event.record_ids!==undefined && (!Array.isArray(event.record_ids) ||
+       event.record_ids.some(id=>typeof id!=='string'||!id))))return 'resync';
   if(event.topic==='freshness') return event.seq===after ? 'refresh':'resync';
+  if(!['information.source.registered','information.source.updated','information.field.resolved',
+       'information.reports.received'].includes(event.topic))return 'resync';
   if(event.seq<=after) return 'duplicate';
   return event.predecessor===after ? 'refresh':'resync';
 }
 
 /** A speculative cursor lives only on this connection. Reconnect from the last rendered snapshot. */
 export class InformationChannel {
-  readonly state=signal<'connecting'|'live'|'reconnecting'|'replay'|'resync'|'closed'>('connecting');
+  readonly state=signal<'connecting'|'live'|'reconnecting'|'polling'|'replay'|'resync'|'closed'>('connecting');
   private stream?:EventSource;
   private attempt=0;
   private timer?:ReturnType<typeof setTimeout>;
+  private opening?:ReturnType<typeof setTimeout>;
   private cursor=0;
   constructor(private api:InformationApi,private applied:()=>number|null,private refresh:(event?:Change)=>void) {
     api.ws.destroy.onDestroy(()=>this.close());
   }
-  close(state:'closed'|'replay'|'resync'='closed') {
-    this.stream?.close();
+  close(state:'closed'|'replay'|'resync'|'polling'|'reconnecting'='closed') {
+    const stream=this.stream;
     this.stream=undefined;
+    stream?.close();
     clearTimeout(this.timer);
+    clearTimeout(this.opening);
     this.timer=undefined;
     this.state.set(state);
+  }
+  retry(poll=false){
+    if(this.timer || !this.api.active())return;
+    this.close(poll?'polling':'reconnecting');
+    const delay=poll?2000:Math.min(15000,500*2**Math.min(5,this.attempt++));
+    this.timer=setTimeout(()=>{
+      this.timer=undefined;
+      // Wait for a successful read before reconnecting. Its seq is the
+      // applied cursor, even if a packet arrived just before disconnection.
+      if(this.api.active())this.refresh();
+    },delay);
   }
   start() {
     const after=this.applied();
@@ -113,14 +136,17 @@ export class InformationChannel {
     this.state.set('connecting');
     const scope=this.api.scope;
     const query=new URLSearchParams({generation:scope.generation,after:String(after)});
-    const source=this.stream=new EventSource(this.api.url+'/stream?'+query);
+    let source:EventSource;
+    try{source=this.stream=new EventSource(this.api.url+'/stream?'+query);}
+    catch{this.retry(true);return;}
     const valid=()=>this.stream===source && this.api.active();
+    this.opening=setTimeout(()=>{if(valid())this.retry();},10000);
     const recover=()=>{
       if(!valid())return;
       this.close('resync');
       this.refresh();
     };
-    source.onopen=()=>{if(valid()){this.state.set('live');this.attempt=0;}};
+    source.onopen=()=>{if(valid()){clearTimeout(this.opening);this.state.set('live');this.attempt=0;}};
     source.onmessage=event=>{
       if(!valid())return;
       try {
@@ -128,7 +154,12 @@ export class InformationChannel {
         const decision=reconcile(change,scope,this.cursor);
         if(decision==='resync'){recover();return;}
         if(decision==='duplicate')return;
-        if(change.snapshot)operational(change.snapshot,scope.generation);
+        if(change.snapshot){
+          const snapshot=operational(change.snapshot,scope.generation);
+          if(snapshot.seq!==change.seq || snapshot.as_of_seq!==change.seq || snapshot.replay){
+            recover();return;
+          }
+        }
         this.cursor=change.seq;
         this.refresh(change);
       } catch {recover();}
@@ -139,14 +170,6 @@ export class InformationChannel {
       this.api.ws.api.store.invalidateScope();
       void this.api.ws.router.navigateByUrl('/dt/exercises');
     });
-    source.onerror=()=>{
-      if(!valid())return;
-      this.close();
-      this.state.set('reconnecting');
-      this.timer=setTimeout(()=>{
-        this.timer=undefined;
-        if(this.api.active()){this.refresh();this.start();}
-      },Math.min(15000,500*2**this.attempt++));
-    };
+    source.onerror=()=>{if(valid())this.retry();};
   }
 }

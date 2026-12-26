@@ -36,6 +36,7 @@ from aimi.dt import (
 )
 from aimi.dt.decisions import routes as decisions
 from aimi.dt.fixture.router import router as fixture
+from aimi.dt.information.connections import information_lifespan
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_WEB = ROOT / "frontend/dist/aimi/browser"
@@ -128,6 +129,7 @@ def create_app(
     verify_factor=None,
 ) -> FastAPI:
     app = ContractApp(
+        lifespan=information_lifespan,
         title="AIMI Digital Twin",
         version="2.4.0",
         docs_url=None,

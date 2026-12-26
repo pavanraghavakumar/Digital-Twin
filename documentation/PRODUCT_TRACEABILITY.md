@@ -1,5 +1,7 @@
 # Digital Twin v2.4 · capability and acceptance record
 
+[Integrated library and service recovery](../docs/test-rounds/application-review.md#integrated-library-and-service-recovery) records Wave 6 changes and the remaining Wave 7 checks. The [scene guide](../docs/scene-guide.md) separates fictional playback from recorded evidence. All seven wave gates remain in force.
+
 **Engineering review · 26 December 2026 · HOLD**
 The trials below used successive local builds on `main`. They do not constitute a single frozen, independently witnessed release round. “Pass in trial” applies only to the named observations. No claim of product equivalence, approval to deploy, security certification or human acceptance follows.
 

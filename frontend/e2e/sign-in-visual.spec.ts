@@ -18,10 +18,10 @@ test('R5 · the sign-in form renders identically after mobile reflow and a reloa
     await expect(form.locator('#password')).toHaveValue('');
     await username.focus();
     await expect(username).toBeFocused();
-    await page.evaluate(async()=>{
-      const image=new Image();
-      image.src='/exercise-terrain.webp';
+    await page.locator('.login-page .landscape').evaluate(async el=>{
+      const image=el as HTMLImageElement;
       await Promise.all([image.decode(),document.fonts.ready]);
+      if(!image.naturalWidth || !image.naturalHeight)throw new Error('Login background failed to decode');
       await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
     });
     // Settle each rendering independently. Never retry a difference between the

@@ -1,6 +1,9 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { map } from 'rxjs';
+import { InvalidPayload } from '../../core/identity';
 import type { GetInformationEvidenceResponse, Report, Resolve, ResolveInformationFieldResponse, Winner } from '../../core/openapi';
 import { LabelPipe, part } from '../api';
 import { Action, QueryStatusComponent, SubmitProblemComponent } from '../planning/state';
@@ -34,9 +37,16 @@ export class EvidenceComponent {
   readonly recordId=input.required<string>();
   readonly receipt=input.required<number|null>();
   readonly dismiss=output<void>();
-  readonly cursor=signal('');
-  readonly view=new LiveView(()=>this.api.read<GetInformationEvidenceResponse>('/records/'+part(this.recordId())+'/evidence',
-    params({cursor:this.cursor(),as_of_seq:this.receipt(),limit:50})),
+  readonly cursor=linkedSignal<string>(()=>{this.recordId();this.receipt();return '';});
+  readonly view=new LiveView(()=>{
+    const id=this.recordId(),receipt=this.receipt();
+    return this.api.read<GetInformationEvidenceResponse>('/records/'+part(id)+'/evidence',
+      params({cursor:this.cursor(),as_of_seq:receipt,limit:50})).pipe(map(data=>{
+        if(data.record?.id!==id || data.as_of_seq!==(receipt??data.seq) ||
+          !Array.isArray(data.items) || data.items.some(row=>row.record_id!==id||row.seq>data.as_of_seq))throw new InvalidPayload();
+        return data;
+      }));
+  },
     ()=>JSON.stringify([this.recordId(),this.receipt(),this.cursor()]));
   readonly save=new Action();
   readonly choice=signal<{record:string;version:number;field:Winner}|null>(null);
@@ -45,34 +55,44 @@ export class EvidenceComponent {
   constructor(){
     effect(()=>{
       const id=this.recordId();
-      untracked(()=>{this.cursor.set('');this.clear();this.message.set('');});
+      this.receipt();
+      untracked(()=>{this.clear();this.message.set('');});
       if(!id)throw new Error('Missing record.');
     });
-    effect(()=>{if(this.api.refresh() && this.receipt()==null)untracked(()=>{
-      const event=this.api.last;
-      if(event && event.topic!=='freshness' && Array.isArray(event.record_ids) && !event.record_ids.includes(this.recordId()))return;
+    this.api.changes.pipe(takeUntilDestroyed()).subscribe(event=>{
+      if(this.receipt()!=null)return;
+      // Cursors are bound to the whole journal sequence. An unrelated receipt
+      // can leave this record intact but invalidate the next page token.
+      if(event && event.topic!=='freshness' && !this.cursor() && !this.view.value()?.next_cursor &&
+        Array.isArray(event.record_ids) && !event.record_ids.includes(this.recordId()))return;
       if(this.cursor())this.cursor.set('');
       else this.view.reconcile();
-    });});
+    });
   }
   clear(){this.reason=this.reportId='';this.choice.set(null);this.save.problem.set(null);}
   begin(field:Winner){
     const record=this.view.value()?.record;
     this.clear();
-    if(record)this.choice.set({record:record.id,version:record.version,field});
+    if(record?.id===this.recordId() && this.receipt()==null && this.api.canResolve())
+      this.choice.set({record:record.id,version:record.version,field});
     this.message.set('');
   }
   resolve(){
     const selected=this.choice();
-    if(!this.api.canResolve() || this.receipt()!=null || !selected || selected.record!==this.recordId() ||
-       selected.version!==this.view.value()?.record.version || this.reason.trim().length<10 || !this.reportId)return;
+    const evidence=this.view.value();
+    if(this.save.busy() || !this.api.canResolve() || this.receipt()!=null || !selected || selected.record!==this.recordId() ||
+       !evidence || selected.version!==evidence.record.version || selected.record!==evidence.record.id ||
+       this.reason.trim().length<10 || !evidence.items.some(item=>item.id===this.reportId && item.values[selected.field.field]!=null))return;
     const body:Resolve={field:selected.field.field,reason:this.reason.trim(),report_id:this.reportId,
       supersedes_id:selected.field.head_resolution_id};
     this.save.run(this.api.write<ResolveInformationFieldResponse>('/records/'+part(selected.record)+'/resolutions',body,selected.version),result=>{
-      if(selected.record===this.recordId()){
+      if(selected===this.choice() && selected.record===this.recordId() && this.reason.trim()===body.reason && this.reportId===body.report_id){
         this.clear();this.message.set('Resolution recorded at receipt '+result.seq+'. All claims are retained.');
       }
       this.api.changed();
-    },problem=>{if(problem.version!=null)this.view.refresh();});
+    },problem=>{
+      if(selected!==this.choice() || selected.record!==this.recordId())this.save.problem.set(null);
+      else if(problem.version!=null)this.view.reconcile();
+    });
   }
 }

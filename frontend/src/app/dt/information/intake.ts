@@ -1,6 +1,7 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import type { BusinessBatch, BusinessReport, BusinessValues, EditInformationSourceData, EditInformationSourceResponse,
   ListInformationActorsResponse, ListInformationQuarantineResponse, RegisterInformationSourceResponse, Source,
   SourceInput, SubmitInformationReportsResponse } from '../../core/openapi';
@@ -50,52 +51,60 @@ export class IntakeComponent {
   readonly receipt=signal<SubmitInformationReportsResponse|null>(null);
   readonly loading=signal(false);
   private readFile=0;
+  private retry?:{signature:string;request:Observable<SubmitInformationReportsResponse>};
   draft=freshSource();
   entry=blank();
   reason='';
   constructor(){
-    effect(()=>{if(this.api.refresh())untracked(()=>{
-      const event=this.api.last;
+    this.api.changes.pipe(takeUntilDestroyed()).subscribe(event=>{
       if(!event || event.topic.startsWith('information.source.'))this.sources.reconcile();
-      if(this.historyId() && (!event || event.topic==='information.reports.received')){
+      if(this.historyId() && (!event || event.topic==='information.reports.received' ||
+        (event.topic!=='freshness' && (this.cursor()||this.history.value()?.next_cursor)))){
         if(this.cursor())this.cursor.set('');
         else this.history.reconcile();
       }
-    });});
+    });
   }
   register() {
-    if(!this.api.canManage())return;
+    if(!this.api.canManage() || this.registerAction.busy())return;
+    const original=JSON.stringify(this.draft);
     const body={...this.draft};
     if(body.adapter==='operator_v1')delete body.actor_id;
     this.registerAction.run(this.api.write<RegisterInformationSourceResponse>('/sources',body),source=>{
       this.message.set('Registered '+source.code+' · Source ID '+source.id);
-      this.draft=freshSource();
+      if(JSON.stringify(this.draft)===original)this.draft=freshSource();
       this.api.changed();
     });
   }
   update(s:Source){
-    if(!this.api.canManage() || this.reason.trim().length<5)return;
+    if(!this.api.canManage() || this.reason.trim().length<5 || this.editAction.busy())return;
     const body:EditInformationSourceData['body']={enabled:!s.enabled,reason:this.reason.trim()};
     this.editAction.run(this.api.write<EditInformationSourceResponse>('/sources/'+part(s.id),body,s.version,'PATCH'),result=>{
-      this.editing.set(null);this.reason='';
+      if(this.editing()===s && this.reason.trim()===body.reason){this.editing.set(null);this.reason='';}
       this.message.set(result.code+(result.enabled?' enabled.':' disabled. No further submissions will be accepted.'));
       this.api.changed();
-    },()=>this.sources.refresh());
+    },()=>{if(this.editing()!==s)this.editAction.problem.set(null);this.sources.reconcile();});
   }
   show(id:string){this.cursor.set('');this.historyId.set(id);}
   choose(id:string){
+    this.retry=undefined;
     this.readFile++;this.loading.set(false);this.parseError.set('');this.batch.set(null);this.receipt.set(null);
     this.receive.problem.set(null);this.author.set(id);
   }
   async load(input:HTMLInputElement){
     const file=input.files?.item(0),s=this.source(),token=++this.readFile;
-    this.parseError.set('');this.batch.set(null);
+    this.parseError.set('');this.batch.set(null);this.loading.set(false);
     if(!file || !s)return;
     this.loading.set(true);
     try{
       if(file.size>1048576 || !file.name.toLowerCase().endsWith('.json'))throw new Error('Invalid file.');
       const text=await file.text();
-      if(token===this.readFile && this.api.active())this.batch.set(localBatch(text,s));
+      if(token!==this.readFile || !this.api.active())return;
+      const source=this.source();
+      if(!source?.writable || source.id!==s.id || source.version!==s.version){
+        this.parseError.set('Source access changed. Select an authorised source and choose the file again.');return;
+      }
+      this.batch.set(localBatch(text,source));
     } catch {
       if(token===this.readFile)this.parseError.set('Choose a local business_v1 JSON file up to 1 MiB with 1–1,000 reports for this exact source.');
     } finally {if(token===this.readFile)this.loading.set(false);}
@@ -114,12 +123,26 @@ export class IntakeComponent {
       ...(d.corrects_id.trim()?{corrects_id:d.corrects_id.trim()}:{}),values}]};
   }
   submit(s:Source){
-    if(!this.api.canWrite() || !s.writable || s.id!==this.source()?.id)return;
+    const source=this.source();
+    if(this.receive.busy() || this.loading() || !this.api.canWrite() || !s.writable || !source?.writable ||
+      !source.enabled || s.id!==source.id || s.version!==source.version)return;
     this.parseError.set('');this.receipt.set(null);
     const body=s.adapter==='operator_v1'?this.manual(s):this.batch();
     if(!body){this.parseError.set('Supply an observation time and one or more business fields. A local point needs an area and both coordinates.');return;}
-    this.receive.run(this.api.write<SubmitInformationReportsResponse>('/reports',body,s.version),result=>{
-      this.receipt.set(result);this.entry=blank();this.batch.set(null);this.api.changed();
+    // Reuse the request (and its idempotency key) after a lost response.
+    // Changed input or a new source revision always represents a new operation.
+    const signature=JSON.stringify([s.version,body]);
+    if(this.retry?.signature!==signature)this.retry={signature,
+      request:this.api.write<SubmitInformationReportsResponse>('/reports',body,s.version)};
+    const original=JSON.stringify(this.entry);
+    this.receive.run(this.retry.request,result=>{
+      this.retry=undefined;
+      if(this.author()===s.id){
+        this.receipt.set(result);
+        if(s.adapter==='operator_v1' && JSON.stringify(this.entry)===original)this.entry=blank();
+        if(this.batch()===body)this.batch.set(null);
+      }
+      this.api.changed();
     },problem=>{if(problem.version!=null)this.sources.refresh();});
   }
   stamp(){this.entry.observed=now();}

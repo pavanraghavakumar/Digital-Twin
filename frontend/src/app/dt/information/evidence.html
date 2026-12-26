@@ -1,4 +1,5 @@
 <app-query-status [view]="view" label="record evidence"/>
+@if(!view.value()){<button type="button" class="quiet" (click)="dismiss.emit()">Close evidence</button>}
 @if(view.value();as data){
   @let row=data.record;
   <article class="panel paper info-detail plan-stack" [attr.data-key]="row.business_key" [attr.data-status]="row.status">

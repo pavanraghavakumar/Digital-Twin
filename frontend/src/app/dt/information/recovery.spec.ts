@@ -1,0 +1,266 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiHeaders } from '../../core/api';
+import type { GetInformationSnapshotResponse, Source } from '../../core/openapi';
+import { SessionStore } from '../../core/session';
+import { EvidenceComponent } from './evidence';
+import { InformationPageComponent, verifiedSnapshot } from './information';
+import { IntakeComponent } from './intake';
+
+class Transport extends EventTarget {
+  static current:Transport;
+  closed=false;
+  onopen?:()=>void;
+  onmessage?:(event:{data:string})=>void;
+  onerror?:()=>void;
+  constructor(readonly url:string){super();Transport.current=this;}
+  close(){this.closed=true;}
+  receive(value:unknown){this.onmessage?.({data:JSON.stringify(value)});}
+}
+
+const at='2026-12-26T08:00:00Z';
+const stamp=(seq:number)=>({seq,data_origin:'operational' as const,generation:'g',server_at:at,operation_id:'op'});
+const point=(id:string,area:string,seq:number)=>({
+  id,business_key:id,name:id,seq,area,status:'available' as const,freshness:'current' as const,
+  has_conflict:false,fields:[],version:seq,x_m:10,y_m:4,received_at:at,
+});
+const snapshot=(seq:number,area='A'):GetInformationSnapshotResponse=>({
+  ...stamp(seq),items:[point('first','A',seq),point('selected',area,seq)],total:2,areas:[],
+  counts:{available:2},conflicts:0,stale:0,as_of_seq:seq,as_of_at:at,replay:false,next_transition_at:null,next_cursor:null,
+});
+const change=(seq:number,ids:string[]=[],topic='information.reports.received')=>({
+  ...stamp(seq),scope_id:'x',predecessor:seq-1,topic,record_ids:ids,
+});
+const source:Source={id:'s',code:'OFFICE',name:'Office',adapter:'operator_v1',enabled:true,writable:true,
+  version:1,actor_id:'u',created_by:'u',created_at:at,interval_minutes:10,trust:80};
+const sources={...stamp(1),items:[source],total:1,next_cursor:null};
+
+describe('operational updates in a scoped session',()=>{
+  let http:HttpTestingController,store:SessionStore,fixture:ComponentFixture<InformationPageComponent>;
+  let page:InformationPageComponent;
+  const request=(suffix:string)=>http.expectOne(req=>req.url.endsWith('/information/'+suffix));
+  function render(){
+    fixture.detectChanges();
+    TestBed.tick();
+  }
+  function begin(){
+    fixture=TestBed.createComponent(InformationPageComponent);
+    page=fixture.componentInstance;
+    render();
+    request('sources').flush(sources);
+    return request('snapshot');
+  }
+  function online(){
+    begin().flush(snapshot(1));render();
+    Transport.current.onopen?.();
+    return Transport.current;
+  }
+  beforeEach(()=>{
+    vi.useFakeTimers();
+    vi.stubGlobal('EventSource',Transport);
+    TestBed.configureTestingModule({providers:[
+      provideRouter([]),provideHttpClient(withInterceptors([apiHeaders])),provideHttpClientTesting(),
+    ]});
+    http=TestBed.inject(HttpTestingController);
+    store=TestBed.inject(SessionStore);
+    store.establish({actor:'u',csrf:'test-token',expiresAt:Date.now()+120000,permissions:[],grants:[{
+      exercise:'x',generation:'g',version:'1',permissions:['dt.exercise.read','dt.report.ingest','dt.assumption.record'],
+      options:[],decisions:[],links:{},
+    }]});
+    store.select('x','g');
+  });
+  afterEach(()=>{
+    fixture?.destroy();
+    vi.useRealTimers();vi.unstubAllGlobals();
+    http.verify({ignoreCancelled:true});
+  });
+
+  it('renders a complete packet immediately, cancels older reads and follows a transferred selection',()=>{
+    const stream=online();
+    page.choose(page.rows()[1]!);
+    page.refresh();
+    const slow=request('snapshot');
+    stream.receive({...change(2,['selected']),snapshot:snapshot(2,'B')});
+    expect(slow.cancelled).toBe(true);
+    expect(page.mapArea()).toBe('B');
+    expect(page.points().map(p=>p.row.id)).toEqual(['selected']);
+    expect(page.view.value()?.seq).toBe(2);
+    stream.receive(change(2));
+    http.expectNone(r=>r.url.endsWith('/snapshot'));
+    page.review(1.5);
+    expect(page.replay()).toBeNull();
+    page.review(1);
+    expect(stream.closed).toBe(true);
+    stream.receive({...change(3),snapshot:snapshot(3)});
+    render();
+    const replay=request('snapshot');
+    expect(replay.request.params.get('as_of_seq')).toBe('1');
+    replay.flush({...snapshot(1),seq:3,replay:true});render();
+    expect(page.view.value()?.as_of_seq).toBe(1);
+    expect(page.channel.state()).toBe('replay');
+  });
+
+  it('keeps source, evidence and list invalidations from a single burst and coalesces trailing reads',()=>{
+    const stream=online();
+    page.choose(page.rows()[1]!);render();
+    const record=point('selected','A',1);
+    const evidence={...stamp(1),items:[],record,as_of_seq:1,as_of_at:at,resolutions:[],total:0,next_cursor:null};
+    request('records/selected/evidence').flush(evidence);render();
+    stream.receive(change(2,['selected']));
+    stream.receive(change(3,[],'information.source.updated'));
+    stream.receive(change(4,['first']));
+    stream.receive(change(5,['first']));
+    request('records/selected/evidence').flush({...evidence,...stamp(2),as_of_seq:2,record:{...record,version:2}});
+    request('sources').flush({...sources,...stamp(3)});
+    request('snapshot').flush(snapshot(2));render();
+    request('snapshot').flush(snapshot(5));render();
+    const detail:EvidenceComponent=fixture.debugElement.query(By.directive(EvidenceComponent)).componentInstance;
+    expect(detail.view.value()?.record.version).toBe(2);
+    expect(page.rows()[1]?.version).toBe(5);
+    expect(page.selected()).toBe('selected');
+  });
+
+  it('retries failed reads, reopens at the rendered receipt and ignores callbacks from the old subscription',()=>{
+    begin().flush(null,{status:503,statusText:'Unavailable'});render();
+    expect(page.channel.state()).toBe('reconnecting');
+    vi.advanceTimersByTime(500);
+    request('snapshot').flush(snapshot(7));render();
+    const first=Transport.current;
+    expect(first.url).toContain('after=7');
+    first.onopen?.();first.onerror?.();first.onerror?.();
+    expect(first.closed).toBe(true);
+    vi.advanceTimersByTime(500);
+    const fresh=request('snapshot');
+    expect(Transport.current).toBe(first);
+    request('sources').flush(sources);
+    fresh.flush(snapshot(10));render();
+    const next=Transport.current;
+    expect(next.url).toContain('after=10');
+    first.dispatchEvent(new Event('revoked'));
+    expect(store.scope()?.exercise).toBe('x');
+    next.onopen?.();
+    next.receive({...change(12),snapshot:snapshot(12)});
+    expect(next.closed).toBe(true);
+    expect(page.view.value()?.seq).toBe(10);
+    request('sources').flush(sources);
+    request('snapshot').flush(snapshot(12));render();
+    expect(Transport.current.url).toContain('after=12');
+    store.expire();
+    expect(Transport.current.closed).toBe(true);
+    expect(page.view.value()).toBeNull();
+  });
+
+  it('falls back to bounded polling when EventSource is unavailable and stops on teardown',()=>{
+    vi.stubGlobal('EventSource',undefined);
+    begin().flush(snapshot(1));render();
+    expect(page.channel.state()).toBe('polling');
+    vi.advanceTimersByTime(2000);
+    const pending=request('snapshot');
+    request('sources').flush(sources);
+    vi.advanceTimersByTime(4000);
+    http.expectNone(r=>r.url.endsWith('/snapshot'));
+    pending.flush(snapshot(2));render();
+    expect(page.view.value()?.seq).toBe(2);
+    fixture.destroy();vi.advanceTimersByTime(5000);
+  });
+
+  it('recovers a stalled connection handshake and abandons its timer on access loss',()=>{
+    begin().flush(snapshot(3));render();
+    const hung=Transport.current;
+    vi.advanceTimersByTime(10000);
+    expect(hung.closed).toBe(true);
+    expect(page.channel.state()).toBe('reconnecting');
+    hung.onopen?.();
+    expect(page.channel.state()).toBe('reconnecting');
+    vi.advanceTimersByTime(500);
+    request('snapshot').flush(snapshot(4));
+    request('sources').flush(sources);render();
+    const reopened=Transport.current;
+    expect(reopened.url).toContain('after=4');
+    reopened.onopen?.();
+    vi.advanceTimersByTime(11000);
+    expect(page.channel.state()).toBe('live');
+    reopened.onerror?.();
+    store.expire();
+    vi.advanceTimersByTime(15000);
+    expect(page.channel.state()).toBe('closed');
+  });
+
+  it('retains a new resolution draft when a prior write returns after leaving and reselecting the same record',()=>{
+    online();
+    const claim={
+      field:'status' as const,value:'available',report_id:'original',source:'office',observed_at:at,received_at:at,
+      stale_at:at,freshness:'current' as const,trust:80,quality:100,support:1,sources:2,confidence:40,conflict:true,
+      resolution_id:null,head_resolution_id:null,
+    };
+    const evidence=(id:string)=>({
+      ...stamp(1),record:{...point(id,'A',1),fields:[claim],has_conflict:true},as_of_seq:1,as_of_at:at,
+      resolutions:[],total:1,next_cursor:null,items:[{
+        source_id:'s',source_code:'office',native_id:'n',id:'original',record_id:id,business_key:id,seq:1,
+        quality:100,trust:80,received_at:at,observed_at:at,aliases:[],values:{status:'available'},
+      }],
+    });
+    page.choose(page.rows()[1]!);render();
+    request('records/selected/evidence').flush(evidence('selected'));render();
+    const detail:EvidenceComponent=fixture.debugElement.query(By.directive(EvidenceComponent)).componentInstance;
+    detail.begin(claim);detail.reportId='original';detail.reason='Prior decision at desk';
+    detail.resolve();
+    const pending=request('records/selected/resolutions');
+    page.choose(page.rows()[0]!);render();
+    const obsolete=request('records/first/evidence');
+    page.choose(page.rows()[1]!);render();
+    expect(obsolete.cancelled).toBe(true);
+    request('records/selected/evidence').flush(evidence('selected'));render();
+    detail.begin(claim);detail.reportId='original';detail.reason='New review still in progress';
+    pending.flush(stamp(2));
+    expect(detail.reason).toBe('New review still in progress');
+    expect(detail.choice()?.record).toBe('selected');
+    expect(detail.message()).toBe('');
+    request('snapshot').flush(snapshot(2));
+    request('sources').flush(sources);
+    request('records/selected/evidence').flush({...evidence('selected'),...stamp(2),as_of_seq:2,
+      record:{...point('selected','A',2),fields:[claim]}});render();
+    expect(fixture.nativeElement.textContent).toContain('The record changed');
+    detail.resolve();
+    http.expectNone(r=>r.url.endsWith('/resolutions'));
+  });
+
+  it('reuses exactly one submission key after a lost response and preserves newer input during delivery',()=>{
+    online();
+    const intake:IntakeComponent=fixture.debugElement.query(By.directive(IntakeComponent)).componentInstance;
+    intake.choose('s');
+    Object.assign(intake.entry,{business_key:'R-1',native_id:'A-1',status:'available',observed:at.slice(0,19)});
+    intake.submit(source);intake.submit(source);
+    const first=request('reports');
+    const key=first.request.headers.get('Idempotency-Key');
+    expect(key).toBeTruthy();
+    expect(first.request.headers.get('X-Generation')).toBe('g');
+    expect(first.request.headers.get('If-Match')).toBe('"1"');
+    first.error(new ProgressEvent('error'));
+    intake.submit(source);
+    const retry=request('reports');
+    expect(retry.request.headers.get('Idempotency-Key')).toBe(key);
+    intake.entry.native_id='A-2';
+    retry.flush({...stamp(2),accepted:0,duplicated:1,quarantined:0,
+      items:[{native_id:'A-1',id:'old',record_id:'R-1',result:'duplicate',seq:1,reason:null}]});
+    expect(intake.entry.native_id).toBe('A-2');
+    request('sources').flush(sources);
+    request('snapshot').flush(snapshot(2));render();
+    expect(fixture.nativeElement.textContent).toContain('Already received at receipt 1');
+    intake.submit(source);
+    const changed=request('reports');
+    expect(changed.request.headers.get('Idempotency-Key')).not.toBe(key);
+    changed.error(new ProgressEvent('error'));
+  });
+
+  it('rejects duplicate keys, a future record and a replay returned for a live request',()=>{
+    const good=snapshot(2);
+    expect(()=>verifiedSnapshot({...good,items:[good.items[0]!,good.items[0]!]},null)).toThrow();
+    expect(()=>verifiedSnapshot({...good,items:[point('future','C',3)]},null)).toThrow();
+    expect(()=>verifiedSnapshot({...good,replay:true},null)).toThrow();
+  });
+});

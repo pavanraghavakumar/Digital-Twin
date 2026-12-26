@@ -42,7 +42,9 @@ def bind(db, request, xid, permission=READ, *, touch=True, check_generation=True
     user = session(db, request, touch=touch)["user_id"]
     cid = request.state.correlation_id
     op = operation(request)
-    available = grants(db, user)
+    # A single operational action is resolved by access_scope below. Only
+    # alternative actions and global management need the full assignment list.
+    available = grants(db, user) if isinstance(permission, tuple) or permission in MANAGEMENT else ()
     if isinstance(permission, tuple):
         permission = next(
             (

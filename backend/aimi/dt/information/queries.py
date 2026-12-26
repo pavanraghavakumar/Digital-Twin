@@ -1,6 +1,7 @@
 """Authenticated SQL keyset windows. Counts, map and list share one SQLite read transaction."""
 
 import json
+from functools import lru_cache
 
 from aimi.core.http.operations import decode_cursor, encode_cursor, utc_iso
 
@@ -44,7 +45,7 @@ def small_page(j, rows, paging):
     )
 
 
-def public_record(row, when):
+def public_record(row, when, iso=utc_iso):
     fields = json.loads(row["state_json"])
     point = {}
     for field in fields:
@@ -53,7 +54,7 @@ def public_record(row, when):
         if stale:
             field["confidence"] = 0
         for key in ("observed_at", "received_at", "stale_at"):
-            field[key] = utc_iso(field[key])
+            field[key] = iso(field[key])
         if field["field"] in ("x_m", "y_m"):
             point[field["field"]] = field["value"]
     return dict(
@@ -64,7 +65,7 @@ def public_record(row, when):
         status=row["status"],
         version=row["version"],
         seq=row["seq"],
-        received_at=utc_iso(row["received_at"]),
+        received_at=iso(row["received_at"]),
         has_conflict=bool(row["has_conflict"]),
         fields=fields,
         freshness="unreported"
@@ -155,16 +156,20 @@ def snapshot(j, paging, filters, as_of_seq=None):
         params.update(key=key, rid=rid)
         base += " AND business_key>:key"
     result = j.db.execute("SELECT *" + base + " ORDER BY business_key LIMIT :limit", params).fetchall()
-    items = [public_record(row, when) for row in result[: paging[0]]]
+    # Fields from the same receipt share timestamps. Limit reuse to this read.
+    iso = lru_cache(maxsize=512)(utc_iso)
+    items = [public_record(row, when, iso) for row in result[: paging[0]]]
     total = sum(counts.values())
     more = (
         token(json.dumps([items[-1]["business_key"], items[-1]["id"], total]))
         if len(result) > paging[0]
         else None
     )
-    next_change = j.db.execute(
-        "SELECT min(stale_at) FROM info_winner WHERE generation=? AND stale_at>?", (j.g, when)
-    ).fetchone()[0]
+    next_change = None
+    if as_of_seq is None:
+        next_change = j.db.execute(
+            "SELECT min(stale_at) FROM info_winner WHERE generation=? AND stale_at>?", (j.g, when)
+        ).fetchone()[0]
     return dict(
         items=items,
         total=total,
@@ -173,9 +178,9 @@ def snapshot(j, paging, filters, as_of_seq=None):
         areas=[dict(area=area, total=n) for area, n in sorted(areas.items())],
         conflicts=conflicts,
         stale=stale,
-        next_transition_at=utc_iso(next_change) if next_change is not None and as_of_seq is None else None,
+        next_transition_at=iso(next_change) if next_change is not None else None,
         as_of_seq=seq,
-        as_of_at=utc_iso(when),
+        as_of_at=iso(when),
         replay=as_of_seq is not None,
     )
 
@@ -202,6 +207,7 @@ def history(j, paging, *, record_id=None, source_id=None, as_of_seq=None):
         "SELECT *" + base + " ORDER BY seq DESC LIMIT ?", (*bound, paging[0] + 1)
     ).fetchall()
     items = []
+    iso = lru_cache(maxsize=512)(utc_iso)
     for row in result[: paging[0]]:
         public = {
             key: row[key]
@@ -225,8 +231,8 @@ def history(j, paging, *, record_id=None, source_id=None, as_of_seq=None):
         items.append(
             dict(
                 public,
-                observed_at=utc_iso(row["observed_at"]),
-                received_at=utc_iso(row["received_at"]),
+                observed_at=iso(row["observed_at"]),
+                received_at=iso(row["received_at"]),
                 values=json.loads(row["claims_json"]),
                 aliases=json.loads(row["aliases_json"]),
             )

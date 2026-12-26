@@ -2,7 +2,8 @@
 
 import json
 from collections import defaultdict
-from itertools import batched
+from functools import lru_cache
+from itertools import batched, chain
 from uuid import uuid4
 
 from aimi.core.http import Problem
@@ -100,6 +101,18 @@ def writer(j, sid):
     return row
 
 
+def _insert(db, table, rows):
+    """Batch bound values only. Table names are fixed by the callers below."""
+    if rows:
+        width = len(rows[0])
+        marks = "(" + ",".join("?" * width) + ")"
+        for group in batched(rows, 900 // width):
+            db.execute(
+                f"INSERT INTO {table} VALUES " + ",".join([marks] * len(group)),
+                tuple(chain.from_iterable(group)),
+            )
+
+
 class _Batch:
     """Transaction-local lookups. Later rows must see earlier rows, never a future alias."""
 
@@ -108,7 +121,11 @@ class _Batch:
         self.prior = {}
         self.ids = defaultdict(set)
         self.links = set()
-        self.projections = {}
+        self.fresh = {}
+        self.aliases = []
+        self.reports = []
+        self.fields = []
+        self.changes = []
         # BusinessBatch validates one writer. Bound the doubled IN list below even on
         # SQLite builds with a 999-variable limit. Read only identifiers named in this request.
         for group in batched(dict.fromkeys(r.native_id for r in reports), 900):
@@ -141,30 +158,79 @@ class _Batch:
             rid = matches.pop()
         else:
             rid = str(uuid4())
-            j.db.execute(
-                """INSERT INTO info_record VALUES(?,?,?,?,?,'unknown',0,0,?,NULL,0,'[]')""",
-                (j.g, rid, key, key, "", j.now),
-            )
-            self.projections[rid] = (defaultdict(dict), {})
+            self.fresh[rid] = (key, 0)
         for alias in keys:
             if (alias, rid) not in self.links:
-                j.db.execute("INSERT INTO info_alias VALUES(?,?,?,?)", (j.g, alias, rid, j.seq + 1))
+                self.aliases.append((j.g, alias, rid, j.seq + 1))
                 self.links.add((alias, rid))
                 self.ids[alias].add(rid)
         return rid, None
 
-    def project(self, rid, report, receipt, values, observed, source):
+    def _load(self, ids, corrected):
+        """Stream existing evidence once per set of touched subjects, not once per submission."""
         j = self.j
-        # The first write to a pre-existing record reads its active claims once.
-        # A correction may expose an older claim on *any* field of the original.
-        # Rebuild only this record, including the correction just inserted.
-        if rid not in self.projections or report.corrects_id:
-            latest = defaultdict(dict)
-            for row in claims(j.db, j.g, rid, j.seq):
-                _observe(latest, row)
-            self.projections[rid] = latest, heads(j.db, j.g, rid, j.seq)
-        else:
-            latest, _ = self.projections[rid]
+        records = self.fresh.copy()
+        projections = {rid: (defaultdict(dict), {}) for rid in ids}
+        existing = ids - self.fresh.keys()
+        # With one source, each current winner is also that source's latest
+        # field claim. A detached position cannot win again without correcting
+        # the area. Corrections and multiple sources always need full evidence.
+        single = (
+            existing
+            and not corrected
+            and not j.db.execute(
+                "SELECT 1 FROM info_source WHERE generation=? LIMIT 1 OFFSET 1", (j.g,)
+            ).fetchone()
+        )
+        for group in batched(existing, 900):
+            marks = ",".join("?" * len(group))
+            args = (j.g, *group)
+            for rid, key, version in j.db.execute(
+                f"SELECT id,business_key,version FROM info_record WHERE generation=? AND id IN ({marks})",
+                args,
+            ):
+                records[rid] = (key, version)
+            if single:
+                active = f"""r.id IN (SELECT report_id FROM info_winner
+                                    WHERE generation=? AND record_id IN ({marks}))"""
+                claim_args = (j.g, *args)
+            else:
+                active = f"""r.record_id IN ({marks}) AND NOT EXISTS(
+                            SELECT 1 FROM info_report c WHERE c.generation=r.generation AND c.corrects_id=r.id)"""
+                claim_args = args
+            # _observe uses a total order (including source/native key). SQL
+            # sorting here can force a full generation scan on a short refresh.
+            for row in j.db.execute(
+                f"""SELECT r.id,r.record_id,r.source_id,r.source_code,r.native_id,r.seq,r.interval_minutes,
+                    r.trust,r.quality,r.observed_at,r.received_at,r.claims_json FROM info_report r
+                    WHERE r.generation=? AND {active}""",
+                claim_args,
+            ):
+                # A correction can expose older winners on any field of the superseded report.
+                if row["id"] != corrected:
+                    _observe(projections[row["record_id"]][0], _claim(row))
+            for row in j.db.execute(
+                f"""SELECT record_id,field,id,report_id,seq FROM info_resolution
+                    WHERE generation=? AND record_id IN ({marks}) ORDER BY record_id,field,seq""",
+                args,
+            ):
+                projections[row["record_id"]][1][row["field"]] = row
+        return records, projections
+
+    def flush(self, source):
+        """Preserve each intermediate state. Only the final state needs current indexes."""
+        if not self.reports:
+            return
+        j = self.j
+        ids = {receipt["record_id"] for _, receipt, _, _ in self.changes}
+        # submit flushes before validating a correction, so it can only be first.
+        corrected = self.changes[0][0].corrects_id if self.changes else None
+        records, projections = self._load(ids, corrected)
+        history = []
+        current = {}
+        for report, receipt, values, observed in self.changes:
+            rid = receipt["record_id"]
+            latest, resolutions = projections[rid]
             _observe(
                 latest,
                 dict(
@@ -183,7 +249,78 @@ class _Batch:
                     values=values,
                 ),
             )
-        _store_projection(j, rid, _winners(*self.projections[rid]))
+            fields = _winners(latest, resolutions)
+            key, version = records[rid]
+            records[rid] = (key, version + 1)
+            state = (
+                j.g,
+                rid,
+                key,
+                fields.get("name", {}).get("value", key),
+                fields.get("area", {}).get("value", ""),
+                fields.get("status", {}).get("value", "unknown"),
+                version + 1,
+                receipt["seq"],
+                j.now,
+                fields.get("status", {}).get("stale_at"),
+                any(f["conflict"] for f in fields.values()),
+                encoded(list(fields.values())),
+            )
+            history.append(state)
+            current[rid] = state, fields
+
+        # New records already carry the final indexed columns when inserted. Changing
+        # only version from 0 invokes the same info_rollup trigger as an ordinary update.
+        initial = []
+        versions = defaultdict(list)
+        updates = []
+        winners = []
+        for rid, (state, fields) in current.items():
+            if rid in self.fresh:
+                initial.append((*state[:6], 0, *state[7:]))
+                versions[state[6]].append(rid)
+            else:
+                updates.append((*state[3:], j.g, rid))
+            winners.extend((j.g, rid, key, f["report_id"], f["stale_at"]) for key, f in fields.items())
+        _insert(j.db, "info_record", initial)
+        _insert(j.db, "info_alias", self.aliases)
+        _insert(j.db, "info_report", self.reports)
+        _insert(j.db, "info_claim", self.fields)
+        _insert(j.db, "info_state_log", history)
+        for group in batched(ids - self.fresh.keys(), 900):
+            marks = ",".join("?" * len(group))
+            j.db.execute(
+                f"DELETE FROM info_winner WHERE generation=? AND record_id IN ({marks})", (j.g, *group)
+            )
+        _insert(j.db, "info_winner", winners)
+        for version, subjects in versions.items():
+            for group in batched(subjects, 900):
+                marks = ",".join("?" * len(group))
+                j.db.execute(
+                    f"UPDATE info_record SET version=? WHERE generation=? AND id IN ({marks})",
+                    (version, j.g, *group),
+                )
+        if updates:
+            j.db.executemany(
+                """UPDATE info_record SET name=?,area=?,status=?,version=?,seq=?,received_at=?,
+                   stale_at=?,has_conflict=?,state_json=? WHERE generation=? AND id=?""",
+                updates,
+            )
+        self.fresh.clear()
+        self.aliases.clear()
+        self.reports.clear()
+        self.fields.clear()
+        self.changes.clear()
+
+
+def _claim(row):
+    return dict(
+        row,
+        values=json.loads(row["claims_json"]),
+        observed_xt=row["observed_at"],
+        received_xt=row["received_at"],
+        source_event_key=row["source_code"] + "/" + row["native_id"],
+    )
 
 
 def claims(db, g, rid, at_seq):
@@ -194,16 +331,7 @@ def claims(db, g, rid, at_seq):
          ORDER BY r.seq""",
         (g, rid, at_seq, at_seq),
     )
-    return [
-        dict(
-            row,
-            values=json.loads(row["claims_json"]),
-            observed_xt=row["observed_at"],
-            received_xt=row["received_at"],
-            source_event_key=row["source_code"] + "/" + row["native_id"],
-        )
-        for row in rows
-    ]
+    return [_claim(row) for row in rows]
 
 
 def heads(db, g, rid, at_seq):
@@ -236,11 +364,17 @@ def _observe(by_field, report):
 def _winners(by_field, resolutions):
     result = {}
     for field, latest in sorted(by_field.items()):
-        rows = list(latest.values())
-        newest = max(rows, key=order)
-        recent = [
-            r for r in rows if newest["observed_at"] - r["observed_at"] <= newest["interval_minutes"] * 60000
-        ]
+        rows = latest.values()
+        if len(rows) == 1:
+            newest = next(iter(rows))
+            recent = rows
+        else:
+            newest = max(rows, key=order)
+            recent = [
+                r
+                for r in rows
+                if newest["observed_at"] - r["observed_at"] <= newest["interval_minutes"] * 60000
+            ]
         resolution = resolutions.get(field)
         selected = None
         if resolution and all(r["seq"] < resolution["seq"] for r in rows):
@@ -314,11 +448,16 @@ def submit(j, body):
     match_version(j.request.headers.get("If-Match"), s["version"])
     batch = _Batch(j, s["id"], body.reports)
     results = []
+    timestamps = {}
+    scalar = lru_cache(maxsize=128, typed=True)(encoded)
     for i, r in enumerate(body.reports):
-        observed = instant(r.observed_at)
+        if r.observed_at not in timestamps:
+            timestamps[r.observed_at] = instant(r.observed_at)
+        observed = timestamps[r.observed_at]
         if observed > j.now:
             raise invalid(f"reports.{i}.observed_at", "Observation must be at or before server receipt.")
-        digest = checksum(r.model_dump(exclude_none=True))
+        payload = r.model_dump(exclude_none=True)
+        digest = checksum(payload)
         prior = batch.prior.get(r.native_id)
         if prior:
             if prior["digest"] != digest:
@@ -334,6 +473,10 @@ def submit(j, body):
                 )
             )
             continue
+        if r.corrects_id:
+            # Make earlier corrections and their claims visible to the validation
+            # query, still in the caller's transaction, before matching this row.
+            batch.flush(s)
         rid, reason = batch.match(r.business_key, r.aliases)
         if r.corrects_id:
             original = j.db.execute(
@@ -346,10 +489,9 @@ def submit(j, body):
                     f"reports.{i}.corrects_id", "Correct a current receipt of this source and record."
                 )
         report_id = str(uuid4())
-        values = r.values.model_dump(exclude_none=True)
+        values = payload["values"]
         seq = j.advance(rid)
-        j.db.execute(
-            """INSERT INTO info_report VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        batch.reports.append(
             (
                 j.g,
                 report_id,
@@ -371,12 +513,12 @@ def submit(j, body):
                 seq,
                 r.corrects_id,
                 encoded(values),
-                encoded(r.aliases),
+                encoded(r.aliases) if r.aliases else "[]",
             ),
         )
-        j.db.executemany(
-            "INSERT INTO info_claim VALUES(?,?,?,?)",
-            [(j.g, report_id, k, encoded(v)) for k, v in values.items()],
+        # Equal floating-point zeros may have distinct signed JSON encodings.
+        batch.fields.extend(
+            (j.g, report_id, k, encoded(v) if isinstance(v, float) else scalar(v)) for k, v in values.items()
         )
         receipt = dict(
             id=report_id,
@@ -388,8 +530,9 @@ def submit(j, body):
         )
         batch.prior[r.native_id] = dict(receipt, digest=digest)
         if rid:
-            batch.project(rid, r, receipt, values, observed, s)
+            batch.changes.append((r, receipt, values, observed))
         results.append(receipt)
+    batch.flush(s)
     counts = {
         key: sum(r["result"] == value for r in results)
         for key, value in [

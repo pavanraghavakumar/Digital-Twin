@@ -1,0 +1,151 @@
+<header>
+  <div class="title"><strong>{{battle().name}}</strong><small>{{battle().domain}} · {{battle().light}} · Simulation {{run()}}</small></div>
+  <div class="tools">
+    <button (click)="variation.emit()">New variation</button>
+    <button (click)="next.emit()">Next battle</button>
+    <button class="exit" (click)="leave.emit()" aria-label="Close battle">✕</button>
+  </div>
+</header>
+<div class="notice">SYNTHETIC DATA · DEMONSTRATION / SYNTHETIC DATA · FICTIONAL SCENARIO</div>
+<div class="layout">
+  <div class="playback" role="region" aria-label="Scene playback">
+    <details class="instructions" (toggle)="guide.open && playing.set(false)" #guide>
+      <summary>Scene guide <span aria-live="polite">{{error()?'Retry graphics or use the map':!ready()?'Preparing the scene…':end()?'Review the score or replay':playing()?'Pause to inspect the map':recovering()?'Graphics changed. Press Play to continue.':'Paused. Press Play or choose a phase.'}}</span></summary>
+      <ol>
+        <li><b>Follow the objective.</b> {{battle().objective}} The caption names the current phase. The map and model share one clock.</li>
+        <li><b>Inspect the scene.</b> Pause, drag the slider or select a chapter. Select Follow and a name to inspect an item. Choose Overview to restore the wide view.</li>
+        <li><b>Try another choice.</b> In Next phase, select an option, then press Play. On a phone, scroll below the map. A preview estimates the next phase using local game rules.</li>
+        <li><b>Review the result.</b> After phase four, Replay repeats your choices. New variation starts over. Close returns to the library. Choices stay in this session and never update exercise records.</li>
+      </ol>
+    </details>
+    <div class="controls cameras" role="group" aria-label="Camera controls">
+      @for(mode of views;track mode){
+        <button (click)="setCamera(mode)" [attr.aria-pressed]="mode===camera()">{{mode}}</button>
+      }
+      <select aria-label="Follow unit" [value]="follow()" (change)="setCamera('Follow',+$any($event.target).value)">
+        @for(v of chart().units;track v.unit.id){
+          <option [value]="v.unit.id">{{v.unit.name}} · {{names[v.unit.kind]}} {{v.alive?'':'(out)'}}</option>
+        }
+      </select>
+      <button [attr.aria-pressed]="labels()" (click)="labels.set(!labels())">Labels</button>
+    </div>
+    <div class="view">
+      @for(key of [surface()];track key){
+        <canvas #surface3d tabindex="0" aria-label="3D combat scene. Drag to orbit, scroll to zoom, or use arrow keys and plus or minus. Space toggles playback." (keydown)="keys($event)"></canvas>
+      }
+      @if(labels()){
+        @for(tag of tags();track tag.id){
+          @let u=sim().units[tag.id]!;
+          <button class="tag" [class.red]="u.side==='Red'" [style.left.%]="tag.x" [style.top.%]="tag.y" (click)="setCamera('Follow',tag.id)" [title]="names[u.kind]">{{u.name}}</button>
+        }
+      }
+      @if(!ready()||error()){
+        <div class="message" role="status">
+          @if(error()){
+            Graphics unavailable. Use the timeline and map, or retry without losing your place.
+            <button (click)="retry()">Retry graphics</button>
+          }@else{Preparing 3D scene…}
+        </div>
+      }@else if(end()){
+        <div class="message result" role="status">
+          <strong>{{winner()}} · {{state().blue}} – {{state().red}}</strong>
+          <span>Final score includes {{state().bonus}} objective points.</span>
+          <button (click)="toggle()">Replay this run</button>
+        </div>
+      }
+      @if(software() && ready()){
+        <button class="quality" (click)="retry()">Reduced detail · Retry 3D</button>
+      }
+      <div class="scene-caption">
+        <span>0{{index()+1}} / 04 &nbsp; {{state().phase.name}}</span>
+        @if(camera()==='Follow'){
+          <span>{{current().unit.name}} · {{names[current().unit.kind]}} · {{current().health}}%</span>
+        }
+      </div>
+    </div>
+    <div class="transport">
+      <button class="play" (click)="toggle()" [disabled]="!ready()">{{end()?'Replay':playing()?'Pause':'Play'}}</button>
+      <time>{{clock(time())}}</time>
+      <input aria-label="Simulation time" type="range" min="0" [max]="battle().seconds" step=".1" [value]="time()" (input)="seek(+$any($event.target).value)">
+      <time>{{clock(battle().seconds)}}</time>
+      <select aria-label="Playback speed" [value]="rate()" (change)="rate.set(+$any($event.target).value)">
+        @for(speed of [.5,1,2,4];track speed){<option [value]="speed" [selected]="speed===rate()">{{speed}}×</option>}
+      </select>
+    </div>
+    <div class="chapters">
+      @for(p of sim().phases;track p.at;let i=$index){
+        <button [attr.aria-pressed]="i===index()" (click)="seek(p.at)"><small>{{clock(p.at)}}</small>{{p.name}}</button>
+      }
+    </div>
+    <div class="objective">{{battle().objective}} <small>Hit +1 · Unit disabled +3 · Highest score wins.</small></div>
+  </div>
+  <aside aria-label="Simulation details">
+    <section class="chart" [class.large]="expanded()">
+      <div class="row">
+        <h2>Battle blueprint</h2>
+        <time>{{clock(time())}}</time>
+        <button (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()">{{expanded()?'Shrink':'Enlarge'}}</button>
+      </div>
+      <svg viewBox="0 0 360 202" role="img" [attr.aria-label]="'Projected unit positions at '+clock(time())">
+        <g fill="none" stroke="#264870" stroke-width=".65">
+          @for(line of mesh();track $index){<polyline [attr.points]="line"/>}
+        </g>
+        <g stroke="#7597c1" fill="none"><path d="M334 35V14L330 22M334 14L338 22"/></g>
+        <text x="330" y="46" fill="#a6bfde" font-size="10">N</text>
+        @for(v of chart().units;track v.unit.id){
+          @if(v.alive){
+            <g [attr.color]="v.unit.side==='Blue'?'#83b7ff':'#ff897a'">
+              <polyline [attr.points]="v.tail" fill="none" stroke="currentColor" stroke-opacity=".75" stroke-dasharray="3 2"/>
+              <line [attr.x1]="v.x" [attr.y1]="v.y" [attr.x2]="v.base.x" [attr.y2]="v.base.y" stroke="currentColor" opacity=".5"/>
+              <g class="symbol" [attr.transform]="'translate('+v.x+' '+v.y+')'" (click)="setCamera('Follow',v.unit.id)">
+                <title>{{v.unit.name}} · {{names[v.unit.kind]}} · {{v.health}}%</title>
+                <circle r="10" fill="transparent" [attr.stroke]="v.unit.id===follow()&&camera()==='Follow'?'#ffda81':'none'"/>
+                <path [attr.d]="v.glyph" [attr.transform]="'rotate('+v.angle+')'" fill="currentColor" stroke="#061226" stroke-width=".7"/>
+                <text x="7" y="-6" fill="currentColor" font-size="10" font-weight="bold" stroke="#071126" stroke-width="2.6" paint-order="stroke">{{v.unit.name}}</text>
+              </g>
+            </g>
+          }
+        }
+        @for(e of chart().exchanges;track e.at){
+          <line [attr.x1]="e.a.x" [attr.y1]="e.a.y" [attr.x2]="e.head.x" [attr.y2]="e.head.y" stroke="#ffd16a" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <circle [attr.cx]="e.head.x" [attr.cy]="e.head.y" [attr.r]="e.impact?8:2.5" [attr.fill]="e.impact?'none':'#fff1b7'" [attr.stroke]="e.impact&&!e.hit?'#9cabbd':'#ffc456'"/>
+        }
+      </svg>
+      <small>Tracks · Recent movement &nbsp; / &nbsp; Gold · Exchange</small>
+    </section>
+    <section class="teams">
+      @for(side of chart().sides;track side.side){
+        <div [class.red]="side.side==='Red'">
+          <div class="row"><strong>{{side.side}}</strong><b>{{side.side==='Blue'?state().blue:state().red}} pts</b></div>
+          <progress [value]="side.strength" max="100" [attr.aria-label]="side.side+' strength'"></progress>
+          <small>{{side.active}}/{{side.total}} active · {{side.strength}}%</small>
+        </div>
+      }
+    </section>
+    <section class="now">
+      <h2>Blue · {{plans[state().phase.blue]!.name}} <span>Red · {{plans[state().phase.red]!.name}}</span></h2>
+      <p>{{state().phase.reason}}</p>
+      @if(last();as hit){
+        @let a=sim().units[hit.source]!;
+        @let b=sim().units[hit.target]!;
+        <p class="event">{{clock(hit.end)}} &nbsp; {{a.name}} {{names[a.kind]}} → {{b.name}} {{names[b.kind]}} · {{hit.lost?'Disabled':hit.hit?'−'+hit.hit:'Miss'}}</p>
+      }@else{<p class="event">Awaiting first exchange</p>}
+    </section>
+    @if(alternatives().length){
+      <section class="actions">
+        <h2>Next phase · {{battle().chapters[index()+1]}}</h2>
+        <p>Choose Blue’s next move. Each preview runs to the end of that phase.</p>
+        @for(option of alternatives();track option.index;let best=$first){
+          <button (click)="choose(option.index)" [attr.aria-pressed]="orders()[index()+1]===option.index">
+            <span class="row"><strong>{{option.plan.name}}</strong>@if(best){<em>Suggested</em>}<b>{{option.blueScore}} – {{option.redScore}}</b></span>
+            <span>{{option.plan.detail}}</span>
+            <small>Red · {{option.red}} &nbsp; / &nbsp; {{option.surviving}} key units active</small>
+          </button>
+        }
+        <small>Ranked by projected Blue lead including surviving objective units. Remaining Blue strength breaks ties.</small>
+      </section>
+    }@else{
+      <section><h2>{{end()?'Result':'Final phase'}}</h2><p>{{end()?'Choose a phase on the timeline to revisit the result.':'No further orders. The last exchange and objective bonus determine the result.'}}</p></section>
+    }
+  </aside>
+</div>

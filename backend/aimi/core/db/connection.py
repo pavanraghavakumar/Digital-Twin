@@ -56,10 +56,12 @@ def _check_runtime() -> None:
         raise StorageError("Linked SQLite must be at least 3.51.3, excluding 3.52.0")
 
 
-def connect(path: str | Path) -> sqlite3.Connection:
+def connect(path: str | Path, *, exclusive_lease: bool = False) -> sqlite3.Connection:
     """Caller owns the returned connection. Use contextlib.closing, even on Windows."""
     _check_runtime()
-    db = sqlite3.connect(_local(path), isolation_level=None, timeout=5)
+    if exclusive_lease and sqlite3.threadsafety != 3:
+        raise StorageError("SQLite connection handoff requires serialized threading mode")
+    db = sqlite3.connect(_local(path), isolation_level=None, timeout=5, check_same_thread=not exclusive_lease)
     try:
         db.row_factory = sqlite3.Row
         for name, value in PRAGMAS.items():

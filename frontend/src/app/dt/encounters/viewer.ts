@@ -1,0 +1,313 @@
+import * as T from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { airborne, naval, pose, sea, seedOf, terrain, town, trajectory, type Simulation } from './battles';
+import { craft } from './models';
+import { horizon } from './world';
+
+export type Camera = 'Director'|'Overview'|'Follow'|'Overhead';
+export interface Tag {id:number;x:number;y:number}
+const vec=(p:{x:number;y:number;z:number})=>new T.Vector3(p.x,p.y,p.z);
+
+export class Viewer {
+  private readonly world=new T.Scene();
+  private readonly lens=new T.PerspectiveCamera(46,1,.25,660);
+  private readonly controls:OrbitControls;
+  private readonly objects:ReturnType<typeof craft>[];
+  private readonly renderer?:T.WebGLRenderer;
+  private readonly context?:CanvasRenderingContext2D;
+  private readonly landscape?:ReturnType<typeof horizon>;
+  private readonly glow:T.Sprite[]=[];
+  private readonly lines:T.Mesh[]=[];
+  private readonly light=new T.PointLight('#ff8d33',0,24);
+  private readonly observer:ResizeObserver;
+  private readonly abort=new AbortController();
+  private count=0;
+  private streaks=0;
+  private manual=false;
+  private mode:Camera='Director';
+  private tracking=0;
+  private readonly relative=new T.Vector3();
+  dirty=true;
+  private sizeChanged=true;
+  get software(){ return !!this.context; }
+  get loaded(){return this.landscape?.loaded??Promise.resolve();}
+
+  constructor(private readonly canvas:HTMLCanvasElement,sim:Simulation,lost:()=>void,forceCPU=false){
+    const gl=forceCPU?null:canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
+    if(gl) {
+      this.renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true});
+      this.renderer.shadowMap.enabled=sim.battle.domain==='Land';
+      this.renderer.shadowMap.type=T.PCFShadowMap;
+      this.renderer.toneMapping=T.ACESFilmicToneMapping;
+      this.landscape=horizon(sim.battle,this.world,seedOf(sim.battle,sim.run),()=>this.dirty=true);
+      this.world.add(this.light);
+      for(let i=0;i<170;i++){
+        const sprite=new T.Sprite(new T.SpriteMaterial({map:this.landscape.mist,transparent:true,depthWrite:false}));
+        this.glow.push(sprite);this.world.add(sprite);
+      }
+      const beam=new T.BoxGeometry(1,1,1);
+      for(let i=0;i<82;i++){
+        const part=new T.Mesh(beam,new T.MeshBasicMaterial({transparent:true,depthWrite:false}));
+        this.lines.push(part);this.world.add(part);
+      }
+      canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost();},{signal:this.abort.signal});
+    }else{
+      const context=canvas.getContext('2d');
+      if(!context)throw new Error('No supported drawing surface');
+      this.context=context;
+    }
+    this.objects=sim.units.map(u=>craft(u));
+    this.objects.forEach(model=>this.world.add(model.group));
+    this.controls=new OrbitControls(this.lens,canvas);
+    this.controls.enablePan=false;
+    this.controls.minDistance=7;
+    this.controls.maxDistance=220;
+    this.controls.maxPolarAngle=Math.PI*.486;
+    this.controls.addEventListener('change',()=>this.dirty=true);
+    this.controls.addEventListener('start',()=>{this.manual=true;});
+    // Resizing a canvas clears both its WebGL and 2D backing surfaces. Apply
+    // the new size and paint in the same frame, even for paused playback.
+    this.observer=new ResizeObserver(()=>{this.sizeChanged=true;this.dirty=true;});
+    this.observer.observe(canvas);
+  }
+  private resize(){
+    const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight);
+    this.lens.aspect=w/h;this.lens.updateProjectionMatrix();
+    if(this.renderer){
+      this.renderer.setPixelRatio(Math.min(1.4,devicePixelRatio||1,2080/Math.max(w,h)));
+      this.renderer.setSize(w,h,false);
+    }else{this.canvas.width=w;this.canvas.height=h;}
+    this.dirty=true;
+  }
+  camera(mode:Camera,id=0){
+    this.tracking=id;this.mode=mode;this.manual=false;this.dirty=true;
+  }
+  adjust(angle:number,zoom:number) {
+    this.manual=true;
+    this.lens.position.sub(this.controls.target).applyAxisAngle(new T.Vector3(0,1,0),angle)
+      .multiplyScalar(zoom).add(this.controls.target);
+    this.controls.update();this.dirty=true;
+  }
+  private compose(sim:Simulation,t:number,reduced:boolean) {
+    const air=sim.battle.domain==='Air',seaFight=sim.battle.domain==='Sea';
+    const high=air?(sim.battle.id==='escort'?43:28):seaFight?4:2;
+    const chapter=Math.floor(t/8);
+    const cue=sim.events.find(e=>e.at>=chapter*8 && e.end<chapter*8+8);
+    const id=this.mode==='Follow'?this.tracking:chapter===0?0:cue?.source??0;
+    const subject=sim.units[id]!;
+    const target=this.controls.target;
+    const ratio=Math.min(1.85,Math.max(1,1.46/this.lens.aspect));
+    const object=this.objects[id]!.group;
+    const original=object.position.clone();original.y=Math.max(original.y,0)+1;
+    if(this.manual){
+      if(this.mode==='Follow'){
+        this.lens.position.add(original.clone().sub(target));target.copy(original);
+      }
+    }else if(this.mode==='Follow' || (this.mode==='Director'&&!reduced&&chapter%3!==1)){
+      const side=subject.side==='Blue'?1:-1;
+      const dist=subject.kind==='carrier'?40:naval(subject.kind)?28:airborne(subject.kind)?19:subject.kind==='patrol'?6:16;
+      if(this.mode==='Follow'||chapter===0){
+        this.relative.set(-dist*.85,dist*(town(sim.battle)?.99:.42),dist*(town(sim.battle)?.16:.68)).applyAxisAngle(new T.Vector3(0,1,0),object.rotation.y);
+        this.lens.position.copy(original).addScaledVector(this.relative,ratio);target.copy(original);
+      }else{
+        const other=cue?this.objects[cue.target]!.group.position:new T.Vector3(0,high,0);
+        const wide=chapter%3===0;
+        target.copy(original).lerp(other,wide?.49:.14);target.y=Math.max(target.y,1);
+        const distance=wide?Math.max(41,original.distanceTo(other)*.89):dist*1.26;
+        this.relative.set(-side*.6,town(sim.battle)?1.04:.38+.06*Math.sin(t*.34),.89).multiplyScalar(distance*ratio);
+        this.lens.position.copy(target).add(this.relative);
+      }
+    }else{
+      target.set(0,high,0);
+      if(this.mode==='Overhead')this.relative.set(0,111,1);
+      else if(this.mode==='Director'&&!reduced){
+        const angle=.28*Math.cos(t*.113)+(seaFight?.34:0);
+        this.relative.set(Math.sin(angle)*91,air?34:seaFight?37:48,Math.cos(angle)*84);
+      }else this.relative.set(5,air?54:67,82);
+      this.lens.position.copy(target).addScaledVector(this.relative,ratio);
+    }
+    this.controls.update();this.lens.updateMatrixWorld();
+  }
+  private puff(p:T.Vector3,size:number,c:string,opacity:number,width=1){
+    const sprite=this.glow[this.count];
+    if(!sprite)return;
+    this.count++;sprite.visible=true;sprite.position.copy(p);sprite.scale.set(size*width,size,1);
+    sprite.material.color.set(c);sprite.material.opacity=Math.max(0,Math.min(1,opacity));
+  }
+  private beam(a:T.Vector3,b:T.Vector3,width:number,c:string,opacity:number) {
+    const beam=this.lines[this.streaks];
+    if(!beam)return;
+    this.streaks++;beam.visible=true;beam.position.copy(a).lerp(b,.5);
+    beam.scale.set(width,width,Math.max(.01,a.distanceTo(b)));beam.lookAt(b);
+    const m=beam.material as T.MeshBasicMaterial;m.color.set(c);m.opacity=opacity;
+  }
+  private smoke(base:T.Vector3,t:number,water:boolean,scale=1) {
+    for(let i=0;i<12;i++){
+      const p=(i/12+t*.28)%1;
+      const at=base.clone().add(new T.Vector3(p*(water?1:5)+Math.sin(i*6.9)*p*2,p*(water?6:10),Math.cos(5*i)*p*2));
+      this.puff(at,(2+p*7)*scale,water?'#e1f7ff':p<.17?'#ff912c':'#393d42',(1-p)*.91);
+    }
+  }
+  render(sim:Simulation,t:number,reduced:boolean):Tag[]{
+    if(this.sizeChanged){this.resize();this.sizeChanged=false;}
+    const b=sim.battle;
+    if(this.landscape)this.landscape.clock.value=reduced?0:t;
+    this.count=this.streaks=0;this.light.intensity=0;
+    for(const u of sim.units) {
+      const model=this.objects[u.id]!,p=pose(sim,u,t);
+      const down=u.lost<=t;
+      model.group.position.set(p.x,p.y,p.z);
+      model.group.rotation.set(p.bank,p.yaw,p.pitch,'YZX');
+      model.group.visible=!(down && (u.kind==='patrol'||(airborne(u.kind)&&p.y<0)||(naval(u.kind)&&t-u.lost>13)));
+      model.walkers.forEach(({root,legs,arms},i)=>{
+        const angle=reduced?0:Math.sin(t*4.6+i*1.75)*.23;
+        root.position.y=Math.abs(angle)*.089;
+        root.rotation.z=-.046;
+        legs.forEach((leg,j)=>leg.rotation.z=angle*(j?1:-1));
+        arms.forEach((arm,j)=>arm.rotation.z=angle*(j?-1:1)*.67);
+      });
+      if(model.rotor)model.rotor.rotation.y=reduced?0:t*27;
+      model.hull.material.color.set(down?'#393535':'#ffffff');
+      if(this.context || !model.group.visible)continue;
+      const centre=model.group.position;
+      if(down){this.smoke(centre,reduced?0:t,false);continue;}
+      if(u.kind==='patrol')continue;
+      if(naval(u.kind)){
+        const size=u.kind==='carrier'?1.6:u.kind==='cutter'?.58:1;
+        for(const side of [-1,1])for(let j=0;j<7;j++){
+          const n=j+(reduced?0:(t*.9)%1);
+          const spray=new T.Vector3((-3-n*2.6)*size,.28,side*(1.35+n*.64)*size)
+            .applyAxisAngle(new T.Vector3(0,1,0),p.yaw).add(centre);
+          this.puff(spray,(.97+n*.44)*size,'#ddf5f5',.72-n*.084,1.6);
+        }
+      }else if(airborne(u.kind)&&u.kind!=='helicopter') {
+        for(let i=0;i<6;i++){
+          const a=vec(pose(sim,u,t-i*.36)),end=vec(pose(sim,u,t-(i+1)*.36));
+          this.beam(a,end,.12+i*.024,'#e4f4ff',.47-i*.07);
+        }
+      }else if(!airborne(u.kind)&&!reduced){
+        for(let j=0;j<4;j++){
+          const s=(t*.61+j*.25)%1;
+          this.puff(centre.clone().add(new T.Vector3((u.side==='Blue'?-1:1)*(3+s*4),.44+s,0)),1.6+s*3,'#d6b58b',.49*(1-s));
+        }
+      }
+      if(b.light==='Night')this.puff(centre.clone().add(new T.Vector3(0,2.5,0)),1.8,u.side==='Blue'?'#61dbff':'#ff6351',.92);
+    }
+    this.compose(sim,t,reduced);
+    if(this.context) this.softwareFrame(sim,t,reduced);
+    else {
+      if(!reduced)for(const e of sim.events) {
+        if(t<e.at||t>e.end+3)continue;
+        const flight=(p:number)=>vec(trajectory(sim,e,p));
+        const a=flight(0),end=flight(1);
+        const f=(t-e.at)/(e.end-e.at);
+        if(f<1) {
+          const head=flight(f);
+          this.beam(flight(Math.max(0,f-.13)),head,.19,'#ffe2a0',1);
+          this.puff(head,2.3,'#ffba4c',1);
+          if(e.effect==='trail')for(let i=0;i<9;i++){
+            const k=f-i*.064;if(k<.064)break;
+            this.beam(flight(k-.064),flight(k),.16+.046*i,'#e5e2d8',.62-.06*i);
+          }
+          if(f<.24)this.puff(a,5.2,'#fff2aa',1-f*4);
+        }else{
+          const age=t-e.end, splash=!e.hit&&sea(b);
+          if(age<.72){
+            const size=(e.lost?18:10)*(1-age/.72);
+            this.puff(end,size,splash?'#d4f4ff':'#ff7219',1.0);
+            this.puff(end,size*.5,'#fff2b7',1);
+            if(!splash){
+              this.light.position.copy(end);this.light.position.y+=2;this.light.intensity=390*(1-age/.72);
+            }
+          }
+          if(!e.lost)this.smoke(end,age,splash,(1-age/3)*(e.hit?1:.6));
+        }
+      }
+      for(let i=this.count;i<this.glow.length;i++)this.glow[i]!.visible=false;
+      for(let i=this.streaks;i<this.lines.length;i++)this.lines[i]!.visible=false;
+      this.renderer!.render(this.world,this.lens);
+    }
+    this.dirty=false;
+    const labels:Tag[]=[];
+    for(const u of sim.units){
+      if(t>=u.lost)continue;
+      const v=this.objects[u.id]!.group.position.clone();
+      v.y+=naval(u.kind)?5.6:airborne(u.kind)?2.5:3.7;v.project(this.lens);
+      if(Math.abs(v.z)>=1||Math.abs(v.x)>.92||Math.abs(v.y)>.82)continue;
+      const x=50+v.x*50,y=50-v.y*50;
+      if(labels.every(other=>Math.abs(other.x-x)*this.canvas.clientWidth>4700||Math.abs(other.y-y)*this.canvas.clientHeight>2800))labels.push({id:u.id,x,y});
+    }
+    return labels;
+  }
+
+  // WebGL-free path projects the same 3D models through the same camera.
+  private softwareFrame(sim:Simulation,t:number,reduced:boolean) {
+    const ctx=this.context!,w=this.canvas.width,h=this.canvas.height;
+    const night=sim.battle.light==='Night',water=sea(sim.battle);
+    const sky=ctx.createLinearGradient(0,0,0,h);
+    sky.addColorStop(0,night?'#152744':'#8fbcd6');sky.addColorStop(1,night?'#455168':'#e0dbba');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    const project=(p:T.Vector3)=>{
+      p.project(this.lens);p.x=(p.x+1)*w/2;p.y=(1-p.y)*h/2;return p;
+    };
+    type Face={pts:T.Vector3[];colour:string;z:number};
+    const faces:Face[]=[];
+    const polygon=(pts:T.Vector3[],colour:string)=>{
+      if(pts.some(p=>Math.abs(p.z)>1))return;
+      faces.push({pts,colour,z:pts.reduce((sum,p)=>sum+p.z,0)/pts.length});
+    };
+    const paint=()=>{
+      faces.sort((a,b)=>b.z-a.z);
+      for(const face of faces){
+        ctx.beginPath();for(const p of face.pts)ctx.lineTo(p.x,p.y);
+        ctx.closePath();ctx.fillStyle=ctx.strokeStyle=face.colour;ctx.lineWidth=.6;ctx.fill();ctx.stroke();
+      }
+      faces.length=0;
+    };
+    const point=(x:number,z:number)=>project(new T.Vector3(x,terrain(sim.battle,x,z),z));
+    for(let x=-180;x<180;x+=12)for(let z=-180;z<180;z+=12){
+      const shade=Math.round(36+5*Math.cos(.24*x+.16*z)+(night?-16:0));
+      polygon([point(x,z),point(x+12,z),point(x+12,z+12),point(x,z+12)],'hsl('+(water?'199 55% ':sim.battle.id==='canyon'?'26 40% ':'73 24% ')+shade+'%)');
+    }
+    paint();
+    for(const actor of this.objects){
+      if(!actor.group.visible)continue;
+      actor.group.updateMatrixWorld();
+      const meshes:T.Object3D[]=[];
+      actor.group.traverse(child=>{if(child instanceof T.Mesh)meshes.push(child);});
+      for(const mesh of meshes){
+        if(!(mesh instanceof T.Mesh))continue;
+        const pos=mesh.geometry.getAttribute('position'),colour=mesh.geometry.getAttribute('color');
+        const at=(i:number)=>project(new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld));
+        for(let i=0;i<pos.count;i+=3){
+          const tint=new T.Color().fromBufferAttribute(colour,i).multiply(mesh.material.color);
+          polygon([at(i),at(i+1),at(i+2)],tint.getStyle());
+        }
+      }
+    }
+    paint();
+    if(!reduced)for(const e of sim.events){
+      if(t<e.at||t>=e.end+1)continue;
+      const p=vec(trajectory(sim,e,(t-e.at)/(e.end-e.at)));project(p);
+      if(Math.abs(p.z)>1)continue;
+      const size=t<e.end?5:26*(1-(t-e.end));
+      const bloom=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,size);
+      bloom.addColorStop(0,'#fff9bf');bloom.addColorStop(.43,'#f98032');bloom.addColorStop(1,'#ff762700');
+      ctx.fillStyle=bloom;ctx.fillRect(p.x-size,p.y-size,size*2,size*2);
+    }
+  }
+  dispose(){
+    this.abort.abort();this.observer.disconnect();this.controls.dispose();
+    const materials=new Set<T.Material>(),geometries=new Set<T.BufferGeometry>();
+    this.world.traverse(o=>{
+      if(o instanceof T.InstancedMesh)o.dispose();
+      if(o instanceof T.DirectionalLight)o.shadow.dispose();
+      if(o instanceof T.Mesh)geometries.add(o.geometry);
+      if(o instanceof T.Mesh||o instanceof T.Sprite)materials.add(o.material);
+    });
+    materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());
+    this.landscape?.dispose();this.renderer?.dispose();
+    // Each player owns its canvas. Release the GPU context when changing scenarios.
+    this.renderer?.forceContextLoss();
+  }
+}

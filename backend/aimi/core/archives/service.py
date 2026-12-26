@@ -16,6 +16,7 @@ from sqlalchemy.pool import NullPool
 from aimi import __version__
 from aimi.core.db import REVISION, audit, connect, immediate
 from aimi.core.db.connection import PREVIOUS, StorageError, _verify_schema
+from aimi.core.recovery import release_retention, verified_rollback
 from aimi.core.recovery.generations import replay
 
 from .files import (
@@ -145,12 +146,19 @@ def discard_pending_files(db, path, operation):
     if not row:
         return
     path = Path(path).resolve()
-    blobs = BlobStore(path.parent / "archives" / path.name / "blobs")
+    try:
+        blobs = BlobStore(path.parent / "archives" / path.name / "blobs", base=path.parent)
+    except ArchiveError, OSError:
+        # Reclamation must not strand a capture guard on unsafe or unavailable media.
+        return
     for checksum in json.loads(row[0]).get("new_blobs", []):
         if not db.execute(
             "SELECT 1 FROM core_archive_content WHERE content_digest=? LIMIT 1", (checksum,)
         ).fetchone():
-            blobs.blob(checksum).unlink(missing_ok=True)
+            try:
+                blobs.blob(checksum).unlink(missing_ok=True)
+            except ArchiveError, OSError:
+                continue
 
 
 class ArchiveStore:
@@ -167,7 +175,9 @@ class ArchiveStore:
         self.actor = actor
         self.correlation = correlation_id or str(uuid4())
         self.content = self.path.parent / "content"
-        self.blobs = BlobStore(self.path.parent / "archives" / self.path.name / "blobs")
+        self.blobs = BlobStore(
+            self.path.parent / "archives" / self.path.name / "blobs", base=self.path.parent
+        )
         self.checkpoint = checkpoint or (lambda stage: None)
         self.reauthorize = reauthorize
 
@@ -303,8 +313,9 @@ class ArchiveStore:
                 raise ArchiveError("Archived counts or historical replay changed.")
         return path
 
-    def inspect(self, db, archive_id):
-        self.check(db)
+    @staticmethod
+    def pinned(db, archive_id):
+        """Compare the catalogue with the independent file pins without filesystem I/O."""
         row = get_archive(db, archive_id)
         manifest = read_manifest(row)
         files = {
@@ -316,6 +327,11 @@ class ArchiveStore:
         }
         if files != manifest["files"]:
             raise ArchiveError("Archive file inventory mismatch.")
+        return row, manifest
+
+    def inspect(self, db, archive_id):
+        self.check(db)
+        row, manifest = self.pinned(db, archive_id)
         path = self.validate(db, manifest)
         return row, manifest, path
 
@@ -415,18 +431,16 @@ class ArchiveStore:
 
     def finish(self, db, operation, scope, result):
         """Finalize only after validation. Never remove files from the live package tree."""
+        proof = verified_rollback(db, self.path, operation)
+        published = result.get("rollback_id") or result["id"]
+        if proof is not None and (proof["id"] != published or proof["scope_id"] != scope):
+            proof = None
 
         def finalize(conn):
-            retired = [
-                r[0]
-                for r in conn.execute(
-                    """SELECT id FROM core_archive WHERE scope_id IS ?
-                AND verified_at IS NOT NULL AND retired_at IS NULL ORDER BY created_at DESC,rowid DESC LIMIT -1 OFFSET 5""",
-                    (scope,),
-                )
-            ]
-            conn.executemany("UPDATE core_archive SET retired_at=? WHERE id=?", [(now(), a) for a in retired])
-            journal(conn, operation, "collecting" if retired else "complete", result)
+            journal(conn, operation, "complete", result)
+            retired = release_retention(conn, proof)
+            if retired:
+                journal(conn, operation, "collecting", result)
             return retired
 
         retired = immediate(db, finalize)

@@ -1,14 +1,28 @@
 import { DatePipe } from '@angular/common';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { Component, ViewEncapsulation, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { map, of } from 'rxjs';
+import { InvalidPayload } from '../../core/identity';
 import type { GetInformationSnapshotResponse, Record as Entry } from '../../core/openapi';
 import { LabelPipe, Query } from '../api';
 import { QueryStatusComponent, View } from '../planning/state';
 import { EvidenceComponent } from './evidence';
 import { IntakeComponent } from './intake';
 import { InformationApi, InformationChannel, params, statuses } from './service';
+
+export function verifiedSnapshot(data:GetInformationSnapshotResponse,replay:number|null){
+  if(data.replay!==(replay!==null) || data.as_of_seq!==(replay??data.seq) || data.as_of_seq>data.seq ||
+    !Number.isFinite(Date.parse(data.as_of_at)) || !Array.isArray(data.items) || !Array.isArray(data.areas) ||
+    !Number.isSafeInteger(data.total) || data.total<data.items.length || !data.counts ||
+    (data.next_transition_at!=null && !Number.isFinite(Date.parse(data.next_transition_at))) ||
+    data.items.some(r=>!r?.id || !r.business_key || !statuses.includes(r.status) ||
+      !Number.isSafeInteger(r.seq) || r.seq<0 || r.seq>data.as_of_seq) ||
+    new Set(data.items.map(r=>r.id)).size!==data.items.length)throw new InvalidPayload();
+  return data;
+}
 
 export function project(items:Entry[],area:string) {
   const located=items.filter(r=>r.x_m!=null && r.y_m!=null && r.area===area);
@@ -37,12 +51,19 @@ export class InformationPageComponent {
   readonly viewport=viewChild(CdkVirtualScrollViewport);
   readonly pages:string[]=[];
   readonly query=computed(()=>params({...this.filter(),cursor:this.cursor(),limit:200,as_of_seq:this.replay()}));
-  readonly view=new View(()=>this.api.read<GetInformationSnapshotResponse>('/snapshot',this.query()),
+  readonly view=new View(()=>{
+    const replay=this.replay();
+    return this.api.read<GetInformationSnapshotResponse>('/snapshot',this.query()).pipe(map(data=>verifiedSnapshot(data,replay)));
+  },
     ()=>JSON.stringify(this.query()));
   readonly channel=new InformationChannel(this.api,()=>this.replay()===null ? this.view.value()?.seq??null : null,event=>this.api.changed(event));
   readonly rows=computed(()=>this.view.value()?.items??[]);
+  readonly selectedRow=computed(()=>this.rows().find(r=>r.id===this.selected()));
   readonly areas=computed(()=>[...new Set(this.rows().filter(r=>r.x_m!=null && r.y_m!=null).map(r=>r.area))]);
-  readonly mapArea=computed(()=>this.areas().includes(this.area()) ? this.area():this.areas()[0]??'');
+  readonly mapArea=computed(()=>{
+    const preferred=this.area()||this.selectedRow()?.area||'';
+    return this.areas().includes(preferred)?preferred:this.areas()[0]??'';
+  });
   readonly points=computed(()=>project(this.rows(),this.mapArea()));
   readonly track=(_:number,row:Entry)=>row.id;
   search='';match='prefix';status='';freshness='';conflict='';areaFilter='';
@@ -53,13 +74,19 @@ export class InformationPageComponent {
 
   constructor() {
     effect(()=>{
-      const snapshot=this.view.value(), waiting=this.view.busy(), replay=this.replay();
+      const snapshot=this.view.value(), waiting=this.view.busy(), replay=this.replay(),problem=this.view.problem();
       untracked(()=>{
         clearTimeout(this.freshnessTimer);
         if(replay!==null){this.channel.close('replay');return;}
         if(waiting)return;
+        if(problem){
+          this.pending=false;
+          if(this.view.state()==='denied')this.channel.close();
+          else if(!problem.fields.length)this.channel.retry();
+          return;
+        }
         if(this.pending){this.pending=false;this.refresh();return;}
-        if(!snapshot || this.view.problem())return;
+        if(!snapshot)return;
         this.channel.start();
         if(snapshot.next_transition_at) {
           const ms=Date.parse(snapshot.next_transition_at)-Date.parse(snapshot.server_at);
@@ -67,17 +94,24 @@ export class InformationPageComponent {
         }
       });
     });
-    effect(()=>{if(this.api.refresh() && this.replay()===null)untracked(()=>{
-      const event=this.api.last, snapshot=event?.snapshot, previous=this.view.value();
-      if(event && snapshot && previous && !this.view.busy() && !this.cursor() && !Object.keys(this.filter()).length &&
-          !snapshot.replay && snapshot.seq===event.seq && snapshot.as_of_seq===event.seq && snapshot.seq>=previous.seq &&
+    this.api.changes.pipe(takeUntilDestroyed()).subscribe(event=>{
+      if(this.replay()!==null)return;
+      const snapshot=event?.snapshot, previous=this.view.value();
+      if(event && previous && !previous.replay && event.seq<previous.seq)return;
+      if(snapshot && previous && !previous.replay && !this.cursor() && !Object.keys(this.filter()).length &&
           !snapshot.next_cursor && Array.isArray(snapshot.items) && snapshot.items.length===snapshot.total && snapshot.total<=25){
-        this.view.value.set(snapshot);
-        this.view.checked.set(new Date());
-        this.view.problem.set(null);
-        this.view.state.set('ready');
+        try{verifiedSnapshot(snapshot,null);}catch{this.refresh();return;}
+        if(snapshot.seq===previous.seq && Date.parse(snapshot.as_of_at)<Date.parse(previous.as_of_at))return;
+        // A complete projection supersedes even an in-flight GET. Snapshot.load
+        // cancels the older subscription so its late response cannot roll us back.
+        this.pending=false;
+        this.view.load(of(snapshot));
       } else this.refresh();
-    });});
+    });
+    this.api.ws.api.store.accessLost.pipe(takeUntilDestroyed()).subscribe(()=>{
+      this.channel.close();clearTimeout(this.freshnessTimer);
+      this.pending=false;this.selected.set('');this.view.clear();
+    });
     this.api.ws.destroy.onDestroy(()=>clearTimeout(this.freshnessTimer));
   }
   refresh(){
@@ -104,15 +138,18 @@ export class InformationPageComponent {
   }
   choose(r:Entry,viaMap=false){
     this.selected.set(r.id);
-    this.area.set(r.area);
+    this.area.set('');
     if(viaMap)this.viewport()?.scrollToIndex(this.rows().indexOf(r));
   }
   review(seq:number|null){
+    if(seq!==null && (!Number.isSafeInteger(seq)||seq<0||seq>(this.view.value()?.seq??-1)))return;
+    if(seq!==null)this.channel.close('replay');
     this.first();
     this.sequence=seq;
     this.pending=false;
     this.replay.set(seq);
     this.selected.set('');
+    this.area.set('');
     this.notice.set('');
   }
 }

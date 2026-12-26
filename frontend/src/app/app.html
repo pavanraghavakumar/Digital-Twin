@@ -84,6 +84,11 @@
     }
   }
   <div class="page" [class.login-page]="loginPage()">
+    @if (loginPage()) {
+      <div class="terrain" aria-hidden="true">
+        <img class="landscape" src="/coastal-twin.png" width="1672" height="941" fetchpriority="high" alt="">
+      </div>
+    }
     <header>
       @if (auth.store.session(); as user) {
         <div class="topbar">

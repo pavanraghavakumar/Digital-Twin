@@ -1,10 +1,11 @@
 """A private journal beside the installed store. Exercise backup/reset never opens this file."""
 
+import asyncio
 import json
 import sqlite3
 import time
 from collections import deque
-from contextlib import ExitStack, closing, contextmanager
+from contextlib import ExitStack, closing, contextmanager, suppress
 from pathlib import Path
 from threading import Condition
 
@@ -14,6 +15,7 @@ from aimi.core.http.operations import Operation, once, utc_iso
 
 from ..access import READ, bind, generation_header
 from ..picture.common import checksum, invalid, missing
+from .connections import identity_connection
 
 MANAGE = "dt.baseline.create"
 WRITE = "dt.report.ingest"
@@ -22,6 +24,7 @@ WRITERS = Condition()
 WAITING = deque()
 CHANGES = Condition()
 _CHANGE_VERSION = 0
+_WAITERS = set()
 
 
 def change_version():
@@ -34,6 +37,31 @@ def signal_change():
     with CHANGES:
         _CHANGE_VERSION += 1
         CHANGES.notify_all()
+        waiting = tuple(_WAITERS)
+        _WAITERS.clear()
+    # A successful commit must never be reported as failed when an SSE client
+    # disconnects (or its event loop terminates) during notification.
+    for loop, event in waiting:
+        with suppress(RuntimeError):
+            loop.call_soon_threadsafe(event.set)
+
+
+async def next_change(version, timeout=0.75):
+    """Register and compare under one lock so a commit cannot be missed."""
+    listener = asyncio.get_running_loop(), asyncio.Event()
+    with CHANGES:
+        if version != _CHANGE_VERSION:
+            return True
+        _WAITERS.add(listener)
+    try:
+        async with asyncio.timeout(timeout):
+            await listener[1].wait()
+        return True
+    except TimeoutError:
+        return False
+    finally:
+        with CHANGES:
+            _WAITERS.discard(listener)
 
 
 def wait_for_change(version, timeout=0.75):
@@ -214,7 +242,7 @@ class Journal:
 
 
 def read(request, xid, callback, permission=READ):
-    with closing(connect(request.app.state.db_path)) as main:
+    with identity_connection(request) as main:
         scope = authorise(main, request, xid, permission)
         with opened(request.app.state.db_path) as db:
             db.execute("BEGIN")
@@ -232,7 +260,7 @@ def write(request, xid, permission, topic, body, callback, guard=None):
     payload = body.model_dump(exclude_none=True)
     fingerprint = {"body": payload, "version": request.headers.get("If-Match")}
     generation_header(request)
-    with closing(connect(request.app.state.db_path)) as main:
+    with identity_connection(request) as main:
         scope = authorise(main, request, xid, permission)
         key = request.headers.get("Idempotency-Key", "")
         if not key.strip() or len(key) > 128:

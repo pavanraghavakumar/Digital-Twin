@@ -32,7 +32,7 @@ __all__ = [
 ]
 
 
-def grants(db: sqlite3.Connection, user_id: str) -> list[dict]:
+def grants(db: sqlite3.Connection, user_id: str, *, scope_id: str | None = None) -> list[dict]:
     """Never transfer a permission from one role to the scope of another."""
     rows = db.execute(
         """
@@ -42,14 +42,14 @@ def grants(db: sqlite3.Connection, user_id: str) -> list[dict]:
         JOIN core_role_permission p ON p.role_code=r.code
         LEFT JOIN dt_exercise_scope s ON s.id=a.scope_id
         LEFT JOIN dt_exercise e ON e.id=s.active_id AND e.scope_id=s.id
-       WHERE u.id=? AND u.status='active'
+       WHERE u.id=? AND u.status='active' AND (? IS NULL OR a.scope_id=?)
          AND NOT (p.permission_code='dt.decision.record' AND EXISTS (
            SELECT 1 FROM core_role_assignment admin WHERE admin.user_id=u.id
            AND admin.role_code='PLATFORM_ADMIN' AND admin.scope_id IS NULL AND admin.revoked_at IS NULL))
          AND ((r.scope_kind='global' AND a.scope_id IS NULL)
            OR (r.scope_kind='exercise' AND a.scope_id IS NOT NULL AND e.id IS NOT NULL))
        ORDER BY a.role_code,a.scope_id,p.permission_code""",
-        (user_id,),
+        (user_id, scope_id, scope_id),
     )
     by_scope = {}
     for role, kind, scope, generation, package, permission in rows:
@@ -85,7 +85,7 @@ def authorize(
 ) -> "Principal":
     from aimi.core.http import Principal
 
-    active = grants(db, user_id)
+    active = grants(db, user_id, scope_id=scope_id)
     candidates = [
         g for g in active if permission in g["permissions"] and (role is None or role == g["role_code"])
     ]

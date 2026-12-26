@@ -101,7 +101,10 @@
         <app-submit-problem class="full" [problem]="receive.problem()"/>
         @if(receipt();as result){
           <div class="full notice" role="status">Receipt {{result.seq}} · {{result.accepted}} accepted · {{result.duplicated}} duplicates · {{result.quarantined}} quarantined
-            @for(item of result.items;track $index){@if(item.reason){<p>{{item.native_id}} · {{item.reason|label}}</p>}}
+            @for(item of result.items;track $index){
+              @if(item.result==='duplicate'){<p>{{item.native_id}} · Already received at receipt {{item.seq}}. No new report was created.</p>}
+              @if(item.reason){<p>{{item.native_id}} · {{item.reason|label}}</p>}
+            }
           </div>
         }
       </form>

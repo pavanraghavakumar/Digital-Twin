@@ -9,15 +9,15 @@ from threading import BoundedSemaphore
 from anyio import CancelScope
 from fastapi import Query, Request
 from fastapi.responses import StreamingResponse
-from starlette.concurrency import run_in_threadpool
 
 from aimi.core.db import Conflict, connect
 from aimi.core.http import Problem
 from aimi.core.http.operations import utc_iso
 
 from ..picture.common import invalid
+from .connections import identity_connection
 from .queries import snapshot
-from .storage import RETENTION_MS, Journal, authorise, change_version, opened, wait_for_change
+from .storage import RETENTION_MS, Journal, authorise, change_version, next_change, opened
 
 SLOTS = BoundedSemaphore(16)
 WINDOW = 128
@@ -120,7 +120,7 @@ def stream(
         if not last.isascii() or not last.isdecimal() or len(last) > 19 or int(last) > 2**63 - 1:
             raise invalid("Last-Event-ID", "Use an applied receipt sequence.")
         after = int(last)
-    with closing(connect(request.app.state.db_path)) as main:
+    with identity_connection(request) as main:
         authorise(main, request, xid)
     if not SLOTS.acquire(blocking=False):
         request.state.retry_after = 1
@@ -150,7 +150,7 @@ def stream(
                     return
                 if not updates:
                     yield ": heartbeat\n\n"
-                await run_in_threadpool(wait_for_change, version)
+                await next_change(version)
         finally:
             try:
                 with CancelScope(shield=True):

@@ -1,0 +1,11 @@
+Battle library • local scene assets
+
+Photographic surfaces and skies by Poly Haven, CC0 1.0
+https://polyhaven.com/license
+https://polyhaven.com/a/aerial_grass_rock
+https://polyhaven.com/a/aerial_rocks_02
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+https://polyhaven.com/a/industrial_sunset_02_puresky
+
+The WebP previews are renders of this application's 3D scenes.
+All positions, terrain layouts, formations and simulated events are illustrative.

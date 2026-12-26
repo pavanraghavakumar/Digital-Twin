@@ -1,0 +1,242 @@
+"""Bound database work, not wall-clock timings. Each journal is disposable synthetic QA data."""
+
+import json
+import sqlite3
+from types import SimpleNamespace
+from uuid import uuid4
+
+import pytest
+from starlette.datastructures import QueryParams
+
+from aimi.core.http.operations import utc_iso
+from aimi.dt.information import fusion, queries, storage
+from aimi.dt.information.models import BusinessBatch
+from aimi.dt.picture.common import checksum, encoded
+
+NOW = 1_760_000_000_000
+
+
+class Calls:
+    """Observe Python-to-SQLite dispatches without counting SQLite's internal trigger steps."""
+
+    def __init__(self, db):
+        self.db = db
+        self.statements = []
+
+    def execute(self, sql, params=()):
+        self.statements.append(sql)
+        return self.db.execute(sql, params)
+
+    def executemany(self, sql, rows):
+        self.statements.append(sql)
+        return self.db.executemany(sql, rows)
+
+
+@pytest.fixture
+def journal(tmp_path):
+    with storage.opened(tmp_path / "qa.sqlite3") as db:
+        source(db, "office")
+        yield db
+
+
+def source(db, sid):
+    db.execute(
+        "INSERT INTO info_source VALUES('qa',?,?,'QA office','business_v1','writer',90,5,1,1,'writer',?)",
+        (sid, sid, NOW),
+    )
+
+
+def report(native, key="CASE", *, sid="office", at=NOW, aliases=(), correction=None, **values):
+    return dict(
+        source_id=sid,
+        native_id=native,
+        business_key=key,
+        aliases=list(aliases),
+        observed_at=utc_iso(at),
+        quality=83,
+        values=values,
+        corrects_id=correction,
+    )
+
+
+def submit(db, reports):
+    batch = BusinessBatch(reports=reports)
+    request = SimpleNamespace(
+        app=SimpleNamespace(state=SimpleNamespace(now=lambda: NOW, cursor_key=b"qa")),
+        headers={"If-Match": '"1"'},
+        query_params=QueryParams("limit=200"),
+        url=SimpleNamespace(path="/snapshot"),
+    )
+    scope = SimpleNamespace(
+        generation="qa",
+        scope_id="qa-scope",
+        actor="writer",
+        role="DT_PLANNER",
+        operation_id=str(uuid4()),
+        correlation_id="qa-correlation",
+    )
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        j = storage.Journal(Calls(db), None, request, scope)
+        result = fusion.submit(j, batch)
+        digest = checksum(dict(body=batch.model_dump(exclude_none=True), version='"1"'))
+        j.publish("information.reports.received", "qa-scope", digest)
+    return j, result
+
+
+def assert_replay(db, receipts):
+    for receipt in receipts:
+        rid, seq = receipt["record_id"], receipt["seq"]
+        fields = fusion.derive(fusion.claims(db, "qa", rid, seq), fusion.heads(db, "qa", rid, seq))
+        state = db.execute("SELECT * FROM info_state_log WHERE id=? AND seq=?", (rid, seq)).fetchone()
+        assert state["state_json"] == encoded(list(fields.values()))
+        assert state["has_conflict"] == any(f["conflict"] for f in fields.values())
+        assert state["stale_at"] == fields.get("status", {}).get("stale_at")
+
+
+def test_full_batches_have_bounded_dispatch_and_exact_canonical_receipts(journal, monkeypatch):
+    db = journal
+    for turn in (0, 1):
+        rows = [
+            report(
+                f"N-{turn}-{i}",
+                f"Q-{i:04}",
+                aliases=[f"ALT-{i}"],
+                at=NOW - 10 + turn,
+                status="limited" if (i + turn) % 2 else "available",
+                area="West" if i % 4 else "East",
+            )
+            for i in range(1000)
+        ]
+        j, result = submit(db, rows)
+        assert result["accepted"] == 1000
+        assert [r["seq"] for r in result["items"]] == list(range(turn * 1000 + 1, (turn + 1) * 1000 + 1))
+        assert len(j.db.statements) < 150
+        assert max(sql.count("?") for sql in j.db.statements) <= 999
+        assert len([s for s in j.db.statements if "FROM info_report r" in s]) <= 2
+        stored = db.execute("SELECT digest FROM info_report WHERE seq>? ORDER BY seq", (turn * 1000,))
+        canonical = BusinessBatch(reports=rows).model_dump(exclude_none=True)
+        assert [r[0] for r in stored] == [checksum(r) for r in canonical["reports"]]
+        audit = db.execute("SELECT * FROM info_audit WHERE seq=?", (j.seq,)).fetchone()
+        assert audit["digest"] == checksum(dict(body=canonical, version='"1"'))
+        assert json.loads(audit["details"])["accepted"] == 1000
+        outbox = db.execute("SELECT * FROM info_change WHERE seq=?", (j.seq,)).fetchone()
+        assert outbox["predecessor"] == turn * 1000
+        assert json.loads(outbox["ids_json"]) == sorted(r["record_id"] for r in result["items"])
+        assert_replay(db, [result["items"][n] for n in (0, 449, 450, 899, 900, 999)])
+    assert db.execute("SELECT count(*) FROM info_state_log").fetchone()[0] == 2000
+    assert db.execute("SELECT count(*) FROM info_claim").fetchone()[0] == 4000
+    assert db.execute("SELECT count(*) FROM info_winner").fetchone()[0] == 2000
+    assert db.execute("SELECT count(*) FROM info_record WHERE version=2").fetchone()[0] == 1000
+    assert not db.execute("PRAGMA foreign_key_check").fetchall()
+    formatted = []
+
+    def iso(ms):
+        formatted.append(ms)
+        return utc_iso(ms)
+
+    monkeypatch.setattr(queries, "utc_iso", iso)
+    page = queries.snapshot(j, (200, None), {})
+    assert len(formatted) <= 4
+    assert len(page["items"]) == 200 and page["total"] == 1000
+    assert page["counts"] == dict(available=500, limited=500, unavailable=0, unknown=0)
+    assert page["areas"] == [dict(area="East", total=250), dict(area="West", total=750)]
+    assert queries.snapshot(j, (200, None), {}, 1000)["items"][0]["status"] == "available"
+    assert page["items"][0]["status"] == "limited"
+
+
+def test_single_writer_refresh_never_decodes_the_entire_history(journal, monkeypatch):
+    db = journal
+    _, first = submit(db, [report(f"row-{i:03}", capacity=i) for i in range(300)])
+    calls = []
+    read = fusion._claim
+
+    def observe(row):
+        calls.append(row["id"])
+        return read(row)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(fusion, "_claim", observe)
+        j, change = submit(db, [report("add", work_minutes=0)])
+    assert calls == [first["items"][-1]["id"]]
+    assert_replay(db, change["items"])
+    assert j.seq == 301
+    assert db.execute("SELECT version FROM info_record").fetchone()[0] == 301
+    assert db.execute("SELECT count(*) FROM info_state_log").fetchone()[0] == 301
+    # A correction must still expose the previously losing field.
+    _, amended = submit(db, [report("correction", correction=calls[0], work_minutes=10)])
+    assert_replay(db, amended["items"])
+    fields = json.loads(db.execute("SELECT state_json FROM info_record").fetchone()[0])
+    assert {f["field"]: f["value"] for f in fields} == {"capacity": 298, "work_minutes": 10}
+
+
+def test_area_transfer_signed_coordinates_correction_and_second_source(journal):
+    db = journal
+    _, base = submit(db, [report("first", area="West", x_m=-0.0, y_m=0.0, status="available", at=NOW - 5)])
+    _, moved = submit(db, [report("move", area="East", at=NOW - 3)])
+    _, late = submit(
+        db, [report("old", area="South", x_m=5.0, y_m=3.0, at=NOW - 4), report("work", capacity=4)]
+    )
+    assert_replay(db, base["items"] + moved["items"] + late["items"])
+    assert not db.execute("SELECT field FROM info_winner WHERE field IN ('x_m','y_m')").fetchall()
+    assert [
+        r[0]
+        for r in db.execute(
+            "SELECT value_json FROM info_claim WHERE report_id=? AND field IN ('x_m','y_m') ORDER BY field",
+            (base["items"][0]["id"],),
+        )
+    ] == ["-0.0", "0.0"]
+    recovered = report("restore", correction=moved["items"][0]["id"], work_minutes=13)
+    j, replay = submit(
+        db, [report("old-name", name="Warehouse"), recovered, recovered, report("new-name", name="Depot")]
+    )
+    assert replay["duplicated"] == 1 and replay["accepted"] == 3
+    assert_replay(db, replay["items"])
+    latest = queries.snapshot(j, (10, None), {})["items"][0]
+    assert (latest["area"], latest["x_m"], latest["y_m"]) == ("South", 5.0, 3.0)
+    source(db, "partner")
+    j, other = submit(db, [report("new", sid="partner", status="unavailable")])
+    assert_replay(db, other["items"])
+    assert queries.snapshot(j, (10, None), {})["conflicts"] == 1
+    j, agree = submit(db, [report("align", status="unavailable")])
+    assert_replay(db, agree["items"])
+    assert queries.snapshot(j, (10, None), {})["conflicts"] == 0
+
+
+def test_late_sql_error_rolls_back_all_buffers_and_preceding_correction_flush(journal):
+    db = journal
+    _, base = submit(db, [report("base", status="available")])
+
+    def snapshots():
+        return {
+            table: db.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()
+            for table in (
+                "info_record",
+                "info_alias",
+                "info_state_log",
+                "info_winner",
+                "info_report",
+                "info_claim",
+                "info_audit",
+                "info_change",
+                "info_head",
+            )
+        }
+
+    before = snapshots()
+    buckets = db.execute("SELECT * FROM info_bucket").fetchall()
+    db.execute("""CREATE TEMP TRIGGER qa_fail BEFORE INSERT ON info_state_log WHEN NEW.seq=84
+                BEGIN SELECT RAISE(ABORT,'QA full journal'); END""")
+    reports = [
+        report("prior", aliases=["new-key"], area="Main"),
+        report("amend", correction=base["items"][0]["id"], status="limited"),
+        *[report(f"new-{i}", key=f"Subject-{i}", capacity=i) for i in range(90)],
+    ]
+    with pytest.raises(sqlite3.IntegrityError, match="QA full journal"):
+        submit(db, reports)
+    assert snapshots() == before
+    assert db.execute("SELECT * FROM info_bucket").fetchall() == buckets
+    db.execute("DROP TRIGGER qa_fail")
+    j, result = submit(db, reports)
+    assert result["accepted"] == 92 and j.seq == 93
+    assert_replay(db, result["items"][:3] + result["items"][-1:])

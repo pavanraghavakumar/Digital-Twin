@@ -339,6 +339,25 @@ async function approveAndExecute(browser:Browser,planner:Page,url:string,primary
     if(checkAll){
       await reviewNotes(reviewer);
       await narrow(reviewer);
+      const savedReview=reviewer.url();
+      await button(reviewer,'Sign out').click();
+      await expect(reviewer.getByRole('heading',{name:'Sign in',exact:true})).toBeVisible();
+      await reviewer.goto(savedReview);
+      await expect(reviewer.getByRole('heading',{name:'Sign in',exact:true})).toBeVisible();
+      await expect(review).toHaveCount(0);
+      await expect(reviewer.getByText(approval.rationale,{exact:true})).toHaveCount(0);
+      await reviewer.getByLabel('Username').fill('planning-reviewer');
+      await reviewer.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
+      await button(reviewer,'Sign in').click();
+      await expect(link(reviewer,'Open picture')).toBeVisible();
+      await reviewer.goto(savedReview);
+      await expect(review).toContainText(approval.rationale);
+      await expect(review).toContainText('Report the next gate inspection.');
+      await expect(review).toContainText('Verify the access report and arrival time.');
+      await expect(review).toContainText('136 staff-minutes');
+      await button(reviewer,'Sign out').click();
+      await expect(reviewer.getByRole('heading',{name:'Sign in',exact:true})).toBeVisible();
+      await expect(review).toHaveCount(0);
     }
     const info=await (await planner.request.get('/api/v1/dt/exercises/'+new URL(planner.url()).pathname.split('/')[3]+'/decisions/'+approval.id+'/review')).json();
     expect(info.execution.run_id).toBe(primary.id);

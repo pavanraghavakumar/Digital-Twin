@@ -100,7 +100,7 @@ test('protected deep links open the login screen and recover to the public shell
   await expect(page.locator('footer')).toContainText('Local simulation');
 });
 
-test('login fits a single viewport and shows the sample inventory without a service popup', async ({page}) => {
+test('login fits a single viewport and shows scenario coverage without a service popup', async ({page}) => {
   const healthChecks: string[] = [];
   page.on('request', request => {
     if (new URL(request.url()).pathname === '/api/v1/health') healthChecks.push(request.url());
@@ -109,8 +109,10 @@ test('login fits a single viewport and shows the sample inventory without a serv
   const password = page.getByLabel('Password');
   const submit = page.getByRole('button',{name:'Sign in',exact:true});
   await expect(submit).toBeEnabled();
-  await expect(page.getByText('Sample exercise inventory')).toBeVisible();
-  await expect(page.locator('.inventory dd')).toHaveText(['12','14','10','15']);
+  await expect(page.getByText('24 scenarios',{exact:true})).toBeVisible();
+  await expect(page.locator('.scenario-summary dt')).toHaveText(['Land','Sea','Air']);
+  await expect(page.locator('.scenario-summary dd')).toHaveText(['8','8','8']);
+  await expect(page.getByText('Sample exercise inventory')).toHaveCount(0);
   await expect(page.getByText(/Local services|Last checked/)).toHaveCount(0);
   await expect(page.locator('dialog, app-service-map')).toHaveCount(0);
   expect(healthChecks).toEqual([]);

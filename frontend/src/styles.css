@@ -210,4 +210,4 @@ textarea { display: block; max-width: 100%; width: 100%; background: var(--bg); 
 @media (min-width:760px) and (max-width: 1400px) {
   .diagram .node { min-width:min(145px,94%); padding:12px; gap:9px; }
 }
-.login-page .welcome .problem { margin:0; border-radius:6px; padding:10px 14px; font-size:14px; }
+.login-page .welcome .problem { margin:0; border-radius:6px; padding:10px 14px; font-size:14px; background:#fff0ef; color:#8a192b; }
