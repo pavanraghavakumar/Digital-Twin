@@ -49,8 +49,13 @@ test('Review · B then changed A in keyboard-only reduced motion without WebGL y
   const cursor=await previous.inputValue(),url=page.url();
   const player=await launch(page);
   await player.getByText('Saved schedule variant',{exact:true}).press('Enter');
+  const originalRun=(await btn(player,'Story A').locator('small').innerText()).trim();
   await btn(player,'Load changed A').press('Enter');
+  // The original buttons can still be visible during the initiating key event.
+  await expect(player.getByText(/^Changed A · Saved schedule variant$/)).toBeVisible();
   await expect(btn(player,'Story A')).toBeVisible();
+  await expect(btn(player,'Story A').locator('small')).not.toHaveText(originalRun);
+  await expect(btn(player,'Story B')).toBeEnabled();
   await btn(player,'Story B').press('Enter');
   await expect(player.getByLabel('Reduced motion')).toBeChecked();
   await expect(btn(player,'Retry 3D')).toBeVisible();
@@ -70,6 +75,8 @@ test('Review · B then changed A in keyboard-only reduced motion without WebGL y
   await expect(player.locator('.paired')).toContainText('Vale · Glass Yard');
   await player.getByText('Saved schedule variant',{exact:true}).press('Enter');
   await btn(player,'Restore original pair').press('Enter');
+  await expect(btn(player,'Story A').locator('small')).toHaveText(originalRun);
+  await expect(player.getByText(/^Changed A · Saved schedule variant$/)).toHaveCount(0);
   await expect(btn(player,'Compare endings')).toBeDisabled();
   await btn(player,'Story A').press('Enter');await seek(player,40);
   await expect(player.locator('.deadline')).toContainText('Projected · Met, 2 of 2 arrived.');

@@ -57,11 +57,19 @@ for(const area of ['Cloud Field','Blue Quay'] as const){
     if(area==='Cloud Field'){
       await expect(page.locator('.caption')).toContainText('Cockpit occupied');
       await select(page,'LIFT');
-      await button(page,'Include transport return').click();
+      const extension=button(page,'Include transport return');
+      const playhead=page.getByRole('slider',{name:'Playback time in seconds'});
+      await expect(playhead).toHaveAttribute('max','90');
+      await extension.click();
+      // Setting a range input before Angular commits the new max silently clamps it to 90.
+      await expect(extension).toHaveAttribute('aria-pressed','true');
+      await expect(playhead).toHaveAttribute('max','130');
       await seek(page,130);
       await expect(page.locator('.caption')).toContainText('Transport parked');
-      await button(page,'Include transport return').click();
-      await expect(page.getByRole('slider',{name:'Playback time in seconds'})).toHaveValue('90');
+      await extension.click();
+      await expect(extension).toHaveAttribute('aria-pressed','false');
+      await expect(playhead).toHaveAttribute('max','90');
+      await expect(playhead).toHaveValue('90');
       await button(page,'Live · Recorded').click();
       await button(page,'Reporting post').click();
       await expect(panel(page)).toContainText('Current');

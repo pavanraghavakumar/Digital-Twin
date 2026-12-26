@@ -65,9 +65,18 @@ async function prepare(page:Page){
   await time(page,'09:30');
 }
 async function capture(page:Page,include:boolean){
-  await tab(page,'Baselines').click();
-  await expect(button(page,'Capture baseline')).toBeEnabled();
-  await button(page,'Capture baseline').press('Enter');
+  const baselines=tab(page,'Baselines');
+  const destination=new URL((await baselines.getAttribute('href'))!,page.url());
+  await baselines.click();
+  // Returning from the first saved baseline clears its query selection. Wait
+  // for navigation and focus restoration before the next keyboard activation.
+  await expect(page).toHaveURL(destination.href);
+  const create=button(page,'Capture baseline');
+  await expect(create).toBeEnabled();
+  await create.focus();
+  await expect(create).toBeFocused();
+  await create.press('Enter');
+  await expect(dialog(page)).toBeVisible();
   const name=(include?'Readiness':'Restricted')+' 09:30';
   const box=dialog(page);
   await box.getByLabel('Baseline name').fill(name);
