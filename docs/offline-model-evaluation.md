@@ -1,0 +1,68 @@
+# Independent offline model evaluation
+
+**Status remains Unvalidated for both models.** No authorised observations, independent approval or historical performance results accompany this tool. It produces a private statistical report. It cannot release a model or write to an acceptance register.
+
+Issues #109, #113 and #118 cover two separate questions. The queue model predicts the first action for a fictional service backlog. The scheduling model estimates whether a specified schedule will meet its objective under the modelled delays. Evaluate each model with its own protocol, reference file and independent review. Neither question concerns people, operational behaviour or live systems.
+
+## Prepare a blinded review
+
+1. A custodian and independent reviewer agree on use rights, collection dates, provenance, eligibility, exclusions, redaction, disposal, label definitions, model scope, thresholds and analysis before inspecting test performance. The reviewer must have no implementation or training responsibilities. Record names, institutional authorisation, attestations, source version and digests in the private evidence register. Check the actual revision against the release candidate and independently confirm the local server runs those files.
+2. Keep protected source records and identity mappings in the approved offline environment. Use only de-identified, non-operational service workloads to reconstruct isolated synthetic exercise inputs. The service continues to mark those inputs **synthetic**. There is no interface for importing private labels into the application. Keep target labels and outcomes away from the planner, simulator, package structure and model features. Do not relabel demo exercises as historical evidence.
+3. Derive a keyed, non-reversible fingerprint for each episode, site and service period, and near-duplicate cluster using a consistent private method across both splits. Check overlaps against all development, training and previous evaluation data, including the schedule model's synthetic development groups. Keep only one independent episode per group and cluster. Record all removals in the exclusion ledger before scoring. Do not cherry-pick successful predictions, use aliases to evade duplicate detection or count alternative schedules from one episode as independent observations.
+4. Place the entire analysis portion before the earliest held-out decision. Analysis outcomes must already be known before that boundary. Define a single observed target per held-out episode. For scheduling, preselect the version matching the evaluated schedule independently of the scores. Retain failed, late and difficult cases. An unavailable model, incomplete evidence or an out-of-support schedule blocks this evaluation. Record such failures separately and review coverage before starting another prespecified evaluation.
+5. With labels still sealed, a planner saves the queue runs or recommendations through the usual scoped workflows. Record the baseline and immutable input, result and model digests. For the queue, record the installed package archive SHA-256 as well. Freeze the result bindings and both file digests in the custodian's register. Do not change the model, evaluation code or thresholds after consulting reference labels.
+6. Use a separate local reviewer account with only `DT_VIEWER` in each included exercise and no global grant. The evaluator checks the authenticated username and current scope grants before and after reading predictions. The application separately checks access on every request. Only sign-in and sign-out use POST. Exercise requests use GET with the frozen generation. No decisions, reports, recommendations or model runs are created by the evaluator.
+
+## Private file contract
+
+Use two UTF-8 JSON files outside the checkout on approved local storage. Each has a 16 MiB limit. Duplicate object keys, undeclared fields, missing outcomes and invalid types fail closed. Use lowercase hexadecimal SHA-256 values and ISO timestamps with an explicit UTC offset and millisecond precision or coarser. Use opaque IDs of up to 128 letters, digits, periods, underscores, hyphens or @ signs, starting with a letter or digit.
+
+The protocol is one object defined in [Protocol](../tools/evaluate_offline_models.py). The fields below are required except where indicated.
+
+| Field | Meaning |
+| --- | --- |
+| `schema_version`, `origin` | Use `offline-model-evaluation-1`. Choose `authorised_deidentified` only for authorised external references. `synthetic_qa` exercises the software and cannot establish independent validity. |
+| `reviewer`, `model_author`, `custodian` | Distinct account identifiers bound to the named participants in the private register. The reviewer value must match the authenticated username. |
+| `authority` | Omit for QA. For authorised references include `authorised` set to true, an unexpired `expires_utc` and the four private document digests `rights_sha256`, `provenance_sha256`, `separation_review_sha256` and `deidentification_sha256`. |
+| `revision`, `source_sha256` | Reviewed 40-character Git revision and the local source digest printed by the command below. The digest covers this evaluator, the local models, simulation, case handling and shared timestamp and checksum helpers. |
+| `population_sha256`, `exclusions_sha256`, `excluded_count`, `reference_sha256` | Frozen cohort manifest digest, exclusion ledger digest, number removed before evaluation and SHA-256 of the exact bytes of the private reference JSON. |
+| `model`, `model_version`, `model_sha256`, `engine`, `seed`, `training_sha256` | For `queue`, pin the saved package version and digest, `contention-tree-1`, null seed and null training digest. For `schedule`, pin `schedule-logit-1`, the recommendation's model digest, `readiness-1`, and the saved model's `seed` and `data_sha256`. The schedule engine is checked against the local source revision. |
+| `metric`, `comparator`, `minimum_per_outcome`, `minimum_improvement` | Predeclare the model-specific measures and thresholds below. Only queue protocols also set `minimum_macro_f1` and `minimum_recall`. |
+| `episodes` | Two to 5,000 episode objects, including both analysis and held-out portions. |
+
+Each episode contains `key`, `site_period_sha256`, `episode_sha256`, `related_cluster_sha256`, `split` (`analysis` or `held_out`), `decision_xt`, and `domain` (`queue` for queue runs, otherwise `readiness`, `allocation` or `service`). All four identity fields must be unique across episodes. The decision instant must equal the sealed baseline instant.
+
+Only held-out episodes contain a `binding` object. Include `exercise` (logical scope ID), `generation`, `result_id`, `baseline_sha256`, `input_sha256` and `result_sha256`. Add `package_sha256` for a queue run or `option_version_id` for a schedule. Repeated baseline and input digests are rejected.
+
+The second file maps every episode key to an object containing `observed_xt` and `outcome`. The outcome must be observed after the decision. Use `idle`, `wait`, `submit_one` or `submit_pair` for the queue and `met` or `missed` for schedules. A missed deadline cannot be observed before that deadline. No individual references are returned.
+
+## Run in the approved local environment
+
+From the checkout root, use the backend virtual environment. Record the source digest while freezing the protocol. Obtain the exact protocol file digest from the independent register before the evaluation. Set the three PowerShell variables to the protected file paths and registered digest locally.
+
+```powershell
+$python = ".\backend\.venv\Scripts\python.exe"
+& $python tools/evaluate_offline_models.py --source-sha256
+& $python tools/evaluate_offline_models.py --protocol $protocolPath --protocol-sha256 $registeredDigest --references $referencePath --port 8765
+```
+
+The tool prompts for the reviewer's password in the terminal. HTTP is restricted to IPv4 loopback with environmental proxies and redirects disabled. It reads the sealed baseline, checks observation and receipt bounds, verifies result bindings and repeats the read. For the queue it also compares the replay route and reruns the pinned tree over the frozen observations. For schedules the server checks its saved input digest. The evaluator reconstructs the saved result digest, checks the winner against the eligibility rule, verifies feature contributions and recomputes the pinned training recipe. The reference file is opened only after these checks and the second permission check.
+
+Exit 2 means evaluation stopped without a statistical report. Resolve the reported hold in the evaluator's secure environment. Exit 0 means scoring completed. Preserve adverse results and the full private output, including any underpowered slices. Never publish raw examples, identities, unique tiny cells, source files or unreviewed output.
+
+## Statistical interpretation
+
+- For `macro_f1` use `better_of_majority_and_single`. The analysis-only majority breaks ties in the order idle, wait, submit one, submit pair. The second comparator idles at zero backlog, waits at zero slots and otherwise submits one. Evaluate both on the same episodes. The [queue protocol](adversary-validation.md) requires at least 30 held-out episodes per action, macro F1 of at least 0.75, recall of at least 0.60 for each class and improvement of at least 0.10 over the better comparator. The confusion matrix uses true classes as rows.
+- For `brier` use `constant_training_rate`. Lower mean squared probability error is better. The comparator is the success frequency of the original fitted model's training groups, excluding its synthetic development holdout and all private references. Specify a justified minimum count for **each** outcome and a nonnegative minimum Brier improvement before evaluation. Examine the five equal-width calibration bins, domain slices and absolute errors of at least 0.75. Empty bins are omitted.
+- Both models require the lower paired improvement bound to exceed zero. The evaluator resamples complete independent episodes 1,000 times with seed 118109. It uses the 25th and 975th sorted values for the 95% interval. Each draw recomputes the relevant comparators on the same sample. Tiny or imbalanced samples can give misleading intervals. Check counts and support separately.
+- The report always keeps `validation_status` at `Unvalidated` and `release` at `hold`. File pins and bindings establish consistency only. They cannot establish the truth of attestations, independence, the quality of redaction, near-duplicate discovery or whether omitted observations caused bias. Review those separately. Test restore and historic replay, permission loss, failed runs, the text timeline and keyboard flow, and separation from approvals and Lantern Basin on the actual reviewed candidate. A changed model, source, preprocessing or newly inspected reference population requires fresh review and an untouched evaluation set.
+
+### Software checks
+
+```powershell
+Push-Location backend
+.\.venv\Scripts\python.exe -m pytest -q tests/test_offline_model_evaluation.py
+Pop-Location
+```
+
+The [QA checks](../backend/tests/test_offline_model_evaluation.py) use disposable exercises and intentionally synthetic unit controls. They provide no historical performance or approval evidence.

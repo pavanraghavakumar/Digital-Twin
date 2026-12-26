@@ -11,7 +11,7 @@ export const availability = [
   ['known_available','Available'],['known_limited','Limited'],['known_unavailable','Unavailable'],['unknown','Unknown'],
 ] as const;
 
-export const filterKeys = ['q','area_id','record_type','availability','freshness','has_conflict','readiness_only','match_none'] as const;
+export const filterKeys = ['q','exercise_ref','ref_prefix','area_id','record_type','availability','freshness','has_conflict','readiness_only','match_none'] as const;
 export function queryFilters(values:Query) {
   const result:Query = {};
   for (const key of filterKeys) {

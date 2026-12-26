@@ -1,0 +1,15 @@
+:host{display:block;min-width:0}.layers{padding:16px;margin-top:18px;overflow-wrap:anywhere}
+.layers p{font-size:14px;line-height:1.5;color:var(--muted)}
+.layers label{display:inline-flex;align-items:center;gap:8px;margin:5px;min-height:38px;flex-wrap:wrap}
+.layers input{accent-color:var(--aqua);max-width:100%}
+.layers summary{color:var(--blue);cursor:pointer;padding:10px 0}
+.layers fieldset{min-width:0;border:1px solid var(--line);border-radius:8px;margin-bottom:16px}
+.layer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:20px}
+.layers svg{width:100%;background:#0b1826;border-radius:8px}
+.layers polygon{fill:#84ccee32;stroke:var(--blue);stroke-width:2}
+.layers circle{fill:var(--aqua)}
+.layers .chosen{stroke:var(--amber);stroke-width:3}
+.layer-list{max-height:330px;overflow:auto}
+.layers button{width:100%;display:grid;justify-content:start;text-align:left;gap:5px;white-space:normal;margin-block:6px}
+.layers button[aria-pressed=true]{border-color:var(--amber);color:var(--amber)}
+.layers button span,.layers small{color:var(--muted);font-size:13px}

@@ -11,6 +11,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from . import product
+
 FIXTURES = Path(__file__).resolve().parents[4] / "fixtures" / "acceptance"
 DEPENDENCIES = {
     "DT-F01": (),
@@ -267,7 +269,7 @@ def verify_observation(capture: tuple[Round, Path], criterion: str) -> None:
         raise ValueError(f"{criterion} evidence missing or changed")
     artifact = _json(file, row.sha256)
     captured_at = artifact.get("captured_at")
-    if report.phase == 6 or "captured_at" in artifact:
+    if report.phase == 6 or criterion in product.PHASES.get(report.phase, ()) or "captured_at" in artifact:
         if type(captured_at) is not int or captured_at < report.started_at:
             raise ValueError(f"{criterion} requires captured_at within this round")
     for name, expected in {
@@ -275,7 +277,7 @@ def verify_observation(capture: tuple[Round, Path], criterion: str) -> None:
         "criterion": criterion,
         "generation": row.generation,
         "package_sha256": report.package_sha256,
-        "data_origin": "synthetic",
+        "data_origin": "redacted-review" if criterion in product.INDEPENDENT else "synthetic",
     }.items():
         if artifact.get(name) != expected:
             raise ValueError(f"{criterion} has mismatched {name}")
@@ -285,6 +287,7 @@ def verify_observation(capture: tuple[Round, Path], criterion: str) -> None:
     if criterion not in CRITERIA:
         if observed.get("result") != "passed" or not _text(observed.get("evidence")):
             raise ValueError(f"{criterion} needs a passing reviewer result and evidence reference")
+        product.validate(criterion, row.reviewer, observed)
         return
     expected = _json(FIXTURES / "expected.json", report.fixture_hashes["expected.json"])[criterion]
     if criterion == "DT-F04.A1":
@@ -313,6 +316,7 @@ def blockers(capture: tuple[Round, Path]) -> list[str]:
     spec = registry()
     full = report.phase == 6
     checks = set(report.required_checks)
+    checks.update(product.PHASES.get(report.phase, ()))
     if full:
         checks.update(CRITERIA)
         checks.update(spec["demo_and_regression"])

@@ -11,7 +11,6 @@ from aimi.core.archives.service import (
     DB_KEY,
     ArchiveStore,
     active,
-    discard_pending_files,
     get_archive,
     journal,
     now,
@@ -19,6 +18,7 @@ from aimi.core.archives.service import (
 )
 from aimi.core.db import connect, immediate
 
+from . import discard_operation
 from .generations import Candidate
 
 
@@ -152,8 +152,7 @@ def restore(store: ArchiveStore, archive_id: str, operation: str, expected: dict
 
             immediate(db, activate)
         except Exception as exc:
-            discard_pending_files(db, store.path, operation)
-            immediate(db, lambda conn: journal(conn, operation, "discarded"))
+            discard_operation(db, store.path, operation)
             if isinstance(exc, sqlite3.IntegrityError):
                 raise ArchiveError("Candidate generation failed evidence checks.") from exc
             raise

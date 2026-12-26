@@ -1,0 +1,69 @@
+import { Component, DestroyRef, effect, inject, output, signal, untracked } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SessionStore } from '../../../core/session';
+import { DtExerciseService } from '../../../dt/api';
+import { label } from '../story-scorecard/score';
+
+export interface EntryScope {exercise:string;generation:string;origin:string;originGeneration:string;actor:string}
+
+@Component({
+  selector:'app-fictional-entry',
+  template:`
+  @if (target()) {
+    <div class="entry">
+      <button type="button" [attr.aria-disabled]="opening()" (click)="open()">Lantern Basin</button>
+      <span>{{label}} · SYNTHETIC DATA · FICTIONAL SCENARIO</span>
+    </div>
+  }
+  @if(error()){ <p role="alert">The optional chapter is unavailable. Your current view is unchanged.</p> }
+  `,
+  styles:`.entry{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem;margin:.65rem 0}
+   span{font-size:.87rem;color:var(--amber)}button{min-height:42px}p{color:var(--amber)}`
+})
+export class FictionalEntryComponent {
+  readonly opened=output<void>();
+  readonly label=label;
+  readonly target=signal<EntryScope|null>(null);
+  readonly error=signal(false);
+  readonly opening=signal(false);
+  private readonly dialog=inject(MatDialog);
+  private readonly api=inject(DtExerciseService);
+  private readonly session=inject(SessionStore);
+  private readonly destroy=inject(DestroyRef);
+  constructor(){
+    // Session idle touches do not change a scope's immutable grant instance.
+    effect(onCleanup=>{
+      const grant=this.session.scope();
+      this.target.set(null);
+      if(!grant||!grant.permissions.includes('dt.exercise.read'))return;
+      // The HTTP interceptor reads session idle state on subscription. Keep those
+      // incidental reads out of this effect so a successful request cannot retrigger itself.
+      const sub=untracked(()=>this.api.directory(false).subscribe({next:rows=>{
+        const item=rows.find(row=>row.code==='EX-LANTERN-01'&&row.status==='open');
+        const identity=this.session.session();
+        if(!item||!identity||grant!==this.session.scope()||
+            !identity.grants.some(g=>g.exercise===item.id&&g.generation===item.generation&&g.permissions.includes('dt.exercise.read')))return;
+        this.target.set({exercise:item.id,generation:item.generation,origin:grant.exercise,
+          originGeneration:grant.generation,actor:identity.actor});
+      },error:()=>this.target.set(null)}));
+      onCleanup(()=>sub.unsubscribe());
+    });
+  }
+  async open(){
+    const target=this.target();
+    if(!target||this.opening())return;
+    this.error.set(false);this.opening.set(true);
+    try {
+      const {FictionalPlayerComponent}=await import('./player');
+      if(this.destroy.destroyed||target!==this.target()){this.opening.set(false);return;}
+      this.opened.emit();
+      const ref=this.dialog.open(FictionalPlayerComponent,{
+        data:target,width:'min(1400px,98vw)',maxWidth:'100vw',height:'96dvh',maxHeight:'100dvh',
+        autoFocus:'first-heading',restoreFocus:true,closeOnNavigation:true,ariaLabel:'Lantern Basin fictional demonstration'
+      });
+      ref.afterClosed().pipe(takeUntilDestroyed(this.destroy)).subscribe(()=>this.opening.set(false));
+      this.opening.set(false);
+    }catch{this.error.set(true);this.opening.set(false);}
+  }
+}

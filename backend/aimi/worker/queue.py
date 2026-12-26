@@ -60,6 +60,16 @@ def _current(db, generation):
     return scope[0]
 
 
+def _handlers(kind):
+    if kind == "dt.adversary":
+        from aimi.dt.adversary import jobs
+    elif kind == "dt.run":
+        from aimi.dt.simulation import jobs
+    else:
+        raise ValueError("Unknown leased task handler")
+    return jobs
+
+
 def enqueue(
     db: sqlite3.Connection,
     *,
@@ -143,6 +153,19 @@ def claim(db: sqlite3.Connection, *, now: Callable[[], int] = utc_ms, lease_ms: 
         if row is None:
             return None
         if row["attempts"] >= ATTEMPTS:
+            if row["kind"] in ("dt.run", "dt.adversary"):
+                jobs = _handlers(row["kind"])
+
+                expired = Job(
+                    row["id"],
+                    row["exercise_id"],
+                    row["kind"],
+                    row["payload_json"],
+                    row["lease_token"],
+                    row["attempts"],
+                    row["version"],
+                )
+                jobs.failed(c, expired, stamp)
             c.execute(
                 """UPDATE core_task SET status='failed', error='LEASE_EXPIRED',version=version+1,
                 lease_token=NULL,lease_until_at=NULL,finished_at=? WHERE id=?""",
@@ -158,7 +181,7 @@ def claim(db: sqlite3.Connection, *, now: Callable[[], int] = utc_ms, lease_ms: 
                    version=version+1,error=NULL WHERE id=?""",
             (token, stamp + lease_ms, row["id"]),
         )
-        return Job(
+        job = Job(
             row["id"],
             row["exercise_id"],
             row["kind"],
@@ -167,6 +190,11 @@ def claim(db: sqlite3.Connection, *, now: Callable[[], int] = utc_ms, lease_ms: 
             row["attempts"] + 1,
             row["version"] + 1,
         )
+        if job.kind in ("dt.run", "dt.adversary"):
+            jobs = _handlers(job.kind)
+
+            jobs.started(c, job, stamp)
+        return job
 
     claimed = immediate(db, take)
     if isinstance(claimed, tuple):
@@ -211,8 +239,27 @@ def finish(
             status = "queued" if job.attempt < ATTEMPTS else "failed"
             error = "COMPUTATION_FAILED"
             detail["error"] = error
+            if status == "failed" and job.kind in ("dt.run", "dt.adversary"):
+                jobs = _handlers(job.kind)
+
+                jobs.failed(c, job, stamp)
         elif publish is not None:
             publish(c, job, result)
+        elif job.kind in ("dt.run", "dt.adversary"):
+            jobs = _handlers(job.kind)
+
+            outcome = jobs.publish(c, job, result, stamp)
+            if job.kind == "dt.adversary" and outcome is not None:
+                # The adapter records a terminal denial in the same transaction.
+                if (
+                    not isinstance(outcome, str)
+                    or not outcome.isidentifier()
+                    or not outcome.isupper()
+                    or len(outcome) > 64
+                ):
+                    raise ValueError("Expected a stable publication error code")
+                status, error = "failed", outcome
+                detail["error"] = error
         elif job.kind == "probe" and type(result) is int:
             detail["result"] = result
             detail["data_origin"] = "synthetic"

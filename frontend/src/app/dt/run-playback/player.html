@@ -1,0 +1,84 @@
+<h2 mat-dialog-title>Projected replay</h2>
+<mat-dialog-content>
+  <app-synthetic-banner [fictional]="true"/>
+  <app-query-status [view]="options" label="replay"/>
+  @if(run();as r){
+    <header class="intro">
+      <div><app-basis-label basis="projected"/> <strong>{{r.option_name}} · v{{r.version_no}}</strong>
+        <p>{{r.baseline_name}} · {{r.case_id||'Base case'}} · {{r.package_version}}</p></div>
+      @if((options.value()?.length??0)>1){
+        <label>Compare at this time<select [disabled]="options.busy()" [value]="selected()" (change)="change($any($event.target).value)">
+          @for(choice of options.value();track choice.id){
+            <option [value]="choice.id" [selected]="choice.id===selected()">{{choice.option_name}} · v{{choice.version_no}} · {{choice.case_id||'Base case'}} · {{choice.id.slice(0,8)}}</option>
+          }
+        </select></label>
+      }
+    </header>
+    @if(unavailableChoices()){
+      <p class="warning">{{unavailableChoices()}} other projections could not be loaded.
+        <button class="quiet" type="button" [disabled]="options.busy()" (click)="retryChoices()">Retry choices</button></p>
+    }
+    @if(window();as w){
+      @let c=w.clock;
+      <section class="transport" aria-label="Replay controls">
+      <div class="actions">
+        <strong class="count">{{now()|xt:true}} EX</strong>
+        <button type="button" class="primary" [disabled]="c.position>=c.duration && !c.playing" (click)="c.playing?pause():play()">{{c.playing?'Pause':'Play'}}</button>
+        <button type="button" class="quiet" [disabled]="c.position<=0" (click)="step(-1)">Previous event</button>
+        <button type="button" class="quiet" [disabled]="c.position>=c.duration" (click)="step(1)">Next event</button>
+        <button type="button" class="quiet" (click)="reset()">Reset replay</button>
+        <label>Replay speed<select [value]="c.rate" (change)="speed(+$any($event.target).value)">
+          @for(rate of rates;track rate){<option [value]="rate" [selected]="rate===c.rate">{{rate}}×</option>}
+        </select></label>
+      </div>
+      <input type="range" min="0" [max]="c.duration" step="0.0166666666667" [value]="c.position"
+        aria-label="Replay time" [attr.aria-valuetext]="now()|xt:true" (input)="seek($any($event.target).valueAsNumber)"/>
+      <div class="bar-labels"><span>{{w.start|xt}}</span><span>1× = one exercise minute per second</span><span>{{w.start+c.duration*60000|xt}}</span></div>
+      </section>
+      @if(now()<parse(r.baseline_xt)){<p class="warning">Before this run begins.</p>}
+      @if(now()>=parse(r.horizon_xt)){<p class="warning">Horizon reached. Showing the last saved state.</p>}
+      @if(r.status!=='succeeded'){<p role="status">Replay unavailable · {{r.status}} · {{r.error_code}}</p>}
+      @else{
+        <div class="viewer">
+          <div>
+            <p>Illustrative paths · generic station models. Activity timing comes from the saved projection.</p>
+            @if(!r.artwork_available){<p class="soft">No pinned artwork. Showing the local schematic.</p>}
+            @if(unavailable()){<p role="status">3D graphics unavailable. The timeline and station list remain active.</p>
+              <button type="button" class="quiet" (click)="retry()">Retry 3D in Low</button>}
+            <div class="screen">
+              @if(stations().length){<canvas #stage [style.display]="unavailable()?'none':'block'" aria-hidden="true"></canvas>}
+              @else{<p class="notice">No station bindings available. Follow the projected activity list.</p>}
+              <div class="stations" role="group" aria-label="Station minimap">
+                @for(row of rows();track row.activity.activity_code){
+                  <span [class.good]="row.finished">{{row.activity.binding||row.activity.activity_code}} · {{row.state}}</span>
+                }
+              </div>
+            </div>
+          </div>
+          <div><h3>Projected activities</h3>
+            @for(row of rows();track row.activity.activity_code){
+              @let a=row.activity;
+              <article class="phase" [class.done]="row.finished"><strong>{{a.activity_code}} · {{row.state}}</strong>
+                @if(row.remaining!==null){<p>{{row.remaining}} min remaining</p>}
+                <p>{{a.staff}} staff · {{a.staff_min|effort}}</p>
+                <p>{{a.start_xt?(a.start_xt|xt):'No start'}} → {{a.end_xt?(a.end_xt|xt):'No finish'}}</p>
+                @if(a.delay_cause){<p class="warning">{{a.delay_cause}}</p>}
+                @if(!a.binding){<p>Unmapped activity · list only</p>}
+                @if(a.status==='completed' || (a.status==='incomplete' && row.percent>0)){
+                  <div class="timeline-rail" role="progressbar" [attr.aria-label]="a.activity_code+' projected progress'" [attr.aria-valuenow]="row.percent"><span class="segment" [style.left.%]="0" [style.width.%]="row.percent"></span></div>
+                }
+              </article>
+            }@empty{<p>No saved activity intervals.</p>}
+          </div>
+        </div>
+      }
+      <p class="notice"><strong>Saved result</strong> · {{r.completion_xt|xt}} · {{margin(r.completion_xt,r.deadline_xt)}} · {{r.staff_min|effort}} · {{r.staff_min|effort:true}}</p>
+      @for(reason of r.failure_reasons;track $index){<p class="warning">{{reason}}</p>}
+      <details><summary>Projection evidence</summary><p>Run {{r.id}} · baseline {{r.baseline_id}} · option version {{r.option_version_id}}</p>
+        <p>Engine {{r.engine_version}} · {{r.result_sha256}}</p>
+        @for(a of r.assumptions;track $index){<p><app-basis-label basis="assumed"/> {{a}}</p>}
+      </details>
+    }
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end"><button type="button" mat-dialog-close>Return to results</button></mat-dialog-actions>

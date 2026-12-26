@@ -1,0 +1,95 @@
+# Digital Twin v2.4 application review
+
+26 December 2026 · Windows engineering trials on main · **HOLD**
+
+Use the [capability matrix](../../documentation/PRODUCT_TRACEABILITY.md), [issue-by-issue verification register](ticket-review.md), [seven-wave order](../../documentation/IMPLEMENTATION_WAVES.md) and [handoff procedure](wave-handoff.md) together. These runs used successive local builds. They cannot supply an independent release decision.
+
+## Coverage and acceptance
+
+The GitHub read-back covers 117 issues with 744 checklist lines. There are 116 delivery tasks and master tracker #107. PR #110 was reviewed separately. Engineering notes were added to all 65 outstanding delivery issues and the master. The 489 open checklist lines, task order and dependencies were retained. No issue was closed in this pass.
+
+- Ticket closure is 51 of 116 delivery tasks, or 43.97%. It is a tracker statistic. Code exists on both sides of that boundary. The issues mix implementation, multiple tests, measurements and external approval, and the open checklists do not give an audited implementation-only denominator. An overall implementation percentage would be misleading.
+- Independent wave acceptance is 0 of 7, or 0% by signed wave gates. Earlier technical completions still have recorded holds. Review evidence must identify the same candidate, data, reviewers and unresolved findings.
+- Preserve the blocks on #65, #76, #80, #101, #102 and #106. Maintain separate evidence for model review, product performance, accessibility, artwork, recovery and human acceptance. The automated review runner cannot sign for a reviewer.
+
+## What changed and how to check it
+
+| Area | Behaviour and evidence |
+| --- | --- |
+| Access and navigation | Sign-in, password visibility, retry, password rotation, focus, responsive menus, authenticated landing pages and role-specific administration. The browser suite uses separate administrator, auditor, planner, reviewer, decision owner and viewer grants. Server-side scope, version and action checks still apply. |
+| Exercises and evidence | Package management, recorded picture, changes, conflict resolution, baselines, plan versions and queued simulations. Search and selection in comparisons are independent. A bounded results list keeps controls reachable. Verification stamps identify the data being checked. |
+| Decision trail | Compare saved results, review and approve independently, inspect execution, historical review and corrections. Projected outcomes remain distinct from recorded work. An optional chapter appears only with a usable entry or an error. |
+| Information | Authorised operator and business records, history, evidence and conflicts, durable changes and recovery, live list and map, freshness and replay. The [workflow guide](../expanded-workflows.md) covers source and version rules. No live sensor or military protocol bridge is included. |
+| Studies | Batches, rehearsals, Monte Carlo results, recommendations and model review. Study history follows a new detail route, clears stale paging and preserves deliberate tab choices on refresh. [Offline evaluation](../offline-model-evaluation.md) keeps synthetic checks separate from independent validation. |
+| Scenes | Local Glass Yard, Cloud Field and Blue Quay, scripted tours, projected playback, optional Lantern Basin and graphics fallback. A fictional scorecard is never evidence of a learned model. |
+| Operations | Archive preview, verification, recovery, local health, upgrade and rollback checks. [Disconnected operation](../offline-operation.md) describes the administrative procedures. Operator-only maintenance stays outside the browser where the runbook requires it. |
+
+## Regression evidence
+
+The [run register](application-runs.json) includes local log digests, finish times and observed summaries. The intermediate Chrome repeat records two failures. The Lantern capture is covered by the successful Lantern retest. The concurrent source list error is covered by the journal tests, six-reader experiment and final five-case Chrome run. Six opt-in Chrome cases are counted separately from the 60-case standard run. These figures describe separate trials on this machine. A full rerun after the last journal fix is outstanding.
+
+The full Python coverage run passed 666 tests in 1,522.41 s with one upstream test client deprecation warning. A separate 37-test focused run passed in 70.50 s. These runs overlap. Branch counts were fusion 72/72, picture 287/304, simulation 171/174, options 124/128 and batches 77/80. Ruff, import boundaries, OpenAPI matching, package checks, two-scope replay and the Wave 4–5 register check passed.
+
+The first integrated run passed 194 Angular tests and all 60 standard Chrome cases. Separate opt-in Chrome runs passed four uninterrupted 1× playbacks, covering geography and review in both orders. The five-session latency test completed with a failed product threshold. The initial Edge pass found a difference after mobile reflow in the sign-in background. Two captures differed by small colour values under a translucent backdrop. The sign-in surface now uses an opaque gradient and the comparison fixes the focus and pointer state before checking the complete form image.
+
+Firefox ESR 153.9.0 passed shell, dialog and table checks at native 125%, 150% and 200%, plus keyboard and role checks covering administration, audit, planning, decisions, review, exercise selection, evidence and Yard playback at 200%. Firefox emitted a WebGL viewport warning and a browser-internal shutdown error. This is a subset of the Chrome workflows. The automated accessibility checks do not constitute a manual screen-reader or hardware sign-off.
+
+## Final changes and retests
+
+The coordinated production build passed generated client matching, lint, Angular compilation and **202 tests in 20 files**. The full browser pass on the preceding integrated build covered 60 standard Chrome cases and 27 Edge cases. Subsequent visual inspection exposed stale Pending entries in completed study histories, singular attempt wording, raw availability labels and a misplaced deadline caption. Changes now tie the caption and bars to the same exercise-time extent, including late outcomes and next-day timestamps. The new history logic reconciles a matching terminal detail without overriding an unrelated selection. The updated planning runs passed twice for Fast and once for Lean. Batch, rehearsal, fitted advice, Monte Carlo and the corrected Lantern comparison capture passed again. No check relies on ignoring a mismatched image. Edge passed five repeated byte comparisons with CPU rasterization isolated to that image test. The regular WebGL and application checks use their normal browser settings.
+
+A browser rerun found a 500 while fetching information sources. Six simultaneous readers across 24 new SQLite journals reproduced 25 locked opens in 144 attempts. SQLite could return BUSY immediately during initial WAL negotiation. The fix retries setup only, closes each failed connection and stops on persistent contention with a 503. It never repeats the request transaction. The identical six-reader experiment completed 144/144 opens after the fix. All 18 information tests passed, including concurrent first reads, persistent contention, unrelated errors and caller exceptions. These focused tests followed the full Python run. They must not be added to its count.
+
+The disposable browser server previously looked for a different heartbeat file than its worker wrote. It now passes the same path to both processes and checks worker status before recording the overview. The review scripts wait for settled source, decision, archive and study data, avoid credentials and retain separate comparison and scorecard images. One earlier attempt tried to locate a playback cue after switching to the scorecard. The corrected test reads the comparison panel directly.
+
+## Repeatable engineering checks
+
+The automated capture used the same source fingerprint `bdaee720e5e8c7fbb480b8b804b5a396ee4f48e8a60e56a6a75818331070eaec` and the same EX-VERIFY package for the three runs. The fingerprint covers the inputs listed in `tools/wave_handoff.py`. It differs from a Git commit ID. Read the adjacent `.observation` records and criterion JSON files for each result. Logs containing local user paths remain with the operator, with digests in the capture summaries.
+
+| Capture | Passed | Observations and remaining gates |
+| --- | ---: | --- |
+| [Wave 4](engineering/wave-4/engineering.json) | 6 | F04–06. Two submissions returned matching output hashes in 1,213 and 101 ms including the queue. A changed current state did not change the frozen input. Two feasible options, a half-hour shortfall, baseline mismatch and decision history were checked. #65 remains open. |
+| [Wave 5](engineering/wave-5/engineering.json) | 4 | F07–08. Four-minute execution delay linked to supporting evidence, visibility at decision time, preserved notes, a full offline run and post-restart records. The first invocation preceded bundle completion and failed preflight. These files are from the successful rerun. Eleven additional review conditions remain. |
+| [Wave 6](engineering/wave-6/engineering.json) | 4 | F09–11. Three of five met the objective. With one failure, the denominator fell to four and retry remained available. The handover delay was traced, and a change in counts from 400/350/250 to 399/351/250 opened its source. Twenty-three additional review conditions remain. |
+
+That gives **14 of 20 (70%)** of the original locked product tests with new machine captures, covering eight feature groups. F01–03 were outside these three capture suites. The denominator excludes the expanded and independent gates. Separate browser evidence cannot silently fill a missing review observation.
+
+## Measurements and open findings
+
+The [latest five-session trial](../measurements/information-latency-integrated.json) yielded 100 paired observations, none lost or duplicated, with 45 at or above 100 ms. Median was 95.85 ms, p95 147.10 ms, p99 219.70 ms and maximum 227.10 ms. See the capability matrix for intake, processing, persistence, delivery and browser timings.
+
+The [batched trial](../measurements/information-load-batched.json) scheduled 6,000,000 records on 10,000 entities over 60 seconds. Client admission held 5,953,000 upstream. All 47,000 submitted records persisted, with zero submission errors. Including drain this measured 716.75 events/s. The [100,100-entity trial](../measurements/information-scale.json) is separate. Neither result supports a claim of 100,000 events/s. Repeat with a generator that can actually deliver the target on representative hardware. The [synthetic simulation trial](../measurements/simulation.md) covers a 24-hour, 48-handover case only.
+
+The [navigation profile](../measurements/scene-cycles.json) switched among three scenes four times without a page reload. Median time to interactive tour controls was 430.32 ms. Play-to-pause feedback took a median 107.64 ms. All 720 animation callback intervals were within 33.3 ms. After collection, each cycle retained 541 DOM nodes and 32 listeners. JavaScript heap rose from 9,648,392 to 10,897,288 bytes. This short trial neither measures GPU allocations nor rules out a longer-term leak.
+
+The engineering host has two physical cores and approximately 8 GB RAM. Test the designated presentation host separately. Authorised held-out model observations, independent adversary and scheduling reviews, isolation and security assessment, complete browser/device coverage and named human acceptance remain outstanding.
+
+## Screen review
+
+The [visual evidence index](screens/README.md) links to selected captures. The complete on-device gallery in `artifacts/verified-screens/index.html` contains 60 earlier screenshots across 41 named views and 64 updated screenshots across 45 named views. The earlier set used an archived build and separate disposable data. Four new views have no equivalent baseline. Overlays, individual drill-downs, keyboard focus states and fallback modes count as views, not independent product features.
+
+The layout suite covered 19 named pages at 1920×1080, 1536×864, 1366×768, 1280×720, 1024×768, 768×1024, 1024×576, 853×480, 640×360 and 360×800. The final three landscape sizes approximate zoom at 125%, 150% and 200% on a 1280×720 display. It checked horizontal overflow, tiny controls and duplicate IDs, then ran axe at 1366×800. Additional desktop-only and mobile-only captures extend coverage. Each individual screen was not tested on every browser at every zoom setting. The latest Chrome targeted rerun passed the three responsive workspace roles, multi-session information and sign-in image checks. The four corresponding Edge layout and image checks passed.
+
+## Local operation
+
+The original service exposed 59 paths. After the controlled restart the registered API and worker reported `v24_analysis`, 120 API paths, 63 matching static files and paused feeds. The verification checked the actual served entry pages, including deep links, and compared every asset to the fresh production output. Five live Chrome checks passed for the public shell, protected links, keyboard focus, sign-in layout and automated accessibility. Authenticated workflow runs used isolated databases to avoid changing the operator’s records.
+
+To use the operator’s existing data, open [the registered installation](http://127.0.0.1:8765/login). Use an existing authorised account and its current password. The owner-only initial credential file is in `%USERPROFILE%\.aimi\credentials.json`. Rotated passwords take precedence. Never attach credentials or the runtime store to a ticket. Run `backend\.venv\Scripts\python.exe tools/verify_runtime.py` from the repository root to compare the served routes, entry pages and static assets against local files.
+
+The existing installation had two exercises, North Hall and Glass Yard. The local upgrade kept the original accounts, grants, paused feeds and evidence and retained a protected rollback copy. It did not replace the installation with the disposable browser test data. Verified local exercise packages are in `artifacts/verified-exercises`. An authorised administrator can import additional exercises through Demo management and assign scoped access. Import only the desired missing packages. Do not reset the store to obtain sample data.
+
+### Reviewed five-exercise installation
+
+The software under review was built from an export of the current main index. A separate in-progress sidebar and 3D change was editing the same checkout and replacing the development web bundle during verification. Its edits were preserved separately from this publication. Changes to the working copy can make its handoff fingerprint differ from the recorded one. The application at port 8765 continues to use the shared development bundle. Use the following isolated instance to see the exact reviewed interface.
+
+Open [the reviewed local build](http://127.0.0.1:8877/login). It has its own SQLite database and standard first-run accounts. The original installation was left separate. Use the initial credentials in `%USERPROFILE%\.aimi-verified-v24\credentials.json` on this Windows computer. Change the initial password when prompted. The six user names are `admin`, `demo-planner`, `demo-owner`, `reviewer`, `viewer` and `auditor`. They have different landing pages and exercise grants. The verified inventory contains North Hall, Glass Yard, Cloud Field, Blue Quay and Lantern Basin. Feeds start paused. Use an authorised exercise control to start a feed.
+
+Local validation checked SQLite integrity and foreign keys, schema `v24_analysis`, the running worker, all 120 API paths and all 64 production assets. Five Chrome checks also passed against this instance. The entry digest is `b46ab64d0b6d6fb3a15df1ee242dd390bdf7f0fb75841751ae32bb748a914d1e` and the asset catalogue digest is `08deba328d970e48d7c10693d55b8e04e63c8e793c71a30db8149b422b84b4d4`.
+
+After a reboot, start the verified local instance from the repository root using the existing bundle on this machine.
+
+~~~powershell
+backend\.venv\Scripts\aimi.exe demo start --port 8877 --home "$env:USERPROFILE\.aimi-verified-v24" --web "$PWD\artifacts\verified-v24\browser"
+~~~
+
+To stop only that instance use `backend\.venv\Scripts\aimi.exe demo stop --home "$env:USERPROFILE\.aimi-verified-v24"`. None of the development databases, login secrets or generated runtime directories are included in the repository.

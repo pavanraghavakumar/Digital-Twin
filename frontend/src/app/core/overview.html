@@ -1,7 +1,7 @@
 <div class="intro">
   <div>
-    <div class="eyebrow">Local workspace</div>
     <h1>System overview</h1>
+    <p class="subtitle">Check local services, runtime details and example records.</p>
   </div>
   <div class="refresh">
     @if (health.checked(); as checked) {
@@ -20,7 +20,7 @@
 <div class="split">
   <section class="panel topology" aria-labelledby="services">
     <div class="panel-heading">
-      <h2 id="services">Local services</h2>
+      <h2 id="services" class="section-heading"><app-icon name="pulse"/>Local services</h2>
       @if (health.value(); as h) {
         @if (health.state() === 'stale') { <span class="status warning">Last known</span> }
         @else { <span class="status" [class.warning]="h.status !== 'ok'">{{ h.status === 'ok' ? 'Operational' : 'Degraded' }}</span> }
@@ -33,8 +33,7 @@
     }
   </section>
   <section class="panel details" aria-labelledby="runtime">
-    <div class="panel-heading"><h2 id="runtime">Runtime details</h2>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l2 2-2 2m5 0h5"/></svg>
+    <div class="panel-heading"><h2 id="runtime" class="section-heading"><app-icon name="server"/>Runtime details</h2>
     </div>
     @if (health.value(); as h) {
       <dl>
@@ -52,7 +51,7 @@
 <section class="panel samples" aria-labelledby="sample-title">
   <div class="panel-heading">
     <div>
-      <h2 id="sample-title">API examples</h2>
+      <h2 id="sample-title" class="section-heading"><app-icon name="layers"/>API examples</h2>
       <p>Scripted records for checking the local connection.</p>
     </div>
     @if (examples.value()?.items?.length) {

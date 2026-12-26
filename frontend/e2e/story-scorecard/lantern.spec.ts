@@ -1,0 +1,119 @@
+import { expect, test } from '@playwright/test';
+import { btn, dialog, disableGraphics, exit, launch, seek, start, step, trigger } from '../lantern/actions';
+
+test.skip(!!process.env['AIMI_BASE_URL'],'Use only a local disposable exercise and synthetic users.');
+test.use({trace:'off',screenshot:'off',video:'off',actionTimeout:10_000});
+
+test('Geography · skip, uncovered seek, complete A then B, replay and leave the original selection intact',async({page})=>{
+  const verify=await start(page,'Geography');
+  await btn(page,'Yard tour · Scripted').click();
+  const yard=page.getByRole('slider',{name:'Playback time in seconds'});
+  await yard.press('Home');await yard.press('ArrowRight');
+  const cursor=await yard.inputValue(),origin=page.url();
+  await launch(page);await exit(page,'Skip');
+  await expect(yard).toHaveValue(cursor);
+  const player=await launch(page);
+  await btn(player,'Story B').click();
+  await seek(player,45);
+  await expect(player.locator('.deadline')).toContainText('Projected · Missed, 1 of 2 arrived.');
+  await expect(btn(player,'Story B')).toContainText('0 / 45');
+  await expect(btn(player,'Compare endings')).toBeDisabled();
+  await step(player,'A');
+  await expect(btn(player,'Compare endings')).toBeDisabled();
+  await btn(player,'Reset').press('Enter');
+  await expect(btn(player,'Story A')).toContainText('Viewed');
+  await step(player,'B');
+  await btn(player,'Compare endings').press('Enter');
+  const score=player.locator('app-story-scorecard');
+  await expect(score).toContainText('Story A reached the deadline with both teams. Story B reached it with one. Difference of one point.');
+  await expect(score).toContainText('Story A · 2/2 · Met');
+  await expect(score).toContainText('Story B · 1/2 · Missed');
+  await expect(score).toContainText('Incomplete at minute 45');
+  await expect(player.locator('.paired svg')).toHaveCount(2);
+  const maps=await player.locator('.paired svg').evaluateAll(els=>els.map(e=>[e.getAttribute('viewBox'),e.getBoundingClientRect().width]));
+  expect(maps[0]).toEqual(maps[1]);
+  await btn(player,'Replay A').click();
+  await expect(player.getByRole('slider')).toHaveValue('0');
+  await expect(btn(player,'Compare endings')).toBeEnabled();
+  await exit(page,'Back');
+  await expect(yard).toHaveValue(cursor);
+  expect(page.url()).toBe(origin);
+  await launch(page);await exit(page,'Skip');verify();
+});
+
+test('Review · B then changed A in keyboard-only reduced motion without WebGL yields a tie, original remains intact',async({page})=>{
+  await disableGraphics(page);
+  const verify=await start(page,'Review');
+  const previous=page.getByRole('slider',{name:'Evidence time'});
+  await previous.press('Home');
+  const cursor=await previous.inputValue(),url=page.url();
+  const player=await launch(page);
+  await player.getByText('Saved schedule variant',{exact:true}).press('Enter');
+  await btn(player,'Load changed A').press('Enter');
+  await expect(btn(player,'Story A')).toBeVisible();
+  await btn(player,'Story B').press('Enter');
+  await expect(player.getByLabel('Reduced motion')).toBeChecked();
+  await expect(btn(player,'Retry 3D')).toBeVisible();
+  await step(player,'B');
+  await btn(player,'Story A').press('Enter');
+  await seek(player,40);
+  await expect(player.locator('.deadline')).toContainText('Projected · Missed, 1 of 2 arrived.');
+  await expect(player.locator('.timeline')).not.toContainText('41');
+  await seek(player,41);
+  await expect(player.locator('.timeline')).toContainText('Late arrival at minute 41');
+  await expect(player.locator('.deadline')).toContainText('Projected · Missed, 1 of 2 arrived.');
+  await expect(btn(player,'Compare endings')).toBeDisabled();
+  await step(player,'A');await btn(player,'Compare endings').press('Enter');
+  await expect(player.getByRole('heading',{name:'Tie',exact:true})).toBeVisible();
+  await expect(player.locator('app-story-scorecard')).toContainText('Late · completed at minute 41');
+  await expect(player.locator('.paired')).toContainText('Vale · In transit');
+  await expect(player.locator('.paired')).toContainText('Vale · Glass Yard');
+  await player.getByText('Saved schedule variant',{exact:true}).press('Enter');
+  await btn(player,'Restore original pair').press('Enter');
+  await expect(btn(player,'Compare endings')).toBeDisabled();
+  await btn(player,'Story A').press('Enter');await seek(player,40);
+  await expect(player.locator('.deadline')).toContainText('Projected · Met, 2 of 2 arrived.');
+  await exit(page,'Back');
+  await expect(previous).toHaveValue(cursor);expect(page.url()).toBe(url);verify();
+});
+
+test('Missing scope and malformed local evidence never enable the chapter or substitute a score',async({page})=>{
+  const verify=await start(page,'Geography','yard-viewer');
+  await expect(btn(page,'Yard tour · Scripted')).toBeVisible();
+  await expect(trigger(page)).toHaveCount(0);verify();
+});
+
+test('Altered scene digest, repeated errors and independent retry keep the score hidden and restore focus',async({page})=>{
+  const verify=await start(page,'Geography');
+  await page.route('**/lantern-basin/storyboard?*',async route=>{
+    const response=await route.fetch();const board=await response.json();
+    await route.fulfill({response,json:{...board,script_json:board.script_json+' '}});
+  });
+  await trigger(page).click();
+  await expect(dialog(page).getByRole('alert')).toContainText('could not be verified');
+  await btn(dialog(page),'Retry').click();
+  await expect(dialog(page).getByRole('alert')).toContainText('could not be verified');
+  await expect(dialog(page).locator('app-story-scorecard,canvas,.deadline')).toHaveCount(0);
+  await exit(page,'Skip');verify();
+});
+
+test('A conflicting deadline is withheld and a revoked session immediately removes the verified comparison',async({page})=>{
+  await disableGraphics(page);
+  const verify=await start(page,'Geography');
+  const player=await launch(page);
+  await step(player,'B');await step(player,'A');
+  await page.route('**/lantern-basin/endings?*',async route=>{
+    const response=await route.fetch(),pair=await response.json();
+    pair.right.count=2;
+    await route.fulfill({response,json:pair});
+  },{times:1});
+  await btn(player,'Compare endings').press('Enter');
+  await expect(player.getByRole('alert')).toContainText('could not be verified');
+  await expect(player.locator('app-story-scorecard,.deadline')).toHaveCount(0);
+  await btn(player,'Retry').click();await step(player,'A');await step(player,'B');
+  await btn(player,'Compare endings').click();
+  await expect(player.locator('app-story-scorecard')).toContainText('Story A · 2/2 · Met');
+  await page.route('**/lantern-basin/stories',route=>route.fulfill({status:403,json:{code:'ACCESS_DENIED'}}));
+  await expect(player).toHaveCount(0);
+  await expect(page.locator('app-story-scorecard')).toHaveCount(0);verify();
+});

@@ -100,7 +100,7 @@ def run(path: Path, heartbeat: Path, stop_file: Path | None):
                 except Conflict as exc:
                     if exc.code not in {"LEASE_LOST", "STALE_GENERATION", "DEMO_RESETTING", "DATABASE_BUSY"}:
                         raise
-                stop.wait(0.15)
+                stop.wait(0.005 if pending else 0.15)
         finally:
             if pending:
                 pool.terminate_workers()

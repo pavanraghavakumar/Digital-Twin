@@ -1,3 +1,4 @@
+import { IconComponent } from '../../shared/icon';
 import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -16,7 +17,7 @@ type Row = Exercise | Management;
 
 @Component({
   selector:'app-exercises',
-  imports:[RouterLink, LoadStatusComponent, ProblemPanelComponent, XtPipe, LabelPipe, FeedControlComponent],
+  imports:[IconComponent, RouterLink, LoadStatusComponent, ProblemPanelComponent, XtPipe, LabelPipe, FeedControlComponent],
   templateUrl:'./list.html',
 })
 export class ExerciseListPageComponent implements OnInit {

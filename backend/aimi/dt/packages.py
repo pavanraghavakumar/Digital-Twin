@@ -192,6 +192,8 @@ def unpack(raw: bytes) -> Package:
             "updates",
         )
         exercise = content["exercise"]
+        if exercise.get("code") == "EX-NORTH-01" and "executions/north.json" in documents:
+            content["updates"].append(documents["executions/north.json"])
         check(
             exercise.get("data_origin") == "synthetic"
             and isinstance(exercise.get("name"), str)
@@ -232,6 +234,19 @@ def unpack(raw: bytes) -> Package:
                 from .yard import validate_yard
 
                 validate_yard(scene, content)
+            elif exercise["code"] in {"EX-AIR-01", "EX-PORT-01"}:
+                from .training import validate_training
+
+                validate_training(scene, content, manifest)
+            elif exercise["code"] == "EX-LANTERN-01":
+                from .storyboard import validate_lantern
+
+                check(
+                    manifest["format_version"] == "2.4"
+                    and set(files) == {*(n + ".json" for n in DATASETS), "scene.json"},
+                    "scene.json",
+                )
+                validate_lantern(scene, content, manifest)
             else:
                 check(False, "scene.json")
             content["scene"] = scene
@@ -369,6 +384,10 @@ def materialize(db, generation, package_id, content, actor, now):
         (generation, ex["code"], ex.get("scenario_seed", 1), json.dumps(ex.get("pause_points", []))),
     )
     install(db, generation, content, actor=actor, now=now)
+    if ex["code"] == "EX-LANTERN-01":
+        from .storyboard import prepare_lantern
+
+        prepare_lantern(db, generation, actor, now)
 
 
 def new_generation(db, xid, package_id, content, actor, now, op, *, opened=False):
@@ -616,11 +635,16 @@ def upload(request: Request, raw: bytes = Body(media_type="application/zip")) ->
             raise error from None
 
 
-def seed_examples(path: Path):
+def seed_examples(path: Path, *, include_lantern=False, include_training=False):
     """Explicit offline setup, before the one-time identity seed assigns the initial scopes."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    packages = [unpack(build_package(ROOT / name)) for name in ("EX-NORTH-01", "EX-YARD-01")]
+    names = ["EX-NORTH-01", "EX-YARD-01"]
+    if include_lantern:
+        names.append("EX-LANTERN-01")
+    if include_training:
+        names.extend(["EX-AIR-01", "EX-PORT-01"])
+    packages = [unpack(build_package(ROOT / name)) for name in names]
     with closing(initialize(path)) as db, PUBLISH_LOCK:
         for package in packages:
             staged(path, package)

@@ -10,7 +10,7 @@ from aimi.core.http.operations import decode_cursor, encode_cursor, match_versio
 
 from .access import change, read, seq
 from .picture import models as m
-from .picture.baseline import baseline, baselines, capture
+from .picture.baseline import _snapshot, baseline, baselines, capture
 from .picture.common import (
     approval_limit,
     checksum,
@@ -25,7 +25,7 @@ from .picture.common import (
 from .picture.evidence import assume, assumptions, conflicts, evidence, history, reports
 from .picture.geography import area, areas, tracks
 from .picture.ingest import ingest
-from .picture.records import get_record, get_records, summary
+from .picture.records import get_record, get_records, record_page, summary
 
 router = APIRouter(prefix="/dt/exercises/{xid}", tags=["Operating picture"])
 Match = Annotated[str | None, Header(max_length=128)]
@@ -33,6 +33,9 @@ Match = Annotated[str | None, Header(max_length=128)]
 
 def _filters(
     q: Annotated[str | None, Query(max_length=120)] = None,
+    ref: Annotated[str | None, Query(min_length=1, max_length=128)] = None,
+    exercise_ref: Annotated[str | None, Query(min_length=1, max_length=128)] = None,
+    ref_prefix: Annotated[str | None, Query(min_length=1, max_length=128)] = None,
     area_id: str | None = None,
     record_type: str | None = None,
     domain: m.Domain | None = None,
@@ -43,8 +46,12 @@ def _filters(
     readiness_only: bool = False,
     match_none: bool = False,
 ):
+    if ref is not None and exercise_ref is not None and ref != exercise_ref:
+        raise invalid("ref", "Supply one exact exercise identifier.")
     return dict(
         q=q,
+        exercise_ref=exercise_ref or ref,
+        ref_prefix=ref_prefix,
         area_id=area_id,
         record_type=record_type,
         domain=domain,
@@ -141,9 +148,7 @@ def _write(request, xid, permission, action, body, callback):
 def list_records(
     request: Request, xid: str, filters: Filters, paging: Paging
 ) -> m.PicturePage[m.PictureRecord]:
-    return _read(
-        request, xid, lambda db, g, t: _page(request, db, g, get_records(db, g, t, **filters), paging)
-    )
+    return _read(request, xid, lambda db, g, t: record_page(request, db, g, t, filters, paging))
 
 
 @router.get("/summary", operation_id="getSummary")
@@ -172,6 +177,49 @@ def changes(request: Request, xid: str, rid: str, paging: Paging) -> m.PicturePa
     return _read(request, xid, lookup)
 
 
+@router.get("/changes", operation_id="listPictureChanges")
+def list_picture_changes(
+    request: Request, xid: str, paging: Paging, field: Literal["area"] = "area"
+) -> m.PicturePage[m.ChangeItem]:
+    """Page area evidence across the current exercise, newest receipt first."""
+
+    def lookup(db, g, t):
+        limit, cursor = paging
+        query = request.query_params
+        if any(len(query.getlist(key)) != 1 for key in query):
+            raise invalid("query", "Supply each filter only once.")
+        binding = checksum([request.state.user_id, request.url.path, sequence(db, g), field])
+        secret = request.app.state.cursor_key
+        marker = decode_cursor(cursor, binding, g, secret)
+        # Receipt identifiers are unique within the generation. Read only page
+        # subjects, then replay each once so points and late moves use the same
+        # provenance rules as the individual record's history.
+        source = """FROM dt_state_change h JOIN dt_report r ON r.id=h.cause_report_id
+            AND r.exercise_id=h.exercise_id AND r.entity_id=h.entity_id
+            WHERE h.exercise_id=? AND h.field_code=?"""
+        total = db.execute("SELECT count(*) " + source, (g, field)).fetchone()[0]
+        sql = "SELECT h.entity_id,h.id,r.receipt_seq " + source
+        args = [g, field]
+        if marker:
+            sql += " AND r.receipt_seq<?"
+            args.append(int(marker))
+        rows = db.execute(sql + " ORDER BY r.receipt_seq DESC LIMIT ?", (*args, limit + 1)).fetchall()
+        page = rows[:limit]
+        selected = {row["id"] for row in page}
+        events = {
+            event["id"]: event
+            for rid in {row["entity_id"] for row in page}
+            for event in history(db, g, rid)
+            if event["id"] in selected
+        }
+        next_key = (
+            encode_cursor(binding, g, str(page[-1]["receipt_seq"]), secret) if len(rows) > limit else None
+        )
+        return dict(items=[events[r["id"]] for r in page], total=total, next_cursor=next_key)
+
+    return _read(request, xid, lookup)
+
+
 @router.get("/records/{rid}/evidence", operation_id="recordEvidence")
 def evidence_panel(request: Request, xid: str, rid: str, paging: Paging) -> m.RecordEvidence:
     def lookup(db, g, t):
@@ -192,14 +240,27 @@ def list_reports(
     paging: Paging,
     association: Literal["resolved", "unresolved"] | None = None,
     area_id: str | None = None,
+    profiles_only: bool = False,
+    as_of_xt: str | None = None,
 ) -> m.PicturePage[m.OriginalReport]:
-    return _read(
-        request,
-        xid,
-        lambda db, g, t: _page(
-            request, db, g, reports(db, g, association=association, area_id=area_id), paging
-        ),
-    )
+    def lookup(db, g, t):
+        try:
+            cutoff = min(t, instant(as_of_xt)) if as_of_xt else t
+        except ValueError:
+            raise invalid("as_of_xt", "Use a valid exercise timestamp with UTC offset.") from None
+        rows = reports(db, g, association=association, area_id=None if profiles_only else area_id)
+        if profiles_only:
+            area_code = None
+            if area_id:
+                area_code = area(db, g, area_id)["code"]
+            rows = [
+                r for r in rows if r.get("profile") and (not area_code or r["profile"]["area"] == area_code)
+            ]
+        if as_of_xt or profiles_only:
+            rows = [r for r in rows if instant(r["received_xt"]) <= cutoff]
+        return _page(request, db, g, rows, paging)
+
+    return _read(request, xid, lookup)
 
 
 @router.get("/reports/{id}", operation_id="getReport")
@@ -240,6 +301,43 @@ def list_baselines(request: Request, xid: str, paging: Paging) -> m.PicturePage[
     return _read(request, xid, lambda db, g, t: _page(request, db, g, baselines(db, g), paging))
 
 
+@router.get("/baselines/preview", operation_id="previewBaseline")
+def preview_baseline(request: Request, xid: str) -> m.BaselinePreview:
+    def preview(db, g, at):
+        records, _, gaps = _snapshot(db, g, at, [])
+        choices = db.execute(
+            """SELECT a.id,a.entity_id,e.exercise_ref,a.field_code,a.value,a.reason,
+            u.username AS author,a.adopted_xt FROM dt_assumption a JOIN dt_entity e ON e.id=a.entity_id
+            JOIN core_user u ON u.id=a.adopted_by WHERE e.exercise_id=? AND e.in_scope=1
+            AND NOT EXISTS(SELECT 1 FROM dt_assumption b WHERE b.supersedes_id=a.id)
+            ORDER BY e.exercise_ref,a.field_code""",
+            (g,),
+        )
+        return dict(
+            clock_xt=iso(at),
+            record_count=len(records),
+            assumptions=[
+                dict(
+                    id=r["id"],
+                    entity_id=r["entity_id"],
+                    exercise_ref=r["exercise_ref"],
+                    field_code=r["field_code"],
+                    value=r["value"],
+                    reason=r["reason"],
+                    author=r["author"],
+                    assumed_xt=iso(r["adopted_xt"]),
+                )
+                for r in choices
+            ],
+            gaps=[
+                dict(gap, field_code="location" if gap["kind"] == "unspecified_location" else "availability")
+                for gap in gaps
+            ],
+        )
+
+    return _read(request, xid, preview)
+
+
 @router.get("/baselines/{bid}", operation_id="getBaseline")
 def get_baseline(request: Request, xid: str, bid: str) -> m.BaselineDetail:
     return _read(request, xid, lambda db, g, t: baseline(db, g, bid))
@@ -276,6 +374,13 @@ def update_clock(
         row = _open(db, g)
         match_version(if_match, row["version"])
         _manual(db, g)
+        if (
+            body.action in ("advance", "run")
+            and db.execute(
+                "SELECT 1 FROM dt_execution WHERE exercise_id=? AND state='active'", (g,)
+            ).fetchone()
+        ):
+            raise Problem(409, "EXECUTION_ACTIVE", "Resume the feed to advance an active execution.")
         if row["clock_state"] == "feed":
             raise Problem(409, "FEED_ACTIVE", "Pause the feed before changing the clock.")
         if (body.action == "advance") != (body.to_xt is not None):
@@ -409,10 +514,13 @@ def _updates(db, g):
             effective_xt=iso(r["effective_xt"]),
             applied_at=iso(r["applied_at"]),
             version=r["version"],
+            report_count=r["report_count"],
+            summary=f"{r['name']} · {r['report_count']} prepared reports",
+            validation_status="verified",
         )
         for r in db.execute(
             """
-        SELECT * FROM dt_package_update WHERE exercise_id=? AND coalesce(json_extract(payload_json,'$.mode'),'prepared')='prepared'
+        SELECT *,json_array_length(payload_json,'$.reports') report_count FROM dt_package_update WHERE exercise_id=? AND coalesce(json_extract(payload_json,'$.mode'),'prepared')='prepared'
         ORDER BY sequence_no""",
             (g,),
         )
@@ -431,6 +539,12 @@ def apply_update(
     def apply(db, scope, at, now):
         g = scope.generation
         _manual(db, g)
+        if db.execute(
+            "SELECT 1 FROM dt_run WHERE exercise_id=? AND status IN ('queued','running')", (g,)
+        ).fetchone():
+            raise Problem(
+                409, "PENDING_WORK", "Wait for pending projections to finish before applying an update."
+            )
         updates = _updates(db, g)
         item = next((u for u in updates if u["id"] == uid), None)
         if not item:
@@ -446,9 +560,42 @@ def apply_update(
         target = max(
             at, instant(item["effective_xt"]), *(instant(r["received_xt"]) for r in payload["reports"])
         )
+        limit = approval_limit(db, g)
+        if limit is not None and target > limit:
+            raise Problem(409, "APPROVAL_REQUIRED", "Start the approved execution before continuing.")
+        if (
+            target > at
+            and db.execute(
+                """SELECT 1 FROM dt_execution x JOIN core_feed f ON f.exercise_id=x.exercise_id
+            WHERE x.exercise_id=? AND x.state='active' AND f.scenario_code='EX-NORTH-01'""",
+                (g,),
+            ).fetchone()
+        ):
+            raise Problem(409, "EXECUTION_ACTIVE", "Resume the feed before applying a later update.")
+        # Late application must not backdate knowledge into a previously reviewed picture.
+        for row in payload["reports"]:
+            if instant(row["received_xt"]) < at:
+                row["received_xt"] = iso(at)
         ingest(
             db, g, payload["reports"], actor=scope.actor, now=now, receipt_xt=target, package_update_id=uid
         )
+        from .decisions.executions import record_outcome
+
+        for outcome in payload.get("outcomes", []):
+            record_outcome(db, g, outcome, update_id=uid)
+        if payload.get("outcomes"):
+            # Finish only when every planned activity has a bound observation. North
+            # Hall's authored branches finish solely on their final feed confirmation.
+            db.execute(
+                """UPDATE dt_execution AS x SET state='completed',finished_xt=?
+                 WHERE x.exercise_id=? AND x.state='active'
+                 AND NOT EXISTS (SELECT 1 FROM core_feed f WHERE f.exercise_id=x.exercise_id
+                                 AND f.scenario_code='EX-NORTH-01')
+                 AND NOT EXISTS (SELECT 1 FROM dt_run_activity a WHERE a.run_id=x.run_id
+                     AND NOT EXISTS (SELECT 1 FROM dt_outcome o WHERE o.execution_id=x.id AND
+                                     o.activity_code=a.activity_code AND o.completed_xt IS NOT NULL))""",
+                (target, g),
+            )
         db.execute(
             "UPDATE dt_package_update SET applied_at=?,applied_by=?,version=version+1 WHERE id=?",
             (now, scope.actor, uid),

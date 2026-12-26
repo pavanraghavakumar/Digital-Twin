@@ -1,0 +1,1 @@
+{"data_origin":"synthetic","code":"EX-AIR-01","name":"Cloud Field","version":"1.0.0","clock_xt":"2026-12-25T14:00:00Z","scenario_seed":16,"context":"air_defence","pause_points":["2026-12-25T14:05:00Z","2026-12-25T14:06:00Z","2026-12-25T14:07:00Z","2026-12-25T14:08:00Z","2026-12-25T14:45:00Z"],"horizon_min":45}

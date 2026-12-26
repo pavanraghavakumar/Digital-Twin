@@ -1,0 +1,13 @@
+{
+  "criterion": "DT-F09.A1",
+  "build": "bdaee720e5e8c7fbb480b8b804b5a396ee4f48e8a60e56a6a75818331070eaec",
+  "generation": "2c82ab00-f6df-423e-a714-2d0f76593bbf",
+  "package_sha256": "c1e2bc6dd6b7e21ef3a14e389984124efe84453ecffb3217e265f4d3e5ff9238",
+  "data_origin": "synthetic",
+  "captured_at": 1798276927721,
+  "observed": {
+    "met": 3,
+    "denominator": 5,
+    "cases_with_outcome_and_assumptions": 5
+  }
+}

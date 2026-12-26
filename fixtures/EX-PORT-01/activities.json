@@ -1,0 +1,1 @@
+[{"code":"SERVICE","name":"Service visit","modes":[{"staff":3,"duration_min":28},{"staff":4,"duration_min":20}],"predecessors":[],"required_refs":["BERTH-01"],"accepts_limited":false,"binding":"BERTH-01"}]

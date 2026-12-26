@@ -117,9 +117,17 @@ def log_event(request, event, status, elapsed):
     request.app.state.logger.info(json.dumps(fields, separators=(",", ":")))
 
 
+def data_origin(request: Request):
+    # Derive provenance from a fixed local route, never a caller-supplied header.
+    if re.fullmatch(r"/api/v1/dt/exercises/[^/]+/information(?:/.*)?", request.url.path):
+        return "operational"
+    return "synthetic"
+
+
 def response_for(request: Request, error: Problem) -> JSONResponse:
     request.state.event = error.code
     body = ProblemBody(
+        data_origin=data_origin(request),
         type="urn:aimi:problem:" + error.code,
         title=error.detail,
         status=error.status,
@@ -217,6 +225,8 @@ def install(app: FastAPI) -> None:
 class Boundary(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
         start = time.monotonic()
+        request.state.request_ns = time.perf_counter_ns()
+        request.state.request_epoch = time.time_ns()
         cid = request.headers.get("X-Correlation-ID", "")
         request.state.correlation_id = cid if re.fullmatch(r"[a-zA-Z0-9_.-]{1,80}", cid) else str(uuid4())
         request.state.nonce = secrets.token_urlsafe(24)
@@ -291,7 +301,25 @@ class Boundary(BaseHTTPMiddleware):
             )
         response.headers.setdefault("X-Correlation-ID", request.state.correlation_id)
         request.state.correlation_id = response.headers["X-Correlation-ID"]
-        response.headers["X-Data-Origin"] = "synthetic"
+        response.headers["X-Data-Origin"] = data_origin(request)
+        if (
+            hasattr(request.state, "information_processing_ns")
+            and hasattr(request.state, "information_durable_ns")
+            and response.status_code < 300
+        ):
+            state = request.state
+            # One monotonic clock for intake, validation/processing and durable commit.
+            cuts = (
+                state.request_ns,
+                state.information_processing_ns,
+                state.information_commit_ns,
+                state.information_durable_ns,
+            )
+            response.headers["Server-Timing"] = ", ".join(
+                f"{name};dur={(end - begin) / 1e6:.4f}"
+                for name, begin, end in zip(("intake", "processing", "persistence"), cuts, cuts[1:])
+            )
+            response.headers["X-Committed-At-Ms"] = f"{(state.request_epoch + cuts[-1] - cuts[0]) / 1e6:.3f}"
         if hasattr(request.state, "retry_after"):
             response.headers["Retry-After"] = str(request.state.retry_after)
         if hasattr(request.state, "idle_expires_at") and response.status_code < 400:

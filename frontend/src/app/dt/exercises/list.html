@@ -1,11 +1,11 @@
 <div class="intro">
   <div>
-    <div class="eyebrow">{{ management() ? 'Administration' : 'Operations' }}</div>
     <h1>{{ management() ? 'Demo management' : 'Exercises' }}</h1>
+    <p class="subtitle">{{ management() ? 'Manage exercise packages, data feeds and recovery.' : 'Open a site picture or explore a training area.' }}</p>
   </div>
   <div class="actions">
-    <button class="quiet" type="button" (click)="refresh()" [disabled]="records.busy() || !!pending()">{{ records.problem() ? 'Retry' : 'Refresh' }}</button>
-    @if (canImport()) { <button class="primary" type="button" (click)="upload()" [disabled]="!!pending()">Import package</button> }
+    <button class="quiet" type="button" (click)="refresh()" [disabled]="records.busy() || !!pending()"><app-icon name="refresh"/>{{ records.problem() ? 'Retry' : 'Refresh' }}</button>
+    @if (canImport()) { <button class="primary" type="button" (click)="upload()" [disabled]="!!pending()"><app-icon name="package"/>Import package</button> }
   </div>
 </div>
 @if (message()) { <p class="status" role="status">{{ message() }}</p> }
@@ -16,10 +16,10 @@
     @for (row of rows; track row.id) {
       <div class="panel exercise-row">
         <dt>
-          <span class="eyebrow">{{ row.code }}</span>
+          <span class="eyebrow section-heading"><app-icon name="layers"/>{{ row.code }}</span>
           <h2>{{row.name}}</h2>
-          @if (!management()) { <span class="secondary">{{ roles(row.id) }}</span> }
-          <span class="secondary">Package {{row.package_version}} · Generation {{row.generation}}</span>
+          @if (!management()) { <span class="secondary assignment">{{ roles(row.id) }}</span> }
+          <span class="secondary package-version">Package {{row.package_version}} · Generation {{row.generation}}</span>
         </dt>
         <dd>
           <div class="exercise-meta">
@@ -28,7 +28,7 @@
           </div>
           <div class="actions">
             @if (!management() && row.status==='open') {
-              <a class="cta" [routerLink]="['/dt/exercises',row.id,'picture']" [queryParams]="{generation:row.generation}">Open picture</a>
+              <a class="cta" [routerLink]="['/dt/exercises',row.id,'picture']" [queryParams]="{generation:row.generation}">Open picture<app-icon name="arrow"/></a>
               @if (has(row,'training_areas')) {
                 <a class="minor" [routerLink]="['/dt/exercises',row.id,'geography']" [queryParams]="{generation:row.generation}">Training areas</a>
               }

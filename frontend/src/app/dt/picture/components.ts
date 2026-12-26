@@ -10,6 +10,9 @@ import { EvidencePanelComponent } from '../fusion/evidence';
   template:`
     <form [formGroup]="form" class="filter-grid picture-filters" (ngSubmit)="submit()">
       <label>Find a record<input formControlName="q" type="search" autocomplete="off" placeholder="Name or reference" maxlength="120"></label>
+      <label>Search mode<select formControlName="match">
+        <option value="q">Name or reference</option><option value="exercise_ref">Exact reference</option>
+        <option value="ref_prefix">Reference starts with</option></select></label>
       <label>Area<select formControlName="area_id">
         <option value="">All areas</option>
         @for (area of summary().areas;track area.id) { <option [value]="area.id">{{ area.name }}</option> }
@@ -39,13 +42,19 @@ export class RecordFilterComponent {
   readonly filters=input.required<Query>();
   readonly applied=output<Query>();
   readonly states=availability;
-  readonly form=inject(FormBuilder).nonNullable.group({q:'',area_id:'',record_type:'',availability:'',freshness:'',has_conflict:''});
+  readonly form=inject(FormBuilder).nonNullable.group({q:'',match:'q',area_id:'',record_type:'',availability:'',freshness:'',has_conflict:''});
   constructor() {
     // Only a URL filter change can replace the form, never a new snapshot or selection.
-    effect(() => this.form.reset(this.filters(),{emitEvent:false}));
+    effect(() => {
+      const f=this.filters(),match=f['exercise_ref']?'exercise_ref':f['ref_prefix']?'ref_prefix':'q';
+      this.form.reset({...f,q:f[match]??'',match},{emitEvent:false});
+    });
   }
   hasUnspecified() {return this.summary().areas.some(a=>a.id==='unspecified');}
-  submit() {this.applied.emit(queryFilters(this.form.getRawValue()));}
+  submit() {
+    const {q,match,...filters}=this.form.getRawValue();
+    this.applied.emit(queryFilters({...filters,[match]:q}));
+  }
 }
 
 @Component({

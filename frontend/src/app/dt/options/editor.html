@@ -1,0 +1,50 @@
+<form class="panel paper plan-stack" [formGroup]="form" (ngSubmit)="save()">
+  <h2>{{item() ? 'Revise the latest version' : 'New option'}}</h2>
+  @if(!item()) {
+    <label>Option name<input formControlName="name" required maxlength="160"/>
+      <app-field-error name="name" [control]="form.controls.name" [problem]="submit.problem()" hint="Enter an option name."/>
+    </label>
+  }
+  @if(stale()){
+    <div class="notice" role="alert">
+      The saved option changed to version {{item()?.head?.version_no}}. Your edits are preserved. Inspect the latest version before continuing.
+      <div class="actions"><button type="button" class="quiet" (click)="keep()">Keep edits on latest version</button>
+        <button type="button" class="quiet" (click)="loadHead()">Discard edits and reload</button></div>
+    </div>
+  }
+  <div formArrayName="rows" class="plan-stack">
+    @for(row of rows.controls;track row;let i=$index){
+      <fieldset [formGroupName]="i" [class.error-row]="validation()[i]?.length">
+        <legend>Activity {{i+1}}</legend>
+        <div class="plan-form">
+          <label>Activity code<select formControlName="code" (change)="change(i)">
+            <option value="">Choose an activity</option>
+            @for(t of templates();track t.code){<option [value]="t.code">{{t.code}} · {{t.name}}</option>}
+          </select></label>
+          <label>Staffing mode<select formControlName="mode">
+            @for(m of template(row.controls.code.value)?.modes;track $index){
+              <option [value]="m.staff+'/'+m.duration_min">{{m.staff}} staff · {{m.duration_min}} min</option>
+            }
+          </select></label>
+          <label>Predecessors<input formControlName="predecessors" placeholder="Comma-separated codes"/></label>
+          <label>Earliest start · optional<input formControlName="earliest" type="datetime-local"/></label>
+        </div>
+        <div class="wide-link">
+          <span class="muted">Required records · {{template(row.controls.code.value)?.required_refs?.join(', ') || 'None'}}</span>
+          <button type="button" class="quiet" (click)="rows.removeAt(i)">Remove activity {{i+1}}</button>
+        </div>
+        @for(message of validation()[i];track $index){<p class="field-error" role="alert">{{message}}</p>}
+      </fieldset>
+    } @empty {<p class="warning">Add at least one activity.</p>}
+  </div>
+  <div><button type="button" class="quiet" (click)="add()">Add activity</button></div>
+  <label>Reason for this plan<textarea required rows="2" formControlName="reason" maxlength="1000"></textarea>
+    <app-field-error name="reason" [control]="form.controls.reason" [problem]="submit.problem()" hint="Explain why this plan was created or revised."/>
+  </label>
+  <app-submit-problem [problem]="submit.problem()"/>
+  @if(saved()){<p class="good" role="status">{{saved()}}</p>}
+  <div class="actions">
+    <button type="submit" class="primary" [disabled]="submit.busy() || stale() || !rows.length">{{item()?'Save new version':'Save option'}}</button>
+    <a [routerLink]="ws.link('options')" [queryParams]="ws.query">Back to options</a>
+  </div>
+</form>

@@ -37,7 +37,8 @@ class StreamEvent(Synthetic):
     object_id: str
 
 
-class ProblemBody(Synthetic):
+class ProblemBody(Strict):
+    data_origin: Literal["synthetic", "operational"] = "synthetic"
     type: str
     title: str
     code: str

@@ -69,7 +69,7 @@ export interface Actor {
 }
 export interface Scene {
   data_origin:string;id:string;area:string;name:string;domain:string;version:string;generation:string;
-  start_xt:string;duration:number;scale:number;actors:Actor[];families:Family[];layers:string[];exercise:string;
+  start_xt:string;duration:number;scale:number;return_track?:State[];actors:Actor[];families:Family[];layers:string[];exercise:string;
 }
 export interface Fix {
   report_id:string;source:string;observed_xt:string;received_xt:string;

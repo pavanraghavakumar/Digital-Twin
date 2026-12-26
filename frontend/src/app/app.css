@@ -1,0 +1,103 @@
+.shell { display:flex; flex:1; min-height:100dvh; --rail:244px; --bar:74px; }
+.authenticated { background:linear-gradient(180deg,#0c1422,transparent 360px); }
+.page { flex:1; min-width:0; display:flex; flex-direction:column; }
+.login-page {
+  --login-edge:clamp(32px,4.25vw,88px);
+  --mast-height:clamp(68px,10.5dvh,100px);
+  --scene:url('/exercise-terrain.webp');
+  background:
+    linear-gradient(180deg,#02112399,transparent 20%,transparent 47%,#03111cb3 68%,#03131f 90%),
+    linear-gradient(90deg,transparent 48%,#04152240 62%,#03131f 78%),
+    #03131f var(--scene) left top / max(78%,162dvh) auto no-repeat;
+}
+@media(max-aspect-ratio:16/10) {
+  .login-page { background-position:center, center, 22% top; }
+}
+.login-page > header { position:static; background:none; border:0; }
+.login-page .mast { max-width:none; padding:6px var(--login-edge); min-height:var(--mast-height); }
+.login-page .wordmark { font-size:22px; gap:12px; white-space:nowrap; letter-spacing:-.7px; text-shadow:0 2px 12px #00101ecd; }
+.login-page > main { display:flex; flex-direction:column; max-width:none; padding:0; }
+@media(max-width:820px) and (min-height:541px), (max-width:539px) {
+  .login-page {
+    background:
+      linear-gradient(180deg,#031122bd,transparent 11%,#03142133 17%,#031420 31%),
+      #031420 var(--scene) 23% top / max(100%,57dvh) auto no-repeat;
+  }
+}
+@media(max-width:759px) {
+  .login-page { --login-edge:clamp(16px,5vw,30px); --mast-height:68px; }
+  .login-page .wordmark { font-size:18px; gap:8px; }
+}
+@media(max-height:660px) {
+  .login-page { --mast-height:56px; }
+  .login-page .mast { padding-block:4px; }
+}
+.side { display:flex; flex-direction:column; width:var(--rail); height:100dvh; background:var(--nav); border-right:1px solid var(--line); }
+.areas .profile { padding:4px 12px 8px; margin:0; border:none; }
+.areas .profile div { display:block; max-width:none; min-width:0; }
+aside.side { position:sticky; top:0; flex-shrink:0; }
+.brand-row, .brand, .areas > a, .sign-out, .topbar, .crumbs, .profile, footer span { display:flex; align-items:center; }
+.brand-row { padding:0 23px; min-height:var(--bar); justify-content:space-between; border-bottom:1px solid var(--line); }
+.brand { gap:12px; color:var(--muted); text-decoration:none; font-size:13px; font-weight:500; line-height:1.4; }
+.brand strong { display:block; color:var(--ink); font-size:19px; letter-spacing:-.55px; font-weight:700; }
+.areas { flex:1; min-height:0; flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:4px; overflow-y:auto; overflow-x:hidden; padding:0 15px 18px; }
+.section-label { color:var(--subtle); text-transform:uppercase; font-size:10.5px; font-weight:650; letter-spacing:1.5px; margin:26px 13px 7px; }
+.areas > a, .sign-out { justify-content:flex-start; gap:13px; color:#b2bfd3; min-height:44px; padding:8px 13px; font-size:14px; font-weight:500; border-radius:8px; border:1px solid transparent; text-decoration:none; }
+.areas > a:hover, .sign-out:enabled:hover { background:var(--hover); color:var(--ink); }
+.areas > a.selected { color:var(--aqua); font-weight:600; background:#153739; border-color:#205051; }
+.areas > a.selected::after { content:''; margin-left:auto; width:6px; height:6px; border-radius:50%; background:var(--aqua); }
+.areas .shortcut { padding-left:26px; font-size:13px; }
+.skyline { margin:auto -15px 4px; flex:0 1 210px; min-height:24px; background:url('/district.svg') center bottom / 100% auto no-repeat; }
+.account-label { margin:0 0 5px; padding:20px 13px 0; border-top:1px solid var(--line); }
+.topbar { gap:18px; min-height:var(--bar); padding:10px var(--gutter); max-width:1920px; margin:auto; }
+.toggle { margin-left:-10px; }
+.crumbs { border-left:1px solid var(--line); padding-left:20px; gap:10px; color:var(--ink); font-size:14px; font-weight:550; }
+.crumbs span { color:var(--muted); font-weight:400; }
+.crumbs app-icon { color:var(--subtle); --icon-size:15px; }
+.crumbs { min-width:0; line-height:1.35; }
+.crumbs span { flex-shrink:0; }
+.route-recovery { padding:20px; margin-bottom:20px; border-color:var(--amber); }
+.route-recovery p { color:var(--muted); margin:8px 0 16px; }
+.topbar > .eyebrow { margin-left:auto; }
+@media(min-width:961px) and (max-width:1210px) {
+  .topbar .profile div { display:none; }
+  .crumbs span, .crumbs app-icon { display:none; }
+}
+.topbar app-synthetic-banner { margin-left:auto; }
+.profile { gap:11px; padding-left:21px; margin-left:4px; border-left:1px solid var(--line); color:var(--muted); font-size:12px; }
+.profile .avatar { background:#163b3e; color:#79f1da; border:1px solid #28605d; }
+.profile strong { display:block; font-size:13px; color:var(--ink); font-weight:600; }
+.profile div { max-width:clamp(130px,15vw,215px); }
+.profile div > * { display:block; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; }
+footer span { gap:8px; --icon-size:15px; }
+.compact { --rail:76px; }
+.compact .areas { padding:0 12px 18px; }
+.compact .brand-row, .compact .areas a, .compact .sign-out { padding-inline:0; justify-content:center; }
+.compact :is(.brand, .areas a, .sign-out) span, .compact .areas a::after { display:none; }
+.compact .section-label { font-size:0; margin:12px 4px; padding:0; border-top:1px solid var(--line); }
+.compact .section-label:first-child { border:none; }
+.compact .skyline { background:none; }
+dialog { position:fixed; inset:0 auto 0 0; max-height:100dvh; height:100dvh; margin:0; border:none; padding:0; background:var(--nav); color:var(--ink); }
+dialog::backdrop { background:#030912bb; backdrop-filter:blur(3px); }
+@media(max-width:1250px) {
+  .shell { --rail:216px; }
+  .shell.compact { --rail:72px; }
+  .areas { padding-inline:12px; }
+  .topbar { gap:10px; }
+  .crumbs { padding-left:12px; gap:6px; }
+  .profile { padding-left:14px; }
+}
+@media(max-width:960px) {
+  .shell { --rail:min(284px,85vw); --bar:64px; }
+  .profile div { display:none; }
+  .topbar { gap:6px; }
+  .topbar .icon-button:last-child { margin-right:-8px; }
+  .skyline { background-size: 240px auto; flex-basis:185px; }
+}
+@media(max-width:759px) {
+  .crumbs, .topbar .profile { display:none; }
+  .toggle { margin-left:-5px; }
+  .topbar app-synthetic-banner { margin:auto; justify-content:center; }
+  .topbar { padding-block:8px; }
+}
+@media(max-height:680px) { .skyline { flex-basis:45px; background:none; } }

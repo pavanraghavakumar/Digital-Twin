@@ -32,8 +32,10 @@ from .contracts import (
     Speed,
     StagedPart,
 )
+from .decisions.executions import interval, pin, record_outcome, schedule
 from .packages import file_bytes
-from .picture import clock_now, ingest, scenario, validate_report
+from .picture import clock_now, ingest, validate_report
+from .picture_import import scenario
 
 router = APIRouter(tags=["feed"])
 PATH = "/dt/exercises/{xid}"
@@ -79,6 +81,10 @@ def check_scenario(request, xid):
                     (scope.generation,),
                 )
             ]
+            if config["code"] == "EX-NORTH-01" and "executions/north.json" in files:
+                updates.append(
+                    json.loads(file_bytes(root, "executions/north.json", files["executions/north.json"]))
+                )
             f = state(db, scope.generation)
             return {
                 "valid": signature(installed) == signature(updates)
@@ -227,16 +233,14 @@ def control(request, xid, command, body):
                 "Open the exercise and pause the manual clock first.",
             )
             if f["scenario_code"] == "EX-NORTH-01" and f["clock_xt"] >= f["start_xt"] + 1800000:
-                require(
-                    db.execute(
-                        """SELECT 1 FROM dt_execution x JOIN dt_decision d
-                        ON x.decision_id=d.id AND x.exercise_id=d.exercise_id AND x.run_id=d.primary_run_id
-                        WHERE x.exercise_id=? AND x.state='active'""",
-                        (g,),
-                    ).fetchone(),
-                    "APPROVAL_REQUIRED",
-                    "Approve a decision and select its execution before resuming at 09:30.",
-                )
+                pin(db, s, f["clock_xt"])
+            elif (
+                f["scenario_code"] != "EX-NORTH-01"
+                and db.execute(
+                    "SELECT 1 FROM dt_decision WHERE exercise_id=? AND decided_xt<=?", (g, f["clock_xt"])
+                ).fetchone()
+            ):
+                pin(db, s, f["clock_xt"])
             if (
                 f["scenario_code"] == "EX-NORTH-01"
                 and f["pause_points_on"]
@@ -375,9 +379,11 @@ def make_manifest(db, f, g, key):
             stops.append(approval)
         if f["pause_points_on"]:
             stops.extend([f["start_xt"] + 1440000, approval])
+    if execution:
+        _, _, finish = schedule(db, g, execution[0])
+        if finish is not None:
+            stops.append(finish)
     if f["pause_points_on"]:
-        if execution and execution[1]:
-            stops.append(execution[1])
         stops.extend(
             int(datetime.fromisoformat(t).timestamp() * 1000) for t in json.loads(f["pause_rules_json"])
         )
@@ -387,7 +393,7 @@ def make_manifest(db, f, g, key):
         (g, f["batch_no"] + 1, start),
     ).fetchone()
     end = old["to_xt"] if old else min([end] + [stop for stop in stops if stop > start])
-    rows = scenario(db, g, start, end)
+    rows, outcomes, _ = interval(db, g, execution[0] if execution else None, start, end)
     refs = [r["source"] + "/" + r["external_ref"] for r in rows]
     require(len(set(refs)) == len(refs), "INVALID_MANIFEST")
     return {
@@ -403,6 +409,7 @@ def make_manifest(db, f, g, key):
         "pause": end in stops,
         "event_ids": refs,
         "reports": rows,
+        "outcomes": outcomes,
         "part_size": PART_SIZE,
         "key": key,
     }
@@ -627,8 +634,10 @@ def confirm(request: Request, xid: str, bid: str, body: LeaseProof):
         if not valid:
             emit(db, g, "dt.feed.blocked", bid, now)
             return block(db, s)
+        expected_rows, outcomes, finish = interval(db, g, b["execution_id"], b["from_xt"], b["to_xt"])
         require(
-            signature(scenario(db, g, b["from_xt"], b["to_xt"])) == signature(m["reports"]),
+            signature(expected_rows) == signature(m["reports"])
+            and signature(outcomes) == signature(m.get("outcomes", [])),
             "SCENARIO_CHANGED",
         )
         f = state(db, g)
@@ -644,8 +653,20 @@ def confirm(request: Request, xid: str, bid: str, body: LeaseProof):
             )
             if rows:
                 ingest(db, g, rows, actor=s.actor, now=now, batch_id=bid)
+        for item in outcomes:
+            record_outcome(db, g, item, batch_id=bid)
+        if finish is not None and b["to_xt"] == finish:
+            require(
+                db.execute(
+                    """UPDATE dt_execution SET state='completed',finished_xt=?
+                     WHERE id=? AND exercise_id=? AND state='active'""",
+                    (finish, b["execution_id"], g),
+                ).rowcount
+                == 1,
+                "INVALID_EXECUTION",
+            )
         require(b["lease_until_at"] > request.app.state.now(), "LEASE_LOST")
-        paused = m["pause"] or f["state"] == "pausing"
+        paused = m["pause"] or f["state"] == "pausing" or b["to_xt"] == finish
         db.execute(
             "UPDATE dt_exercise SET clock_xt=?,clock_state=? WHERE id=?",
             (b["to_xt"], "paused" if paused else "feed", g),
@@ -673,7 +694,7 @@ def confirm(request: Request, xid: str, bid: str, body: LeaseProof):
         )
         return receipt
 
-    return delivered(
+    result = delivered(
         change(
             request,
             xid,
@@ -687,6 +708,10 @@ def confirm(request: Request, xid: str, bid: str, body: LeaseProof):
             cache=valid,
         )
     )
+    # Wake only after the transaction has committed. A wake carries no report
+    # contents and a replay is harmless because streams keep their own cursors.
+    request.app.state.feed_changes.confirmed(xid, result["generation"])
+    return result
 
 
 @router.post(PATH + "/feed/batches/{bid}/cancel", operation_id="cancelFeedBatch", response_model=FeedStatus)

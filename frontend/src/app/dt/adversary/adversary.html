@@ -1,0 +1,156 @@
+<header class="intro">
+  <div>
+    <div class="eyebrow">AI-01 · SYNTHETIC DATA · DEMONSTRATION</div>
+    <h1>Adversary model</h1>
+    <p>One fictional queue competes for service slots in a sealed exercise snapshot.</p>
+  </div>
+  <button type="button" class="quiet" (click)="refresh()">Refresh model and runs</button>
+</header>
+<div class="notice scope"><strong>Unvalidated</strong> · No independent historical evaluation. Use for software demonstration only.
+  AI simulation has no effect on reports, schedules, approvals or recorded outcomes.</div>
+<app-query-status [view]="catalogue" label="model"/>
+@if(catalogue.value();as info){
+  @if(info.model;as model){
+    <section class="panel paper provenance">
+      <div class="panel-heading">
+        <h2>{{model.name}} · {{model.model_version}}</h2>
+        <span class="status">Local behaviour tree</span>
+      </div>
+      <p>{{model.origin}}</p><p>{{model.usage_rights}}</p><p>{{model.limitations}}</p>
+      <p class="secondary">Engine {{model.engine_version}} · Deterministic · No random seed</p>
+      <div class="small-code">Model SHA-256 {{model.model_sha256}}</div>
+    </section>
+  }@else{<p class="warning" role="alert">{{info.issue || 'The local model is unavailable.'}}</p>}
+}
+<app-submit-problem [problem]="action.problem()"/>
+@if(action.problem();as issue){
+  @if(issue.code.startsWith('MODEL_')){<p role="alert">The pinned model or its original evidence is unavailable. Restore the verified revision and refresh.</p>}
+}
+<div class="workspace">
+  <div class="plan-stack">
+    @if(canPlan()){
+      <section class="panel paper">
+        <h2>New simulation</h2>
+        <app-query-status [view]="library" label="baselines"/>
+        @if(library.value();as rows){
+          @if(rows.length){
+            <form [formGroup]="controls" (ngSubmit)="submit()" class="plan-stack">
+              <label>Sealed baseline
+                <select formControlName="baseline_id">
+                  <option value="">Choose a baseline</option>
+                  @for(item of rows;track item.id){<option [value]="item.id">{{item.name}} · {{item.baseline_xt|xt:true}} EX</option>}
+                </select>
+              </label>
+              <label>Initial requests <input type="number" formControlName="waiting" min="0" max="1000" step="1"></label>
+              <label>New requests per minute <input type="number" formControlName="arrivals_per_minute" min="0" max="100" step="1"></label>
+              <label>Minutes to simulate <input type="number" formControlName="duration_min" min="1" max="60" step="1"></label>
+              <p class="secondary">Enter whole numbers. Start with 0–1,000 requests, add 0–100 per minute and simulate 1–60 minutes.</p>
+              @if(controls.invalid&&controls.touched){<p role="alert">Select a baseline and check all three ranges.</p>}
+              <button class="primary" type="submit" [disabled]="action.busy()||controls.invalid||!catalogue.value()?.model||catalogue.state()!=='ready'||library.state()!=='ready'">Run model</button>
+            </form>
+          }@else{
+            <p>A sealed baseline with reported availability is required.</p>
+          }
+        }
+        <a [routerLink]="ws.link('baselines')" [queryParams]="ws.query">Open baselines</a>
+      </section>
+    }@else{<p class="notice">Read-only access · A planner can submit, repeat or cancel a simulation.</p>}
+    <section class="panel paper">
+      <h2>Simulation history</h2>
+      <app-query-status [view]="history" label="simulation history"/>
+      @if(history.value();as rows){
+        @for(saved of rows;track saved.id){
+          <button class="history-row" (click)="open(saved.id)" [attr.aria-pressed]="selected()===saved.id">
+            <strong>{{saved.status|label}} · Model {{saved.model_version}}</strong>
+            <span>{{saved.created_at}}</span>
+            <code>{{saved.id}}</code>
+          </button>
+        }@empty{<p>No simulations have been saved in this exercise.</p>}
+      }
+    </section>
+  </div>
+  <section class="panel paper">
+    <h2>Simulation trace</h2>
+    @if(!selected()){<p>Select a saved run to inspect its frozen inputs and decisions.</p>}
+    @else{<app-query-status [view]="current" label="run status"/>}
+    @if(row();as saved){
+      <div class="panel-heading">
+        <strong role="status">{{saved.status|label}} · {{saved.validation_status}}</strong>
+        <span>Model {{saved.model_version}} · {{saved.engine_version}}</span>
+      </div>
+      <p class="small-code">Run {{saved.id}}</p>
+      <p class="small-code">Frozen input SHA-256 {{saved.input_sha256}}</p>
+      <p class="small-code">Pinned model SHA-256 {{saved.model_sha256}}</p>
+      <div class="actions">
+        @if(saved.status==='queued'||saved.status==='running'){
+          <p>Waiting for local worker publication.</p>
+          @if(canPlan()){<button (click)="cancel(saved)" [disabled]="action.busy()">Cancel run</button>}
+        }@else{
+          @if(saved.status==='succeeded'){<button (click)="open(saved.id)">Replay saved trace</button>}
+          @if(canPlan()){<button (click)="repeat(saved)" [disabled]="action.busy()">Repeat frozen inputs</button>}
+        }
+      </div>
+      @if(saved.status==='failed'||saved.status==='cancelled'){
+        <p class="warning">No published trace · {{saved.error_code|label}}. Check access and restore missing evidence before repeating.</p>
+      }
+      @if(saved.status==='succeeded'){
+        <app-query-status [view]="result" label="trace"/>
+        @if(result.problem()){
+          <p role="alert" class="warning">Trace unavailable. The original model, baseline and saved output must all be verified. No replacement is shown.</p>
+        }
+      }
+    }
+    @if (trace();as data){
+      <p class="small-code">Trace SHA-256 {{data.result_sha256}}</p>
+      <p><strong>{{replaying()?'Read-only replay':'Published result'}}</strong> · {{data.model.name}} {{data.model.model_version}} · {{data.model.validation_status}}</p>
+      <p>{{data.model.origin}} {{data.model.usage_rights}}</p>
+      <p>{{data.model.limitations}}</p>
+      <p class="secondary">Start with {{data.config.waiting}} requests. Add {{data.config.arrivals_per_minute}} after each minute for {{data.config.duration_min}} simulated minutes.</p>
+      @if(frame();as step){
+        <section class="decision" aria-label="Simulation output">
+          <span class="eyebrow">AI simulation · Projected</span>
+          <div aria-live="polite">
+            <h3>{{step.instant_xt|xt:true}} EX · {{names[step.action]}}</h3>
+            <p>{{step.reason}}</p>
+            <p>{{step.waiting}} waiting · {{step.available}} visible slots · {{step.excluded}} excluded · {{step.served}} served · {{step.remaining}} remaining</p>
+          </div>
+          <label>Simulation minute {{minute()}}
+            <input type="range" min="0" [max]="data.trace.length-1" [value]="minute()" step="1" aria-label="Simulation minute"
+              [attr.aria-valuetext]="step.instant_xt+' '+names[step.action]" (input)="move($any($event.target).valueAsNumber)">
+          </label>
+          <div class="actions">
+            <button (click)="move(minute()-1)" [disabled]="minute()===0">Previous minute</button>
+            <button (click)="move(minute()+1)" [disabled]="minute()===data.trace.length-1">Next minute</button>
+          </div>
+        </section>
+      }
+      <h3>Recorded outcome</h3>
+      <p>None. The model only writes simulation evidence.</p>
+      <details>
+        <summary>Recorded input observations ({{data.observations.length}})</summary>
+        <p>Baseline {{data.baseline_xt}}</p>
+        <p class="small-code">Baseline SHA-256 {{data.baseline_sha256}}</p>
+        <p>Only fresh, uncontested reports of availability count as service slots. Working assumptions and future receipts are excluded.</p>
+        @for(item of data.observations;track item.exercise_ref){
+          <article>
+            <strong>{{item.exercise_ref}} · {{item.availability|label}}</strong>
+            @if(item.conflicting){<span> · Conflicting</span>}
+            @if(item.receipt_seq!==null){
+              <p>Receipt #{{item.receipt_seq}} · Observed {{item.observed_xt}} · Received {{item.received_xt}} · Current through {{item.expires_xt}}</p>
+            }@else{<p>No observation at the baseline.</p>}
+          </article>
+        }
+      </details>
+      <details>
+        <summary>AI simulation timeline ({{data.trace.length}})</summary>
+        @for(item of data.trace;track item.instant_xt){
+          <article>
+            <strong>{{item.instant_xt|xt:true}} EX · {{names[item.action]}}</strong>
+            <p>{{item.waiting}} waiting · {{item.available}} available · {{item.remaining}} remaining</p>
+            <p>{{item.reason}}</p>
+          </article>
+        }
+      </details>
+    }
+  </section>
+</div>

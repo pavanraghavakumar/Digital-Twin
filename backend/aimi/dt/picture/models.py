@@ -6,6 +6,8 @@ from pydantic import Field, StringConstraints
 
 from aimi.core.http import Strict, Synthetic
 
+from .profiles import ProfileMetadata
+
 Availability = Literal["known_available", "known_limited", "known_unavailable", "unknown"]
 Freshness = Literal["current", "stale", "unreported"]
 Domain = Literal["land", "maritime", "air"]
@@ -118,6 +120,7 @@ class PictureSummary(PictureMeta):
 
 
 class OriginalReport(Synthetic):
+    profile: ProfileMetadata | None = None
     id: str
     entity_id: str | None
     domain: Domain | None = None
@@ -163,6 +166,8 @@ class ChangeItem(Strict):
     id: str
     exercise_id: str
     entity_id: str
+    exercise_ref: str | None = None
+    name: str | None = None
     field_code: str
     old_value: str | None
     new_value: str | None
@@ -170,6 +175,10 @@ class ChangeItem(Strict):
     observed_xt: str
     received_xt: str
     applied_to_current: bool
+    source: str | None = None
+    previous_point_m: list[float] | None = None
+    replacement_point_m: list[float] | None = None
+    position_action: Literal["cleared", "replaced", "retained", "absent"] | None = None
 
 
 class PictureConflict(Strict):
@@ -214,6 +223,24 @@ class BaselineInput(Strict):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
     assumption_ids: list[str]
     committed_seq: int | None = Field(default=None, ge=0)
+
+
+class PreviewChoice(Strict):
+    id: str
+    entity_id: str
+    exercise_ref: str
+    field_code: str
+    value: str
+    reason: str
+    author: str
+    assumed_xt: str
+
+
+class BaselinePreview(PictureMeta):
+    clock_xt: str
+    record_count: int
+    assumptions: list[PreviewChoice]
+    gaps: list[dict[str, str]]
 
 
 class BaselineHeader(Strict):
@@ -319,6 +346,9 @@ class PreparedUpdate(Strict):
     effective_xt: str
     applied_at: str | None
     version: int
+    report_count: int
+    summary: str
+    validation_status: Literal["verified"]
 
 
 class AppliedUpdate(PreparedUpdate, PictureMeta):

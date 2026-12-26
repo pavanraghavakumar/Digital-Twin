@@ -1,0 +1,2619 @@
+[
+  {
+    "number": 1,
+    "title": "Set up the offline workspace, build checks and module boundaries",
+    "state": "CLOSED",
+    "step": "1.1",
+    "dependencies": [],
+    "entry_gates": [],
+    "body_sha256": "f7d29579e0664ca6ce798d8e33b309ac6c9d18ab0e35426c3cce93573621652d",
+    "criteria": [
+      "A clean checkout builds both applications and runs a smoke test with local dependencies.",
+      "A forbidden dependency from core to dt or from feed to persistence fails the boundary check. Product modules may depend on core.",
+      "A deliberate incompatible API edit breaks the contract job. Generated files reproduce cleanly.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 2,
+    "title": "Verify and lock the presentation laptop toolchain",
+    "state": "CLOSED",
+    "step": "1.2",
+    "dependencies": [],
+    "entry_gates": [],
+    "body_sha256": "9a0765f2d11efa14e9507359c732134bdc8cd56d3bff0aa137855e07f5aa06de",
+    "criteria": [
+      "Two clean builds resolve the same versions and serve the compiled frontend and runtime entirely locally.",
+      "Record four cores, 16 GB RAM, accelerated WebGL 2 and 10 GB free as the initial floor. Measure actual space for packages, staging, archives and rollback. Give an actionable failure for each unmet prerequisite.",
+      "Run the English shell on current Chrome, Edge and Firefox ESR. Record actual versions and the five-session test configuration.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 3,
+    "title": "Create the v2.4 SQLite schema and verify on-disk integrity",
+    "state": "CLOSED",
+    "step": "1.2",
+    "dependencies": [],
+    "entry_gates": [],
+    "body_sha256": "e143940aaff1ee7048be86b7b4b5f7c938718b2057c0c311945c510334160908",
+    "criteria": [
+      "Confirm 71 strict tables, 32 explicit indexes and 65 triggers for the supplied baseline. Record any separately reviewed follow-up migrations.",
+      "Insert a valid decision with supporting links first, two executions, a corrected outcome and an activation preserving the old generation. Test all 21 invalid-operation cases including extra feeds, competing reservations, wrong-scope activation, evidence edits, final activity changes, concurrent executions and frozen-case edits.",
+      "On the verified runtime check foreign keys, integrity, concurrent WAL reads and restart on a real file. An existing store never receives the fresh creation script.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 4,
+    "title": "Make writes atomic across scope, generation, audit and event publication",
+    "state": "CLOSED",
+    "step": "1.3",
+    "dependencies": [
+      3
+    ],
+    "entry_gates": [],
+    "body_sha256": "9d8e171a25635196a03501e3d90b054a5f7a5c48c3a0c8821de8a36acb558cb0",
+    "criteria": [
+      "A racing reset, stale lease, stale head or failed audit produces no business write or stream notification. Historical keys remain readable under the original scope.",
+      "Identical exercise times replay by committed sequence across reports, assumptions, decisions and corrections. UUID order cannot change results.",
+      "Test two concurrent writers and demonstrate a bounded busy error with a correlation ID.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 5,
+    "title": "Capture, verify and retain complete offline archives",
+    "state": "CLOSED",
+    "step": "1.4",
+    "dependencies": [
+      3,
+      4
+    ],
+    "entry_gates": [],
+    "body_sha256": "2fdb6d22989957a14bbc0c77e53cd41f1c34e5520b4837a4b316fc6801215b84",
+    "criteria": [
+      "Preflight staging and rollback space. Missing dependencies identify their keys, preserve the active generation and leave the last verified copy intact.",
+      "Mark verified only after integrity, foreign keys, file sizes and hashes, dependency checks, decision links and representative offline replays pass.",
+      "Keep five verified snapshots per scope and active rollback protection. Reclaim only content unused by current, archived and historical replays. Other scopes keep publishing.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 6,
+    "title": "Recover and activate a verified archive without losing history",
+    "state": "CLOSED",
+    "step": "1.5",
+    "dependencies": [
+      4,
+      5
+    ],
+    "entry_gates": [],
+    "body_sha256": "6e85524c1f6364a4d6ee940a572aaa7a62b2d95ebe6a2746321bc485bc24289a",
+    "criteria": [
+      "Restoring a non-initial snapshot recovers the original decisions, reports, clocks, artwork hashes and replay. Current permissions still apply.",
+      "Wrong schema, missing original art, storage exhaustion or verification failure leaves prior state active. No newer asset is substituted.",
+      "Interrupt before and after the switch. Restart discards the uncommitted candidate or finishes the committed activation exactly once with an audit entry.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 7,
+    "title": "Migrate v2.3 stores and quarantine ambiguous history",
+    "state": "CLOSED",
+    "step": "1.6",
+    "dependencies": [
+      3,
+      5,
+      6
+    ],
+    "entry_gates": [],
+    "body_sha256": "dff27b8c0b23fe1e4e4f417c5ca630a17d997be19e8f04c8d3ab2e8dffd9c831",
+    "criteria": [
+      "A legacy fixture migrates with matching counts, roster, decisions, references, hashes, event order and reconstructed projections. Validate foreign keys and integrity after restart.",
+      "Original replay uses pinned assets or states what is missing. Ambiguous rows never become recorded evidence.",
+      "Stop mid-migration and demonstrate safe resumption or rollback to a verified snapshot. Restore a migrated copy and compare the same checks.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 8,
+    "title": "Standardise API validation, errors, origin and safe retries",
+    "state": "CLOSED",
+    "step": "1.2",
+    "dependencies": [],
+    "entry_gates": [],
+    "body_sha256": "d493e917f1e8776f64f16cfe6003602463aef532c09e3c0d3c02425a3fe8d8a7",
+    "criteria": [
+      "JSON including lists, health and errors carries data_origin=synthetic. Binary or empty responses have X-Data-Origin. Distinguish recorded, projected, assumed and scripted values with basis.",
+      "Same-body retries return the original response. Changed body yields 409 IDEMPOTENCY_MISMATCH. Stale updates return 409 VERSION_CONFLICT with the current version. Revoked access cannot replay a response.",
+      "Test the §9.1 status catalogue using application/problem+json with type, title, status, code, correlation_id and field errors. Avoid local paths and identify failed parts.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 9,
+    "title": "Run leased jobs in a bounded worker and recover interrupted tasks",
+    "state": "CLOSED",
+    "step": "1.4",
+    "dependencies": [
+      4
+    ],
+    "entry_gates": [],
+    "body_sha256": "7c214f8ed915b141fd7eeb65c0f53561c5a5458a8f06a84b53f785b9c0fb5e71",
+    "criteria": [
+      "Duplicate submissions create one queued or running task. An expired worker cannot publish after reassignment or reset.",
+      "Crashes before and after commit produce one result. One failed computation leaves sibling batch jobs runnable and appears in health.",
+      "Verify pool limits and retention without deleting durable evidence or generation-long feed receipts.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 10,
+    "title": "Start and stop the complete local stack with health checks and safe logs",
+    "state": "CLOSED",
+    "step": "1.5",
+    "dependencies": [
+      1,
+      2,
+      8,
+      9
+    ],
+    "entry_gates": [],
+    "body_sha256": "969dce40b1eb8d866ded6cc387b9310b67cbb0ad3d7e13d3347587fc28d21050",
+    "criteria": [
+      "A fresh offline start comes up paused with zero third-party requests. Restart retains intentional pauses and resumes only previously running work. Stop terminates all three processes cleanly.",
+      "Failed health checks explain the failing component. A stopped feed leaves the rest usable. Secret and report-text fixtures never appear in logs.",
+      "Exercise security-event forwarding to history and return synthetic origin on health and failures.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 11,
+    "title": "Build the Angular shell, typed API client and accessible design system",
+    "state": "CLOSED",
+    "step": "1.3",
+    "dependencies": [
+      1,
+      8
+    ],
+    "entry_gates": [],
+    "body_sha256": "291406afa1d4be37aba5188aa29ef63caba20ce3fbffc2a45c75b99ae184cf54",
+    "criteria": [
+      "Always show SYNTHETIC DATA · DEMONSTRATION, including login. Add SYNTHETIC DATA · FICTIONAL SCENARIO throughout 3D flows, selectors, alternatives and fullscreen. Show basis in words, 24-hour exercise time and distinct feed, playback and simulation speeds.",
+      "Loading, empty, partial, denied, error and stale-refresh states work with no invented values. Display 75 and 120 staff-minutes as 1.25 and 2.00 hours in detail.",
+      "Verify keyboard, focus return, reduced motion, discrete announcements, 360 px, 200% zoom and WCAG 2.2 AA design target. Links require available evidence, matching exercise, generation and access.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 12,
+    "title": "Set up traceable automated tests and the phase feedback cycle",
+    "state": "CLOSED",
+    "step": "1.2",
+    "dependencies": [],
+    "entry_gates": [],
+    "body_sha256": "016c759a375bd4b14cb4363ac59b754d4ed52d5317cd38c1d4f10f2cfef93a70",
+    "criteria": [
+      "CI enforces ≥90% branch coverage on fusion, picture, simulation, options and batches. Test ordering, ties, determinism, reconciliation, concurrent edits and OpenAPI drift.",
+      "Each phase records version, reviewers, screens, features, test results, findings and regressions added. Critical faults stop affected work, High and Medium close within phase, Low before final.",
+      "Require a failing regression first, root fix, independent retest and affected-feature rerun. Repeat the full round after closure and restart the cycle for new bugs.",
+      "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open."
+    ]
+  },
+  {
+    "number": 13,
+    "title": "Prototype representative models and set the laptop graphics budget",
+    "state": "CLOSED",
+    "step": "1.2",
+    "dependencies": [],
+    "entry_gates": [],
+    "body_sha256": "3f9426706208c0684ca6f48943ea9b654c11967968fc4573a9966ee0347325ff",
+    "criteria": [
+      "Record load time, frame distribution, GPU memory estimate, triangles, draw calls, texture sizes, detailed movers and fallbacks for each preset. Review the first-view 40 MiB and 200 MiB compressed area targets.",
+      "At Medium check 45,000 triangles per close vehicle/building and 18,000 per person. Produce a per-family cost, rights, owner, remaining effort and rework register.",
+      "Flag licence failure, new artwork or a role exceeding its allowance by 20% for re-estimation. Document agreed budgets and retest changed limits.",
+      "Attach the versioned inventory or review report, including the worked example, both failure cases and any remaining proxy, rights or quality gaps."
+    ]
+  },
+  {
+    "number": 14,
+    "title": "Review Phase 0 evidence and record the v2.4 build decision",
+    "state": "CLOSED",
+    "step": "1.7",
+    "dependencies": [
+      2,
+      7,
+      10,
+      11,
+      12,
+      13
+    ],
+    "entry_gates": [],
+    "body_sha256": "5b45d42337ea0da74312e1ac83801ddbf4a359ae445a2eca3383ee8e655137a9",
+    "criteria": [
+      "The review links the one-command offline start, verified versions, schema and retention results, interruption trials and graphics budget. Record gaps and an explicit go or hold decision.",
+      "A delivery plan identifies owners and software plus asset checkpoints for Essential phases 1–4, Advanced phase 5 and integrated phase 6. Dates and staff remain estimates until approved.",
+      "List demo-only security, backup and performance limits. Separate any operational expansion into a scope decision. All 21 defaults have an owner and no unanswered demo blocker.",
+      "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open."
+    ]
+  },
+  {
+    "number": 15,
+    "title": "Implement local sign-in, CSRF protection and session revocation",
+    "state": "CLOSED",
+    "step": "2.1",
+    "dependencies": [],
+    "entry_gates": [
+      14
+    ],
+    "body_sha256": "4ed3023c88ee8d32970e6c7f8024603aede75ab17d955ad4a98c29b5432505d5",
+    "criteria": [
+      "Unknown account and wrong password produce indistinguishable messages and similar timing. Five failures lock for one minute. Test expiry and 429 retry guidance.",
+      "Missing, replayed or wrong-context CSRF tokens fail. Login replaces pre-login tokens. Logout, password change, disablement and role changes invalidate affected sessions transactionally.",
+      "Sign-ins, lockouts and denials produce redacted logs and history. Session responses expose only current permissions and scopes.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 16,
+    "title": "Seed the permission matrix and enforce exercise-scoped access",
+    "state": "CLOSED",
+    "step": "2.1",
+    "dependencies": [],
+    "entry_gates": [
+      14
+    ],
+    "body_sha256": "a326c79f77418f26c86d63a744a23b34d566cea699c4efd7e41ead37020087b6",
+    "criteria": [
+      "An assigned user gets identical 404s for nonexistent and foreign records. No totals, search, files, streams, tasks or cached responses leak across exercises.",
+      "Demonstrate multi-role access limited to each grant, administrator-only first assignment, scoped planner controls, service-only feed work and auditor-only full history.",
+      "A role change is effective immediately. A reset retains the logical assignment and blocks writes against the old generation.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 17,
+    "title": "Record and search append-only decision history",
+    "state": "CLOSED",
+    "step": "2.2",
+    "dependencies": [
+      16
+    ],
+    "entry_gates": [
+      14
+    ],
+    "body_sha256": "aae7ffa411f53b1de6cbf353068aac55cd0a6ff9f07fa11e4c483c0099585564",
+    "criteria": [
+      "Forcing an audit failure rolls back the business change. A denied action leaves one rejection entry and no domain mutation.",
+      "Only SECURITY_AUDITOR can search full history by object, exercise, time or operation. History stays read-only, ordered and searchable through reset and restore.",
+      "The recorded role and scope remain the original values after later grant changes. Passwords, session tokens and report bodies are absent.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 18,
+    "title": "Provision demo identities and manage accounts, grants and settings",
+    "state": "CLOSED",
+    "step": "2.3",
+    "dependencies": [
+      15,
+      16,
+      17
+    ],
+    "entry_gates": [
+      14
+    ],
+    "body_sha256": "8c85499691f6227d2b1ab451eca3b395fba457545d00209e160bba8e8f82a350",
+    "criteria": [
+      "Re-running setup preserves changed credentials and existing grants. Complete first-use changes before rehearsal and verify service renewal after restart.",
+      "Duplicate grants, wrong scope kinds, blank revocation reasons, stale versions and invalid settings fail without partial writes.",
+      "Only the correct global management permissions succeed. Every change is audited and prior sessions cease to work immediately.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 19,
+    "title": "Build sign-in, password change and protected session recovery",
+    "state": "CLOSED",
+    "step": "2.2",
+    "dependencies": [
+      15
+    ],
+    "entry_gates": [
+      14
+    ],
+    "body_sha256": "591df702f59e6212e86e95d545e497f12e8565019be778506c96caeee6107684",
+    "criteria": [
+      "Sign-in and password pages display the synthetic banner and work by keyboard. Exercise forced password changes, errors and expiry for each role.",
+      "Only the same still-authorised user can resume compatible in-memory state. Revocation, reset or user change discards sensitive state. No operational browser storage remains.",
+      "A failed refresh retains permitted last-known data with its time and warning. Successful logout clears protected state.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 20,
+    "title": "Build the users, settings and read-only audit pages",
+    "state": "CLOSED",
+    "step": "2.4",
+    "dependencies": [
+      17,
+      18
+    ],
+    "entry_gates": [
+      14
+    ],
+    "body_sha256": "be666d106f72c6dd9ab8b9b75e32568c1d7e8d59da9aebbf0db4d1b8836f32b6",
+    "criteria": [
+      "Granting or revoking access terminates affected sessions. Invalid settings and concurrent changes retain form input with actionable feedback.",
+      "An administrator can manage users and settings but cannot read full audit history through that role. The auditor can inspect history without edit actions.",
+      "Back, cancel, deep links, denied access, keyboard and narrow layout pass on all three pages.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 21,
+    "title": "Enforce R1 identity and scope coverage on every route",
+    "state": "CLOSED",
+    "step": "2.5",
+    "dependencies": [
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      22
+    ],
+    "entry_gates": [
+      14
+    ],
+    "body_sha256": "6930f0a1c7ae91df5755974afb8f3315b4e116a0da7947c44de38234efaa1a8f",
+    "criteria": [
+      "Test each available endpoint and UI action against permitted and denied roles. Distinguish unauthenticated, denied, missing and out-of-scope responses without disclosing existence.",
+      "Verify scope filtering before counts and cache replay. Inspect effective role, operation and scope in accepted and rejected audit records.",
+      "Publish Phase 1 results and re-run the expanding matrix at later phase gates.",
+      "**R1 · Identity and scope** — Verify pre-login and session tokens, role change, service renewal, cross-exercise rejection, planner versus approver, visible controls, archive access and recorded acting role.",
+      "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open."
+    ]
+  },
+  {
+    "number": 22,
+    "title": "Define the versioned asset register and validate local rig packages",
+    "state": "CLOSED",
+    "step": "2.1",
+    "dependencies": [],
+    "entry_gates": [
+      14
+    ],
+    "body_sha256": "4d9826635e9326b649395dc851c2ec117e414cbf5d65769d43a23261edc73dd2",
+    "criteria": [
+      "Validate an offline package per land, air and harbour domain. Reject unsafe links, broken hierarchies, missing licences, wrong units, duplicate keys, failed hashes and unmatched clips.",
+      "Review proportions, pivots, feet, seats, hands, rig transitions and material variants including near/far views. A proxy cannot pass the close-up inspection.",
+      "A signed register compares expected, present, tested and missing by family. Reconcile 30 training people plus 8 chapter figures, 12 land vehicles, 8 airbase aircraft, 8 vessels, separate parked deck aircraft and 4 chapter vehicles.",
+      "Attach the versioned inventory or review report, including the worked example, both failure cases and any remaining proxy, rights or quality gaps."
+    ]
+  },
+  {
+    "number": 23,
+    "title": "Build and atomically import verified exercise packages",
+    "state": "CLOSED",
+    "step": "3.2",
+    "dependencies": [],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "fb32e0059eb88087cd830f42d0fb21c025393bf554ebba33c04af2255bc40e56",
+    "criteria": [
+      "An identical import is idempotent. Different bytes under an existing version fail. Invalid packages leave no partial exercise, retain the working version and record the failed attempt separately.",
+      "After a staged failure safely reclaim orphan content. New packages require their domain inventories while older ones open with labelled markers and lists.",
+      "Planners import only into assigned scopes. Creating an unassigned exercise and granting its first membership require an administrator.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 24,
+    "title": "List, open and close assigned exercises and expose isolated status",
+    "state": "CLOSED",
+    "step": "3.4",
+    "dependencies": [
+      23,
+      29,
+      30,
+      35
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "50bed85c795634bdbbafbe3a827a84afb14921645f2d68621662ab58b5a60562",
+    "criteria": [
+      "Closing and reopening retains decisions, notes, runs and original exercise times. No browser navigation starts a feed.",
+      "An internal feed reports “Isolated · synthetic feed running” with accurate gaps and causes zero external requests.",
+      "Management metadata reveals no restricted reports. Inaccessible IDs and stale writes are refused safely.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 25,
+    "title": "Build exercise selection, package import and the status bar",
+    "state": "CLOSED",
+    "step": "3.5",
+    "dependencies": [
+      23,
+      24,
+      32
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "771f039124070bc991c48c0386fd91994ee442caf5b0b2af171a8ebcf521db77",
+    "criteria": [
+      "Opening an exercise routes to the permitted picture. Reopening retains saved evidence and paused state. Back and Cancel preserve selection.",
+      "Valid, malformed, corrupt and duplicate imports show the correct result. A failed import never replaces a working exercise.",
+      "A lost update displays the last verified values with a warning. The initial offline API failure shows no values.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 26,
+    "title": "Validate, deduplicate and associate synthetic reports",
+    "state": "CLOSED",
+    "step": "3.1",
+    "dependencies": [],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "fb36d442494b342dbc16539d3304b295d3a2b77abca1f4f0a697d55c255e1372",
+    "criteria": [
+      "Missing and unknown shared references remain traceable without manual matching or effects on totals, outcomes or projections.",
+      "Identical retries store once and changed content under an existing reference is rejected. Test empty and oversized submissions, malformed rows and cross-exercise references.",
+      "Package and feed failures are atomic. Ordinary submissions retain valid rows. Persist import counts, checksum and problems.",
+      "**DT-F01.A1** — Two reports for `TA-01` and one for `TA-02` give two consolidated records, and the evidence endpoint returns all three reports. Add automated coverage named `test_dt_f01_a1` and record a manual pass.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 27,
+    "title": "Project reports per field and preserve conflict and change history",
+    "state": "CLOSED",
+    "step": "3.2",
+    "dependencies": [],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "124b4ccaaca0606136b5f65e398958b7edb137a908452cf0cfa3efca529c63ca",
+    "criteria": [
+      "Same-source changes and out-of-window differences do not create conflicts. A late losing report can change conflict evidence without changing the displayed value.",
+      "Exercise ties by receipt and stable ID, permutations, withdrawals and repeated imports. A rebuild matches live fields and reports deliberate drift.",
+      "Unresolved rows leave no entity history. Publish a consistent projection, history and change event in the caller’s transaction.",
+      "**DT-F02.A1** — An older observation arriving after a newer one appears in history with both times, and the picture keeps the newer status. Add automated coverage named `test_dt_f02_a1` and record a manual pass.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 28,
+    "title": "Expose evidence and record superseding working assumptions",
+    "state": "CLOSED",
+    "step": "3.3",
+    "dependencies": [
+      27
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "8de525b303b9eb9411f36377b7bc837f0c258c2f49fdd7165a6862d8383cf8f1",
+    "criteria": [
+      "Invalid values, missing reasons, foreign records and competing supersessions fail with no new evidence.",
+      "A second assumption preserves the first and all source reports. A snapshot can choose or exclude the current assumption by field.",
+      "Verify TF-02 exposes Available from SEN-1 and Limited from AER-1 alongside the separate assumption.",
+      "**DT-F01.A2** — Two sources report different availability within the interval. Both values and times are shown, the assumption is labelled separately, and a baseline that includes it records the assumption ID and value. Add automated coverage named `test_dt_f01_a2` and record a manual pass.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 29,
+    "title": "Implement exercise clocks and field-level freshness",
+    "state": "CLOSED",
+    "step": "3.1",
+    "dependencies": [],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "fd0492f973a6e41a6994e6d41a87303f6a156e8545bfa42e747fff5bbf9b7769",
+    "criteria": [
+      "Reject backward movement with 422 CLOCK_BACKWARD. Silent real-time records turn stale at the boundary and paused clocks do not advance.",
+      "A fresh position never makes stale availability current. Preserve last reported value and age in the picture while planning sees unknown.",
+      "Test simultaneous independent exercises, receipt at 09:40 in a batch ending 09:40:30 and a replay cursor that never changes live time.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 30,
+    "title": "Serve filterable records and reconciled readiness totals",
+    "state": "CLOSED",
+    "step": "3.3",
+    "dependencies": [
+      27,
+      29
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "944fb8bd9b48bfd6c8410e7a4f45b60bdcb5d64fba58245fb123ffdfbd887304",
+    "criteria": [
+      "Every count drills into exactly its members. Events, attachments, scenery, detail levels and display-only movers never inflate readiness totals.",
+      "North Hall starts at 7 available, 0 limited, 2 unavailable, 1 unknown. At 09:24 it returns 6, 1, 2, 1 with SV-07 stale and OP-03 unreported.",
+      "Reconcile random filters, late reports and silent clock transitions against a direct count. Each summary shares one committed snapshot.",
+      "**DT-F02.A2** — A ten-asset fixture returns 7, 2 and 1. Advancing the clock past the interval keeps the last known value and shows Stale. Add automated coverage named `test_dt_f02_a2` and record a manual pass.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 31,
+    "title": "Publish generation-aware server-sent events and consistent snapshots",
+    "state": "CLOSED",
+    "step": "3.2",
+    "dependencies": [],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "8e9ef300e9b92428d046c9557ccf7bb9b1aa09ecacda4c212ffbf7a9482f69e9",
+    "criteria": [
+      "A rollback publishes nothing. Feed confirmation exposes clock, reports and resulting changes coherently. Equal-time events keep commit order.",
+      "Test duplicate delivery, lost connection, expired history, unrelated exercise traffic, reset and sign-out without cross-scope leaks.",
+      "Measure confirmation-to-delivery within the end-to-end two-second UI budget under active clients.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 32,
+    "title": "Refresh open screens without interrupting work or replay",
+    "state": "CLOSED",
+    "step": "3.3",
+    "dependencies": [
+      31
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "f67a423a59ed28ae5e446c6a2126d0d59a5c3633de866233a6b0aec2701e7dba",
+    "criteria": [
+      "A dropped connection preserves the last timestamp and warns until recovery. No old event can override the new snapshot.",
+      "Exercise live updates with filters, selection, scroll and a partially filled form. Flag concurrent edits and retain text.",
+      "Measure visible refresh from confirmation. A cold start without the API shows no invented data.",
+      "**DR-03.T1** — A new report appears on open picture and geography pages within two seconds without reloading, and does not disturb filters, selection or an open form.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 33,
+    "title": "Build the evidence drawer, conflict review and unresolved queue",
+    "state": "CLOSED",
+    "step": "3.4",
+    "dependencies": [
+      26,
+      28,
+      32
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "a92121c99aad5b8627c9a7abd3f92c8e14314c7234e3ad3d49e5007c60cb8575",
+    "criteria": [
+      "TF-02 shows 09:20 Available and 09:22 Limited received at 09:24. “Limitation affects the car park only” saves a separately labelled Known Available assumption with author and time.",
+      "Reject out-of-list values and reasons outside 10–1,000 characters. Viewers cannot submit. Earlier reports remain visible after supersession.",
+      "Every unresolved item appears with a reason and no manual linking control.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 34,
+    "title": "Implement the North Hall site picture and drill-down filters",
+    "state": "CLOSED",
+    "step": "3.5",
+    "dependencies": [
+      30,
+      32,
+      33,
+      42
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "6ac90c859778b703a374c182519a5d1a56af470a19afac7046aee90886377286",
+    "criteria": [
+      "Selecting TF-02 at 09:24 shows Limited, a conflict, 6/1/2/1 and the same source times as the area. The three-area denominator stays ten.",
+      "Each total, record and history row reaches its evidence. Back restores filters and selection. Stale and unreported use text and icons.",
+      "Exercise keyboard, lost stream and live changes without losing a draft. No fixed mockup data or prototype footer ships.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 35,
+    "title": "Control per-exercise feeds and reserve exact scenario intervals",
+    "state": "CLOSED",
+    "step": "3.2",
+    "dependencies": [],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "e0af81b45d352be3daea9cdda2039adfb4fc730923e1fa739da4060445cee92d",
+    "criteria": [
+      "A reservation leaves visible time unchanged. Only the assigned service can claim work and only one pending reservation exists per generation.",
+      "Paused, Running, Pausing, Awaiting confirmation and Blocked are distinguishable. After ten seconds of expected contact loss report Feed not responding, last confirmed time and missing parts.",
+      "Changing selection leaves feeds alone. Test independent active exercises, shortened intervals and a continuous no-pause scenario.",
+      "**DR-02.T2** — Pause stops new data and the clock after the current batch, and start continues with no gap.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 36,
+    "title": "Stage feed chunks and publish complete batches exactly once",
+    "state": "CLOSED",
+    "step": "3.3",
+    "dependencies": [
+      26,
+      27,
+      31,
+      35
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "2e7b2c33d61e984732dcb444af288438e914f5cceb26327341b802150cd7d0ef",
+    "criteria": [
+      "Missing parts, mismatched content, expired owners and stale generations cannot publish. Confirmed and cancelled attempts never return to pending.",
+      "A lost confirmation reply returns the original receipt. Restart after partial upload transfers only missing parts and commits one copy per reference.",
+      "Fault injection at each publication step leaves either all changes or none. Preserve per-event receipt order even when several events share an interval.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 37,
+    "title": "Run the unattended synthetic feed entirely over HTTP",
+    "state": "CLOSED",
+    "step": "3.4",
+    "dependencies": [
+      35,
+      36,
+      40
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "7e30549065d5f6531675bce36ba979576188c027f16ef53711254fba2d995ea5",
+    "criteria": [
+      "A 60-second continuous run at 1× confirms at least 18 batches per active exercise with exactly one stored copy per reference.",
+      "Stop after reservation, between chunks and after commit before reply. Restart resumes the same interval. Revoked assignments cannot submit.",
+      "One blocked feed leaves all other assigned exercises, interactive planning and review usable.",
+      "**DR-02.T1** — Use the continuous fixture for 60 seconds. Confirm at least 18 batches per active exercise at normal speed and exactly one stored copy per reference. Separately interrupt after reservation, between chunks and after commit before the reply, then recover the same interval.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 38,
+    "title": "Reset one exercise or the entire demo through verified generation switches",
+    "state": "CLOSED",
+    "step": "3.5",
+    "dependencies": [
+      35,
+      36
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "7200fc10b6f0f8fc54e6893eef503f0abe2fa594988569bf8f825432d435a23f",
+    "criteria": [
+      "A scoped planner can reset only assigned exercises and cannot perform a global reset. Accounts, grants, audit, previous evidence and archive catalogue survive.",
+      "A failed archive leaves the original state active. Crash recovery, concurrent confirmation, stale worker and repeated reset requests never create a partial switch.",
+      "North Hall returns to 09:00 and reproduces the same figures. Other exercise clocks, feeds and users are unaffected by its reset.",
+      "**DR-02.T4** — Reset one exercise and verify its new generation, the archived copy, preserved accounts, unrelated feeds and reproducible results. Deny whole-demo reset to the planner. Test global reset and interrupted restore separately under administrator credentials.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 39,
+    "title": "Add permission-aware feed controls and archive management",
+    "state": "CLOSED",
+    "step": "3.6",
+    "dependencies": [
+      25,
+      35,
+      38
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "2fc0e599648f57ec52c45a59e281659887571f46a1a53506fe1b234be17dbc04",
+    "criteria": [
+      "Test each operational state including the ten-second no-contact warning. Planning and replay stay accessible during an outage.",
+      "Planners confirm the named exercise, administrators confirm global scope. A cancelled action writes nothing. A failed verification preserves active state and gives recovery guidance.",
+      "Changing views never changes speed or starts a feed. Distinguish reset playback from each server reset and preserve role restrictions on refresh.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 40,
+    "title": "Author North Hall starting data and the pre-decision scenario",
+    "state": "CLOSED",
+    "step": "3.3",
+    "dependencies": [
+      23
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "efb4a0216966d3a9d4d40a53409d79c8fe57a74fcd705d4d6504e1855629764e",
+    "criteria": [
+      "Start with 7/0/2/1. At 09:24, sensor Available at 09:20 and aerial Limited observed 09:22, received 09:24 yield 6/1/2/1, a conflict and stale SV-07.",
+      "After the planner’s car-park assumption, resume to exactly 09:30. Preserve the three gaps in both snapshot variants and freeze until approval.",
+      "The signed-off fixture is versioned with expected snapshots, report IDs and site keys. Unrelated actors never enter readiness totals.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 41,
+    "title": "Capture and seal field-level baseline evidence before planning",
+    "state": "CLOSED",
+    "step": "3.4",
+    "dependencies": [
+      28,
+      30,
+      40
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "417d7893dd84f3d76d0807efe4f03375715f1966c1fae22bf5546e5eb788e05d",
+    "criteria": [
+      "At 09:30 Restricted excludes the assumption and blocks INSPECT. Readiness includes the ID and Known Available value and permits it. Both preserve TF-02 conflict, SV-07 stale and OP-03 unreported.",
+      "Test multiple fields and assumptions on one record, concurrent changes and later reports. Reopening the baseline preserves original evidence and digest.",
+      "Support planner save and assigned read. A failed capture leaves no partial children or stream event.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 42,
+    "title": "Resolve area context, locations and historical movement tracks",
+    "state": "CLOSED",
+    "step": "3.4",
+    "dependencies": [
+      27,
+      30
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "2ae9716b3a8b615fb7a4236f00d6ae88347233738a602e437739f7722c933728",
+    "criteria": [
+      "An area change clears an incompatible point until a valid fix arrives. Unlocated entities stay listed and contribute where eligible.",
+      "Reports without a location remain Unspecified even when the entity has a placement. Area and record endpoints agree on value, time and evidence.",
+      "A late fix is absent until receipt. Foreign actors, areas, invalid coordinates and unbounded windows cannot leak data.",
+      "**DT-F03.A2** — After a facility update, the area and record endpoints return the same value and time. A report without a location appears under Unspecified. Add automated coverage named `test_dt_f03_a2` and record a manual pass.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 43,
+    "title": "Serve pinned scene catalogues and authorised local files",
+    "state": "CLOSED",
+    "step": "3.5",
+    "dependencies": [
+      23,
+      42
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "27f9b37119d1ad123f7df7e0965c1794473d5558ca271969fd440406c04e4543",
+    "criteria": [
+      "A yard-only account cannot discover or fetch North Hall files by key. Validate scope, generation and scene version on every request.",
+      "A newer import cannot alter historical playback. Unknown keys, missing files and checksum errors identify the item without exposing local paths.",
+      "Disconnected requests resolve all referenced local decoders, models, textures, terrain and clips. Legacy packages retain markers.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 44,
+    "title": "Build the shared Three.js renderer and adaptive detail controls",
+    "state": "CLOSED",
+    "step": "3.6",
+    "dependencies": [
+      43
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "3be8ab9b19e0b07099afee6c8806b183540261f216f65dce90df30f6e53c20eb",
+    "criteria": [
+      "Instrument post-cull budgets including effects and minimap. Target ≤40 MiB initial and ≤200 MiB compressed per detailed area. Medium close-ups stay within 45k triangles per vehicle/building and 18k per person.",
+      "Switch areas repeatedly and show a single loop, no duplicate handlers and retained memory within 10% after three settled cycles.",
+      "On graphics loss preserve state and expose Retry and Low detail. All required characters keep their identities and Low retains the full 3D story.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 45,
+    "title": "Implement the shared playback clock, seeking and accessible recovery",
+    "state": "CLOSED",
+    "step": "3.1",
+    "dependencies": [],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "e013e33ff619ff5160d4bfeec3a580ee38f98ba8ed80752035ffac93176b6b91",
+    "criteria": [
+      "Reset clears transient effects and returns to the opening paused at 1× with zero server writes. Rewind hides future captions. Speed changes never affect feed or measured simulation speed.",
+      "Keyboard, reduced motion and stepping expose equivalent states. On missing graphics retain captions, list, cursor, result and evidence. Retry revalidates package and access.",
+      "Refresh opens an authorised source with a fresh paused player. Expiry clears protected graphics. Closing restores focus and selection.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 46,
+    "title": "Connect Geography, the training overview and accessible equipment detail",
+    "state": "CLOSED",
+    "step": "3.7",
+    "dependencies": [
+      32,
+      42,
+      43,
+      44
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "87f39dfd71311807e01e62e2649a9cc8f4a60cbd73be1eb8347e16e9ea868b5a",
+    "criteria": [
+      "Both directions of selection open the same evidence. Unspecified records stay accessible. A model without evidence shows Unknown. Decorations have no readiness state.",
+      "Use the generator, observation post and berth as first selections for their areas. Corresponding status, check and schedules remain accessible in fallback.",
+      "Changing areas preserves feed progress. Under 200% zoom or at 360 px, controls, both banners and a stacked panel remain operable. Explain loss of WebGL and keep the full list.",
+      "**DT-F03.A1** — An area with two sites and one event shows three records, and the event opens its source report. Add automated coverage named `test_dt_f03_a1` and record a manual pass.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 47,
+    "title": "Animate confirmed fixes and replay movements by receipt time",
+    "state": "CLOSED",
+    "step": "3.7",
+    "dependencies": [
+      32,
+      42,
+      44,
+      45
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "af30d2d4d65ca41c91191ff58a170fb503fd08caebebb76e4c6c9b20c16dcd2e",
+    "criteria": [
+      "Track two movers and compare source IDs, endpoint coordinates and times against the picture after every batch. Delayed or duplicate data never creates new motion beyond evidence.",
+      "Seek from two intermediate instants to the same final transforms as uninterrupted playback. Reconnect without skipping gaps or leaking future fixes.",
+      "Test area changes, interrupted feeds and reset while preserving the independent readiness denominator.",
+      "**DR-12.T1.** Follow two movers across batches. Compare each endpoint, source and time with the picture. Try duplicate, delayed, missing, stale and cross-area reports, pause, disconnect, reconnect and reset. Verify that an account scoped only to the yard cannot fetch readiness assets or runs. Reopen the readiness story and confirm ten counted records and unchanged figures.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 48,
+    "title": "Model Glass Yard buildings, terrain and the accessible headquarters",
+    "state": "CLOSED",
+    "step": "3.1",
+    "dependencies": [],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "e18cea0f382681bbc2f476937b84b9387392951d753e5f632ea0bb23c4d93217",
+    "criteria": [
+      "Reconcile the exact inventory below at near and far detail with rights, hashes, IDs, captions and three detail levels. No extra building is counted for the interior.",
+      "Review bridge contact, road transitions, inspection visibility, shadow changes and readable text offline. The summary respects role filtering.",
+      "Opening or hiding decorative details leaves all readiness counts unchanged.",
+      "Deliver local files with unique instance IDs, rights, revision, checksums, three detail levels, captions and near/far inspection evidence. Record tested and missing counts.",
+      "Attach the versioned inventory or review report, including the worked example, both failure cases and any remaining proxy, rights or quality gaps."
+    ]
+  },
+  {
+    "number": 49,
+    "title": "Animate the Glass Yard fleet, generator and supply handling",
+    "state": "CLOSED",
+    "step": "3.2",
+    "dependencies": [
+      48
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "0451a3263dd569351e10faf691315204c4778a92e47e845c2020fb370b594e98",
+    "criteria": [
+      "Count each item below once including the forklift. Inspect parked, moving, braking, reversing, bridge and workshop transitions without surface slip or duplicate shadows.",
+      "A selected generator shows recorded state, source and age. A missing update stops the status animation. Cosmetic motion never publishes observations.",
+      "Verify crate and pallet transfer, tank servicing and ambulance pickup against timed tracks and captioned stills.",
+      "Deliver local files with unique instance IDs, rights, revision, checksums, three detail levels, captions and near/far inspection evidence. Record tested and missing counts.",
+      "Attach the versioned inventory or review report, including the worked example, both failure cases and any remaining proxy, rights or quality gaps."
+    ]
+  },
+  {
+    "number": 50,
+    "title": "Rig and animate the fourteen Glass Yard personnel",
+    "state": "CLOSED",
+    "step": "3.3",
+    "dependencies": [
+      48,
+      49
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "fbf8b00db68172e23a323fc82110a4dd75f5c35d3aa11e1dd406176cda5190e8",
+    "criteria": [
+      "Reconcile the full cast below. Board and exit only parked vehicles without duplicate figures or broken attachments.",
+      "Inspectors register completion, mechanics operate the panel and medics move the stretcher with visible contact. Compare normal playback with reduced-motion steps.",
+      "No cast instance changes a staffing calculation or readiness count.",
+      "Deliver local files with unique instance IDs, rights, revision, checksums, three detail levels, captions and near/far inspection evidence. Record tested and missing counts.",
+      "Attach the versioned inventory or review report, including the worked example, both failure cases and any remaining proxy, rights or quality gaps."
+    ]
+  },
+  {
+    "number": 51,
+    "title": "Integrate the Glass Yard package and verify the Phase 2 story",
+    "state": "CLOSED",
+    "step": "3.8",
+    "dependencies": [
+      34,
+      37,
+      39,
+      40,
+      41,
+      46,
+      47,
+      48,
+      49,
+      50
+    ],
+    "entry_gates": [
+      21,
+      22
+    ],
+    "body_sha256": "2be4d7ae9c9db96b3a146fd322145edb84d08ffb705a322ce2739f333643842c",
+    "criteria": [
+      "Count 14 people, 12 vehicles, 10 buildings, 15 equipment/supply items plus bridge and terrain. Follow the tank, carrier, medic, forklift and generator and open their sources at the workshop.",
+      "North Hall steps 1–4 reproduce the exact starting totals, 09:24 conflict and assumption, then pause at 09:30. Land activity never changes its ten records.",
+      "Record unavailable post-decision timing tests for Phase 4. Attach same-build results and resolve phase findings before sign-off.",
+      "**DR-11.T1.** With external networking disabled and an empty browser cache, load every approved building, vehicle and equipment type. Check scale, placement, selection, near and far detail, synthetic labels and zero external requests. Reject a corrupt import and verify the prior version still opens. Restore an archive and check all model links.",
+      "**DR-15.T1 · Land.** Count every placed instance against 5.14. Inspect each model family near and far. Watch boarding, tank tracks, workshop service, inspections, crate handling, medic and driver actions. Check poses, contact, IDs, state changes and stopped loops and the headquarters summary view. Verify the room and its accessible equivalent.",
+      "**DR-10.T1** — Verify both banners where required, JSON, error, stream and binary origin markings, archive provenance and parent inheritance. Reject missing or conflicting origin at import and cross-exercise links.",
+      "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open."
+    ]
+  },
+  {
+    "number": 52,
+    "title": "Validate objectives, activity dependencies and frozen run inputs",
+    "state": "OPEN",
+    "step": "4.1",
+    "dependencies": [],
+    "entry_gates": [
+      51
+    ],
+    "body_sha256": "3d573da1fc3919b63872d484f5afc8cef422f768f5d6878f6660019ff4ff4c21",
+    "criteria": [
+      "Reject a horizon at or before baseline, missing predecessors, duplicates and invalid resources. Return 422 PLAN_CYCLE naming cycle members.",
+      "Stable input order produces equal digests. Changing only a staffing choice alters the input but preserves external conditions. Changing event timing changes conditions.",
+      "Incomplete snapshots and foreign references fail before queuing any work.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 53,
+    "title": "Implement the deterministic discrete-event readiness simulator",
+    "state": "OPEN",
+    "step": "4.2",
+    "dependencies": [],
+    "entry_gates": [
+      51
+    ],
+    "body_sha256": "2a007a2a743f69d05c1d3f91c63da3e790c9fd9804144bf2be29c5fbe8cecfb3",
+    "criteria": [
+      "Readiness from 09:30 yields Current 10:15/75 missed, Fast 09:50/120 met and Lean 09:55/75 met. Restricted blocks inspection.",
+      "Cover simultaneous releases, unavailable records, insufficient staff, horizon equality and partial charges. Objective requires every condition by deadline and within limits.",
+      "Property tests verify identical results without clock, I/O, randomness or runtime metadata. Meet 90% branch coverage.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 54,
+    "title": "Queue, persist and repeat immutable simulation runs with timing",
+    "state": "OPEN",
+    "step": "4.3",
+    "dependencies": [
+      52,
+      53
+    ],
+    "entry_gates": [
+      51
+    ],
+    "body_sha256": "81c9065f4c5c365d7abfaa47c29cca4672d5e00f4dc5f8e6fe3d1a05453035ea",
+    "criteria": [
+      "Running the same baseline after a new report returns the captured result. No final activity, digest or result can be edited or appended.",
+      "Verify a 30-minute exercise in ≤60 seconds including queue and persistence. Distinct attempts share result_sha256 while retaining independent timing.",
+      "Simulate worker death, stale completion, unavailable engine and failed run. Report useful status without corrupting sibling runs.",
+      "**DT-F04.A1** — A 30-minute exercise returns milestones and an outcome within 60 seconds of the request, including queue time. Two runs with the same input have the same `result_sha256`. Add automated coverage named `test_dt_f04_a1` and record a manual pass.",
+      "**DT-F04.A2** — A report arriving after the baseline changes the picture, but a run on that baseline uses the captured value. Add automated coverage named `test_dt_f04_a2` and record a manual pass.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 55,
+    "title": "Manage versioned plans, a single reference and dismissals",
+    "state": "OPEN",
+    "step": "4.2",
+    "dependencies": [],
+    "entry_gates": [
+      51
+    ],
+    "body_sha256": "63980eb0d6313c3f1b0d71ec112fbdf65eaa250b190fca3ad08a558b6617c903",
+    "criteria": [
+      "An edit creates runnable version 2 without changing version 1 or its runs. Concurrent edits cannot fork the head.",
+      "A dismissed option remains inspectable. Switching reference leaves exactly one reference. Absence of a reference is supported.",
+      "Invalid activities, cross-generation links and unauthorised actions fail without partial versions or misleading events.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 56,
+    "title": "Search staffing alternatives and explain feasibility and trade-offs",
+    "state": "OPEN",
+    "step": "4.3",
+    "dependencies": [
+      53,
+      55
+    ],
+    "entry_gates": [
+      51
+    ],
+    "body_sha256": "3a11f711242a82438e5865b8ec74800c47a5fc36e5291e795de487d9b8782138",
+    "criteria": [
+      "Fast and Lean survive. Both 25-minute mixed plans using 95 and 100 staff-minutes lose to Lean at 75. Repeat ordering is stable.",
+      "For proven shortfalls show constraint, need, available, difference and blocked records. For interacting limits show smallest proven relaxation plus a feasible example or mark minimum undetermined.",
+      "Test exactly 2,000 and larger spaces, feasible and incomplete searches, missing reference and equal pairs. Meet 90% branch coverage.",
+      "**DT-F05.A1** — A readiness-check fixture with two feasible staffing levels returns both, with different time and resource figures and a rationale. Add automated coverage named `test_dt_f05_a1` and record a manual pass.",
+      "**DT-F05.A2** — A fixture needing more staff-hours than allowed names the staff-hour constraint and the shortfall. An edited option has version 2 and can be run. Add automated coverage named `test_dt_f05_a2` and record a manual pass.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 57,
+    "title": "Build baseline selection, run setup and projected result screens",
+    "state": "OPEN",
+    "step": "4.4",
+    "dependencies": [],
+    "entry_gates": [
+      51
+    ],
+    "body_sha256": "f0ae9fd0c2bae5783e512f88564a90da0a721634990cee20b129f37bbd5f632b",
+    "criteria": [
+      "Save Restricted and Readiness 09:30 snapshots. Inspect their differences and confirm a later report does not change either.",
+      "Run the 60-minute reference case and show a 10:15 finish, timing failure and measured speed of at least 30×. Render incomplete, never-started, failed and unavailable-engine states accurately.",
+      "Older versions remain runnable. Return from playback preserves context. Pending and failed runs expose appropriate actions.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 58,
+    "title": "Build the option generator, explanation cards and activity editor",
+    "state": "OPEN",
+    "step": "4.4",
+    "dependencies": [
+      55,
+      56
+    ],
+    "entry_gates": [
+      51
+    ],
+    "body_sha256": "6f771a6c39bbe657f96e07a7ccfee5c0a0086171cd7dbdadb44b36872144864f",
+    "criteria": [
+      "A planner can generate Fast and Lean, explain the difference, revise one into version 2 and submit that exact version. Prior versions remain inspectable.",
+      "An exhausted budget shows the verified shortfall. A bounded unsuccessful search never claims proof of infeasibility.",
+      "Test missing predecessor, cycle, stale edit, no reference and read-only user. Preserve input and focus after errors.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 59,
+    "title": "Compare saved runs under explicitly matched conditions",
+    "state": "OPEN",
+    "step": "4.4",
+    "dependencies": [
+      52,
+      54
+    ],
+    "entry_gates": [
+      51
+    ],
+    "body_sha256": "22ef282993b2c5b0d79f0d14eac80d824dd311f58036ab9f79d97eb50724e9c2",
+    "criteria": [
+      "Fast versus Lean shows five minutes gained for 45 staff-minutes or 0.75 hours more. Against Current, Fast gains 25 minutes and Lean 20 at unchanged Lean effort.",
+      "Changing just the baseline or injection time disqualifies ranking with the specific reason. A blocked plan cannot acquire a synthetic zero finish.",
+      "Reject unauthorised or incomplete membership and late additions. Saved comparisons remain stable after option revisions.",
+      "**DT-F06.A1** — Runs of 20 minutes with 120 staff-minutes and 25 minutes with 75 staff-minutes show 5 minutes gained and 0.75 additional staff-hours for the first. A run from another baseline is identified. Add automated coverage named `test_dt_f06_a1` and record a manual pass.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 60,
+    "title": "Record independent approvals and append reasoned decision revisions",
+    "state": "OPEN",
+    "step": "4.5",
+    "dependencies": [],
+    "entry_gates": [
+      51
+    ],
+    "body_sha256": "9c6d844c85e83839f49818508b5a73d0111b05e656d3a1fffa629ffd85835c3f",
+    "criteria": [
+      "Reject self-approval, administrator approval, mismatched option, failed run, foreign generation or missing comparison evidence. Audit failure rolls back everything.",
+      "Competing revisions yield one successor. The original decision, supporting runs and projection remain readable.",
+      "The latest head controls an unstarted execution. Once started, a later revision can govern only an explicit new attempt.",
+      "**DT-F06.A2** — After a revision, the first decision and its evidence are still returned, and the second shows who, when and why. Add automated coverage named `test_dt_f06_a2` and record a manual pass.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 61,
+    "title": "Build the comparison timeline and preserve replay context",
+    "state": "OPEN",
+    "step": "4.5",
+    "dependencies": [],
+    "entry_gates": [
+      51
+    ],
+    "body_sha256": "1eb981bf00d5d1aca49b78631345fdc05683a0ccd1dfa8afb0cd4e35191e0661",
+    "criteria": [
+      "Show Current 15 minutes late at 75 staff-minutes, Fast 10 early at 120, Lean 5 early at 75. The Fast versus Lean difference reads five minutes for 45 extra staff-minutes.",
+      "Unlike runs remain visible without ranking. Missing completions show no time difference. Live results do not clear an open decision draft.",
+      "Verify keyboard, zoom, 360 px, pending and failed run states. The owner can still reach decision controls after closing replay.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 62,
+    "title": "Implement owner-only selection and decision history screens",
+    "state": "OPEN",
+    "step": "4.6",
+    "dependencies": [
+      60,
+      61
+    ],
+    "entry_gates": [
+      51
+    ],
+    "body_sha256": "f51a56bb236caef9c4c56731113e5ab81e07b771d09f1df06b41e22644ff689c",
+    "criteria": [
+      "At 09:30 approve original Fast with TF-02 assumption and reconsideration if it becomes unavailable. The other runs remain supporting evidence. Exercise Lean separately.",
+      "Planner and administrator profiles see no approval form. A stale revision preserves input and prompts reconciliation.",
+      "Navigate to a previous revision and open its unchanged report, assumption and run links after a new approval.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 63,
+    "title": "Expose read-only playback data from a pinned successful run",
+    "state": "OPEN",
+    "step": "4.4",
+    "dependencies": [],
+    "entry_gates": [
+      51
+    ],
+    "body_sha256": "26a946c6d1e0c04af3d1cff23f9c2f7f711f1eef7e99146347f5de7f99c2fd07",
+    "criteria": [
+      "New reports or a package upgrade do not change saved activity timing, evidence or totals. A missing original yields timeline fallback.",
+      "Incomplete and never-started work stays distinct. Scene metadata cannot override finish, effort or attainment.",
+      "Verify unauthorised access is refused and repeated playback writes no report, decision, run or outcome.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 64,
+    "title": "Replay saved options from results and comparison at a common cursor",
+    "state": "OPEN",
+    "step": "4.6",
+    "dependencies": [
+      57,
+      61,
+      63
+    ],
+    "entry_gates": [
+      51
+    ],
+    "body_sha256": "7e22b94218e1f96f02e2c398dc5ddc7cc825daf2e8f3bead7a9115affd33a69b",
+    "criteria": [
+      "At 09:50 Fast has finished and Lean has five minutes left. Current finishes at 10:15 and misses. Show correct effort and staffing for all three.",
+      "Verify entry and return from both origins, speed changes, seeking, missing models, unknown activity, failed runs and later reports. Reruns change the model only through saved intervals.",
+      "Confirm three readiness playbacks in Phase 3 and repeat with delayed, revised and sampled runs in Phase 5.",
+      "**DR-13.T1.** Open each run from both entry points. Check every activity against the saved timeline, including waiting, delay, incomplete and never-started states. Compare finishes and staff-hours to 6.1. Verify identical results after new reports, speed changes and replay. Check failed cases and return to comparison.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 65,
+    "title": "Verify the planning path and review early air and harbour animation",
+    "state": "OPEN",
+    "step": "4.7",
+    "dependencies": [
+      54,
+      56,
+      58,
+      62,
+      64
+    ],
+    "entry_gates": [
+      51
+    ],
+    "body_sha256": "21e158eff9019020b2192aeea135b53f59c45f397417e0cbccb32adfd5c15b4d",
+    "criteria": [
+      "Record the exact planned finish, staff-minutes, met/missed state and speed for each plan. Restricted blocks inspection while Readiness permits it.",
+      "The planner cannot approve. Owner approval at 09:30 retains the two supporting projections and the chosen primary. Changed conditions cannot silently replace that choice.",
+      "Attach automated and manual results, preliminary asset review and an independently retested findings list for the phase.",
+      "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open."
+    ]
+  },
+  {
+    "number": 66,
+    "title": "Pin approved execution attempts and ingest their recorded outcomes",
+    "state": "OPEN",
+    "step": "5.1",
+    "dependencies": [],
+    "entry_gates": [
+      65
+    ],
+    "body_sha256": "04449e117d20fb7387e338f1c437a514f40014818ba65103f03bd7aa7502bcf5",
+    "criteria": [
+      "Changing the decision during execution leaves its projection intact. Later attempts have new IDs even when codes match. No duplicate outcome or simultaneous attempt can commit.",
+      "Reject manual, mismatched, cross-exercise, forked and out-of-order observations. Original evidence remains available after correction.",
+      "Only the approved version emits outcomes and the selected completion stops its feed. List attempts with windows and primary projections.",
+      "**DR-02.T5** — Choosing Option B instead of Option A produces outcomes for Option B's activities.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 67,
+    "title": "Author Fast and Lean execution reports and the late update",
+    "state": "OPEN",
+    "step": "5.2",
+    "dependencies": [],
+    "entry_gates": [
+      65
+    ],
+    "body_sha256": "3633c3cc53f4d951778356d0e3147b8e550b37d6265a8bdfedabcdc2c868b17e",
+    "criteria": [
+      "Fast finishes EQUIP at 09:39, INSPECT at 09:49 and REPORT at 09:54 for 136 staff-minutes or 2.27 hours. Lean finishes at 09:59 for 83 or 1.38 hours.",
+      "Check exact pause points, the 09:40 receipt and Fast 09:49 completion at 1×, 2× and 4×. A batch crossing a milestone cannot move its time.",
+      "The unchosen branch stays projected. Reset reproduces each branch independently. Never combine this delay with the six-minute sensitivity case.",
+      "**DR-02.T3** — Verify all speeds on full intervals. Check shorter intervals at pause points and event receipt at 09:40 and completion at 09:49 at every speed.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 68,
+    "title": "Rebuild the picture as known at any exercise instant",
+    "state": "OPEN",
+    "step": "5.2",
+    "dependencies": [],
+    "entry_gates": [
+      65
+    ],
+    "body_sha256": "6f324aac18e1b0ade9a6d2dc459e2202ccce84a02b026b795c7a3b68d15be4d6",
+    "criteria": [
+      "The 09:26 observation is absent at 09:30 and present at 09:40. The conflict stays open until the 09:45 closing report.",
+      "Exercise equal timestamps, late outcomes, corrections and withdrawals. A later revision never replaces the decision visible at an earlier cursor.",
+      "A full rebuild agrees with live state at the last confirmed instant. Replay causes no feed, clock or evidence writes.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 69,
+    "title": "Calculate execution-specific variance and preserve review notes",
+    "state": "OPEN",
+    "step": "5.3",
+    "dependencies": [
+      66,
+      68
+    ],
+    "entry_gates": [
+      65
+    ],
+    "body_sha256": "b3d58fcf460e31b732f4f6894e1889e2c7b622f7fc52288518f76f0664633ccc",
+    "criteria": [
+      "Fast shows 09:50 versus 09:54, +4 minutes from inspection, +16 staff-minutes and six minutes remaining. A missing activity reads “No outcome observed” without numeric variance.",
+      "Test reused codes across attempts, unmatched legacy evidence, competing note edits and earlier review instants. Corrections never overwrite original observations.",
+      "Closing, restarting and reopening preserves notes, owners and original exercise times.",
+      "**DT-F07.A1** — A 20-minute projection and 24-minute outcome show a 4-minute delay, with links to the decision and its reports. Add automated coverage named `test_dt_f07_a1` and record a manual pass.",
+      "**DT-F07.A2** — A report received after the decision is absent from the replay at the decision time and present later. A note is returned after the exercise is closed and reopened. Add automated coverage named `test_dt_f07_a2` and record a manual pass.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 70,
+    "title": "Build the decision review, evidence cursor and reviewer actions",
+    "state": "OPEN",
+    "step": "5.4",
+    "dependencies": [
+      68,
+      69
+    ],
+    "entry_gates": [
+      65
+    ],
+    "body_sha256": "b8d37746724af0b2c12a4b5c8253a86227546fcdf10047d9dab1ce82da69858e",
+    "criteria": [
+      "Switch between 09:30 and 09:40 to reveal the late report only at receipt. Fast shows inspection 15→19 minutes and effort 120→136. Missing outcomes have no variance.",
+      "A reviewer can save a lesson and a follow-up with owner and date, correct a note and find both after reopen. Invalid targets and incomplete follow-ups fail beside the fields.",
+      "Test keyboard, focus, protected drafts, restored selection and live updates with two executions sharing codes.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 71,
+    "title": "Apply prepared updates in sequence and preserve offline reopening",
+    "state": "OPEN",
+    "step": "5.4",
+    "dependencies": [
+      69
+    ],
+    "entry_gates": [
+      65
+    ],
+    "body_sha256": "f0a504898fd8e1a393ca17df6d9e8c83038492a6cdba6337eea1c3b6e83e0838",
+    "criteria": [
+      "Duplicate, conflicting, stale or out-of-order updates fail without partial publication. A late observation cannot roll back current state.",
+      "With networking off, import, open, process a report, apply an update, simulate and approve. Restart API, worker and feed and retrieve the decision and note at original exercise times.",
+      "Confirm the browser contacts only its local origin and the application never probes external addresses.",
+      "**DT-F08.A1** — Open an exercise, process a report, run an option and record a decision. Add automated coverage named `test_dt_f08_a1` and record a manual pass.",
+      "**DT-F08.A2** — Restart all programs, reopen the exercise, and retrieve the decision and its note with their original exercise times. Add automated coverage named `test_dt_f08_a2` and record a manual pass.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 72,
+    "title": "Prepare two saved Lantern Basin arrival schedules",
+    "state": "OPEN",
+    "step": "5.1",
+    "dependencies": [],
+    "entry_gates": [
+      65
+    ],
+    "body_sha256": "11f10c5801fda15c195083d6fbc5b36a98efa504245b72d9f3d0d82e0b286e89",
+    "criteria": [
+      "Story A arrives at 37 and 39, Met with 2 of 2. Story B arrives at 37 with the second incomplete at horizon, Missed with 1 of 2.",
+      "Changing only the second Story A duration to eleven moves arrival to 41 and changes the deadline result to Missed. The original remains replayable.",
+      "Changing authored effects never changes run digests, scheduling, objective or evidence. No North Hall decision selects a story.",
+      "**DR-14.T4 · Changed arrival.** In a fresh copy of Story A change only the second duration from nine to eleven minutes. Its arrival moves from minute 39 to 41. At 40 the map, timeline, count and result change from two arrivals and Met to one arrival and Missed. Later completion does not change the deadline result. Reopen the original run to verify its original figures. The same artwork, encounter and scripted forecast play in both runs.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 73,
+    "title": "Validate story bindings and compute paired deadline frames",
+    "state": "OPEN",
+    "step": "5.2",
+    "dependencies": [
+      72
+    ],
+    "entry_gates": [
+      65
+    ],
+    "body_sha256": "1abaa6d175f963e4914e3b7184457535c7f337518c6155e0ff432897da0eb966",
+    "criteria": [
+      "Reject mixed versions, wrong branch, missing references, duplicate stories, early reveal and unauthorised pairs. Revalidate restored versions and current access.",
+      "At 40 the normal pair reads 2/2 Met and 1/2 Missed. A 41-minute arrival stays visible later without changing the deadline frame.",
+      "Both read operations leave all reports, decisions, runs and outcomes unchanged.",
+      "**DR-14.T3 · Packages and reads.** Reject missing references, mixed versions, unauthorised run pairs, duplicate stories, premature verdicts and authored result overrides. Verify both reads, restored versions and unchanged readiness evidence.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 74,
+    "title": "Author the shared Lantern Basin opening and two captioned endings",
+    "state": "OPEN",
+    "step": "5.1",
+    "dependencies": [],
+    "entry_gates": [
+      65
+    ],
+    "body_sha256": "cfc38230fedb5a78f58b68d4ad69e0032c6bc7c131a195ada16aa7013647f0d5",
+    "criteria": [
+      "Both branches share identical 0, 15 and 18 second frames. Forecast appears at 12, verdict stays hidden until 22 and persistent damage agrees with the end-state register below.",
+      "Verify both crew members remain visible, captions match actions and each impact updates model, symbol and text together. Reset restores the pristine opening.",
+      "The asset files contain no computed arrival, attainment or operational behaviour. Team arrivals follow saved activity bindings, including the changed-duration fixture.",
+      "Deliver local files with unique instance IDs, rights, revision, checksums, three detail levels, captions and near/far inspection evidence. Record tested and missing counts.",
+      "Attach the versioned inventory or review report, including the worked example, both failure cases and any remaining proxy, rights or quality gaps."
+    ]
+  },
+  {
+    "number": 75,
+    "title": "Play either fictional story and unlock fair side-by-side endings",
+    "state": "OPEN",
+    "step": "5.5",
+    "dependencies": [
+      70,
+      73,
+      74
+    ],
+    "entry_gates": [
+      65
+    ],
+    "body_sha256": "f70f94d6adc951e714a5dec6c5b089d6de5ad5546a1cd0845a7230f884fac804",
+    "criteria": [
+      "Seeking straight to the end gives no credit for unseen intervals. Both orders work. At 21.9 seconds there is no verdict, at 22 it appears, at 40 freeze the count and hold through 45.",
+      "Backward seeks hide later cues. Verify pause mid-effect, reset, sign-out, reduced motion, keyboard, graphics fallback, both banners and a fresh paused refresh.",
+      "Skip or close restores originating cursor, notes, filter, focus and selection with no readiness write. An invalid pair explains the missing prerequisite.",
+      "**DR-14.T2 · Replay and comparison.** Play both orders. Match frames at 0, 15 and the 18-second handoff. Confirm no verdict at 21.9 seconds and the correct authored verdict at 22. Check attendance at 40, hold at 45 and all rows of 6.5. Test pause mid-effect, backward seek, skipping to the end, reset, story switch, reduced motion, refresh, sign-out, skip, and return to both origins. Check both banners and unchanged decision evidence.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 76,
+    "title": "Verify Lantern Basin visuals, isolation and changed arrivals offline",
+    "state": "OPEN",
+    "step": "5.6",
+    "dependencies": [
+      72,
+      73,
+      74,
+      75,
+      108
+    ],
+    "entry_gates": [
+      65
+    ],
+    "body_sha256": "7b7960a08e9c95d22d2363905a7efa46bea0011e19ef71bda361026a0f07dd4e",
+    "criteria": [
+      "Record DR-14.T1, DR-14.T2, DR-14.T3 and DR-14.T4 separately. Preserve matched opening frames, both deadlines and a 45-second hold.",
+      "Map, count, model, list and timeline change at 40 for the modified run. Forecast, scripted effects and original projection remain identical.",
+      "Confirm readiness state before and after Skip, playback and return. Any missing required test restricts sign-off to Core preview.",
+      "**DR-14.T1 · Visual review.** Play both scenes offline at 1×. Ask a first-time viewer to identify who fired first, how the teams protected themselves, when they returned fire and which vehicles were hit before the summary appears. Check the camera, recoil, flashes, impacts, stopped wheels and persistent damage against 6.5. Confirm the models, labels and map agree. Repeat with fixed overview, keyboard, reduced motion and the accessible fallback.",
+      "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open."
+    ]
+  },
+  {
+    "number": 77,
+    "title": "Exercise feed interruption, concurrency and clock recovery under R2",
+    "state": "OPEN",
+    "step": "5.3",
+    "dependencies": [
+      66,
+      67
+    ],
+    "entry_gates": [
+      65
+    ],
+    "body_sha256": "ccc10f17a8d7e25925cc64453ab1c287226598f59a0b390e3163defd382e5ce6",
+    "criteria": [
+      "Run DR-02.T1–T5, including ≥18 commits per active exercise in 60 seconds at 1×, all interval lengths, exact stops, 09:40 receipt, Fast 09:49 completion and Lean-only outcomes.",
+      "No drift, skipped interval, duplicate, cross-generation write or partial stream exposure is observed. Unrelated work remains available.",
+      "Run a dedicated continuous feed for 30 uninterrupted wall minutes at 4× with story pauses off. Record contention and restart results.",
+      "**R2 · Transactions** — Interrupt every feed stage, replay a receipt, race confirmation against pause or reset and submit an expired worker result. Confirm one publication and no time drift. Check per-field conflicts, stale periods and out-of-order receipts.",
+      "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open."
+    ]
+  },
+  {
+    "number": 78,
+    "title": "Verify decision, execution and evidence invariants under R3",
+    "state": "OPEN",
+    "step": "5.5",
+    "dependencies": [
+      66,
+      69,
+      70
+    ],
+    "entry_gates": [
+      65
+    ],
+    "body_sha256": "c3b914645f3493f24e1c0cfab17b71ffead99f692fcb38194aaec46d3d51b24e",
+    "criteria": [
+      "Only one racing revision wins. Earlier links and projection remain intact and a newer head cannot redirect an active attempt.",
+      "At each instant recorded minus projected matches the correct source, with no calculated variance for missing or ambiguous outcomes.",
+      "Every invalid publication produces neither partial data nor a misleading stream event. Capture evidence from both HTTP and browser workflows.",
+      "**R3 · Evidence** — Exercise competing decisions, revised executions sharing activity codes, unmatched outcomes, superseded evidence, immutable completed runs and stale versions. Verify exact projection and variance at each instant.",
+      "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open."
+    ]
+  },
+  {
+    "number": 79,
+    "title": "Verify offline archive restore, retention and rollback under R4",
+    "state": "OPEN",
+    "step": "5.5",
+    "dependencies": [
+      71
+    ],
+    "entry_gates": [
+      65
+    ],
+    "body_sha256": "e993166517d392cf5db4b055697fd40b5eeaafe5b281841fe35094e1ebfe7aa5",
+    "criteria": [
+      "After restart compare original hashes, identities, counts, timestamps, exact replay and current grants. An unavailable original never resolves to newer artwork.",
+      "A failed or interrupted operation exposes only the previous or fully verified state. Unrelated scopes continue and the last verified copy survives rotation failure.",
+      "Record separate results for scoped and global reset, legacy fallback and real archive restore, including inactive lease rejection.",
+      "**R4 · Recovery** — Test old packages, missing original models, version changes, disk full, interrupted restore and rollback. Compare checksums, user permissions, counts, original timestamps and replay after a disconnected restart.",
+      "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open."
+    ]
+  },
+  {
+    "number": 80,
+    "title": "Rehearse the eight-minute North Hall demo with both approvals",
+    "state": "OPEN",
+    "step": "5.7",
+    "dependencies": [
+      67,
+      70,
+      71,
+      76,
+      77,
+      78,
+      79
+    ],
+    "entry_gates": [
+      65
+    ],
+    "body_sha256": "be853b06631f58769f1227d8f4283d023594d5e11d7aebbb37550aa1009f447a",
+    "criteria": [
+      "DR-05.T1 automates every step and DR-05.T2 records unaided human results. Each runs Fast twice with a verified scoped reset between, then Lean separately. All ten records and both snapshots reconcile.",
+      "Fast records 09:54/136 and Lean 09:59/83 with the correct deadline margins. Only the approved branch has outcomes. Other users and exercises survive reset.",
+      "Attach the four F07–F08 results, final feed checks, R2–R4, ground-scene laptop run and both Lantern orders to the Phase 4 review. Resolve and retest findings.",
+      "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open."
+    ]
+  },
+  {
+    "number": 81,
+    "title": "Create fixed case sets and freeze reproducible readiness samples",
+    "state": "OPEN",
+    "step": "6.1",
+    "dependencies": [],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "7eff4adf9d1a4e58e915f7011460fbb13f5ef91611541832ea8c808770db9b0b",
+    "criteria": [
+      "Same inputs and seed reproduce ordered sample IDs and values. Changing one range is traceable to a new set. Fixed cases remain available independently.",
+      "Reject ambiguous units, invalid headcounts, out-of-range changes, mismatched counts, foreign references and any mutation of frozen parents or children.",
+      "Every alternative receives identical realised cases with the same baseline, objective and horizon.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+      "Validate fixed, discrete and continuous bounded distributions with units, parameters, draw order, version, seed and integer rounding. Reject invalid mass, inverted bounds and impossible staffing before inserting. Freeze realised inputs independently of plan order.",
+      "Reproduce equal inputs and digests after restart, record failures and measure elapsed time including queue and commit in #101. Validate offline in #117."
+    ]
+  },
+  {
+    "number": 82,
+    "title": "Dispatch case-by-option runs and serialise retries",
+    "state": "OPEN",
+    "step": "6.2",
+    "dependencies": [
+      81
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "f16c06206d6ddf94120915c77bef3180a183e9c55f27fc29719cd92fd60f88cb",
+    "criteria": [
+      "Two alternatives and five prepared cases produce ten logical runs. A failure does not interrupt siblings or count as evaluated.",
+      "Concurrent retry requests, repeated submissions and late worker completions yield one effective attempt and an intact history.",
+      "Successful retry contributes once and links back to all previous failures. Stream updates follow committed status.",
+      "**DT-F09.A2** — With one forced failure, the rate uses four cases, and the failed case is listed with a retry control. Add automated coverage named `test_dt_f09_a2` and record a manual pass.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+      "Enqueue at least 1,000 paired scenarios with bounded parallelism, durable progress, cancellation, restart, lease fencing and selective retries. Persist a unique logical cell and immutable attempts. Reconcile terminal counts after duplicate replies and process loss.",
+      "Reproduce equal inputs and digests after restart, record failures and measure elapsed time including queue and commit in #101. Validate offline in #117."
+    ]
+  },
+  {
+    "number": 83,
+    "title": "Compute per-activity ranges and honest case frequencies",
+    "state": "OPEN",
+    "step": "6.3",
+    "dependencies": [
+      82
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "ae3b9821886ae9757f6c04e6a1e6462e7daa986608c7b8ae4a8dbb0e0e5d1a65",
+    "criteria": [
+      "With inspection at 09:45 and reporting unfinished in one case and inspection at 09:50 with a completed plan in another, inspection spans 09:45–09:50 across two. Only the second contributes to the plan range.",
+      "A failed third case contributes once after retry. Empty ranges show “No completed observations”. Zero evaluated shows “No evaluated cases” and a retry route without percentages.",
+      "Verify fixed and seeded counts, stable ordering and links to exact inputs and runs. Cover at least 90% of calculation branches.",
+      "**DT-F09.A1** — A five-case fixture reports 3 of 5 with the assumptions and outcome of each case. Add automated coverage named `test_dt_f09_a1` and record a manual pass.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+      "Use the latest valid attempt per case and option. Return total, missing, failed, cancelled and complete counts, success frequency, a labelled 95% interval, completion quantiles, distribution, effort and paired differences. Cover zero, one, all, none and tied cases.",
+      "Reproduce equal inputs and digests after restart, record failures and measure elapsed time including queue and commit in #101. Validate offline in #117."
+    ]
+  },
+  {
+    "number": 84,
+    "title": "Build fixed and sampled batch setup, analysis and retry screens",
+    "state": "OPEN",
+    "step": "6.4",
+    "dependencies": [
+      81,
+      82,
+      83
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "6a52307e8e69b0d2a4d68b4d1478971bb1e03e81569461237d5b5f094d1ef942",
+    "criteria": [
+      "Show “Met in 3 of 5 tested cases” and “Met in N of M sampled readiness cases” without claiming probability. A forced failure changes the denominator to four.",
+      "Show pending, failed and incomplete separately. Empty ranges, zero evaluated cases and racing retries provide accurate text and controls.",
+      "Opening a case, returning from replay and receiving new results preserve exercise, generation, selection, focus and filters.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+      "Select fixed or sampled mode, distribution, count, seed and limits. Display immutable inputs, progress, cancellation, failed-cell retry, confidence bounds, distribution and paired alternatives. Reopen after logout and restart. Verify keyboard use and stale generation.",
+      "Reproduce equal inputs and digests after restart, record failures and measure elapsed time including queue and commit in #101. Validate offline in #117."
+    ]
+  },
+  {
+    "number": 85,
+    "title": "Explain changed inspection duration against the original projections",
+    "state": "OPEN",
+    "step": "6.4",
+    "dependencies": [
+      81,
+      83
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "cd231228e6ad8b84cdf0f5346ba03ea75e092760d783821ef0026137d00ccd40",
+    "criteria": [
+      "Fast moves from 09:50/120 to 09:56/144, four minutes early. Lean moves from 09:55/75 to 10:01/87, one minute late. Both remain within 150 staff-minutes.",
+      "List, model, timeline and summary all follow the new runs without scene edits. The recorded four-minute delay never enters this projection. Unchosen plans stay projected.",
+      "Verify the common sample, retry, ordering and evidence checks in DR-20.T1 with the batch and Cloud Field fixtures.",
+      "**DR-20.T1 · Sampled readiness.** Verify fixed cases independently, repeat identical seeds, vary one input, trace each sampled case and compare alternatives on the same sample. Exercise zero evaluated cases, partial completion, retry races, inconclusive search and reproducible ordering. Reproduce the two projections in 6.3 and the Cloud Field evidence boundaries in 6.6.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+      "Run the same six-minute change for both alternatives, show completion and effort deltas and compare with the paired distribution. Keep sensitivity distinct from estimated frequency and show the sample denominator.",
+      "Reproduce equal inputs and digests after restart, record failures and measure elapsed time including queue and commit in #101. Validate offline in #117."
+    ]
+  },
+  {
+    "number": 86,
+    "title": "Apply prepared rehearsal events and trace delays through the scheduler",
+    "state": "OPEN",
+    "step": "6.1",
+    "dependencies": [],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "99a2b35f272d53a8d23836967ca6d4a736bda212e4ef0189ed53a0fb3f52734c",
+    "criteria": [
+      "Test pending, active, completed, simultaneous and out-of-horizon cases. Completed work never reopens. Reject unsupported types and cross-exercise IDs.",
+      "Trace the delayed reporting milestone to the handover, including intermediate resource waits and resulting effort.",
+      "A repeated run with the same injection has the same digest. The unmodified engine still passes all original readiness cases.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+      "Freeze event identity, observation time, target and realised delay. Reuse the same event across alternatives. Never train on post-event evidence for a pre-event score. Test pending, simultaneous, blocked and finished targets.",
+      "Reproduce equal inputs and digests after restart, record failures and measure elapsed time including queue and commit in #101. Validate offline in #117."
+    ]
+  },
+  {
+    "number": 87,
+    "title": "Compare an original and revised option under one identical injection",
+    "state": "OPEN",
+    "step": "6.2",
+    "dependencies": [
+      86
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "8cc738746f04257ca5cef2d8994c548fcd12f7eb606fe8ed63c4b5d7909b550c",
+    "criteria": [
+      "The event and revised runs share injection ID and time. The control has no injection. Show the change in objective attainment and staff-minutes.",
+      "Reject mismatched exercises, baseline, substituted event and stale revisions. A failed computation leaves previous runs retrievable.",
+      "Compare all three stored runs after reload and verify the selected execution and recorded outcomes are unchanged.",
+      "**DT-F10.A1** — A handover delay traces to the delayed milestone. The revised option has the same injection ID, and the change in attainment is shown. Add automated coverage named `test_dt_f10_a1` and record a manual pass.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+      "Bind original, revised and reference options to the same injection digest. Expose causal trace, timing and effort differences and retain failed and retried attempts. Suppress mismatched comparisons.",
+      "Reproduce equal inputs and digests after restart, record failures and measure elapsed time including queue and commit in #101. Validate offline in #117."
+    ]
+  },
+  {
+    "number": 88,
+    "title": "Build the event picker, three-way rehearsal and delay trace",
+    "state": "OPEN",
+    "step": "6.3",
+    "dependencies": [
+      87
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "e151c609ddd7b2ee1ab0da6354a5a0f356e8403fabe8756434933e41cbb426f8",
+    "criteria": [
+      "A planner traces the delayed milestone back to the original handover and verifies that the revised comparison uses the same event.",
+      "An event without effect is labelled explicitly. Pending and failed results never imply success. A viewer cannot submit a new injection.",
+      "Replay the delayed case, return to the same comparison and preserve state through a refresh or rejected edit.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+      "Keep injection, baseline, revised option and actual execution distinct on screen. Show causal timing, units, status and reasons. Restore the frozen comparison on reload and keep keyboard focus after failure.",
+      "Reproduce equal inputs and digests after restart, record failures and measure elapsed time including queue and commit in #101. Validate offline in #117."
+    ]
+  },
+  {
+    "number": 89,
+    "title": "Extend the shared picture for identifier search and atomic area transfers",
+    "state": "OPEN",
+    "step": "6.1",
+    "dependencies": [],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "77601d36986db63c70248dce6f00591d06230f1516ae109736c618b8ddaa97eb",
+    "criteria": [
+      "Load 1,000 synthetic records split 400/350/250. One accepted update produces 399/351/250. The change opens its source report and no record is double counted.",
+      "A stale or invalid transfer cannot leave an incompatible point. Repeated updates are idempotent and old evidence remains readable.",
+      "Measure filtered lists and totals at p95 ≤1 second on the demo laptop as an engineering target. Record query plans, counts and measurement setup.",
+      "**DT-F11.A1** — A 1,000-record fixture with 400, 350 and 250 becomes 399, 351 and 250 after one update, and the change opens the report that caused it. Add automated coverage named `test_dt_f11_a1` and record a manual pass.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+      "Verify original 399/351/250 result, p95 filter/summary budget, duplicate retries and atomic moves. Run concurrent readers and writers, restart midway and reconcile durable IDs. Report last stable size and stop safely before exhaustion.",
+      "For each offered load publish duration, offered, accepted, committed, rejected, replayed and missing rates, queue depth, resources and recovery. Sustained counts must reconcile. Distinguish measured shortfall from an unattempted target."
+    ]
+  },
+  {
+    "number": 90,
+    "title": "Virtualise the record list and trace large-picture changes",
+    "state": "OPEN",
+    "step": "6.2",
+    "dependencies": [
+      89
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "fb5a6378e1c77b4d82aafaf32817db4d445a31c5483c0ba0797b85c0efc934e2",
+    "criteria": [
+      "Find identifiers by exact and prefix match with all four filters. Scroll from first to last without duplicate or missing records.",
+      "After the 400/350/250 to 399/351/250 update each total opens the correct set and the changed record opens its evidence.",
+      "Keyboard focus, scroll position and filters survive live updates. Small North Hall totals and performance remain unchanged.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+      "Verify original 399/351/250 result, p95 filter/summary budget, duplicate retries and atomic moves. Run concurrent readers and writers, restart midway and reconcile durable IDs. Report last stable size and stop safely before exhaustion.",
+      "For each offered load publish duration, offered, accepted, committed, rejected, replayed and missing rates, queue depth, resources and recovery. Sustained counts must reconcile. Distinguish measured shortfall from an unattempted target."
+    ]
+  },
+  {
+    "number": 91,
+    "title": "Validate synthetic track, annotation and status import profiles",
+    "state": "OPEN",
+    "step": "6.1",
+    "dependencies": [],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "162d576d85e2b306db1329fc044ef2c55581c6a2eedddd2c12d15fc022c0cc5e",
+    "criteria": [
+      "Import each profile twice without double counting. Conflicting duplicate payloads are rejected and unsupported rows have precise feedback.",
+      "The same exercise reference resolves across two sources. An unmatched reference is flagged. A replay before and after the late correction reproduces the expected picture offline.",
+      "Verify totals, evidence and units across layers and older packages without claiming live integration or formal protocol conformance.",
+      "**DR-19.T1 · Fusion.** Import each synthetic source profile twice, exercise an unsupported version, contradictory values, an unmatched source, different units and late correction. Verify evidence and totals across layers, older packages and replay.",
+      "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+      "Combine two independent sources for the same business entity, then introduce contradictory, stale, malformed and corrected values. Inspect both histories and recompute every winning value.",
+      "Replay identical inputs after restart with identical evidence and no duplicate contributions. Race two resolutions and require exactly one successor. Reject foreign, revoked and unregistered writers without mutation."
+    ]
+  },
+  {
+    "number": 92,
+    "title": "Add source-backed information layers and a fictional legend",
+    "state": "OPEN",
+    "step": "6.2",
+    "dependencies": [
+      91
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "2b09240bf64c49b73655ac50b01b1e44647c05e806287196cdcef5a2088e38d6",
+    "criteria": [
+      "All six source families can be inspected and switched without changing totals. A late correction appears only at receipt. Conflicts and unresolved references retain distinct explanations.",
+      "Hiding a layer or altering graphics cannot change availability, timestamps, coverage evidence or projected results. No graphics generate observations.",
+      "Verify authorised layer discovery, keyboard toggles, legible legend, historical replay and offline fallback with the same source IDs.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+      "Disconnect through two commits, deliver a duplicate and an older cursor, reconnect after a reset and verify exact agreement with a clean snapshot. Exercise permission revocation, gaps, offline recovery and clock-only expiry.",
+      "Measure confirmed-to-visible events with #116. Report drops, denial, backlog and failures. Two simultaneous operators must converge without a duplicate or a focus jump."
+    ]
+  },
+  {
+    "number": 93,
+    "title": "Add camera controls, time-of-day and weather presets",
+    "state": "OPEN",
+    "step": "6.1",
+    "dependencies": [],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "a787d54bfa0e999d6a3d75112985d25cbaf57f0bbb2c7ca28f3838e30e5f6409",
+    "criteria": [
+      "All twelve lighting/weather combinations work offline with keyboard commands. Pause freezes all cosmetic motion and seeking restores the proper state.",
+      "Presets and camera movement never change reports, coverage, counts, results or feed clocks. Camera recovery keeps the original selection.",
+      "Exercise low detail, 360 px, zoom and context restoration. Reduce reflections before sacrificing motion cues and retain readable labels.",
+      "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+      "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state."
+    ]
+  },
+  {
+    "number": 94,
+    "title": "Animate the eight Cloud Field aircraft and their ground transitions",
+    "state": "OPEN",
+    "step": "6.2",
+    "dependencies": [
+      95
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "2eddd4880f7af8ad6e4c9f9d4648d2a6c6ae9a9fa5e1a97cb8b0acd93f86210d",
+    "criteria": [
+      "Verify eight aircraft including both drone types. Inspect taxi, lift, climb, hover, approach, landing, gear, shutdown and loading near and far.",
+      "No aircraft moves before its cue. Rotor motion and camera pods create no reports. Position, altitude and source match the track.",
+      "At two intermediate seeks reconstruct cockpit occupancy, ramp, gear and final poses without sliding or duplicate figures.",
+      "Deliver local files with unique instance IDs, rights, revision, checksums, three detail levels, captions and near/far inspection evidence. Record tested and missing counts.",
+      "Attach the versioned inventory or review report, including the worked example, both failure cases and any remaining proxy, rights or quality gaps."
+    ]
+  },
+  {
+    "number": 95,
+    "title": "Build Cloud Field infrastructure, sensors, imagery inset and status console",
+    "state": "OPEN",
+    "step": "6.1",
+    "dependencies": [],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "9eb830495d8adf7f4c61af1287ec75a6043971fd6eef1200e21355b7672b7ec4",
+    "criteria": [
+      "All placements, equipment counts, rights and detail levels reconcile. Verify hangar doors, beacons, windsock, antenna, dish and console states offline.",
+      "Rotating graphics and illustration changes never update the source, timestamp, coverage or position. The annotation opens its original evidence.",
+      "A prepared status change, loss of updates and historical replay show the correct age, gap and recovery on both accessible and 3D views.",
+      "Deliver local files with unique instance IDs, rights, revision, checksums, three detail levels, captions and near/far inspection evidence. Record tested and missing counts.",
+      "Attach the versioned inventory or review report, including the worked example, both failure cases and any remaining proxy, rights or quality gaps."
+    ]
+  },
+  {
+    "number": 96,
+    "title": "Animate pilots, marshals, technicians and the drone operator",
+    "state": "OPEN",
+    "step": "6.3",
+    "dependencies": [
+      94,
+      95
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "5b4bbd59e82469874b6d2847154773a4383a43a6ac22f7d1a62b61563060d8a9",
+    "criteria": [
+      "Count the full cast below. Pilots occupy cockpits only after boarding and no figure appears twice. Inspect hands, seats, feet, turning and prop contact.",
+      "At 1× and after seeking, marshal signals, loading, parked aircraft inspection and console work agree with the track.",
+      "Reduced-motion review shows the same actions, and no animation changes staffing calculations.",
+      "Deliver local files with unique instance IDs, rights, revision, checksums, three detail levels, captions and near/far inspection evidence. Record tested and missing counts.",
+      "Attach the versioned inventory or review report, including the worked example, both failure cases and any remaining proxy, rights or quality gaps."
+    ]
+  },
+  {
+    "number": 97,
+    "title": "Assemble Cloud Field and prove the delayed reporting decision",
+    "state": "OPEN",
+    "step": "6.4",
+    "dependencies": [
+      94,
+      95,
+      96
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "94e8263695ea08904ef12c81e73ff9b23c74bab6397bc4856c7769440345ce2c",
+    "criteria": [
+      "Current at 14:05 becomes Stale at 14:06. The 14:07 baseline blocks work. Receipt at 14:08 permits completion at 14:10. Replaying 14:07 still shows the gap.",
+      "Inspect all eight people, eight aircraft, infrastructure and equipment, confirming source IDs, ages and no cosmetic reports. Validate extended transport return.",
+      "Read the final event and source list. Two intermediate seeks match uninterrupted final poses and the other exercises remain unchanged.",
+      "**DR-16.T1 · Air.** Verify both jets, transport, helicopters, both drone types, crew, hangars, sensors and observation points. Inspect take-off, landing, hover, ground contact, radar rotation and a stale report. Verify rotor motion alone never updates evidence. Test the imagery inset and status-only console against the original reports. Reconcile all quantities against 5.14.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 98,
+    "title": "Animate the Blue Quay fleet, water and submerged views",
+    "state": "OPEN",
+    "step": "6.1",
+    "dependencies": [],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "74803806d06e532353eb221be349a39d03f9202d59451a6e44572864b251992b",
+    "criteria": [
+      "Count eight vessels plus the separate static aircraft. Confirm correct waterlines, hull attachments, depth and direction through descent and resurfacing.",
+      "Tug and support vessel follow the supplied route, cast off and berth as scripted. The inset, map and list share depth and position.",
+      "Check pause, low quality and two seeks without continuing wakes, slipping crew anchors or lost labels.",
+      "Deliver local files with unique instance IDs, rights, revision, checksums, three detail levels, captions and near/far inspection evidence. Record tested and missing counts.",
+      "Attach the versioned inventory or review report, including the worked example, both failure cases and any remaining proxy, rights or quality gaps."
+    ]
+  },
+  {
+    "number": 99,
+    "title": "Build Blue Quay facilities, working crane and eight harbour personnel",
+    "state": "OPEN",
+    "step": "6.2",
+    "dependencies": [
+      98
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "5b4e7d20ae4f0f52300cc42834753b7d8f11ff05b50e42273ee768561b67b678",
+    "criteria": [
+      "Count eight people and all shore assets. Inspect lift, line contact, boarding without duplicate figures, attached deck motion, gentle lights, buoys and dock status.",
+      "The selected berth opens its latest report and schedules even when the water view fails. The board changes only on recorded completion.",
+      "Check low detail, reduced motion and seek reconstruction for crew, props and final crane position.",
+      "Deliver local files with unique instance IDs, rights, revision, checksums, three detail levels, captions and near/far inspection evidence. Record tested and missing counts.",
+      "Attach the versioned inventory or review report, including the worked example, both failure cases and any remaining proxy, rights or quality gaps."
+    ]
+  },
+  {
+    "number": 100,
+    "title": "Assemble Blue Quay and verify the harbour service decision",
+    "state": "OPEN",
+    "step": "6.3",
+    "dependencies": [
+      98,
+      99
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "c07640010f03896cacf66c9c5977eede3582d492fe764c18cb5fac9aa96b1b54",
+    "criteria": [
+      "First plan finishes 11:28 using 84 staff-minutes, second 11:20 using 80. The chosen execution records 11:22 and 88 with the correct report and primary projection.",
+      "Confirm eight people, eight vessels, additional deck aircraft, shore equipment, tug approach, crane, attachment, mooring and submarine states against the track.",
+      "Two intermediate seeks reproduce final source references and poses. Other exercise clocks and decisions are unaffected.",
+      "**DR-17.T1 · Harbour.** Follow arrival, berth, cargo lift, deck crew, carrier and submarine descent and resurfacing. Check waterlines, wakes, depth, cutaway, hull attachment and harbour scheduling results. Count all vessels, equipment and the additional parked deck aircraft. Recalculate the 11:22 and 88 staff-minute outcome.",
+      "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure."
+    ]
+  },
+  {
+    "number": 101,
+    "title": "Measure simulation throughput, synchronisation and scale separately",
+    "state": "OPEN",
+    "step": "6.3",
+    "dependencies": [
+      82,
+      89,
+      90
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "441c13554276ba796f03f95100b7f3eb03702d5e1b70d0c20340ed0ad11e312e",
+    "criteria": [
+      "Report queue-inclusive times and speed for a repeated 30-minute readiness case and a 24-hour support schedule. Attempt 100, 1,000 and 2,000 cases as resources permit.",
+      "Report synchronisation median, p95, maximum and dropped updates separately from the three-second cadence. Verify 1,000-record transfer and p95 list/summary response at the one-second engineering target.",
+      "Try 10k and 100k lightweight populations independently with pagination and overview markers. Stop before memory or disk exhaustion. Report last stable size and untested trials honestly. Preserve F04 and F11 acceptance gates.",
+      "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open.",
+      "Report median, p95, p99 and maximum for every stage and the paired end-to-end duration. Count missing and duplicate updates. Averages alone or subtracting unrelated percentiles cannot pass. Report every breach of the strict 100 ms goal.",
+      "Record observed simulated seconds divided by total wall time. Run 86,400 seconds in at most 900 seconds for the day gate, report 96× separately from 100×, verify stable result digests across repeat runs and count failures."
+    ]
+  },
+  {
+    "number": 102,
+    "title": "Run the three-area tour, recovery matrix and Advanced phase review",
+    "state": "OPEN",
+    "step": "6.5",
+    "dependencies": [
+      84,
+      85,
+      88,
+      90,
+      92,
+      93,
+      97,
+      100,
+      101,
+      109,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "7d23991a93c337246940a92dc68854ba45915d0feefa99af81919234e99e664e",
+    "criteria": [
+      "Verify AI-01.T1–T5 from #109 on the reviewed build. Check input-dependent behaviour, reproducible replay, isolation, offline access and independently evaluated results. A scripted story, an unvalidated model or missing evidence leaves the phase review open.",
+      "The complete manifest reconciles 38 people including the separate chapter, 12 land vehicles, 8 airbase aircraft, 8 vessels, 1 parked deck aircraft, 4 chapter vehicles and all structures and props. No required close-up uses a proxy.",
+      "Verify assigned-only access and recovery, both supplemental decisions, profile replay and unchanged North Hall figures. Attach DR-16–20 and measured DR-21 results.",
+      "Run all four F09–F11 criteria, the per-activity range regression, sensitivity and revised event run, fixed and sampled cases and the volume transfer. Close the phase only after retest.",
+      "**DR-18.T1 · Overview and recovery.** Run all three feeds together, switch areas repeatedly and compare scoped clocks, lists and source IDs. Check weather, camera, every speed, step, pause, reset, reconnect, keyboard, zoom, 360 px width and both labels. Induce missing textures, corrupt clips, low memory, context loss, session expiry and reset during playback. Verify fallback and authorised resume.",
+      "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open.",
+      "Use a fresh install and a migrated store. Repeat five-session races, 30-minute sustained load, interrupted service and recovery. Compare every rate and timing distribution with #101 and #116 without pooling distinct hosts or trials.",
+      "Record assessor, revision, dated test environment, evidence, residual risks, severity, retest owner and result. Missing independent review, unsupported compliance statements, material defects or measurements below target keep the relevant gate open."
+    ]
+  },
+  {
+    "number": 103,
+    "title": "Validate every screen, role and documented route under R5",
+    "state": "OPEN",
+    "step": "7.1",
+    "dependencies": [],
+    "entry_gates": [
+      101,
+      102
+    ],
+    "body_sha256": "f3142c209380265622300ca92f650dfbcd16d0d581746d8abb5c68231ba1aaff",
+    "criteria": [
+      "Verify every named screen review below. A new reviewer identifies the conflict, explains Lean’s changed miss, finds the slipped activity and states whether the late report was known. Record answers and help required in each mode.",
+      "No invented values, third-party calls, unexpected request failures or console errors. Confirm accessible fallbacks, visible focus and no page-level horizontal scrolling.",
+      "Render contents links and API placeholders. Compare declared endpoints and generated clients with OpenAPI and exercise redirects under changed access. File and independently retest every finding.",
+      "**R5 · Documentation and screens** — Render contents links and API placeholders, compare declared endpoints to the contract, check all 17 named page components plus authentication views, dialogs, players and management controls.",
+      "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open.",
+      "Use a fresh install and a migrated store. Repeat five-session races, 30-minute sustained load, interrupted service and recovery. Compare every rate and timing distribution with #101 and #116 without pooling distinct hosts or trials.",
+      "Record assessor, revision, dated test environment, evidence, residual risks, severity, retest owner and result. Missing independent review, unsupported compliance statements, material defects or measurements below target keep the relevant gate open."
+    ]
+  },
+  {
+    "number": 104,
+    "title": "Prove disconnected graphics, latency and memory budgets on the presentation laptop",
+    "state": "OPEN",
+    "step": "7.1",
+    "dependencies": [],
+    "entry_gates": [
+      101,
+      102
+    ],
+    "body_sha256": "7ad89b30c349f8d14658647b6cc3ad432841d79894d671b8beacf126ce2e2bc9",
+    "criteria": [
+      "Each area becomes interactive within five seconds. At least 95% of active frames take ≤33.3 ms. Control feedback is ≤200 ms and confirmed reports appear within two seconds.",
+      "After warm-up, retained graphics memory following three identical load/unload cycles returns within 10% of the first settled reading. Investigate persistent growth, dropped captions and lost actors.",
+      "Low still presents the full story in 3D. A list fallback alone does not pass. Record actual values, failures and retests on the same build.",
+      "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open.",
+      "Use a fresh install and a migrated store. Repeat five-session races, 30-minute sustained load, interrupted service and recovery. Compare every rate and timing distribution with #101 and #116 without pooling distinct hosts or trials.",
+      "Record assessor, revision, dated test environment, evidence, residual risks, severity, retest owner and result. Missing independent review, unsupported compliance statements, material defects or measurements below target keep the relevant gate open."
+    ]
+  },
+  {
+    "number": 105,
+    "title": "Deliver operator, presenter and recovery guides with measured limits",
+    "state": "OPEN",
+    "step": "7.2",
+    "dependencies": [
+      103,
+      104,
+      117,
+      118
+    ],
+    "entry_gates": [
+      101,
+      102
+    ],
+    "body_sha256": "6ea46b0244763472ae5dfd5a11dba6de26c6b836885f97e47a9785bc052c5718",
+    "criteria": [
+      "A new operator follows the guides offline to start, rehearse, reset one exercise and recover a verified non-initial archive with original assets and evidence.",
+      "Distinguish measured, unmet and untested laptop limits. Explain the synthetic exercise boundary, protocol and deployment limits and absence of operational recommendations.",
+      "Document #109 separately. Show how to verify the model version, provenance, validation status, input-dependent output and historical replay. Explain unavailable and unvalidated states. Never describe the Lantern scorecard as AI evidence.",
+      "Check navigation, API placeholders and command examples on the tested version. Record the demo defaults, production gaps, maintenance cadence and responsible roles.",
+      "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open.",
+      "Use a fresh install and a migrated store. Repeat five-session races, 30-minute sustained load, interrupted service and recovery. Compare every rate and timing distribution with #101 and #116 without pooling distinct hosts or trials.",
+      "Record assessor, revision, dated test environment, evidence, residual risks, severity, retest owner and result. Missing independent review, unsupported compliance statements, material defects or measurements below target keep the relevant gate open."
+    ]
+  },
+  {
+    "number": 106,
+    "title": "Freeze the candidate, close findings and certify the complete v2.4 demo",
+    "state": "OPEN",
+    "step": "7.3",
+    "dependencies": [
+      103,
+      104,
+      117,
+      118,
+      105
+    ],
+    "entry_gates": [
+      101,
+      102
+    ],
+    "body_sha256": "dabc369effc95e2051846482df6a89e8f8f2569bec520a94e8bcdce772eb6710",
+    "criteria": [
+      "Require #102 to verify AI-01.T1–T5 from #109 on the frozen candidate. Confirm the model version, independent evaluation, replay and offline isolation. Rerun after any model change. Missing validation or scripted substitution blocks complete sign-off.",
+      "All 20 automated criteria pass and all 11 features and screens pass manually in the same round. All feed and live checks pass. Automated and human presenters each finish twice in succession with a verified reset between.",
+      "No finding of any severity remains open and a complete repeat finds no new bug. Attach build, reviewers, tests added, findings opened and closed, R1–R5, DR-11–21, restart, tour, laptop metrics and separate untested reference results.",
+      "Require DR-14.T1–T4 even if a presenter skips the chapter. Label missing chapter acceptance Core preview. Only a passing round qualifies as Complete v2.4 demo. Any code, scenario, model, clip or manifest change triggers impact review, affected regressions and a new full round.",
+      "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open.",
+      "Use a fresh install and a migrated store. Repeat five-session races, 30-minute sustained load, interrupted service and recovery. Compare every rate and timing distribution with #101 and #116 without pooling distinct hosts or trials.",
+      "Record assessor, revision, dated test environment, evidence, residual risks, severity, retest owner and result. Missing independent review, unsupported compliance statements, material defects or measurements below target keep the relevant gate open."
+    ]
+  },
+  {
+    "number": 107,
+    "title": "Digital Twin v2.4 delivery tracker and requirements index",
+    "state": "OPEN",
+    "step": "tracker",
+    "dependencies": [],
+    "entry_gates": [],
+    "body_sha256": "fc435475cf3da8a30f7190f523ce1400c5234bfdbfe898121e21fcf0e4509086",
+    "criteria": [
+      "#21 item 5 · Named human R1 review",
+      "#22 item 2 · Visual and production rights review",
+      "#22 item 3 · Signed inventory receipt",
+      "#1 · Set up the offline workspace, build checks and module boundaries",
+      "#2 · Verify and lock the presentation laptop toolchain · wait #1",
+      "#3 · Create the v2.4 SQLite schema and verify on-disk integrity · wait #1",
+      "#8 · Standardise API validation, errors, origin and safe retries · wait #1",
+      "#12 · Set up traceable automated tests and the phase feedback cycle ← #1",
+      "#13 · Prototype representative models and set the laptop graphics budget · wait #1",
+      "#4 · Make writes atomic across scope, generation, audit and event publication ← #3",
+      "#11 · Build the Angular shell, typed API client and accessible design system ← #1 #8",
+      "#5 · Capture, verify and retain complete offline archives ← #3 #4",
+      "#9 · Run leased jobs in a bounded worker and recover interrupted tasks ← #4",
+      "#6 · Recover and activate a verified archive without losing history ← #5 #4",
+      "#10 · Start and stop the complete local stack with health checks and safe logs ← #1 #2 #9 #8",
+      "#7 · Migrate v2.3 stores and quarantine ambiguous history ← #3 #5 #6",
+      "#14 · Review Phase 0 evidence and record the v2.4 build decision ← #2 #7 #10 #11 #12 #13",
+      "#15 · Implement local sign-in, CSRF protection and session revocation ← #8 #4 · sync #2",
+      "#16 · Seed the permission matrix and enforce exercise-scoped access ← #4",
+      "#22 · Define the versioned asset register and validate local rig packages ← #13",
+      "#17 · Record and search append-only decision history ← #4 #16",
+      "#19 · Build sign-in, password change and protected session recovery ← #11 #15",
+      "#18 · Provision demo identities and manage accounts, grants and settings ← #15 #16 #17",
+      "#20 · Build the users, settings and read-only audit pages ← #11 #18 #17",
+      "#21 · Enforce R1 identity and scope coverage on every route ← #15 #16 #17 #18 #19 #20 · wait #22 · sync #11",
+      "#26 · Validate, deduplicate and associate synthetic reports ← #8 #4 #16 · sync #23",
+      "#29 · Implement exercise clocks and field-level freshness ← #4",
+      "#45 · Implement the shared playback clock, seeking and accessible recovery ← #11 #22",
+      "#48 · Model Glass Yard buildings, terrain and the accessible headquarters ← #22 · sync #44",
+      "#23 · Build and atomically import verified exercise packages ← #8 #4 #22 · wait #26 · sync #16",
+      "#27 · Project reports per field and preserve conflict and change history ← #26 · sync #29",
+      "#31 · Publish generation-aware server-sent events and consistent snapshots ← #4 #29 · sync #16",
+      "#35 · Control per-exercise feeds and reserve exact scenario intervals ← #29 #16 · sync #66",
+      "#49 · Animate the Glass Yard fleet, generator and supply handling ← #22 · wait #48",
+      "#28 · Expose evidence and record superseding working assumptions ← #27 · sync #41",
+      "#30 · Serve filterable records and reconciled readiness totals ← #27 #29 · sync #16",
+      "#32 · Refresh open screens without interrupting work or replay ← #11 #31",
+      "#36 · Stage feed chunks and publish complete batches exactly once ← #35 #26 #27 #31",
+      "#40 · Author North Hall starting data and the pre-decision scenario ← #23 · sync #26",
+      "#50 · Rig and animate the fourteen Glass Yard personnel ← #22 · wait #48 #49",
+      "#24 · List, open and close assigned exercises and expose isolated status ← #16 #23 · wait #29 #30 #35",
+      "#33 · Build the evidence drawer, conflict review and unresolved queue ← #28 #26 #32",
+      "#37 · Run the unattended synthetic feed entirely over HTTP ← #15 #35 #36 · wait #40",
+      "#41 · Capture and seal field-level baseline evidence before planning ← #30 #28 · wait #40",
+      "#42 · Resolve area context, locations and historical movement tracks ← #30 #27 · sync #29",
+      "#25 · Build exercise selection, package import and the status bar ← #11 #23 #24 · wait #32",
+      "#34 · Implement the North Hall site picture and drill-down filters ← #30 #32 #33 · wait #42",
+      "#38 · Reset one exercise or the entire demo through verified generation switches ← #5 #6 #35 · wait #36",
+      "#43 · Serve pinned scene catalogues and authorised local files ← #22 #23 #42",
+      "#39 · Add permission-aware feed controls and archive management ← #20 #25 #35 #38 #6",
+      "#44 · Build the shared Three.js renderer and adaptive detail controls ← #13 #22 #43",
+      "#46 · Connect Geography, the training overview and accessible equipment detail ← #42 #43 #44 #32",
+      "#47 · Animate confirmed fixes and replay movements by receipt time ← #42 #32 #45 #44 · sync #35",
+      "#51 · Integrate the Glass Yard package and verify the Phase 2 story ← #48 #49 #50 #47 #46 #40 #41 · wait #34 #37 #39 · sync #23 #26 #27 #28 #29 #30 #32 #38",
+      "#52 · Validate objectives, activity dependencies and frozen run inputs ← #41",
+      "#53 · Implement the deterministic discrete-event readiness simulator ← #52",
+      "#55 · Manage versioned plans, a single reference and dismissals ← #52 · sync #54",
+      "#54 · Queue, persist and repeat immutable simulation runs with timing ← #9 #52 #53 · sync #41",
+      "#56 · Search staffing alternatives and explain feasibility and trade-offs ← #53 #55 · sync #52",
+      "#57 · Build baseline selection, run setup and projected result screens ← #41 #54 · sync #52 #55",
+      "#58 · Build the option generator, explanation cards and activity editor ← #56 #55 · sync #54",
+      "#59 · Compare saved runs under explicitly matched conditions ← #52 #54",
+      "#63 · Expose read-only playback data from a pinned successful run ← #54 #43 · sync #41",
+      "#60 · Record independent approvals and append reasoned decision revisions ← #16 #59 · sync #17",
+      "#61 · Build the comparison timeline and preserve replay context ← #59",
+      "#62 · Implement owner-only selection and decision history screens ← #60 #61",
+      "#64 · Replay saved options from results and comparison at a common cursor ← #45 #44 #63 #57 #61 · sync #40",
+      "#65 · Verify the planning path and review early air and harbour animation ← #56 #62 #64 #54 · wait #58 · sync #41 #53 #59",
+      "#66 · Pin approved execution attempts and ingest their recorded outcomes ← #60 #36 · sync #35",
+      "#72 · Prepare two saved Lantern Basin arrival schedules ← #54 #23 · sync #52",
+      "#74 · Author the shared Lantern Basin opening and two captioned endings ← #22",
+      "#67 · Author Fast and Lean execution reports and the late update ← #40 #66",
+      "#68 · Rebuild the picture as known at any exercise instant ← #27 #29 #66 · sync #28",
+      "#73 · Validate story bindings and compute paired deadline frames ← #72 #63 #43 · sync #22",
+      "#69 · Calculate execution-specific variance and preserve review notes ← #66 #68 · sync #60",
+      "#77 · Exercise feed interruption, concurrency and clock recovery under R2 ← #37 #38 #66 #67 · sync #29",
+      "#70 · Build the decision review, evidence cursor and reviewer actions ← #69 #68",
+      "#71 · Apply prepared updates in sequence and preserve offline reopening ← #24 #26 #25 #69 · sync #16",
+      "#75 · Play either fictional story and unlock fair side-by-side endings ← #73 #74 #45 #70 #46",
+      "#78 · Verify decision, execution and evidence invariants under R3 ← #60 #66 #69 · wait #70 · sync #41 #54 #59",
+      "#79 · Verify offline archive restore, retention and rollback under R4 ← #7 #6 #38 #71 · sync #5",
+      "#108 · Lantern scorecard ← #72 #73 #74 #75",
+      "#76 · Verify Lantern Basin visuals, isolation and changed arrivals offline ← #72 #73 #74 #75 #108",
+      "#80 · Rehearse the eight-minute North Hall demo with both approvals ← #67 #70 #71 #77 #78 #79 #76",
+      "#81 · Create fixed case sets and freeze reproducible readiness samples ← #52 · sync #54",
+      "#86 · Apply prepared rehearsal events and trace delays through the scheduler ← #53 · sync #52",
+      "#89 · Extend the shared picture for identifier search and atomic area transfers ← #30 #27 #42 · sync #29",
+      "#91 · Validate synthetic track, annotation and status import profiles ← #26 #23 · sync #27",
+      "#93 · Add camera controls, time-of-day and weather presets ← #44 #45 · sync #46",
+      "#95 · Build Cloud Field infrastructure, sensors, imagery inset and status console ← #22",
+      "#98 · Animate the Blue Quay fleet, water and submerged views ← #22",
+      "#109 · Adversary AI model and validation ← #41 #54 #63 #80",
+      "#82 · Dispatch case-by-option runs and serialise retries ← #81 #54 · sync #9",
+      "#87 · Compare an original and revised option under one identical injection ← #86 #54 · sync #59",
+      "#90 · Virtualise the record list and trace large-picture changes ← #34 #89 · sync #32",
+      "#92 · Add source-backed information layers and a fictional legend ← #91 #46 · sync #42",
+      "#94 · Animate the eight Cloud Field aircraft and their ground transitions ← #22 · wait #95",
+      "#99 · Build Blue Quay facilities, working crane and eight harbour personnel ← #22 · wait #98",
+      "#83 · Compute per-activity ranges and honest case frequencies ← #82",
+      "#88 · Build the event picker, three-way rehearsal and delay trace ← #87 #64 · sync #86",
+      "#96 · Animate pilots, marshals, technicians and the drone operator ← #22 · wait #94 #95",
+      "#100 · Assemble Blue Quay and verify the harbour service decision ← #98 #99 #69 · sync #60 #66",
+      "#101 · Measure simulation throughput, synchronisation and scale separately ← #54 #32 #82 #89 · wait #90",
+      "#84 · Build fixed and sampled batch setup, analysis and retry screens ← #81 #82 #83 #64",
+      "#85 · Explain changed inspection duration against the original projections ← #61 #64 #81 · wait #83",
+      "#97 · Assemble Cloud Field and prove the delayed reporting decision ← #94 #95 #96 #47 · sync #41 #54",
+      "#111 · Fuse authorised operator and business records with evidence and confidence ← #16 #26 #27 #28 #41 #80",
+      "#112 · Synchronise live operator and business changes across sessions and views ← #31 #32 #33 #34 #77 #111",
+      "#113 · Train and run explainable offline readiness and service recommendations ← #41 #53 #56 #60 #81 #82",
+      "#114 · Package a disconnected installation and authenticated encrypted recovery path ← #3 #5 #6 #7 #15 #16 #17 #79 #80",
+      "#115 · Serve and stress 100,000 concurrent entities and evaluate the event-rate target ← #30 #89 #90 #111",
+      "#116 · Instrument end-to-end latency and benchmark a full simulated day ← #54 #82 #90 #112 #115",
+      "#102 · Run the three-area tour, recovery matrix and Advanced phase review ← #51 #93 #97 #100 #92 #84 #88 #90 #85 #101 #109 #111 #112 #113 #114 #115 #116",
+      "#103 · Validate every screen, role and documented route under R5 ← #12 #21 #102 · sync #11",
+      "#104 · Prove disconnected graphics, latency and memory budgets on the presentation laptop ← #13 #44 #77 #102 · sync #93",
+      "#117 · Independently verify isolation, security, load and recovery on the release candidate ← #101 #102 #114 #115 #116",
+      "#118 · Independently validate both local models and audit decision separation ← #102 #109 #113",
+      "#105 · Deliver operator, presenter and recovery guides with measured limits ← #80 #102 #101 #104 #117 #118 · wait #103 · sync #79",
+      "#106 · Freeze the candidate, close findings and certify the complete v2.4 demo ← #21 #77 #78 #79 #80 #76 #102 #103 #104 #117 #118 #105 · sync #14 #51 #65",
+      "All seven phase reviews have recorded results. Each feature meets its numbered requirements through the UI, with automated and manual acceptance, scope, permission, history and dependent-feature tests.",
+      "Every screen uses verified API data, updates as specified, carries its synthetic labels and has an accessible alternative. API documentation, user guidance and all scenario results are current.",
+      "One offline build meets the full final checklist in #106, including the clean repeated round, original walkthrough twice with a reset, restore, AI-01.T1–T5, all DR-11–21 evidence and R1–R5. Record measured and untested public comparisons separately.",
+      "The presenter may skip Lantern Basin. The complete build still requires DR-14.T1–T4. Keep the **Core preview** designation until that evidence passes."
+    ]
+  },
+  {
+    "number": 108,
+    "title": "Compare two fully synthetic Lantern Basin battle stories with an offline 3D scorecard",
+    "state": "OPEN",
+    "step": "5.5a",
+    "dependencies": [
+      72,
+      73,
+      74,
+      75
+    ],
+    "entry_gates": [
+      65
+    ],
+    "body_sha256": "df84252f5e352ab36c27ed056b36aa810e73e036442f409f09ca75d9b2378cf4",
+    "criteria": [
+      "A reviewer verifies that every scenario input and asset is fictional, locally packaged and traceable to the approved manifest. Real, external, unknown-origin and tampered inputs are rejected using artificial negative-test fixtures.",
+      "Both story orders work offline from Geography and Review. With the network disconnected, there are no external resource requests. Synthetic and scripted labels remain visible.",
+      "Viewers can use both 3D modes, reduced motion, keyboard controls, readable captions and a text-only comparison without WebGL. Focus returns correctly on Skip, exit and error.",
+      "Skipped intervals cannot unlock the result. Continuous playback or complete accessible stepping unlocks it. Seeking, switch, reset, replay and session invalidation obey the rules above.",
+      "The original pair, changed A, equality at the deadline, tie and incomplete cases produce the exact expected scores. Cosmetic changes have no effect.",
+      "Failed, mixed-version, unauthorised or malformed pairs show no score or stale result. A revoked session clears displayed evidence. Another exercise cannot access the comparison.",
+      "The scorecard never alters plans, saved runs, approval history, or scripted events. The existing player and walkthrough still pass their regression checks.",
+      "Attach the build and package revisions, provenance review, unit and browser results, both viewing orders, accessible fallback and disconnected-run evidence to this issue. Record unresolved findings before #76 signs off."
+    ]
+  },
+  {
+    "number": 109,
+    "title": "Implement and validate an offline adversary AI behaviour model",
+    "state": "OPEN",
+    "step": "6.1",
+    "dependencies": [
+      41,
+      54,
+      63,
+      80
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "f36296da0a349c9b2ca72a1293feb320ac9bcaa584f9eb4b1672b3efa1ac5a59",
+    "criteria": [
+      "AI-01.T1 · Demonstrate a runtime model decision. Vary one relevant input at the same exercise instant and show the expected change in the trace. Changing only a story name, animation or playback speed leaves the result unchanged.",
+      "AI-01.T2 · Repeat the same frozen inputs, model and seed offline and verify identical outputs. Replay a prior run after installing a new model and verify the original digest, timestamps and reasons.",
+      "AI-01.T3 · Reject invalid packages, wrong-scope access, future observations and stale publications. Missing model content produces an explicit unavailable state with no scripted fallback or partial result.",
+      "AI-01.T4 · Verify keyboard and narrow-screen access, clear provenance, local-only network activity and role separation. Confirm that the simulation leaves reports, approvals, recorded outcomes and the Lantern scorecard unchanged.",
+      "AI-01.T5 · An independent reviewer verifies provenance and the held-out evaluation against the predeclared threshold. Record limitations and failed cases. Keep the capability open if only synthetic examples or scripted playback are available.",
+      "Run controlled input changes, reproducibility and invalid-package checks. Report denominators, failures, slice performance, calibration where relevant and comparison with the predeclared baseline. Test unauthorised and future data rejection.",
+      "Require independent sign-off for each model on its own evidence. Missing authority, reviewer or held-out population means Unvalidated. Retest after any material change to model, inputs, preprocessing or candidate."
+    ]
+  },
+  {
+    "number": 111,
+    "title": "Fuse authorised operator and business records with evidence and confidence",
+    "state": "OPEN",
+    "step": "6.1",
+    "dependencies": [
+      16,
+      26,
+      27,
+      28,
+      41,
+      80
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "aee40891667b39bffcbaa80fce734f08f1656eec8021f90ab0f70ab7dd25d431",
+    "criteria": [
+      "Combine two independent sources for the same business entity, then introduce contradictory, stale, malformed and corrected values. Inspect both histories and recompute every winning value.",
+      "Replay identical inputs after restart with identical evidence and no duplicate contributions. Race two resolutions and require exactly one successor. Reject foreign, revoked and unregistered writers without mutation.",
+      "Supply dated, redacted evidence and limitations for #105 and #106. Mark blocked or unmeasured outcomes explicitly. An implementation or documentation update alone cannot establish acceptance."
+    ]
+  },
+  {
+    "number": 112,
+    "title": "Synchronise live operator and business changes across sessions and views",
+    "state": "OPEN",
+    "step": "6.2",
+    "dependencies": [
+      31,
+      32,
+      33,
+      34,
+      77,
+      111
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "5eb5afec84e13955e2a08fe37c6b54b4ac7f8c595769a8e7028ceb39305606d4",
+    "criteria": [
+      "Disconnect through two commits, deliver a duplicate and an older cursor, reconnect after a reset and verify exact agreement with a clean snapshot. Exercise permission revocation, gaps, offline recovery and clock-only expiry.",
+      "Measure confirmed-to-visible events with #116. Report drops, denial, backlog and failures. Two simultaneous operators must converge without a duplicate or a focus jump.",
+      "Supply dated, redacted evidence and limitations for #105 and #106. Mark blocked or unmeasured outcomes explicitly. An implementation or documentation update alone cannot establish acceptance."
+    ]
+  },
+  {
+    "number": 113,
+    "title": "Train and run explainable offline readiness and service recommendations",
+    "state": "OPEN",
+    "step": "6.3",
+    "dependencies": [
+      41,
+      53,
+      56,
+      60,
+      81,
+      82
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "93026b4f1afb1cd85b36c3c774da142409398e38ef22c9a52ac56285574f99ee",
+    "criteria": [
+      "Vary staffing, task durations, availability and deadline. Verify that model scores depend on evidence, equal inputs reproduce, infeasible plans cannot win, and changes to the current model leave previous advice readable.",
+      "Measure the held-out error or calibration against a predeclared baseline, include uncertainty, sample size, outliers and exclusions. Reject invalid models, future evidence and wrong scope. Mark synthetic-only evaluation unvalidated for real use pending #118.",
+      "Supply dated, redacted evidence and limitations for #105 and #106. Mark blocked or unmeasured outcomes explicitly. An implementation or documentation update alone cannot establish acceptance."
+    ]
+  },
+  {
+    "number": 114,
+    "title": "Package a disconnected installation and authenticated encrypted recovery path",
+    "state": "OPEN",
+    "step": "6.1",
+    "dependencies": [
+      3,
+      5,
+      6,
+      7,
+      15,
+      16,
+      17,
+      79,
+      80
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "955c77fcd2aa587a8fa084db5fa8f890e79691d245bf03a411a73b70abf2ec21",
+    "criteria": [
+      "Build from a clean local cache, disable outbound access, install, authenticate, run, back up, recover on a separate disposable home, compare counts, history and digests. Tamper content and metadata, truncate media and inject write failure. Original store must remain intact.",
+      "Retest key custody, rotation, loss, ACLs, egress, integrity, least privilege, audit redaction and recovery under #117. Require independent security sign-off for any compliance statement.",
+      "Supply dated, redacted evidence and limitations for #105 and #106. Mark blocked or unmeasured outcomes explicitly. An implementation or documentation update alone cannot establish acceptance."
+    ]
+  },
+  {
+    "number": 115,
+    "title": "Serve and stress 100,000 concurrent entities and evaluate the event-rate target",
+    "state": "OPEN",
+    "step": "6.2b",
+    "dependencies": [
+      30,
+      89,
+      90,
+      111
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "7d7356f3cf53110ef7fc77eaffa8455535624a02532ef5bbe944bff6fbdb9755",
+    "criteria": [
+      "Verify original 399/351/250 result, p95 filter/summary budget, duplicate retries and atomic moves. Run concurrent readers and writers, restart midway and reconcile durable IDs. Report last stable size and stop safely before exhaustion.",
+      "For each offered load publish duration, offered, accepted, committed, rejected, replayed and missing rates, queue depth, resources and recovery. Sustained counts must reconcile. Distinguish measured shortfall from an unattempted target.",
+      "Supply dated, redacted evidence and limitations for #105 and #106. Mark blocked or unmeasured outcomes explicitly. An implementation or documentation update alone cannot establish acceptance."
+    ]
+  },
+  {
+    "number": 116,
+    "title": "Instrument end-to-end latency and benchmark a full simulated day",
+    "state": "OPEN",
+    "step": "6.3",
+    "dependencies": [
+      54,
+      82,
+      90,
+      112,
+      115
+    ],
+    "entry_gates": [
+      76,
+      80
+    ],
+    "body_sha256": "b522d8bb580e278a861ab080e410ba6369993462b43726ea662003c93b32c5ae",
+    "criteria": [
+      "Report median, p95, p99 and maximum for every stage and the paired end-to-end duration. Count missing and duplicate updates. Averages alone or subtracting unrelated percentiles cannot pass. Report every breach of the strict 100 ms goal.",
+      "Record observed simulated seconds divided by total wall time. Run 86,400 seconds in at most 900 seconds for the day gate, report 96× separately from 100×, verify stable result digests across repeat runs and count failures.",
+      "Supply dated, redacted evidence and limitations for #105 and #106. Mark blocked or unmeasured outcomes explicitly. An implementation or documentation update alone cannot establish acceptance."
+    ]
+  },
+  {
+    "number": 117,
+    "title": "Independently verify isolation, security, load and recovery on the release candidate",
+    "state": "OPEN",
+    "step": "7.1",
+    "dependencies": [
+      101,
+      102,
+      114,
+      115,
+      116
+    ],
+    "entry_gates": [
+      101,
+      102
+    ],
+    "body_sha256": "34781011999feab183826bf8c2b10160d5e11954cc42be5aa15e677198c4da62",
+    "criteria": [
+      "Use a fresh install and a migrated store. Repeat five-session races, 30-minute sustained load, interrupted service and recovery. Compare every rate and timing distribution with #101 and #116 without pooling distinct hosts or trials.",
+      "Record assessor, revision, dated test environment, evidence, residual risks, severity, retest owner and result. Missing independent review, unsupported compliance statements, material defects or measurements below target keep the relevant gate open.",
+      "Supply dated, redacted evidence and limitations for #105 and #106. Mark blocked or unmeasured outcomes explicitly. An implementation or documentation update alone cannot establish acceptance."
+    ]
+  },
+  {
+    "number": 118,
+    "title": "Independently validate both local models and audit decision separation",
+    "state": "OPEN",
+    "step": "7.1",
+    "dependencies": [
+      102,
+      109,
+      113
+    ],
+    "entry_gates": [
+      101,
+      102
+    ],
+    "body_sha256": "45ca18331b55ff2b09cba06b3d006424365d2bb22fc07b7ab6ea0c1535f737b6",
+    "criteria": [
+      "Run controlled input changes, reproducibility and invalid-package checks. Report denominators, failures, slice performance, calibration where relevant and comparison with the predeclared baseline. Test unauthorised and future data rejection.",
+      "Require independent sign-off for each model on its own evidence. Missing authority, reviewer or held-out population means Unvalidated. Retest after any material change to model, inputs, preprocessing or candidate.",
+      "Supply dated, redacted evidence and limitations for #105 and #106. Mark blocked or unmeasured outcomes explicitly. An implementation or documentation update alone cannot establish acceptance."
+    ]
+  }
+]

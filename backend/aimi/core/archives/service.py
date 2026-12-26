@@ -15,6 +15,7 @@ from sqlalchemy.pool import NullPool
 
 from aimi import __version__
 from aimi.core.db import REVISION, audit, connect, immediate
+from aimi.core.db.connection import PREVIOUS, StorageError, _verify_schema
 from aimi.core.recovery.generations import replay
 
 from .files import (
@@ -262,8 +263,8 @@ class ArchiveStore:
 
     def validate(self, db, manifest):
         if (
-            manifest.get("schema_revision") != REVISION
-            or manifest.get("schema_hash") != fingerprint(db)
+            manifest.get("schema_revision") not in (PREVIOUS, REVISION)
+            or (manifest["schema_revision"] == REVISION and manifest.get("schema_hash") != fingerprint(db))
             or manifest.get("data_origin") != "synthetic"
         ):
             raise ArchiveError("Incompatible archive schema or origin.")
@@ -274,8 +275,12 @@ class ArchiveStore:
         with closing(readonly(path)) as frozen:
             if fingerprint(frozen) != manifest["schema_hash"] or [
                 r[0] for r in frozen.execute("SELECT version_num FROM alembic_version")
-            ] != [REVISION]:
+            ] != [manifest["schema_revision"]]:
                 raise ArchiveError("Incompatible archived schema.")
+            try:
+                _verify_schema(frozen, manifest["schema_revision"])
+            except StorageError as exc:
+                raise ArchiveError("Archive schema differs from its registered migration.") from exc
             integrity(frozen)
             generations = manifest["generations"]
             guard = frozen.execute(

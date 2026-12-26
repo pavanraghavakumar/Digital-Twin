@@ -1,66 +1,64 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, DestroyRef, computed, inject, signal, viewChild, ElementRef } from '@angular/core';
+import { NavigationEnd, NavigationError, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
+import { NgTemplateOutlet } from '@angular/common';
+import { IconComponent, initials } from './shared/icon';
 import type { Observable } from 'rxjs';
 import { AuthService } from './core/session';
 import { ProblemHandler } from './core/api';
 import { SyntheticBannerComponent } from './shared/primitives';
 
 @Component({
-  selector: 'app-root', imports: [RouterOutlet, RouterLink, RouterLinkActive, SyntheticBannerComponent],
-  template: `
-    <a class="skip" href="#workspace" (click)="skipToContent($event, workspace)">Skip to content</a>
-    <header [class.signed-in]="auth.store.session()">
-      <div class="mast">
-        <a class="wordmark" routerLink="/"><img src="/brand.svg" alt="" width="34" height="34">
-          <strong>AIMI Labs</strong><span>Digital Twin</span>
-        </a>
-        <app-synthetic-banner [fictional]="fictional()" />
-        @if (!auth.store.session() && route() !== '/login') { <a class="sign-in" routerLink="/login">Sign in</a> }
-      </div>
-      @if (auth.store.session(); as user) {
-        <nav class="areas" aria-label="Workspace">
-          @for (link of areas; track link.url) {
-            @if (auth.allowed(link.permission)) {
-              <a [routerLink]="link.url" routerLinkActive="selected" ariaCurrentWhenActive="page">{{ link.label }}</a>
-            }
-          }
-          <span class="who">{{ user.displayName }}</span>
-          <a routerLink="/account/password" routerLinkActive="selected" ariaCurrentWhenActive="page">Change password</a>
-          <button type="button" class="quiet" [disabled]="pending()" (click)="account(true)">Sign out</button>
-        </nav>
-        @if (auth.store.warning()) {
-          <div role="alert" class="warning expiry">Your session expires in less than two minutes.
-            <button class="quiet" type="button" [disabled]="pending()" (click)="account(false)">Keep working</button>
-          </div>
-        }
-        @if (failure()) { <div role="alert" class="problem">{{ failure() }}</div> }
-      }
-      @if (auth.store.links().length) {
-        <nav aria-label="Exercise shortcuts">
-          @for (link of auth.store.links(); track link.label) {
-            <a [routerLink]="link.commands" [queryParams]="link.query">{{ link.label }}</a>
-          }
-        </nav>
-      }
-    </header>
-    <main #workspace id="workspace" tabindex="-1">
-      @if (auth.store.session() || !protectedArea()) { <router-outlet /> }
-    </main>
-    <footer><span>AIMI Labs · Digital Twin v2.4</span><span>Local demonstration</span></footer>`,
+  selector: 'app-root', imports: [RouterOutlet, RouterLink, RouterLinkActive, SyntheticBannerComponent, IconComponent, NgTemplateOutlet],
+  templateUrl: './app.html',
+  styleUrl: './app.css',
 })
 export class AppComponent {
   readonly auth = inject(AuthService);
+  readonly operator = computed(() => this.auth.allowed('dt.exercise.read'));
   private readonly router = inject(Router);
   readonly route = signal(this.router.url);
+  readonly loadFailed = signal(false);
+  reload() { window.location.reload(); }
+  readonly loginPage = computed(() => this.route().split(/[?#]/)[0] === '/login' && !this.auth.store.session());
   readonly protectedArea = computed(() => /^\/(dt|admin|account)(\/|$)/.test(this.route()));
-  readonly areas = [
-    {url:'/dt/exercises', label:'Exercises', permission:'dt.exercise.read'},
-    {url:'/admin/users', label:'Users', permission:'core.user.manage'},
-    {url:'/admin/settings', label:'Settings', permission:'core.config.manage'},
-    {url:'/admin/audit', label:'Audit history', permission:'core.audit.read'},
-  ];
+  readonly initials = initials;
+  readonly compact = signal(false);
+  private readonly narrow = window.matchMedia('(max-width: 960px)');
+  readonly mobile = signal(this.narrow.matches);
+  readonly drawer = viewChild<ElementRef<HTMLDialogElement>>('drawer');
+  readonly navigation = [
+    {url:'/', label:'System overview', group:'Workspace', icon:'overview', permission:'core.config.manage'},
+    {url:'/dt/exercises', label:'Exercises', group:'Workspace', icon:'layers', permission:'dt.exercise.read'},
+    {url:'/admin/users', label:'Users', group:'Administration', icon:'users', permission:'core.user.manage'},
+    {url:'/admin/settings/demo', label:'Demo management', group:'Administration', icon:'package', permission:'core.config.manage'},
+    {url:'/admin/settings', label:'Settings', group:'Administration', icon:'settings', permission:'core.config.manage'},
+    {url:'/admin/audit', label:'Audit history', group:'Administration', icon:'history', permission:'core.audit.read'},
+    {url:'/account/password', label:'Change password', group:'Account', icon:'key', permission:'signed-in'},
+  ] as const;
+  readonly areas = computed(() => this.navigation.filter(link => this.auth.allowed(link.permission)));
+  readonly location = computed(() => {
+    const path = this.route().split(/[?#]/)[0];
+    if (this.informationPage()) return {group:'Information', label:'Live records'};
+    const section = path?.match(/^\/dt\/exercises\/[^/]+\/([^/]+)/)?.[1];
+    const views:Record<string,string> = {
+      picture:'Site picture', unresolved:'Unresolved reports', geography:'Geography',
+      baselines:'Baselines', options:'Options', runs:'Runs', comparisons:'Comparisons',
+      decisions:'Decisions', review:'Decision review', analysis:'Scenario analysis',
+      batches:'Batch results', rehearsals:'Rehearsal', adversary:'Adversary model',
+    };
+    if (section && views[section]) return {group:'Exercises',label:views[section]};
+    return this.navigation.find(link => link.url === path || (link.url === '/dt/exercises' && path?.startsWith('/dt/exercises/')))
+      ?? {group:'Account', label:'Access unavailable'};
+  });
+
+  toggleMenu() {
+    if (this.mobile()) this.drawer()?.nativeElement.showModal();
+    else this.compact.update(value => !value);
+  }
+
+  closeMenu() { this.drawer()?.nativeElement.close(); }
   private readonly destroy = inject(DestroyRef);
   private readonly problems = inject(ProblemHandler);
   readonly pending = signal(false);
@@ -85,6 +83,7 @@ export class AppComponent {
       },
     });
   }
+  readonly informationPage = computed(() => /^\/dt\/exercises\/[^/]+\/information\/?$/.test(this.route().split(/[?#]/)[0] ?? ''));
   readonly fictional = computed(() => this.route().startsWith('/dt/') || this.auth.store.links().length > 0);
 
   skipToContent(event: Event, workspace: HTMLElement) {
@@ -96,10 +95,26 @@ export class AppComponent {
 
   constructor() {
     const dialogs = inject(MatDialog);
+    const resize = () => {
+      this.closeMenu();
+      this.mobile.set(this.narrow.matches);
+    };
+    this.narrow.addEventListener('change', resize);
+    this.destroy.onDestroy(() => this.narrow.removeEventListener('change', resize));
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
-      if (event instanceof NavigationEnd) this.route.set(event.urlAfterRedirects);
+      if (event instanceof NavigationError) {
+        this.closeMenu();
+        this.loadFailed.set(true);
+      }
+      if (event instanceof NavigationEnd) {
+        this.loadFailed.set(false);
+        this.closeMenu();
+        this.route.set(event.urlAfterRedirects);
+      }
     });
     this.auth.store.accessLost.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.closeMenu();
+      this.compact.set(false);
       dialogs.closeAll();
       this.failure.set('');
       this.pending.set(false);

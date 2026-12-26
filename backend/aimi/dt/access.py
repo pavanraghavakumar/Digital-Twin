@@ -136,6 +136,7 @@ def change(
     durable=False,
     cache=True,
     guard=None,
+    status=200,
 ):
     def apply(db):
         scope = bind(db, request, xid, permission)
@@ -157,11 +158,33 @@ def change(
             clock = db.execute("SELECT clock_xt FROM dt_exercise WHERE id=?", (scope.generation,)).fetchone()[
                 0
             ]
+            evidence_id = (
+                result.get("id", target)
+                if action
+                in {
+                    "dt.case_set.created",
+                    "dt.case_set.sampled",
+                    "dt.batch.created",
+                    "dt.batch.cancelled",
+                    "dt.run.retried",
+                    "dt.injection.created",
+                    "dt.rehearsal.created",
+                    "dt.rehearsal.revised",
+                    "dt.recommendation.created",
+                    "dt.adversary.submitted",
+                    "dt.adversary.repeated",
+                    "dt.comparison.created",
+                    "dt.decision.recorded",
+                    "dt.execution.started",
+                    "dt.review.created",
+                }
+                else target
+            )
             audit(
                 db,
                 action=action,
                 object_type=action.split(".")[1],
-                object_id=target,
+                object_id=evidence_id,
                 correlation_id=scope.correlation_id,
                 operation_id=scope.operation_id,
                 actor=scope.actor,
@@ -172,8 +195,8 @@ def change(
                 now=now,
             )
             if publish:
-                result["seq"] = emit(db, scope.generation, action, target, now)
-            return 200, envelope(scope, result)
+                result["seq"] = emit(db, scope.generation, action, evidence_id, now)
+            return status, envelope(scope, result)
 
         if not cache:
             return perform()[1]

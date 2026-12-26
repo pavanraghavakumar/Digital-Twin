@@ -2,7 +2,6 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { DatePipe, KeyValuePipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, map, timeout } from 'rxjs';
@@ -19,7 +18,7 @@ import { LoadStatusComponent, PagerComponent, Results } from './results';
 
 @Component({
   selector:'app-demo-management', templateUrl:'./demo.html',
-  imports:[ExerciseListPageComponent, RouterLink, DatePipe, KeyValuePipe, ReactiveFormsModule,
+  imports:[ExerciseListPageComponent, DatePipe, KeyValuePipe, ReactiveFormsModule,
     ProblemPanelComponent, LoadStatusComponent, PagerComponent],
 })
 export class DemoManagementComponent {

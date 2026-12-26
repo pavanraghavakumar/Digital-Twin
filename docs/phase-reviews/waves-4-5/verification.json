@@ -1,0 +1,1644 @@
+{
+  "reviewed": "2026-12-26",
+  "reviewer": "Codex engineering check",
+  "human_reviewer": null,
+  "scope": "Local verification of the combined working tree. Criteria reproduced verbatim from the linked issues. Evidence links identify checks to run, not a claim of manual acceptance.",
+  "release": "HOLD",
+  "manual_gates": [
+    "Independent named assessment and retest of findings",
+    "Qualified presentation laptop and graphics checks",
+    "Asset rights and human motion review",
+    "First-time Lantern observer in both orders",
+    "Unaided Essential rehearsal with both approvals"
+  ],
+  "issues": [
+    {
+      "number": 52,
+      "step": "4.1",
+      "title": "Validate objectives, activity dependencies and frozen run inputs",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/52",
+      "body_sha256_lf": "179eebbd29219f3351986c914b853d0402d468961fc3510a02ae64ef8e84c20b",
+      "dependencies": [
+        41
+      ],
+      "updated_at": "2026-12-25T13:02:25Z",
+      "coordination": [],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Reject a horizon at or before baseline, missing predecessors, duplicates and invalid resources. Return 422 PLAN_CYCLE naming cycle members.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Stable input order produces equal digests. Changing only a staffing choice alters the input but preserves external conditions. Changing event timing changes conditions.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Incomplete snapshots and foreign references fail before queuing any work.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "remaining": []
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_simulation.py",
+        "backend/tests/test_simulation_engine.py",
+        "backend/tests/access/test_route_matrix.py"
+      ]
+    },
+    {
+      "number": 53,
+      "step": "4.2",
+      "title": "Implement the deterministic discrete-event readiness simulator",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/53",
+      "body_sha256_lf": "c6a419d479933170d5f730773bf4a51df11f00dd605f0b60475193020621d127",
+      "dependencies": [
+        52
+      ],
+      "updated_at": "2026-12-25T13:02:30Z",
+      "coordination": [],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Readiness from 09:30 yields Current 10:15/75 missed, Fast 09:50/120 met and Lean 09:55/75 met. Restricted blocks inspection.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Cover simultaneous releases, unavailable records, insufficient staff, horizon equality and partial charges. Objective requires every condition by deadline and within limits.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Property tests verify identical results without clock, I/O, randomness or runtime metadata. Meet 90% branch coverage.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "remaining": []
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_simulation.py",
+        "backend/tests/test_simulation_engine.py"
+      ]
+    },
+    {
+      "number": 55,
+      "step": "4.2",
+      "title": "Manage versioned plans, a single reference and dismissals",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/55",
+      "body_sha256_lf": "73a4971717fcc8a75de8928f16490fc5d153cff6a59f53ebc39f2f7a50d3d62f",
+      "dependencies": [
+        52
+      ],
+      "updated_at": "2026-12-25T13:02:29Z",
+      "coordination": [
+        54
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "An edit creates runnable version 2 without changing version 1 or its runs. Concurrent edits cannot fork the head.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "A dismissed option remains inspectable. Switching reference leaves exactly one reference. Absence of a reference is supported.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Invalid activities, cross-generation links and unauthorised actions fail without partial versions or misleading events.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "remaining": []
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_options.py",
+        "backend/tests/access/test_route_matrix.py"
+      ]
+    },
+    {
+      "number": 54,
+      "step": "4.3",
+      "title": "Queue, persist and repeat immutable simulation runs with timing",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/54",
+      "body_sha256_lf": "015bed0ee29a3c737af4920dbd1584c4ddb2b3c31abc90d6fa8ce2d0b1b4f4b4",
+      "dependencies": [
+        9,
+        52,
+        53
+      ],
+      "updated_at": "2026-12-25T13:02:30Z",
+      "coordination": [
+        41
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Running the same baseline after a new report returns the captured result. No final activity, digest or result can be edited or appended.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Verify a 30-minute exercise in ≤60 seconds including queue and persistence. Distinct attempts share result_sha256 while retaining independent timing.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        },
+        {
+          "number": 3,
+          "criterion": "Simulate worker death, stale completion, unavailable engine and failed run. Report useful status without corrupting sibling runs.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DT-F04.A1** — A 30-minute exercise returns milestones and an outcome within 60 seconds of the request, including queue time. Two runs with the same input have the same `result_sha256`. Add automated coverage named `test_dt_f04_a1` and record a manual pass.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "**DT-F04.A2** — A report arriving after the baseline changes the picture, but a run on that baseline uses the captured value. Add automated coverage named `test_dt_f04_a2` and record a manual pass.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        },
+        {
+          "number": 6,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "remaining": []
+        },
+        {
+          "number": 7,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "remaining": []
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_simulation.py",
+        "backend/tests/test_simulation_engine.py",
+        "backend/tests/access/test_route_matrix.py"
+      ]
+    },
+    {
+      "number": 56,
+      "step": "4.3",
+      "title": "Search staffing alternatives and explain feasibility and trade-offs",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/56",
+      "body_sha256_lf": "6ad4b2c74886a8f86a40487318f70b145b0bb043776c160ac7f77189810bbf91",
+      "dependencies": [
+        53,
+        55
+      ],
+      "updated_at": "2026-12-25T13:02:29Z",
+      "coordination": [
+        52
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Fast and Lean survive. Both 25-minute mixed plans using 95 and 100 staff-minutes lose to Lean at 75. Repeat ordering is stable.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "For proven shortfalls show constraint, need, available, difference and blocked records. For interacting limits show smallest proven relaxation plus a feasible example or mark minimum undetermined.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Test exactly 2,000 and larger spaces, feasible and incomplete searches, missing reference and equal pairs. Meet 90% branch coverage.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DT-F05.A1** — A readiness-check fixture with two feasible staffing levels returns both, with different time and resource figures and a rationale. Add automated coverage named `test_dt_f05_a1` and record a manual pass.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "**DT-F05.A2** — A fixture needing more staff-hours than allowed names the staff-hour constraint and the shortfall. An edited option has version 2 and can be run. Add automated coverage named `test_dt_f05_a2` and record a manual pass.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        },
+        {
+          "number": 6,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "remaining": []
+        },
+        {
+          "number": 7,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "remaining": []
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_options.py",
+        "backend/tests/access/test_route_matrix.py"
+      ]
+    },
+    {
+      "number": 57,
+      "step": "4.4",
+      "title": "Build baseline selection, run setup and projected result screens",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/57",
+      "body_sha256_lf": "66048ae025e4d3491c116da05063941fd3f45b668f5abbe89f72a5fab37ece64",
+      "dependencies": [
+        41,
+        54
+      ],
+      "updated_at": "2026-12-25T12:26:42Z",
+      "coordination": [
+        52,
+        55
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Save Restricted and Readiness 09:30 snapshots. Inspect their differences and confirm a later report does not change either.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Run the 60-minute reference case and show a 10:15 finish, timing failure and measured speed of at least 30×. Render incomplete, never-started, failed and unavailable-engine states accurately.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Older versions remain runnable. Return from playback preserves context. Pending and failed runs expose appropriate actions.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_simulation.py",
+        "backend/tests/test_simulation_engine.py",
+        "frontend/src/app/dt/planning/planning.spec.ts",
+        "frontend/e2e/planning.spec.ts"
+      ]
+    },
+    {
+      "number": 58,
+      "step": "4.4",
+      "title": "Build the option generator, explanation cards and activity editor",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/58",
+      "body_sha256_lf": "01b508a0cce6ca4eff628511888bc2f687c5177fc8a5a22719f52fee97342536",
+      "dependencies": [
+        55,
+        56
+      ],
+      "updated_at": "2026-12-25T12:26:44Z",
+      "coordination": [
+        54
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "A planner can generate Fast and Lean, explain the difference, revise one into version 2 and submit that exact version. Prior versions remain inspectable.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "An exhausted budget shows the verified shortfall. A bounded unsuccessful search never claims proof of infeasibility.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Test missing predecessor, cycle, stale edit, no reference and read-only user. Preserve input and focus after errors.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_options.py",
+        "frontend/src/app/dt/planning/planning.spec.ts",
+        "frontend/e2e/planning.spec.ts"
+      ]
+    },
+    {
+      "number": 59,
+      "step": "4.4",
+      "title": "Compare saved runs under explicitly matched conditions",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/59",
+      "body_sha256_lf": "b1ff56d6851a846186de15b5ef8e1b60e90bc69ef39ad32135f5ec722b60ffed",
+      "dependencies": [
+        52,
+        54
+      ],
+      "updated_at": "2026-12-25T12:26:45Z",
+      "coordination": [],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Fast versus Lean shows five minutes gained for 45 staff-minutes or 0.75 hours more. Against Current, Fast gains 25 minutes and Lean 20 at unchanged Lean effort.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Changing just the baseline or injection time disqualifies ranking with the specific reason. A blocked plan cannot acquire a synthetic zero finish.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Reject unauthorised or incomplete membership and late additions. Saved comparisons remain stable after option revisions.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DT-F06.A1** — Runs of 20 minutes with 120 staff-minutes and 25 minutes with 75 staff-minutes show 5 minutes gained and 0.75 additional staff-hours for the first. A run from another baseline is identified. Add automated coverage named `test_dt_f06_a1` and record a manual pass.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "remaining": []
+        },
+        {
+          "number": 6,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "remaining": []
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_decision_path.py",
+        "backend/tests/access/test_route_matrix.py"
+      ]
+    },
+    {
+      "number": 63,
+      "step": "4.4",
+      "title": "Expose read-only playback data from a pinned successful run",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/63",
+      "body_sha256_lf": "188ebb4fe18fd844c64748ec13fce9e182c8d77615fe2ef1f5e4ccf69bc8f833",
+      "dependencies": [
+        43,
+        54
+      ],
+      "updated_at": "2026-12-25T12:26:47Z",
+      "coordination": [
+        41
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "New reports or a package upgrade do not change saved activity timing, evidence or totals. A missing original yields timeline fallback.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Incomplete and never-started work stays distinct. Scene metadata cannot override finish, effort or attainment.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Verify unauthorised access is refused and repeated playback writes no report, decision, run or outcome.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "remaining": []
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_simulation.py",
+        "backend/tests/test_simulation_engine.py",
+        "backend/tests/access/test_route_matrix.py"
+      ]
+    },
+    {
+      "number": 60,
+      "step": "4.5",
+      "title": "Record independent approvals and append reasoned decision revisions",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/60",
+      "body_sha256_lf": "772df6af79200287e1837c1acd2d1d1f34f05da04c926aa91802dead85893184",
+      "dependencies": [
+        16,
+        59
+      ],
+      "updated_at": "2026-12-25T13:02:30Z",
+      "coordination": [
+        17
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Reject self-approval, administrator approval, mismatched option, failed run, foreign generation or missing comparison evidence. Audit failure rolls back everything.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Competing revisions yield one successor. The original decision, supporting runs and projection remain readable.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "The latest head controls an unstarted execution. Once started, a later revision can govern only an explicit new attempt.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DT-F06.A2** — After a revision, the first decision and its evidence are still returned, and the second shows who, when and why. Add automated coverage named `test_dt_f06_a2` and record a manual pass.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "remaining": []
+        },
+        {
+          "number": 6,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "remaining": []
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_decision_path.py",
+        "backend/tests/access/test_route_matrix.py"
+      ]
+    },
+    {
+      "number": 61,
+      "step": "4.5",
+      "title": "Build the comparison timeline and preserve replay context",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/61",
+      "body_sha256_lf": "0f2f8f8fb79fbc1dd5bbcfc06da662c115fcafb481531ab89e3d82f3b4675b4e",
+      "dependencies": [
+        59
+      ],
+      "updated_at": "2026-12-25T13:02:29Z",
+      "coordination": [],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Show Current 15 minutes late at 75 staff-minutes, Fast 10 early at 120, Lean 5 early at 75. The Fast versus Lean difference reads five minutes for 45 extra staff-minutes.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Unlike runs remain visible without ranking. Missing completions show no time difference. Live results do not clear an open decision draft.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Verify keyboard, zoom, 360 px, pending and failed run states. The owner can still reach decision controls after closing replay.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        },
+        {
+          "number": 4,
+          "criterion": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_decision_path.py",
+        "frontend/src/app/dt/planning/planning.spec.ts",
+        "frontend/e2e/planning.spec.ts"
+      ]
+    },
+    {
+      "number": 62,
+      "step": "4.6",
+      "title": "Implement owner-only selection and decision history screens",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/62",
+      "body_sha256_lf": "8c523dbf8f33c3be1a512dd3ce271453e5babbe38b05841a44306716362ba428",
+      "dependencies": [
+        60,
+        61
+      ],
+      "updated_at": "2026-12-25T13:02:30Z",
+      "coordination": [],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "At 09:30 approve original Fast with TF-02 assumption and reconsideration if it becomes unavailable. The other runs remain supporting evidence. Exercise Lean separately.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Planner and administrator profiles see no approval form. A stale revision preserves input and prompts reconciliation.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Navigate to a previous revision and open its unchanged report, assumption and run links after a new approval.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_decision_path.py",
+        "frontend/src/app/dt/planning/planning.spec.ts",
+        "frontend/e2e/planning.spec.ts"
+      ]
+    },
+    {
+      "number": 64,
+      "step": "4.6",
+      "title": "Replay saved options from results and comparison at a common cursor",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/64",
+      "body_sha256_lf": "690eea14d0196a2d3c3269602404f842764882449137cb3377b60b27a0866417",
+      "dependencies": [
+        44,
+        45,
+        57,
+        61,
+        63
+      ],
+      "updated_at": "2026-12-25T13:02:30Z",
+      "coordination": [
+        40
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "At 09:50 Fast has finished and Lean has five minutes left. Current finishes at 10:15 and misses. Show correct effort and staffing for all three.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Verify entry and return from both origins, speed changes, seeking, missing models, unknown activity, failed runs and later reports. Reruns change the model only through saved intervals.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Confirm three readiness playbacks in Phase 3 and repeat with delayed, revised and sampled runs in Phase 5.",
+          "remaining": [
+            "Phase 5 case and sampled playback repeat"
+          ]
+        },
+        {
+          "number": 4,
+          "criterion": "**DR-13.T1.** Open each run from both entry points. Check every activity against the saved timeline, including waiting, delay, incomplete and never-started states. Compare finishes and staff-hours to 6.1. Verify identical results after new reports, speed changes and replay. Check failed cases and return to comparison.",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        },
+        {
+          "number": 6,
+          "criterion": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_simulation.py",
+        "backend/tests/test_simulation_engine.py",
+        "frontend/src/app/dt/planning/planning.spec.ts",
+        "frontend/e2e/planning.spec.ts"
+      ]
+    },
+    {
+      "number": 65,
+      "step": "4.7",
+      "title": "Verify the planning path and review early air and harbour animation",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/65",
+      "body_sha256_lf": "8355dcf46cf90030301dc7cc02ce9bf09fb7c85daf67677618694d9c3f421a45",
+      "dependencies": [
+        54,
+        56,
+        62,
+        64
+      ],
+      "updated_at": "2026-12-25T13:02:30Z",
+      "coordination": [
+        41,
+        53,
+        59
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Record the exact planned finish, staff-minutes, met/missed state and speed for each plan. Restricted blocks inspection while Readiness permits it.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "The planner cannot approve. Owner approval at 09:30 retains the two supporting projections and the chosen primary. Changed conditions cannot silently replace that choice.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Attach automated and manual results, preliminary asset review and an independently retested findings list for the phase.",
+          "remaining": [
+            "Named reviewer and independent result",
+            "Artwork, motion and rights approval"
+          ]
+        },
+        {
+          "number": 4,
+          "criterion": "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_simulation.py",
+        "backend/tests/test_simulation_engine.py",
+        "backend/tests/test_options.py",
+        "backend/tests/test_decision_path.py",
+        "frontend/src/app/dt/planning/planning.spec.ts",
+        "frontend/e2e/planning.spec.ts",
+        "tools/essential_rehearsal.py",
+        "tools/assets_trial.py"
+      ]
+    },
+    {
+      "number": 66,
+      "step": "5.1",
+      "title": "Pin approved execution attempts and ingest their recorded outcomes",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/66",
+      "body_sha256_lf": "ceca7fb5f561b77f44e40d96336de4fdcc4cced78b75be7afe2e0c04780161bc",
+      "dependencies": [
+        36,
+        60
+      ],
+      "updated_at": "2026-12-25T12:27:01Z",
+      "coordination": [
+        35
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Changing the decision during execution leaves its projection intact. Later attempts have new IDs even when codes match. No duplicate outcome or simultaneous attempt can commit.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Reject manual, mismatched, cross-exercise, forked and out-of-order observations. Original evidence remains available after correction.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Only the approved version emits outcomes and the selected completion stops its feed. List attempts with windows and primary projections.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DR-02.T5** — Choosing Option B instead of Option A produces outcomes for Option B's activities.",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "remaining": []
+        },
+        {
+          "number": 6,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "remaining": []
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_decision_path.py",
+        "backend/tests/test_execution_races.py",
+        "backend/tests/access/test_route_matrix.py"
+      ]
+    },
+    {
+      "number": 72,
+      "step": "5.1",
+      "title": "Prepare two saved Lantern Basin arrival schedules",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/72",
+      "body_sha256_lf": "3125c3246914d2188428e3700b0fcaefba5696e4dc40d277abe3711563707068",
+      "dependencies": [
+        23,
+        54
+      ],
+      "updated_at": "2026-12-25T12:27:02Z",
+      "coordination": [
+        52
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Story A arrives at 37 and 39, Met with 2 of 2. Story B arrives at 37 with the second incomplete at horizon, Missed with 1 of 2.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Changing only the second Story A duration to eleven moves arrival to 41 and changes the deadline result to Missed. The original remains replayable.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Changing authored effects never changes run digests, scheduling, objective or evidence. No North Hall decision selects a story.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DR-14.T4 · Changed arrival.** In a fresh copy of Story A change only the second duration from nine to eleven minutes. Its arrival moves from minute 39 to 41. At 40 the map, timeline, count and result change from two arrivals and Met to one arrival and Missed. Later completion does not change the deadline result. Reopen the original run to verify its original figures. The same artwork, encounter and scripted forecast play in both runs.",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "remaining": []
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_storyboard.py",
+        "frontend/e2e/lantern/verify.spec.ts",
+        "frontend/e2e/story-scorecard/lantern.spec.ts"
+      ]
+    },
+    {
+      "number": 74,
+      "step": "5.1",
+      "title": "Author the shared Lantern Basin opening and two captioned endings",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/74",
+      "body_sha256_lf": "bac200bfccca8657776e0add996acf1b48094fa4bbbd8ecf21aea993838a5c33",
+      "dependencies": [
+        22
+      ],
+      "updated_at": "2026-12-25T12:27:03Z",
+      "coordination": [],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Both branches share identical 0, 15 and 18 second frames. Forecast appears at 12, verdict stays hidden until 22 and persistent damage agrees with the end-state register below.",
+          "remaining": [
+            "Artwork, motion and rights approval"
+          ]
+        },
+        {
+          "number": 2,
+          "criterion": "Verify both crew members remain visible, captions match actions and each impact updates model, symbol and text together. Reset restores the pristine opening.",
+          "remaining": [
+            "Artwork, motion and rights approval"
+          ]
+        },
+        {
+          "number": 3,
+          "criterion": "The asset files contain no computed arrival, attainment or operational behaviour. Team arrivals follow saved activity bindings, including the changed-duration fixture.",
+          "remaining": [
+            "Artwork, motion and rights approval"
+          ]
+        },
+        {
+          "number": 4,
+          "criterion": "Deliver local files with unique instance IDs, rights, revision, checksums, three detail levels, captions and near/far inspection evidence. Record tested and missing counts.",
+          "remaining": [
+            "Artwork, motion and rights approval"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Attach the versioned inventory or review report, including the worked example, both failure cases and any remaining proxy, rights or quality gaps.",
+          "remaining": [
+            "Artwork, motion and rights approval"
+          ]
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_storyboard.py",
+        "frontend/e2e/lantern/verify.spec.ts",
+        "frontend/e2e/story-scorecard/lantern.spec.ts"
+      ]
+    },
+    {
+      "number": 67,
+      "step": "5.2",
+      "title": "Author Fast and Lean execution reports and the late update",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/67",
+      "body_sha256_lf": "abcbd1b6ba691d7a24a3e1efb9b70f42d20d36914f694fa4b05d7d28af1d190f",
+      "dependencies": [
+        40,
+        66
+      ],
+      "updated_at": "2026-12-25T13:02:32Z",
+      "coordination": [],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Fast finishes EQUIP at 09:39, INSPECT at 09:49 and REPORT at 09:54 for 136 staff-minutes or 2.27 hours. Lean finishes at 09:59 for 83 or 1.38 hours.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Check exact pause points, the 09:40 receipt and Fast 09:49 completion at 1×, 2× and 4×. A batch crossing a milestone cannot move its time.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "The unchosen branch stays projected. Reset reproduces each branch independently. Never combine this delay with the six-minute sensitivity case.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        },
+        {
+          "number": 4,
+          "criterion": "**DR-02.T3** — Verify all speeds on full intervals. Check shorter intervals at pause points and event receipt at 09:40 and completion at 09:49 at every speed.",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "remaining": []
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_decision_path.py",
+        "backend/tests/test_execution_races.py",
+        "tools/essential_rehearsal.py"
+      ]
+    },
+    {
+      "number": 68,
+      "step": "5.2",
+      "title": "Rebuild the picture as known at any exercise instant",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/68",
+      "body_sha256_lf": "3ff76812246a6ab0339360500fa06e054dd0051feec4f4629be698e33dc162f6",
+      "dependencies": [
+        27,
+        29,
+        66
+      ],
+      "updated_at": "2026-12-25T13:02:31Z",
+      "coordination": [
+        28
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "The 09:26 observation is absent at 09:30 and present at 09:40. The conflict stays open until the 09:45 closing report.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Exercise equal timestamps, late outcomes, corrections and withdrawals. A later revision never replaces the decision visible at an earlier cursor.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "A full rebuild agrees with live state at the last confirmed instant. Replay causes no feed, clock or evidence writes.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "remaining": []
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_decision_path.py",
+        "backend/tests/access/test_route_matrix.py"
+      ]
+    },
+    {
+      "number": 73,
+      "step": "5.2",
+      "title": "Validate story bindings and compute paired deadline frames",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/73",
+      "body_sha256_lf": "8cbf7aad633bb79766937c004dcbc337a0ab598cefbaf81950c78113d55f4ad9",
+      "dependencies": [
+        43,
+        63,
+        72
+      ],
+      "updated_at": "2026-12-25T13:02:30Z",
+      "coordination": [
+        22
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Reject mixed versions, wrong branch, missing references, duplicate stories, early reveal and unauthorised pairs. Revalidate restored versions and current access.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "At 40 the normal pair reads 2/2 Met and 1/2 Missed. A 41-minute arrival stays visible later without changing the deadline frame.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Both read operations leave all reports, decisions, runs and outcomes unchanged.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DR-14.T3 · Packages and reads.** Reject missing references, mixed versions, unauthorised run pairs, duplicate stories, premature verdicts and authored result overrides. Verify both reads, restored versions and unchanged readiness evidence.",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "remaining": []
+        },
+        {
+          "number": 6,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "remaining": []
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_storyboard.py",
+        "frontend/e2e/lantern/verify.spec.ts",
+        "frontend/e2e/story-scorecard/lantern.spec.ts",
+        "backend/tests/access/test_route_matrix.py"
+      ]
+    },
+    {
+      "number": 69,
+      "step": "5.3",
+      "title": "Calculate execution-specific variance and preserve review notes",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/69",
+      "body_sha256_lf": "5957e727f7072a256bc4b36c90d14c1673ed015a4b3ec102c556efc79e24f1c5",
+      "dependencies": [
+        66,
+        68
+      ],
+      "updated_at": "2026-12-25T13:02:34Z",
+      "coordination": [
+        60
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Fast shows 09:50 versus 09:54, +4 minutes from inspection, +16 staff-minutes and six minutes remaining. A missing activity reads “No outcome observed” without numeric variance.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Test reused codes across attempts, unmatched legacy evidence, competing note edits and earlier review instants. Corrections never overwrite original observations.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Closing, restarting and reopening preserves notes, owners and original exercise times.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DT-F07.A1** — A 20-minute projection and 24-minute outcome show a 4-minute delay, with links to the decision and its reports. Add automated coverage named `test_dt_f07_a1` and record a manual pass.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "**DT-F07.A2** — A report received after the decision is absent from the replay at the decision time and present later. A note is returned after the exercise is closed and reopened. Add automated coverage named `test_dt_f07_a2` and record a manual pass.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        },
+        {
+          "number": 6,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "remaining": []
+        },
+        {
+          "number": 7,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "remaining": []
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_decision_path.py",
+        "backend/tests/access/test_route_matrix.py"
+      ]
+    },
+    {
+      "number": 77,
+      "step": "5.3",
+      "title": "Exercise feed interruption, concurrency and clock recovery under R2",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/77",
+      "body_sha256_lf": "bf99f06718ea336f15a245d892164ff1ede03ee95ee39736667abb435c0c2f37",
+      "dependencies": [
+        37,
+        38,
+        66,
+        67
+      ],
+      "updated_at": "2026-12-25T13:02:33Z",
+      "coordination": [
+        29
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Run DR-02.T1–T5, including ≥18 commits per active exercise in 60 seconds at 1×, all interval lengths, exact stops, 09:40 receipt, Fast 09:49 completion and Lean-only outcomes.",
+          "remaining": [
+            "Repeat on presentation hardware with independent review"
+          ]
+        },
+        {
+          "number": 2,
+          "criterion": "No drift, skipped interval, duplicate, cross-generation write or partial stream exposure is observed. Unrelated work remains available.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Run a dedicated continuous feed for 30 uninterrupted wall minutes at 4× with story pauses off. Record contention and restart results.",
+          "remaining": [
+            "Repeat on presentation hardware with independent review"
+          ]
+        },
+        {
+          "number": 4,
+          "criterion": "**R2 · Transactions** — Interrupt every feed stage, replay a receipt, race confirmation against pause or reset and submit an expired worker result. Confirm one publication and no time drift. Check per-field conflicts, stale periods and out-of-order receipts.",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_decision_path.py",
+        "backend/tests/test_wave3.py",
+        "backend/tests/test_worker.py",
+        "backend/tests/test_execution_races.py",
+        "tools/interrupt_rehearsal.py",
+        "tools/wave3_rehearsal.py"
+      ]
+    },
+    {
+      "number": 70,
+      "step": "5.4",
+      "title": "Build the decision review, evidence cursor and reviewer actions",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/70",
+      "body_sha256_lf": "8d0a2a6a7dcd49950cb10ab6abf2868c710b8fc0cc6bfe5122c6b11bb88a930c",
+      "dependencies": [
+        68,
+        69
+      ],
+      "updated_at": "2026-12-25T13:02:34Z",
+      "coordination": [],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Switch between 09:30 and 09:40 to reveal the late report only at receipt. Fast shows inspection 15→19 minutes and effort 120→136. Missing outcomes have no variance.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "A reviewer can save a lesson and a follow-up with owner and date, correct a note and find both after reopen. Invalid targets and incomplete follow-ups fail beside the fields.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Test keyboard, focus, protected drafts, restored selection and live updates with two executions sharing codes.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        },
+        {
+          "number": 4,
+          "criterion": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_decision_path.py",
+        "frontend/src/app/dt/planning/planning.spec.ts",
+        "frontend/e2e/planning.spec.ts",
+        "tools/essential_rehearsal.py"
+      ]
+    },
+    {
+      "number": 71,
+      "step": "5.4",
+      "title": "Apply prepared updates in sequence and preserve offline reopening",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/71",
+      "body_sha256_lf": "69c8a76e3e32494b0c293cf72aea67c058929e7ef70dc75304b950a74c060e9f",
+      "dependencies": [
+        24,
+        25,
+        26,
+        69
+      ],
+      "updated_at": "2026-12-25T13:02:33Z",
+      "coordination": [
+        16
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Duplicate, conflicting, stale or out-of-order updates fail without partial publication. A late observation cannot roll back current state.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "With networking off, import, open, process a report, apply an update, simulate and approve. Restart API, worker and feed and retrieve the decision and note at original exercise times.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Confirm the browser contacts only its local origin and the application never probes external addresses.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DT-F08.A1** — Open an exercise, process a report, run an option and record a decision. Add automated coverage named `test_dt_f08_a1` and record a manual pass.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "**DT-F08.A2** — Restart all programs, reopen the exercise, and retrieve the decision and its note with their original exercise times. Add automated coverage named `test_dt_f08_a2` and record a manual pass.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        },
+        {
+          "number": 6,
+          "criterion": "Exercise the allowed and denied paths, including an out-of-scope or stale request. Verify synthetic origin and audit behaviour, then update the applicable API contract and tests.",
+          "remaining": []
+        },
+        {
+          "number": 7,
+          "criterion": "Add reproducible tests for the worked example and both edge cases above. Record the observed result, including state that must remain unchanged on failure.",
+          "remaining": []
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_decision_path.py",
+        "backend/tests/test_wave3.py",
+        "backend/tests/test_archives.py",
+        "backend/tests/test_legacy.py",
+        "backend/tests/test_wave45_recovery.py",
+        "frontend/src/app/dt/planning/planning.spec.ts",
+        "frontend/e2e/planning.spec.ts",
+        "backend/tests/access/test_route_matrix.py",
+        "tools/essential_rehearsal.py"
+      ]
+    },
+    {
+      "number": 75,
+      "step": "5.5",
+      "title": "Play either fictional story and unlock fair side-by-side endings",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/75",
+      "body_sha256_lf": "6c29d52cdc2348ecea32fbf6c5bf6dcb25da5cb017ed8b48de8a8a5d37b3b81f",
+      "dependencies": [
+        45,
+        46,
+        70,
+        73,
+        74
+      ],
+      "updated_at": "2026-12-25T13:02:35Z",
+      "coordination": [],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Seeking straight to the end gives no credit for unseen intervals. Both orders work. At 21.9 seconds there is no verdict, at 22 it appears, at 40 freeze the count and hold through 45.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "Backward seeks hide later cues. Verify pause mid-effect, reset, sign-out, reduced motion, keyboard, graphics fallback, both banners and a fresh paused refresh.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        },
+        {
+          "number": 3,
+          "criterion": "Skip or close restores originating cursor, notes, filter, focus and selection with no readiness write. An invalid pair explains the missing prerequisite.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DR-14.T2 · Replay and comparison.** Play both orders. Match frames at 0, 15 and the 18-second handoff. Confirm no verdict at 21.9 seconds and the correct authored verdict at 22. Check attendance at 40, hold at 45 and all rows of 6.5. Test pause mid-effect, backward seek, skipping to the end, reset, story switch, reduced motion, refresh, sign-out, skip, and return to both origins. Check both banners and unchanged decision evidence.",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Verify keyboard and narrow-screen use, authorised actions, synthetic labels, and loading, empty, error and recovery states. Update the user guide and automated page tests.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        },
+        {
+          "number": 6,
+          "criterion": "Exercise the worked example and both failure cases with the real client. Record the visible result, keyboard path and recovery after the interrupted or invalid state.",
+          "remaining": [
+            "Independent keyboard, narrow-screen and browser review"
+          ]
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_storyboard.py",
+        "frontend/e2e/lantern/verify.spec.ts",
+        "frontend/e2e/story-scorecard/lantern.spec.ts"
+      ]
+    },
+    {
+      "number": 78,
+      "step": "5.5",
+      "title": "Verify decision, execution and evidence invariants under R3",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/78",
+      "body_sha256_lf": "86efdd42847a1b7eb8352d5729dce937b87de9b080c0d6cf28ab599ab3382417",
+      "dependencies": [
+        60,
+        66,
+        69
+      ],
+      "updated_at": "2026-12-25T13:02:34Z",
+      "coordination": [
+        41,
+        54,
+        59
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Only one racing revision wins. Earlier links and projection remain intact and a newer head cannot redirect an active attempt.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "At each instant recorded minus projected matches the correct source, with no calculated variance for missing or ambiguous outcomes.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Every invalid publication produces neither partial data nor a misleading stream event. Capture evidence from both HTTP and browser workflows.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**R3 · Evidence** — Exercise competing decisions, revised executions sharing activity codes, unmatched outcomes, superseded evidence, immutable completed runs and stale versions. Verify exact projection and variance at each instant.",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_simulation.py",
+        "backend/tests/test_simulation_engine.py",
+        "backend/tests/test_decision_path.py",
+        "backend/tests/test_wave3.py",
+        "backend/tests/test_execution_races.py",
+        "frontend/e2e/planning.spec.ts",
+        "tools/essential_rehearsal.py"
+      ]
+    },
+    {
+      "number": 79,
+      "step": "5.5",
+      "title": "Verify offline archive restore, retention and rollback under R4",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/79",
+      "body_sha256_lf": "48058eabe380ea671b354ce22654b234a9b08f832aca488630c0060d4c10b5ce",
+      "dependencies": [
+        6,
+        7,
+        38,
+        71
+      ],
+      "updated_at": "2026-12-25T13:02:33Z",
+      "coordination": [
+        5
+      ],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "After restart compare original hashes, identities, counts, timestamps, exact replay and current grants. An unavailable original never resolves to newer artwork.",
+          "remaining": []
+        },
+        {
+          "number": 2,
+          "criterion": "A failed or interrupted operation exposes only the previous or fully verified state. Unrelated scopes continue and the last verified copy survives rotation failure.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Record separate results for scoped and global reset, legacy fallback and real archive restore, including inactive lease rejection.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**R4 · Recovery** — Test old packages, missing original models, version changes, disk full, interrupted restore and rollback. Compare checksums, user permissions, counts, original timestamps and replay after a disconnected restart.",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_decision_path.py",
+        "backend/tests/test_wave3.py",
+        "backend/tests/test_archives.py",
+        "backend/tests/test_legacy.py",
+        "backend/tests/test_wave45_recovery.py",
+        "tools/rehearse.py"
+      ]
+    },
+    {
+      "number": 108,
+      "step": "5.5a",
+      "title": "Compare two fully synthetic Lantern Basin battle stories with an offline 3D scorecard",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/108",
+      "body_sha256_lf": "2f58bdc94a404956336ff53587a3fb957cac4ee2e864f2a93c4e285438cf4415",
+      "dependencies": [
+        72,
+        73,
+        74,
+        75
+      ],
+      "updated_at": "2026-12-25T16:01:06Z",
+      "coordination": [],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "A reviewer verifies that every scenario input and asset is fictional, locally packaged and traceable to the approved manifest. Real, external, unknown-origin and tampered inputs are rejected using artificial negative-test fixtures.",
+          "remaining": [
+            "Artwork, motion and rights approval",
+            "First-time observer and accessible viewing assessment"
+          ]
+        },
+        {
+          "number": 2,
+          "criterion": "Both story orders work offline from Geography and Review. With the network disconnected, there are no external resource requests. Synthetic and scripted labels remain visible.",
+          "remaining": [
+            "First-time observer and accessible viewing assessment"
+          ]
+        },
+        {
+          "number": 3,
+          "criterion": "Viewers can use both 3D modes, reduced motion, keyboard controls, readable captions and a text-only comparison without WebGL. Focus returns correctly on Skip, exit and error.",
+          "remaining": [
+            "First-time observer and accessible viewing assessment"
+          ]
+        },
+        {
+          "number": 4,
+          "criterion": "Skipped intervals cannot unlock the result. Continuous playback or complete accessible stepping unlocks it. Seeking, switch, reset, replay and session invalidation obey the rules above.",
+          "remaining": []
+        },
+        {
+          "number": 5,
+          "criterion": "The original pair, changed A, equality at the deadline, tie and incomplete cases produce the exact expected scores. Cosmetic changes have no effect.",
+          "remaining": []
+        },
+        {
+          "number": 6,
+          "criterion": "Failed, mixed-version, unauthorised or malformed pairs show no score or stale result. A revoked session clears displayed evidence. Another exercise cannot access the comparison.",
+          "remaining": []
+        },
+        {
+          "number": 7,
+          "criterion": "The scorecard never alters plans, saved runs, approval history, or scripted events. The existing player and walkthrough still pass their regression checks.",
+          "remaining": []
+        },
+        {
+          "number": 8,
+          "criterion": "Attach the build and package revisions, provenance review, unit and browser results, both viewing orders, accessible fallback and disconnected-run evidence to this issue. Record unresolved findings before #76 signs off.",
+          "remaining": [
+            "Named reviewer and independent result",
+            "Artwork, motion and rights approval",
+            "First-time observer and accessible viewing assessment"
+          ]
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_storyboard.py",
+        "frontend/e2e/lantern/verify.spec.ts",
+        "frontend/e2e/story-scorecard/lantern.spec.ts"
+      ]
+    },
+    {
+      "number": 76,
+      "step": "5.6",
+      "title": "Verify Lantern Basin visuals, isolation and changed arrivals offline",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/76",
+      "body_sha256_lf": "4c6097757d85f27e025558160e641ad1845fbe127132433e97b3af2e5780483c",
+      "dependencies": [
+        72,
+        73,
+        74,
+        75
+      ],
+      "updated_at": "2026-12-25T13:02:33Z",
+      "coordination": [],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "Record DR-14.T1, DR-14.T2, DR-14.T3 and DR-14.T4 separately. Preserve matched opening frames, both deadlines and a 45-second hold.",
+          "remaining": [
+            "First-time observer and accessible viewing assessment"
+          ]
+        },
+        {
+          "number": 2,
+          "criterion": "Map, count, model, list and timeline change at 40 for the modified run. Forecast, scripted effects and original projection remain identical.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Confirm readiness state before and after Skip, playback and return. Any missing required test restricts sign-off to Core preview.",
+          "remaining": []
+        },
+        {
+          "number": 4,
+          "criterion": "**DR-14.T1 · Visual review.** Play both scenes offline at 1×. Ask a first-time viewer to identify who fired first, how the teams protected themselves, when they returned fire and which vehicles were hit before the summary appears. Check the camera, recoil, flashes, impacts, stopped wheels and persistent damage against 6.5. Confirm the models, labels and map agree. Repeat with fixed overview, keyboard, reduced motion and the accessible fallback.",
+          "remaining": [
+            "First-time observer and accessible viewing assessment"
+          ]
+        },
+        {
+          "number": 5,
+          "criterion": "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_storyboard.py",
+        "frontend/e2e/lantern/verify.spec.ts",
+        "frontend/e2e/story-scorecard/lantern.spec.ts"
+      ]
+    },
+    {
+      "number": 80,
+      "step": "5.7",
+      "title": "Rehearse the eight-minute North Hall demo with both approvals",
+      "url": "https://github.com/pavanraghavakumar/Digital-Twin/issues/80",
+      "body_sha256_lf": "42ee4c5ac8983c17f99f5e7ec41fe3efb3e21ae322f76f39a940e6ce57ff8be6",
+      "dependencies": [
+        67,
+        70,
+        71,
+        76,
+        77,
+        78,
+        79
+      ],
+      "updated_at": "2026-12-25T13:02:33Z",
+      "coordination": [],
+      "acceptance_criteria": [
+        {
+          "number": 1,
+          "criterion": "DR-05.T1 automates every step and DR-05.T2 records unaided human results. Each runs Fast twice with a verified scoped reset between, then Lean separately. All ten records and both snapshots reconcile.",
+          "remaining": [
+            "DR-05.T2 unaided Fast, Fast and Lean"
+          ]
+        },
+        {
+          "number": 2,
+          "criterion": "Fast records 09:54/136 and Lean 09:59/83 with the correct deadline margins. Only the approved branch has outcomes. Other users and exercises survive reset.",
+          "remaining": []
+        },
+        {
+          "number": 3,
+          "criterion": "Attach the four F07–F08 results, final feed checks, R2–R4, ground-scene laptop run and both Lantern orders to the Phase 4 review. Resolve and retest findings.",
+          "remaining": [
+            "Repeat on presentation hardware with independent review"
+          ]
+        },
+        {
+          "number": 4,
+          "criterion": "Record the worked example and both edge cases with actual evidence, named reviewer and tested revision. Any missing sign-off evidence stays explicitly open.",
+          "remaining": [
+            "Named reviewer and independent result"
+          ]
+        }
+      ],
+      "verification_sources": [
+        "backend/tests/test_decision_path.py",
+        "backend/tests/test_wave3.py",
+        "frontend/e2e/planning.spec.ts",
+        "tools/essential_rehearsal.py",
+        "tools/interrupt_rehearsal.py",
+        "tools/wave3_rehearsal.py"
+      ]
+    }
+  ],
+  "build": {
+    "base": "8b3e0911b23e022c874b75bb74eaa41a460da576",
+    "file_count": 415,
+    "sha256": "c21088631f5d31c9660dcc66eade8dd4be068ceecb5f4b42fac4998412006c95",
+    "pins": {
+      "contracts/openapi.json": "e63ea473513a77a37e7d4fd5dc3f7c057802d91427d6aa8ac1f763afff01df11",
+      "frontend/src/app/core/openapi.ts": "4766ab9098741a0b1757519431f801a6e88d27a9906deb9a72b5613893d061d4",
+      "fixtures/EX-NORTH-01/exercise.json": "4ce62487b503993e6e017d29b109f2110e054fc1371b2d1fc5921dd680fb7e46",
+      "fixtures/EX-LANTERN-01/exercise.json": "634a6b96b52b75cb5e7ba979607df499b65ab4bb8a530f2bb0dfd3024032d0b1"
+    },
+    "algorithm": "Sort normalized Git blobs under .github, backend, contracts, fixtures, frontend and tools by path. Hash each path, tab, lowercase SHA-256 of its contents and LF as one concatenated UTF-8 byte string.",
+    "scope": "Frozen browser candidate including the final feed notification change. Separate concurrent login UI edits after the snapshot are excluded.",
+    "prior_to_feed_wakeup_sha256": "fc41f4b628b6a4c2baaeb9df6b7700c08ee23fa973477865b00aed77ab11ebac",
+    "browser_bundle_sha256": "4c20ac7c7c6d2bb8644c3d6a3833269cea06bb25dfa664841196f0d680b9dd04",
+    "browser_bundle_method": "Same path and digest algorithm for the built assets relative to frontend/dist/aimi/browser, using their exact bytes."
+  }
+}

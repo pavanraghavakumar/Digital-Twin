@@ -1,0 +1,90 @@
+{
+  "description": "Dated engineering runs on successive main workspace snapshots. Focused suites overlap and are not additive. Local logs withheld because diagnostic traces can contain private paths, test IDs and authentication material.",
+  "release_accepted": false,
+  "backend_full": {
+    "observed": "608 passed, 1 warning in 472.51s",
+    "finished_utc": "2026-12-25T21:02:05.427028+00:00",
+    "local_log_sha256": "edabfdbb21e55dd9eefa00f5bd17c159af1681809c4150b8dfcf5887c6508a3b"
+  },
+  "revised_information_and_access": {
+    "observed": "68 passed, 1 warning in 215.88s",
+    "finished_utc": "2026-12-25T20:42:32.643650+00:00",
+    "local_log_sha256": "d3cb5cfd86cefc2f8f7d8e4053588c935213cdf7314c18b2c2b8aac01586b982"
+  },
+  "gate_and_queue_recheck": {
+    "observed": "49 passed in 62.83s",
+    "finished_utc": "2026-12-25T20:49:31.893686+00:00",
+    "local_log_sha256": "d682bd09e3201f1d31cbf2f0461f4be7e6062d5b4b7629ae539ee72bef3384b8"
+  },
+  "angular": {
+    "observed": "Tests  158 passed (158)",
+    "finished_utc": "2026-12-25T20:22:59.990851+00:00",
+    "local_log_sha256": "660139bd2f199cc0f3f4c6d1e37d0b13c1e1f64dd3cf9ca906b052e6f35329ed"
+  },
+  "browser_before": {
+    "observed": "1 failed, 5 skipped, 55 passed",
+    "finished_utc": "2026-12-25T20:32:26.966892+00:00",
+    "local_log_sha256": "144061fc6b837095d10951e901baf157e18786225641e334b1fe8ae014c34945"
+  },
+  "isolated_yard": {
+    "observed": "1 passed (33.9s)",
+    "finished_utc": "2026-12-25T20:33:52.359977+00:00",
+    "local_log_sha256": "32a65183a4e9365589745db1673e17b008b14543fa7e59bfe6356c7d1ad4aad0"
+  },
+  "chrome_standard": {
+    "observed": "5 skipped\r\n  56 passed (9.1m)",
+    "finished_utc": "2026-12-25T20:45:53.661877+00:00",
+    "local_log_sha256": "ca171fe788cb2296599b885aae8eb6cb4e568dc9d982a19103b906786bbf563b"
+  },
+  "chrome_profile": {
+    "observed": "1 passed (22.4s)",
+    "finished_utc": "2026-12-25T20:24:29.967546+00:00",
+    "local_log_sha256": "45e02a5bcac2a9e0cc2f65ec1902e833201c8fe0713591d0be5ceaed6cdb5f19"
+  },
+  "classified": {
+    "backend_warning": "Upstream deprecation warning for Starlette TestClient with httpx.",
+    "angular_before": "156 passed, two router cases exceeded their five-second limit under contention. Rerun with bounded workers retained the time limits.",
+    "chrome_before": "Yard feed did not advance inside the wait. Isolated and integrated repeats passed. The original timeout's cause is not independently established.",
+    "opt_in": "Four 90-second Lantern presentations and the five-session latency run are opt-in and counted separately.",
+    "package": "Two scopes restored in package verification. See separate signed-media evidence for the complete installation and restore."
+  },
+  "branch_coverage": {
+    "fusion": [
+      56,
+      56
+    ],
+    "picture": [
+      296,
+      304
+    ],
+    "simulation": [
+      165,
+      168
+    ],
+    "options": [
+      124,
+      128
+    ],
+    "batches": [
+      77,
+      80
+    ]
+  },
+  "firefox_observations": [
+    "PASS Firefox ESR 153.9.0 English shell, synthetic origin, null, effort details, loopback-only resources and normal-width layout.",
+    "PASS native 200% zoom, dialog and table at 1366 to 683 CSS px.",
+    "PASS Firefox ESR 200% zoom, keyboard sign-in, role visibility, users, settings, audit detail and sign-out.",
+    "PASS Firefox ESR keyboard access to planning, approval history and review at 200% zoom.",
+    "PASS Firefox ESR 200% zoom, exercise selection, keyboard evidence, both banners and Yard playback."
+  ],
+  "chrome_real_time": {
+    "observed": "4 passed (6.7m)",
+    "finished_utc": "2026-12-25T20:52:46.874651+00:00",
+    "local_log_sha256": "03888daa33bdf443a83c5f9e0c0499836f4d2e7995a8d6f9f7828e43e1dea671"
+  },
+  "chrome_profile_repeat": {
+    "observed": "1 passed (19.4s)",
+    "finished_utc": "2026-12-25T20:53:09.818180+00:00",
+    "local_log_sha256": "82c325a447789009e06256e03ba22af00aa9814a17c79f3d808c861caf65679f"
+  }
+}

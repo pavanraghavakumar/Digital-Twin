@@ -51,10 +51,11 @@ export class Results<T extends Page> {
       <app-problem-panel [problem]="problem" [stale]="state().state() === 'stale'" />
     }
     @if (state().checked(); as checked) {
-      <p class="stamp">Last verified <time>{{ checked | date:'HH:mm:ss' }}</time></p>
+      <p class="stamp">Last verified <time>{{ checked | date:'HH:mm:ss' }}</time>@if(label()){ · {{label()}}}</p>
     }`,
 })
 export class LoadStatusComponent {
+  readonly label = input('');
   readonly state = input.required<Pick<Snapshot<unknown>, 'checked' | 'state' | 'problem' | 'busy'>>();
 }
 
@@ -62,7 +63,7 @@ export class LoadStatusComponent {
   selector: 'app-pager',
   template: `
     <div class="paging">
-      <span role="status">Page {{ results().previous().length + 1 }} · {{ results().snapshot.value()?.total }} results</span>
+      <span role="status">Page {{ results().previous().length + 1 }} · {{ results().snapshot.value()?.total }} {{results().snapshot.value()?.total===1?'result':'results'}}</span>
       <div>
         <button type="button" class="quiet" [disabled]="!results().previous().length || results().snapshot.busy()"
           (click)="results().back()">Previous</button>

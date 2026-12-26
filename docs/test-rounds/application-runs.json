@@ -1,0 +1,159 @@
+{
+  "remaining-full": {
+    "sha256": "a38947976627355797b2ee8fa9e04ca5fbe6ce83f9aa9971f65a8f8e7ce0ae0e",
+    "finished_utc": "2026-12-26T08:33:42.417196+00:00",
+    "summary": [
+      "666 passed, 1 warning in 1522.41s (0:25:22)"
+    ]
+  },
+  "qa-final-added": {
+    "sha256": "bf0b0967c3c3ad2e622ab2c1ed23b0746911e7e8191b8c308148f0254e076cbe",
+    "finished_utc": "2026-12-26T08:29:38.821142+00:00",
+    "summary": [
+      "37 passed, 1 warning in 70.50s (0:01:10)"
+    ]
+  },
+  "release-front": {
+    "sha256": "99be5ed585c7dc2f46e0ea57c6b314e52899add6593d1d0c9c74afea61e0b020",
+    "finished_utc": "2026-12-26T09:10:16.913765+00:00",
+    "summary": [
+      "Application bundle generation complete. [40.647 seconds] - 2026-12-26T09:08:44.153Z",
+      "Tests  202 passed (202)",
+      "Application bundle generation complete. [74.839 seconds] - 2026-12-26T09:10:16.228Z"
+    ]
+  },
+  "info-final": {
+    "sha256": "17d6217cf8a724181cda1d16302e0bcf5d634f2d6c20efd301b8688489183b2a",
+    "finished_utc": "2026-12-26T09:21:13.371784+00:00",
+    "summary": [
+      "18 passed, 1 warning in 58.58s"
+    ]
+  },
+  "confirmed-race": {
+    "sha256": "f8ed596ba2090e7f597dfbafcefb76e54df608d13bccb657398c98f49457354c",
+    "finished_utc": "2026-12-26T09:19:57.219093+00:00",
+    "summary": [
+      "Counter({'ok': 144})"
+    ]
+  },
+  "final-chrome": {
+    "sha256": "5c5fb1a41d1868c6230f91424785186e381d59981d870df267e34f1d46c30137",
+    "finished_utc": "2026-12-26T09:03:09.989727+00:00",
+    "summary": [
+      "6 skipped",
+      "60 passed (10.0m)"
+    ]
+  },
+  "final-edge": {
+    "sha256": "82070706d5eda19bb4f51eaccafedc4e6e71749f051217e40718930cd23283f7",
+    "finished_utc": "2026-12-26T09:08:02.003677+00:00",
+    "summary": [
+      "27 passed (4.8m)"
+    ]
+  },
+  "qa-esr": {
+    "sha256": "b01f39594ffcf1c8178931790cf10f4d9648b7ac4c4fd3f90dc28a87724d2c58",
+    "finished_utc": "2026-12-26T08:39:53.404209+00:00",
+    "summary": [
+      "PASS Firefox ESR 153.9.0 English shell, synthetic origin, null, effort details, loopback-only resources and normal-width layout.",
+      "PASS native 125 % zoom, dialog and table at 1093 CSS px.",
+      "PASS native 150 % zoom, dialog and table at 911 CSS px.",
+      "PASS native 200 % zoom, dialog and table at 683 CSS px.",
+      "PASS native 200% zoom, dialog and table at 1366 to 683 CSS px.",
+      "PASS Firefox ESR 200% zoom, keyboard sign-in, role visibility, users, settings, audit detail and sign-out.",
+      "PASS Firefox ESR keyboard access to planning, approval history and review at 200% zoom.",
+      "PASS Firefox ESR 200% zoom, exercise selection, keyboard evidence, both banners and Yard playback."
+    ]
+  },
+  "qa-1x": {
+    "sha256": "f91bc6085aa2b8623553697cdde0c81cc5679221ae8e7288cd2d030f51495824",
+    "finished_utc": "2026-12-26T08:46:41.898729+00:00",
+    "summary": [
+      "4 passed (6.8m)"
+    ]
+  },
+  "qa-scenes": {
+    "sha256": "ab84d6030783b5c4cf3394b4ab085d09903b876df10a9c376806ce765eaeb5ee",
+    "finished_utc": "2026-12-26T08:48:32.233981+00:00",
+    "summary": [
+      "1 passed (32.1s)"
+    ]
+  },
+  "qa-latency": {
+    "sha256": "365c5fc29c8d4f6ece989034625ad2812ce176734bb2f092e2cf172b5000ad50",
+    "finished_utc": "2026-12-26T08:34:42.686115+00:00",
+    "summary": [
+      "1 passed (23.2s)"
+    ]
+  },
+  "qa-rate": {
+    "sha256": "bb12e12e0c08f7eee8130cb8add10bf9935b6eb0c9bd39280c45207985730e5c",
+    "finished_utc": "2026-12-26T08:36:09.275627+00:00",
+    "summary": []
+  },
+  "edge-cpu": {
+    "sha256": "30ca399e065e96d691481244b5bcb14754a6782fb827d30f54facc42c8be988c",
+    "finished_utc": "2026-12-26T09:02:29.338453+00:00",
+    "summary": [
+      "5 passed (3.1m)"
+    ]
+  },
+  "live-chrome": {
+    "sha256": "646a17ae1450ce16701b8ba6ec0f4e92633de63cadd4f392ca77c46c85b9c0ac",
+    "finished_utc": "2026-12-26T08:55:49.996574+00:00",
+    "summary": [
+      "5 passed (23.4s)"
+    ]
+  },
+  "live-review": {
+    "sha256": "7ee13d0c2e77362c9de16ae72fa54f7f69ac8357da7dacb0ae35820d473502c4",
+    "finished_utc": "2026-12-26T09:17:35.876801+00:00",
+    "summary": [
+      "5 passed (29.0s)"
+    ]
+  },
+  "repeat-chrome": {
+    "sha256": "f6a557b063152a80a12614e581b0ff7b777bd234f5aaa5ee953bd7d2f775d19b",
+    "finished_utc": "2026-12-26T09:18:11.832931+00:00",
+    "summary": [
+      "2 failed",
+      "7 passed (6.1m)"
+    ]
+  },
+  "repeat-edge": {
+    "sha256": "b51f4e3f8b1039b5731910c1e2a40a85e52faff6c0c900a1b35ddc3105c89598",
+    "finished_utc": "2026-12-26T09:19:09.252627+00:00",
+    "summary": [
+      "4 passed (56.0s)"
+    ]
+  },
+  "lantern-retest": {
+    "sha256": "8f4d38706a294e02ac0ffd3e2e9371d03ff59246b4fcf4687d53faa1e619906c",
+    "finished_utc": "2026-12-26T09:16:41.221430+00:00",
+    "summary": [
+      "1 passed (51.4s)"
+    ]
+  },
+  "locked-chrome": {
+    "sha256": "7d3913aaebaf9d8a094bf4fe0268c56f0bba6cf2d8d7bd0c4cf882f0c89d3557",
+    "finished_utc": "2026-12-26T09:21:54.395796+00:00",
+    "summary": [
+      "5 passed (1.3m)"
+    ]
+  },
+  "locked-4": {
+    "sha256": "39853c2f77b3de187a9c5091144ca6552a5d75fb5688ada80245eb4d0f1b3f5b",
+    "finished_utc": "2026-12-26T09:20:20.125066+00:00",
+    "summary": []
+  },
+  "locked-5": {
+    "sha256": "66cf9588b3d29a2677aa18da67f8c8309e7cfe21cb4e11b5f5930d77ec6ee510",
+    "finished_utc": "2026-12-26T09:22:04.237847+00:00",
+    "summary": []
+  },
+  "locked-6": {
+    "sha256": "1904b6d1f224acb7d5e77aba7a454e59398bfc3cc9b654d466bebbd4bc5e9a76",
+    "finished_utc": "2026-12-26T09:22:11.774738+00:00",
+    "summary": []
+  }
+}

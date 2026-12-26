@@ -1,0 +1,198 @@
+<header class="intro"><div><div class="eyebrow">Review · Exercise evidence</div><h1>Decision review</h1>
+  <p>Compare recorded outcomes with the projection saved at approval.</p></div>
+  <a [routerLink]="ws.link('picture')" [queryParams]="ws.query">Return to picture</a></header>
+<app-query-status [view]="history" label="decisions"/>
+@if(history.value();as rows){
+  @if(rows.length){
+    <div class="paired">
+      <label>Decision revision<select [value]="id()" (change)="select($any($event.target).value)">
+        @for(d of rows;track d.id){<option [value]="d.id" [selected]="d.id===id()">{{d.plan_name}} · {{d.decided_xt|xt}} · {{d.current?'Current':'Superseded'}} · {{d.decided_by}}</option>}
+      </select></label>
+      <label>Execution attempt<select [value]="execution()" (change)="select(id(),$any($event.target).value)">
+        <option value="">Latest attempt</option>
+        @for(a of attempts.value();track a.id){<option [value]="a.id" [selected]="a.id===execution()">Attempt {{a.attempt_no}} · {{a.started_xt|xt}} · {{a.state|label}}</option>}
+      </select></label>
+    </div>
+    <app-query-status [view]="attempts" label="attempts"/>
+  }@else{<p>No decisions recorded yet. Browse the exercise timeline below.</p>}
+}
+<app-query-status [view]="review" label="review"/>
+@if(review.value();as r){
+  @let d=r.decision;
+  <div class="plan-stack">
+    <section class="paper panel">
+      <header class="intro"><div><h2>{{d.plan_name}} · {{d.current?'Current':'Superseded'}} approval</h2>
+        <p>{{d.decided_by}} · {{d.decided_xt|xt:true}} EX · {{d.decided_at}} wall time</p></div>
+        <a [routerLink]="ws.link('decisions',d.id)" [queryParams]="ws.query">Approval and revisions</a></header>
+      <p class="narrative">{{d.rationale}}</p>
+      @for(a of d.outstanding_assumptions;track $index){<p><app-basis-label basis="assumed"/> {{a}}</p>}
+      <p><strong>Reconsider if</strong> {{d.reconsider_condition}}</p>
+      <div class="actions">
+        <button type="button" class="quiet" (click)="at.set(parse(d.decided_xt))">Show evidence at approval</button>
+        <a [routerLink]="ws.link('runs',d.primary_run_id)" [queryParams]="ws.query">Original projection</a>
+        <a [routerLink]="ws.link('comparisons',d.comparison_id)" [queryParams]="ws.query">Comparison</a>
+      </div>
+    </section>
+    <section class="panel paper">
+      <h2>Outcome against the approved projection</h2>
+      @if(r.execution;as a){<p>Attempt {{a.attempt_no}} · {{a.state|label}} · {{a.started_xt|xt}} · {{a.started_by}} · {{a.reason}}</p>}
+      @else{<p>No execution yet.</p>}
+      <app-query-status [view]="projection" label="projection"/>
+      <div class="paired compare-times">
+        <div class="measure"><app-basis-label basis="projected"/><strong>{{r.projected_finish_xt|xt}}</strong>
+          <p>{{r.projected_staff_min|effort}} · {{r.projected_staff_min|effort:true}}</p></div>
+        <div class="measure"><app-basis-label basis="recorded"/>
+          @if(r.actual_finish_xt){<strong class="good">{{r.actual_finish_xt|xt}}</strong><p>{{r.actual_staff_min|effort}} · {{r.actual_staff_min|effort:true}}</p>}
+          @else{<p>No outcome observed</p>}
+        </div>
+      </div>
+      @if(projection.value()){
+        <div class="time-row"><span class="soft">EX time</span>
+          <app-deadline-axis [start]="chartStart()" [end]="chartEnd()" [deadline]="r.deadline_xt"/>
+        </div>
+        <div class="time-row" aria-hidden="true"><span>Projected</span>
+          <div class="timeline-rail"><span class="segment" [style.left.%]="0" [style.width.%]="projectedWidth()"></span><i class="deadline" [style.left.%]="deadline()"></i></div>
+        </div>
+        <div class="time-row" aria-hidden="true"><span>Recorded</span>
+          <div class="timeline-rail"><span class="segment recorded" [style.left.%]="0" [style.width.%]="actualWidth()"></span><i class="deadline" [style.left.%]="deadline()"></i></div>
+        </div>
+      }
+      @if(r.actual_finish_xt){
+        <strong [class.good]="r.objective_met" [class.miss]="!r.objective_met">{{r.objective_met?'Objective met':'Objective missed'}}</strong>
+        <p>{{time(r.delta_min)}} · {{remaining(r.remaining_min)}} · {{effort(r.delta_staff_min)}}</p>
+        @if(r.execution && projection.value();as run){
+          @for(row of r.activities;track row.activity_code){
+            @if(row.activity_code==='INSPECT' && row.projected_finish_xt && row.actual_finish_xt){
+              <p>Inspection from start · projected {{elapsed(run.baseline_xt,row.projected_finish_xt)}} min → recorded {{elapsed(r.execution!.started_xt,row.actual_finish_xt)}} min</p>
+            }
+          }
+        }
+      }
+      <table class="comparison"><caption>Activity variance</caption><thead><tr><th>Activity</th><th>Projected</th><th>Recorded</th><th>Change</th><th>Evidence</th></tr></thead>
+        <tbody>@for(row of r.activities;track row.activity_code){
+          <tr><th scope="row">{{row.activity_code}}</th>
+            <td data-label="Projected">{{row.projected_finish_xt|xt}} · {{row.projected_staff_min|effort}}</td>
+            <td data-label="Recorded">@if(row.actual_finish_xt) { {{row.actual_finish_xt|xt}} · {{row.actual_staff_min|effort}} }@else{No outcome observed}</td>
+            <td data-label="Change">{{time(row.delta_min)}} · {{effort(row.delta_staff_min)}}</td>
+            <td data-label="Evidence">{{row.observation}}
+              @if(row.source_report_id){<button type="button" class="quiet" (click)="report(row.source_report_id)">Report · {{row.received_xt|xt}}</button>}
+            </td></tr>
+        }</tbody>
+      </table>
+      @if(r.unlinked_count){<p class="warning">{{r.unlinked_count}} unlinked observations excluded from the variance.</p>}
+      <details><summary>Outcome sources and corrections</summary>
+        @for(source of r.sources;track $index){
+          <p>{{source['activity_code']}} · {{source['staff_min']}} staff-minutes · completed {{string(source['completed_xt'])|xt}} · received {{string(source['received_xt'])|xt}}</p>
+          @if(source['supersedes_id']){<p>Correction to outcome {{source['supersedes_id']}}</p>}
+          @if(source['source_report_id']){<button type="button" class="quiet" (click)="report(source['source_report_id'])">Open original report</button>}
+        }@empty{<p>No outcome observed</p>}
+      </details>
+    </section>
+  </div>
+}
+<section class="paper panel history">
+  <header class="intro"><div><h2 class="cursor">Showing what was known at {{cursor()|xt:true}} EX</h2>
+    <p>Evidence appears on receipt, even when observed earlier.
+      @if(review.value()){ Moving this cursor leaves the approval and outcome above unchanged. }
+      @else{ Move the cursor to see which reports were available at that time. }
+    </p>
+    @if(newer()){<p class="warning" role="status">Newer information is available. This view is pinned to the selected time.</p>}</div>
+    <button class="quiet" type="button" (click)="at.set(last())">Latest evidence</button></header>
+  <input aria-label="Evidence time" class="at" type="range" [min]="first()" [max]="last()" step="1000"
+    [value]="cursor()" [attr.aria-valuetext]="cursor()|xt:true" (input)="at.set($any($event.target).valueAsNumber)"/>
+  <div class="bar-labels"><span>{{first()|xt}}</span><strong>{{cursor()|xt:true}}</strong><span>{{last()|xt}}</span></div>
+  <div class="actions">
+    <button class="quiet" type="button" [disabled]="event(-1)==null" (click)="step(-1)">Previous event</button>
+    <button class="quiet" type="button" [disabled]="event(1)==null" (click)="step(1)">Next event</button>
+  </div>
+  <div class="historical-filters" role="group" aria-label="Filter timeline entries">
+    <label>Event type<select [value]="kind()" (change)="kind.set($any($event.target).value)">
+      <option value="">All events</option>@for(k of filterKinds;track k){<option [value]="k">{{k|label}}</option>}</select></label>
+    <label>From EX<input type="datetime-local" step="1" [value]="from()" (change)="from.set($any($event.target).value)"/></label>
+    <label>Through EX<input type="datetime-local" step="1" [attr.aria-invalid]="!bounds()" [attr.aria-describedby]="bounds()?null:'timeline-bounds'"
+      [value]="to()" (change)="to.set($any($event.target).value)"/></label>
+    <button type="button" class="quiet" [disabled]="!kind()&&!from()&&!to()" (click)="clearFilters()">Clear filters</button>
+  </div>
+  @if(!bounds()){<p id="timeline-bounds" class="field-error" role="alert">Enter a valid range. The end must be at or after the start.</p>}
+  <div class="plan-grid history-grid">
+    <div><h3>Timeline by receipt <span class="heading-tag">· {{filtered().length}} entries</span></h3>
+      <app-query-status [view]="timeline" label="timeline"/>
+      <div class="review-rows" tabindex="0" role="region" aria-label="Timeline entries">
+        @for(row of filtered();track row.id){
+          <article [class.at-cursor]="parse(row.receipt_xt)===cursor()">
+            <p class="receipt">{{row.kind|label}} · #{{row.receipt_seq}} @if(parse(row.receipt_xt)>cursor()){<span class="warning">Later receipt</span>}</p>
+            <button class="quiet" type="button" [attr.aria-current]="parse(row.receipt_xt)===cursor()?'time':null" (click)="at.set(parse(row.receipt_xt))">{{row.receipt_xt|xt:true}} · {{row.label}}</button>
+            @if(row.observed_xt){<p>Observed {{row.observed_xt|xt:true}} · received {{row.receipt_xt|xt:true}}</p>}
+            @if(row.completed_xt){<p>Completed {{row.completed_xt|xt:true}}</p>}
+            @if(row.report_id){<button type="button" class="quiet" (click)="report(row.report_id)">Open report</button>}
+            @if(canWrite() && row.kind==='event' && row.entity_id){<button type="button" class="quiet" (click)="annotate(row)">Add event note</button>}
+          </article>
+        }@empty{@if(bounds()){<p>No events in this range.</p>}}
+      </div>
+    </div>
+    <div><h3>Known picture · {{cursor()|xt}}</h3>
+      <app-query-status [view]="picture" label="historical picture"/>
+      @if(picture.value();as snap){
+        <div class="review-rows" tabindex="0" role="region" aria-label="Known picture">
+          @for(item of rows();track item.record['id']){
+            @let row=item.record;
+            <article><strong>{{row['exercise_ref']}} · {{row['name']}}</strong>
+              <p>{{row['availability']|label}} · {{row['freshness']|label}} @if(row['conflict']){<strong class="warning">Conflict</strong>}</p>
+              @if(row['source_report_id']){
+                <p>{{row['source']}} · observed {{string(row['observed_xt'])|xt}} · received {{string(row['received_xt'])|xt}}</p>
+                <button type="button" class="quiet" (click)="report(row['source_report_id'])">View source</button>}
+              <details><summary>Fields and provenance</summary>
+                @for(field of item.fields;track field.name){
+                  <dl class="provenance">
+                    <dt>{{field.name|label}}</dt>
+                    <dd>{{field.value}}
+                      @if(field.source){
+                        <span class="soft">{{field.source}} · {{field.freshness|label}}</span>
+                        <span class="soft">Observed {{field.observed|xt:true}} · received {{field.received|xt:true}}</span>
+                      }
+                      @if(field.report){
+                        <button class="quiet" type="button" (click)="report(field.report)">Open {{field.name|label}} report</button>
+                        <span class="small-code">{{field.report}}</span>
+                      }
+                    </dd>
+                  </dl>
+                }@empty{<p>No fields were reported at this time.</p>}
+                @if(row['position']){<details><summary>Position details</summary><code>{{row['position']|json}}</code></details>}
+              </details>
+            </article>
+          }
+        </div>
+        <details><summary>Assumptions, decisions, outcomes and notes at {{snap.at|xt}}</summary>
+          @for(a of snap.assumptions;track $index){<p><app-basis-label basis="assumed"/> {{a['value']}} · {{a['reason']}} · {{a['current']?'Current':'Superseded'}}</p>}
+          @for(d of snap.decisions;track d.id){<p>{{d.plan_name}} · {{d.rationale}}</p>}
+          @for(o of snap.outcomes;track $index){<p>{{o['activity_code']}} · {{o['staff_min']}} staff-minutes · {{string(o['completed_xt'])|xt}}</p>}
+          @for(n of snap.notes;track n.id){<p>{{n.created_by}} · {{n.body}}</p>}
+        </details>
+      }
+    </div>
+  </div>
+</section>
+<section class="panel paper history">
+  <header class="intro"><h2>Lessons and follow-ups</h2>
+    @if(review.value();as r){@if(canWrite()){
+      <button type="button" (click)="note({label:r.decision.plan_name,decision_id:r.decision.id})">Add review note</button>
+    }}
+  </header>
+  <app-query-status [view]="notes" label="notes"/>
+  @for(n of notes.value();track n.id){
+    @if(!n.decision_id || n.decision_id===id()){
+      <article class="note"><strong>{{n.kind|label}} · {{n.current?'Current':'Superseded'}}</strong>
+        <p class="narrative">{{n.body}}</p><p>{{n.created_by}} · {{n.created_xt|xt}} EX · {{n.created_at}}</p>
+        @if(n.event_entity_id){<p>Event {{n.event_entity_id}}</p>}
+        @if(n.owner_name){<p>Owner {{n.owner_name}} · due {{n.due_date}}</p>}
+        @if(n.supersedes_id){<p>Corrects {{n.supersedes_id}}</p>}
+        @if(canWrite() && n.current){<button class="quiet" type="button" (click)="correct(n)">Correct note</button>}
+      </article>
+    }
+  }
+</section>
+@if(!skipped()){
+  <section class="panel paper history optional-chapter"><h2>Optional chapter</h2>
+    <app-fictional-entry/><button type="button" class="quiet" (click)="skipped.set(true)">Skip</button>
+  </section>
+}

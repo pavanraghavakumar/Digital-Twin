@@ -14,6 +14,10 @@ def report(root: Path, coverage: dict) -> dict[str, str]:
         sources = [
             p.resolve() for p in (root / name).rglob("*.py") if p.name != "__init__.py" or p.stat().st_size
         ]
+        # The authorised-source algorithm lives next to its isolated journal.
+        # Exercise projection remains independently gated in the picture package.
+        if name == "fusion" and (algorithm := root / "information" / "fusion.py").is_file():
+            sources.append(algorithm.resolve())
         if not sources:
             statuses[name] = "not implemented"
             continue

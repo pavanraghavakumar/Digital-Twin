@@ -1,0 +1,293 @@
+<header class="intro">
+  <div><div class="eyebrow">Planning · Synthetic exercise</div>
+    <h1>Scenario analysis</h1>
+    <p>Compare plans under the same conditions, trace a delay or review a local model’s estimates. Only an independent owner can approve a plan.</p>
+    <app-basis-label basis="projected"/>
+  </div>
+  @if(id()){<a [routerLink]="ws.link('analysis')" [queryParams]="ws.query">New study</a>}
+</header>
+<app-submit-problem [problem]="submit.problem()"/>
+@if(message){<p role="status" class="notice">{{message}}</p>}
+<div class="plan-stack">
+@if(kind()==='batches' && id()){
+  <app-query-status [view]="batch" label="batch progress"/>
+  @if(batch.value();as b){
+    <section class="panel paper">
+      <div class="panel-heading"><h2>Paired case study</h2>
+        <button type="button" class="quiet" (click)="batch.refresh()" [disabled]="batch.busy()">Refresh progress</button>
+      </div>
+      <progress aria-label="Terminal cases" [max]="b.total" [value]="b.total-b.pending"></progress>
+      <p role="status">{{b.evaluated}} of {{b.total}} evaluated · {{b.pending}} pending · {{b.failed}} failed · {{b.cancelled}} cancelled · {{b.incomplete}} incomplete</p>
+      @if(!b.finished && ws.can('dt.run.execute')){
+        <div class="actions"><label>Reason for cancellation <input [(ngModel)]="cancellation" maxlength="1000"></label>
+        <button type="button" class="quiet" [disabled]="submit.busy()" (click)="cancel(b)">Cancel batch</button></div>
+      }
+      @if(b.finished && b.evaluated===0){<p>No evaluated cases. Attainment and completion ranges are unavailable.</p>}
+    </section>
+    @if(b.finished){<app-query-status [view]="analysis" label="case results"/>}
+  }
+  @if(analysis.value();as a){
+    <section class="panel paper">
+      <h2>{{a.case_set.name}}</h2>
+      <p>{{a.case_set.method | label}} · {{a.case_set.count}} shared cases · {{a.case_set.generator_version ?? 'Explicit inputs'}}
+      @if(a.case_set.seed!=null){ · Seed {{a.case_set.seed}} }</p>
+      <details><summary>Frozen inputs and calculation</summary><p>{{a.case_set.rounding}} · {{a.quantile_method}}</p>
+        <p class="small-code">{{a.case_set.input_sha256}}</p>
+        @for(x of a.case_set.ranges;track $index){<p>{{x.code ?? 'Staff limit'}} · {{x.distribution}} ·
+          {{x.values?.join(', ') ?? x.value ?? x.low}} @if(x.high!=null){to {{x.high}}} {{x.unit}} @if(x.weights){ · weights {{x.weights.join(', ')}}}</p>}
+      </details>
+    </section>
+    <div class="plan-grid">
+      @for(o of a.alternatives;track o.option_version_id){
+        <section class="panel paper">
+          <h2>{{o.name}}</h2><p class="attainment">{{o.attainment.label}}</p>
+          <p>{{o.evaluated}} evaluated · {{o.failed}} failed · {{o.incomplete}} incomplete · {{o.missing}} missing</p>
+          @if(o.attainment.lower_95!=null){<p>95% interval {{o.attainment.lower_95 | percent:'1.1-1'}}–{{o.attainment.upper_95 | percent:'1.1-1'}} · {{o.attainment.method}}</p>}
+          <p class="secondary">{{o.attainment.limitation}}</p>
+          @for(range of [o.plan,...o.activities];track $index){
+            <p><strong>{{range.activity_code ?? 'Plan'}}</strong> ·
+              @if(range.count){ {{range.earliest_xt | xt}}–{{range.latest_xt | xt}} · {{range.count}} finishes }
+              @else { {{range.message ?? 'No completed activity'}} }
+            </p>
+          }
+          @for(stat of [o.finish_min,o.effort_staff_min];track $index){
+            <details><summary>{{$index===0?'Completion minutes':'Staff-minutes'}} · median {{stat.median ?? 'unavailable'}}</summary>
+              @if(stat.count){
+                <p>5th–95th percentile {{stat.p05}}–{{stat.p95}} · minimum {{stat.minimum}} · maximum {{stat.maximum}}</p>
+                @for(bucket of stat.distribution;track $index){
+                  <div class="bucket"><span>{{bucket['value']}}</span><meter [max]="stat.count" [value]="bucket['count']" [attr.aria-label]="'Count at '+bucket['value']"></meter><span>{{bucket['count']}}</span></div>
+                }
+              }@else{<p>No measured values.</p>}
+            </details>
+          }
+        </section>
+      }
+    </div>
+    @for(pair of a.pairs;track pair.option_version_id){
+      <section class="panel paper">
+        <h2>{{title(pair.option_version_id)}} compared with {{title(pair.reference_version_id)}}</h2>
+        <p>{{a.direction}} · {{pair.evaluated}} evaluated pairs · both met {{pair.both_met}} · neither met {{pair.neither_met}}</p>
+        <p>Only reference met {{pair.only_reference_met}} · only alternative met {{pair.only_option_met}}</p>
+        <p>Median finish difference {{pair.finish_delta_min.median ?? 'unavailable'}} min · median effort difference {{pair.effort_delta_staff_min.median ?? 'unavailable'}} staff-min</p>
+      </section>
+    }
+    <section class="panel paper">
+      <h2>Case evidence</h2>
+      <div class="actions">
+        <label>Find case <input #caseSearch type="search" placeholder="Name, number or sample ID" [(ngModel)]="search" (ngModelChange)="offset=0"></label>
+        <label>Result status <select [(ngModel)]="filter" (ngModelChange)="offset=0"><option value="">All results</option>
+          @for(k of ['succeeded','queued','running','failed','cancelled'];track k){<option [value]="k">{{k | label}}</option>}
+        </select></label>
+      </div>
+      @let found=matches();
+      <div class="wide-link"><p role="status" class="muted">
+        @if(found.length){Showing {{offset+1}}–{{offset+found.slice(offset,offset+pageSize).length}} of {{found.length}} results}
+        @else{0 results}
+      </p>
+      @if(filter || search){<button type="button" class="quiet" (click)="search='';filter='';offset=0;caseSearch.focus()">Clear filters</button>}</div>
+      @for(c of found.slice(offset,offset+pageSize);track c.run_id){
+        <article class="result">
+          <h3>{{c.name}} · {{title(c.option_version_id)}} · {{c.status | label}}</h3>
+          <span class="small-code">{{c.sample_id}}</span>
+          @for(change of c.changes;track $index){<p>{{change.code ?? 'Staff limit'}} · {{change.minutes!=null?change.minutes+' min change':change.people+' people'}}</p>}
+          <p>{{c.completion_xt | xt}} · {{c.staff_min ?? 'Unknown'}} staff-min · {{c.objective_met==null?'Not evaluated':c.objective_met?'Met':'Missed'}}</p>
+          @for(reason of c.failure_reasons;track reason){<p>{{reason}}</p>}
+          <div class="actions">
+            <a [routerLink]="ws.link('runs',c.run_id)" [queryParams]="ws.query">View run</a>
+            @if(c.status==='succeeded'){<app-playback-launcher [id]="c.run_id" [name]="c.name+' '+title(c.option_version_id)"/>}
+            @if(c.retryable&&ws.can('dt.run.execute')){<button class="quiet" [disabled]="submit.busy()" (click)="retry(c)">Retry failed case</button>}
+          </div>
+          <details><summary>{{attemptCount(c.attempts.length)}}</summary>
+            @for(item of c.attempts;track item.id){<p>{{item.status | label}} · {{item.error_code ?? 'No error'}} · <span class="small-code">{{item.input_sha256}}</span></p>}
+          </details>
+        </article>
+      }@empty{<p>No case matches these filters.</p>}
+      <div class="actions">
+        <button class="quiet" [disabled]="offset===0" (click)="offset=offset-pageSize">Previous cases</button>
+        <button class="quiet" [disabled]="offset+pageSize>=found.length" (click)="offset=offset+pageSize">Next cases</button>
+      </div>
+    </section>
+  }
+}
+@if(kind()==='rehearsals'&&id()){
+  <app-query-status [view]="rehearsal" label="event results"/>
+  @if(rehearsal.value();as r){
+    <section class="panel paper">
+      <span class="eyebrow">Projected rehearsal · {{r.status | label}}</span>
+      <h2>{{r.injection.template.name}} at {{r.injection.at_xt | xt}}</h2>
+      <p>Event effect · {{r.event_effect | label}}</p>
+      <details><summary>Frozen event binding</summary><p class="small-code">{{r.injection.id}} · {{r.injection.effect_sha256}}</p></details>
+      @if(!r.comparable){<p role="alert">Conditions differ. No paired result is available.</p>}
+      @for(run of [r.control,r.affected,r.revised];track $index){
+        @if(run){
+          <article class="result">
+            <h3>{{['Original','With event','Revision with identical event'][$index]}} · {{run.option_name}} v{{run.version_no}}</h3>
+            <p>{{run.status | label}} · {{run.completion_xt | xt}} · {{run.staff_min ?? 'Unknown'}} staff-min · {{run.objective_met==null?'Not evaluated':run.objective_met?'Met':'Missed'}}</p>
+            @if(run.status==='succeeded'){<app-playback-launcher [id]="run.id" [name]="run.option_name+' '+$index"/>}
+            @if($index>0&&r.comparable){
+              @let delta=$index===1?r.affected_minus_control:r.revised_minus_affected;
+              @if(delta){<p>Change from previous · {{delta.finish_delta_min ?? 'Unknown'}} min · {{delta.staff_delta_min ?? 'Unknown'}} staff-min</p>}
+              @for(t of ($index===1?r.trace:r.revised_trace);track t.activity_code){
+                <p><strong>{{t.activity_code}}</strong> · {{t.cause | label}} · {{t.path.join(' → ')}} · {{t.start_xt | xt}}–{{t.end_xt | xt}} · {{t.delay_min ?? 'Unknown'}} min delay</p>
+              }
+            }
+          </article>
+        }
+      }
+      @if(ws.can('dt.run.execute')&&!r.revised&&r.status==='complete'){
+        <div class="actions"><label>Revised version <select [(ngModel)]="revised">
+          <option value="">Choose a plan</option>
+          @for(o of catalogue.value()?.options;track o.id){<option [value]="o.head.id">{{o.name}} v{{o.head.version_no}}</option>}
+        </select></label>
+        <button class="primary" [disabled]="submit.busy()||!revised" (click)="revise(r)">Rehearse revision</button></div>
+      }
+    </section>
+  }
+}
+@if(id()&&kind()==='recommendations'){
+  <app-query-status [view]="advice" label="recommendation"/>
+  @if(advice.value();as r){
+    <section class="panel paper">
+      <span class="eyebrow">Local AI estimate · Independent approval required</span>
+      <h2>{{r.model.name}} · {{r.model.version}}</h2>
+      <p class="notice"><strong>{{r.validation_state}}</strong></p>
+      <p>{{r.explanation}}</p>
+      <p>{{r.case_count}} shared cases · model target {{r.model.target}}</p>
+      @for(a of r.assumptions;track $index){<p>{{formatAssumption(a)}}</p>}
+      <details><summary>Model, evaluation and evidence</summary>
+        @let v=r.model.validation;
+        <p>{{v.training_count}} training and {{v.held_out_count}} held-out examples · {{v.exclusions}} exclusions · {{v.outliers}} outliers</p>
+        <p>{{v.metric}} · {{v.brier | number:'1.3-4'}} compared with {{v.baseline_brier | number:'1.3-4'}} for {{v.baseline}}</p>
+        <p>{{v.criterion}}</p><p>{{v.uncertainty}}</p><p>{{r.model.preprocessing}}</p>
+        <h3>Reproducibility · SHA-256</h3>
+        <p>Seed {{r.model.seed}}</p>
+        <dl class="digests">
+          <dt>Model</dt><dd><code>{{r.model_sha256}}</code></dd>
+          <dt>Inputs</dt><dd><code>{{r.input_sha256}}</code></dd>
+          <dt>Result</dt><dd><code>{{r.result_sha256}}</code></dd>
+          <dt>Baseline</dt><dd><code>{{r.baseline_sha256}}</code></dd>
+          <dt>Case set</dt><dd><code>{{r.case_set_sha256}}</code></dd>
+          <dt>Training data</dt><dd><code>{{r.model.data_sha256}}</code></dd>
+        </dl>
+      </details>
+    </section>
+    <div class="plan-grid">
+      @for(c of r.candidates;track c.option_version_id){
+        @let suggested=r.recommended_option_version_id===c.option_version_id;
+        <section class="panel paper" [class.selected-card]="suggested">
+          <div class="wide-link alternative"><h2>{{c.name}}</h2>
+            @if(suggested){<strong class="badge">Suggested alternative</strong>}
+          </div>
+          <p><strong [class.miss]="!c.feasible">{{c.feasible?'Feasible':'Infeasible'}}</strong> · {{c.support | label}}</p>
+          <p class="score">Model score <strong>{{c.score | number:'1.2-3'}}</strong> <span class="soft">({{c.score_min | number:'1.2-3'}}–{{c.score_max | number:'1.2-3'}})</span></p>
+          <p>Rule-based projection · {{c.completion_xt | xt}} · {{c.staff_min}} staff-min</p>
+          <p>Time margin {{c.deadline_margin_min==null?'Unknown':c.deadline_margin_min+' min'}} · effort margin {{c.staff_margin_min==null?'Unrestricted':c.staff_margin_min+' staff-min'}}</p>
+          @for(reason of c.reasons;track $index){<p>{{reason}}</p>}
+          @for(reason of c.limitations;track $index){<p>{{reason}}</p>}
+          <details><summary>Feature contributions</summary>
+            @for(f of c.contributions | keyvalue;track f.key){<p>{{f.key | label}} · {{f.value | number:'1.2-4'}}</p>}
+          </details>
+          <h3>Service schedule</h3>
+          @for(slot of c.timeline;track slot.activity_code){
+            <div class="schedule-row">
+              <strong>{{slot.activity_code}}</strong><span>{{slot.start_xt | xt}}–{{slot.end_xt | xt}}</span><span>{{slot.staff}} staff</span>
+              @if(slot.required_refs.length){<span class="soft full">Required records · {{slot.required_refs.join(', ')}}</span>}
+              @if(slot.delay_cause){<span class="warning full">{{slot.delay_cause}}</span>}
+            </div>
+          }
+        </section>
+      }
+    </div>
+  }
+}
+@if(!id()){
+  <app-query-status [view]="catalogue" label="planning inputs"/>
+  @if(catalogue.value();as data){
+    @if(ws.can('dt.run.execute')){
+      <section class="panel paper">
+        <h2>Study conditions</h2>
+        <p class="secondary">Use one shared baseline and objective for every option below.</p>
+        @if(!data.catalog.baselines.length){<p><a [routerLink]="ws.link('baselines')" [queryParams]="ws.query">Capture a baseline</a> before starting a study.</p>}
+        @else {
+          <app-run-inputs purpose="study" [catalog]="data.catalog" [problem]="submit.problem()"/>
+          <fieldset class="reviewable"><legend>Option versions · select the reference first</legend>
+            <p class="soft" role="status">{{selected.length}} selected @if(selected.length){ · Reference {{title(selected[0]!)}} }</p>
+            <div class="study-choices">
+            @for(o of data.options;track o.id){
+              <label class="choice"><input type="checkbox" [checked]="selected.includes(o.head.id)" (change)="select(o.head.id)"> <span>{{o.name}} · v{{o.head.version_no}}
+                @if(selected[0]===o.head.id){ <span class="badge">Reference</span> }</span></label>
+            } @empty {<a [routerLink]="ws.link('options')" [queryParams]="ws.query">Create options</a>}
+            </div>
+          </fieldset>
+        }
+      </section>
+      <section class="panel paper">
+        <h2>Case comparison</h2>
+        <p class="secondary">Choose a case set and at least one option. Recommendations require two or more options.</p>
+        <app-query-status [view]="sets" label="saved cases"/>
+        <label>Shared case set <select [(ngModel)]="caseId">
+          <option value="">Choose a case set</option>
+          @for(s of sets.value();track s.id){<option [value]="s.id">{{s.name}} · {{s.count}} {{s.method}}</option>}
+        </select></label>
+        @if(ws.can('dt.option.edit')){
+          <details><summary>Create a fixed or Monte Carlo set</summary>
+            <div class="plan-form">
+              <label>Set name <input [(ngModel)]="caseName" maxlength="120"></label>
+              <label>Method <select [(ngModel)]="caseMode"><option value="fixed">Explicit cases</option><option value="sample">Monte Carlo</option></select></label>
+              <label>Variable <select [(ngModel)]="variable"><option value="duration">Duration change in minutes</option><option value="headcount">Available staff</option></select></label>
+              @if(variable==='duration'){
+                <label>Activity <select [(ngModel)]="activity"><option value="">Choose activity</option>
+                  @for(t of data.catalog.templates;track t.code){<option [value]="t.code">{{t.code}}</option>}
+                </select></label>
+              }
+              @if(caseMode==='sample'){
+                <label>Number of cases <input type="number" [(ngModel)]="count" min="1" max="2000"></label>
+                <label>Seed <input type="number" [(ngModel)]="seed" min="0"></label>
+                <label>Distribution <select [(ngModel)]="law"><option value="uniform">Uniform range</option><option value="discrete">Weighted discrete</option><option value="fixed">Fixed value</option></select></label>
+                @if(law!=='discrete'){<label>{{law==='uniform'?'Lower bound':'Value'}} <input type="number" [(ngModel)]="low"></label>}
+                @if(law==='uniform'){<label>Upper bound <input type="number" [(ngModel)]="high"></label>}
+                @if(law==='discrete'){<label>Weights, comma separated and totalling one <input [(ngModel)]="weights"></label>}
+              }
+              @if(caseMode==='fixed'||law==='discrete'){<label>Values, comma separated <input [(ngModel)]="values"></label>}
+            </div>
+            <button class="quiet" [disabled]="submit.busy()" (click)="create()">Save case set</button>
+          </details>
+        }
+        <div class="actions">
+          <button class="primary" [disabled]="submit.busy()||!input()||!caseId||!selected.length" (click)="launch('batches')">Run paired cases</button>
+          <button class="quiet" [disabled]="submit.busy()||!input()||!caseId||selected.length<2" (click)="launch('recommendations')">Get local AI recommendation</button>
+        </div>
+        <p class="secondary">The local model learns from simulated examples. Scores are unvalidated for real operations. Approval stays with the decision owner.</p>
+      </section>
+      <section class="panel paper">
+        <h2>Rehearse an event</h2>
+        <div class="plan-form">
+          <label>Prepared event <select [(ngModel)]="eventId"><option value="">Select an event</option>
+            @for(e of data.events.items;track e.id){<option [value]="e.id">{{e.name}}</option>}
+          </select></label>
+          <label>Minutes from baseline <input type="number" min="0" [(ngModel)]="eventOffset"></label>
+        </div>
+        <button class="primary launch-event" [disabled]="submit.busy()||!input()||!eventId||selected.length!==1" (click)="launch('rehearsals')">Rehearse one option</button>
+        <p class="secondary">Select one option. The same event will be used for its revision.</p>
+      </section>
+    }@else{<p>Read-only access. Select a saved study to inspect its results.</p>}
+  }
+}
+<section class="panel paper">
+  <h2>Study history</h2>
+  <div class="actions">
+    @for(item of sections;track item){<button class="quiet" [attr.aria-pressed]="tab()===item" (click)="nextTab(item)">{{item | label}}</button>}
+    <button class="quiet" [disabled]="history.busy()" (click)="history.refresh()">Refresh history</button>
+  </div>
+  <app-query-status [view]="history" label="history"/>
+  @if(history.value();as h){
+    @for(item of h.items;track item.id){
+      <div class="saved-study"><button class="quiet" [attr.aria-current]="tab()===kind()&&item.id===id()?'page':null" (click)="open(tab(),item.id)">
+        <strong>{{item.title}}</strong><span>{{rowStatus(item) | label}}</span><span class="soft">{{item.created_at | date:'medium'}} local</span>
+      </button></div>
+    }@empty{<p>No saved {{tab()}} for this exercise.</p>}
+    @if(cursor()){<button class="quiet" (click)="cursor.set('')">Most recent</button>}
+    @if(h.next_cursor){<button class="quiet" (click)="cursor.set(h.next_cursor)">Older studies</button>}
+  }
+</section>
+</div>

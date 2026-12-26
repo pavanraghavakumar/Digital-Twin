@@ -1,0 +1,546 @@
+{
+  "started_utc": "2026-12-25T19:47:11.050765+00:00",
+  "worker_processes": 2,
+  "logical_cpus": 4,
+  "os": "Windows 11",
+  "arch": "AMD64",
+  "python": "3.14.7",
+  "sqlite": "3.53.1",
+  "role": "DT_PLANNER",
+  "origin": "synthetic",
+  "trials": 3,
+  "clock": "perf_counter_ns (same machine)",
+  "warmup": "No warmup. Cold first day test, warm repeats.",
+  "source_sha256": "1e1099ac811a79590833f379a97ffabcad8db716e068ebd33359eff96ce29349",
+  "fixture_sha256": "a38e4af3aebf887fbbc6c030cf90a768a0f937b677cae1b417748211be506afd",
+  "samples": [
+    {
+      "workload": "day-1",
+      "jobs": 1,
+      "failures": 0,
+      "missing": 0,
+      "duplicates": 0,
+      "elapsed_s": 1.1453256,
+      "stage_us": {
+        "submit": {
+          "median": 25993,
+          "p95": 25993,
+          "p99": 25993,
+          "maximum": 25993
+        },
+        "queue": {
+          "median": 263250,
+          "p95": 263250,
+          "p99": 263250,
+          "maximum": 263250
+        },
+        "engine": {
+          "median": 830708,
+          "p95": 830708,
+          "p99": 830708,
+          "maximum": 830708
+        },
+        "return": {
+          "median": 435,
+          "p95": 435,
+          "p99": 435,
+          "maximum": 435
+        },
+        "publish": {
+          "median": 4910,
+          "p95": 4910,
+          "p99": 4910,
+          "maximum": 4910
+        },
+        "retrieve": {
+          "median": 19947,
+          "p95": 19947,
+          "p99": 19947,
+          "maximum": 19947
+        },
+        "end_to_end": {
+          "median": 1145326,
+          "p95": 1145326,
+          "p99": 1145326,
+          "maximum": 1145326
+        }
+      },
+      "result_sha256": "1df30e813dd89a19079725945e5f07eff68c0b7c9cc7d2529a220be6c4dd435b",
+      "activities": 48,
+      "staff_min": 2880,
+      "represented_s": 86400,
+      "speed_ratio": 75437.06348657534,
+      "met_gate": true,
+      "met_100x": true
+    },
+    {
+      "workload": "day-2",
+      "jobs": 1,
+      "failures": 0,
+      "missing": 0,
+      "duplicates": 0,
+      "elapsed_s": 0.0422994,
+      "stage_us": {
+        "submit": {
+          "median": 19174,
+          "p95": 19174,
+          "p99": 19174,
+          "maximum": 19174
+        },
+        "queue": {
+          "median": 1610,
+          "p95": 1610,
+          "p99": 1610,
+          "maximum": 1610
+        },
+        "engine": {
+          "median": 1640,
+          "p95": 1640,
+          "p99": 1640,
+          "maximum": 1640
+        },
+        "return": {
+          "median": 269,
+          "p95": 269,
+          "p99": 269,
+          "maximum": 269
+        },
+        "publish": {
+          "median": 3244,
+          "p95": 3244,
+          "p99": 3244,
+          "maximum": 3244
+        },
+        "retrieve": {
+          "median": 16275,
+          "p95": 16275,
+          "p99": 16275,
+          "maximum": 16275
+        },
+        "end_to_end": {
+          "median": 42299,
+          "p95": 42299,
+          "p99": 42299,
+          "maximum": 42299
+        }
+      },
+      "result_sha256": "1df30e813dd89a19079725945e5f07eff68c0b7c9cc7d2529a220be6c4dd435b",
+      "activities": 48,
+      "staff_min": 2880,
+      "represented_s": 86400,
+      "speed_ratio": 2042582.164286018,
+      "met_gate": true,
+      "met_100x": true
+    },
+    {
+      "workload": "day-3",
+      "jobs": 1,
+      "failures": 0,
+      "missing": 0,
+      "duplicates": 0,
+      "elapsed_s": 0.0524151,
+      "stage_us": {
+        "submit": {
+          "median": 18943,
+          "p95": 18943,
+          "p99": 18943,
+          "maximum": 18943
+        },
+        "queue": {
+          "median": 2529,
+          "p95": 2529,
+          "p99": 2529,
+          "maximum": 2529
+        },
+        "engine": {
+          "median": 2298,
+          "p95": 2298,
+          "p99": 2298,
+          "maximum": 2298
+        },
+        "return": {
+          "median": 525,
+          "p95": 525,
+          "p99": 525,
+          "maximum": 525
+        },
+        "publish": {
+          "median": 4956,
+          "p95": 4956,
+          "p99": 4956,
+          "maximum": 4956
+        },
+        "retrieve": {
+          "median": 22998,
+          "p95": 22998,
+          "p99": 22998,
+          "maximum": 22998
+        },
+        "end_to_end": {
+          "median": 52415,
+          "p95": 52415,
+          "p99": 52415,
+          "maximum": 52415
+        }
+      },
+      "result_sha256": "1df30e813dd89a19079725945e5f07eff68c0b7c9cc7d2529a220be6c4dd435b",
+      "activities": 48,
+      "staff_min": 2880,
+      "represented_s": 86400,
+      "speed_ratio": 1648379.951578839,
+      "met_gate": true,
+      "met_100x": true
+    },
+    {
+      "workload": "fast-1",
+      "jobs": 1,
+      "failures": 0,
+      "missing": 0,
+      "duplicates": 0,
+      "elapsed_s": 0.0682657,
+      "stage_us": {
+        "submit": {
+          "median": 28597,
+          "p95": 28597,
+          "p99": 28597,
+          "maximum": 28597
+        },
+        "queue": {
+          "median": 5628,
+          "p95": 5628,
+          "p99": 5628,
+          "maximum": 5628
+        },
+        "engine": {
+          "median": 219,
+          "p95": 219,
+          "p99": 219,
+          "maximum": 219
+        },
+        "return": {
+          "median": 255,
+          "p95": 255,
+          "p99": 255,
+          "maximum": 255
+        },
+        "publish": {
+          "median": 11307,
+          "p95": 11307,
+          "p99": 11307,
+          "maximum": 11307
+        },
+        "retrieve": {
+          "median": 22177,
+          "p95": 22177,
+          "p99": 22177,
+          "maximum": 22177
+        },
+        "end_to_end": {
+          "median": 68266,
+          "p95": 68266,
+          "p99": 68266,
+          "maximum": 68266
+        }
+      },
+      "result_sha256": "dbc27a903d79b15e44c82d4df3f570af20edef639a1e9935621fb7c7f50e86e6",
+      "activities": 3,
+      "staff_min": 120,
+      "represented_s": 1800,
+      "speed_ratio": 26367.560868781835,
+      "met_gate": true,
+      "met_100x": true
+    },
+    {
+      "workload": "fast-2",
+      "jobs": 1,
+      "failures": 0,
+      "missing": 0,
+      "duplicates": 0,
+      "elapsed_s": 0.0495353,
+      "stage_us": {
+        "submit": {
+          "median": 21932,
+          "p95": 21932,
+          "p99": 21932,
+          "maximum": 21932
+        },
+        "queue": {
+          "median": 1898,
+          "p95": 1898,
+          "p99": 1898,
+          "maximum": 1898
+        },
+        "engine": {
+          "median": 200,
+          "p95": 200,
+          "p99": 200,
+          "maximum": 200
+        },
+        "return": {
+          "median": 266,
+          "p95": 266,
+          "p99": 266,
+          "maximum": 266
+        },
+        "publish": {
+          "median": 3560,
+          "p95": 3560,
+          "p99": 3560,
+          "maximum": 3560
+        },
+        "retrieve": {
+          "median": 21609,
+          "p95": 21609,
+          "p99": 21609,
+          "maximum": 21609
+        },
+        "end_to_end": {
+          "median": 49535,
+          "p95": 49535,
+          "p99": 49535,
+          "maximum": 49535
+        }
+      },
+      "result_sha256": "dbc27a903d79b15e44c82d4df3f570af20edef639a1e9935621fb7c7f50e86e6",
+      "activities": 3,
+      "staff_min": 120,
+      "represented_s": 1800,
+      "speed_ratio": 36337.72279566289,
+      "met_gate": true,
+      "met_100x": true
+    },
+    {
+      "workload": "fast-3",
+      "jobs": 1,
+      "failures": 0,
+      "missing": 0,
+      "duplicates": 0,
+      "elapsed_s": 0.050739,
+      "stage_us": {
+        "submit": {
+          "median": 21020,
+          "p95": 21020,
+          "p99": 21020,
+          "maximum": 21020
+        },
+        "queue": {
+          "median": 2791,
+          "p95": 2791,
+          "p99": 2791,
+          "maximum": 2791
+        },
+        "engine": {
+          "median": 208,
+          "p95": 208,
+          "p99": 208,
+          "maximum": 208
+        },
+        "return": {
+          "median": 263,
+          "p95": 263,
+          "p99": 263,
+          "maximum": 263
+        },
+        "publish": {
+          "median": 3733,
+          "p95": 3733,
+          "p99": 3733,
+          "maximum": 3733
+        },
+        "retrieve": {
+          "median": 22660,
+          "p95": 22660,
+          "p99": 22660,
+          "maximum": 22660
+        },
+        "end_to_end": {
+          "median": 50739,
+          "p95": 50739,
+          "p99": 50739,
+          "maximum": 50739
+        }
+      },
+      "result_sha256": "dbc27a903d79b15e44c82d4df3f570af20edef639a1e9935621fb7c7f50e86e6",
+      "activities": 3,
+      "staff_min": 120,
+      "represented_s": 1800,
+      "speed_ratio": 35475.66960326376,
+      "met_gate": true,
+      "met_100x": true
+    },
+    {
+      "workload": "paired-100",
+      "jobs": 200,
+      "failures": 0,
+      "missing": 0,
+      "duplicates": 0,
+      "elapsed_s": 0.8741502,
+      "stage_us": {
+        "submit": {
+          "median": 117535.0,
+          "p95": 117535,
+          "p99": 117535,
+          "maximum": 117535
+        },
+        "queue": {
+          "median": 376289.0,
+          "p95": 676209,
+          "p99": 706438,
+          "maximum": 712693
+        },
+        "engine": {
+          "median": 196.0,
+          "p95": 227,
+          "p99": 274,
+          "maximum": 372
+        },
+        "return": {
+          "median": 2844.5,
+          "p95": 3906,
+          "p99": 6729,
+          "maximum": 11289
+        },
+        "publish": {
+          "median": 1846.5,
+          "p95": 2405,
+          "p99": 5016,
+          "maximum": 9329
+        },
+        "retrieve": {
+          "median": 39406.0,
+          "p95": 39406,
+          "p99": 39406,
+          "maximum": 39406
+        },
+        "end_to_end": {
+          "median": 874150.0,
+          "p95": 874150,
+          "p99": 874150,
+          "maximum": 874150
+        }
+      },
+      "result_sha256": "1a01494b5475886514d274004d394b17e880780196bb3e2fdb62b13de2d625d4",
+      "cases": 100,
+      "met": 112,
+      "case_sha256": "8bfbe3d80b1a8503c1b458c1360b6529219e7396fed6b43e67ca36f4caadce33"
+    },
+    {
+      "workload": "paired-1000",
+      "jobs": 2000,
+      "failures": 0,
+      "missing": 0,
+      "duplicates": 0,
+      "elapsed_s": 24.3357423,
+      "stage_us": {
+        "submit": {
+          "median": 4440134.0,
+          "p95": 4440134,
+          "p99": 4440134,
+          "maximum": 4440134
+        },
+        "queue": {
+          "median": 14073754.0,
+          "p95": 19316429,
+          "p99": 19587698,
+          "maximum": 19650611
+        },
+        "engine": {
+          "median": 212.0,
+          "p95": 279,
+          "p99": 408,
+          "maximum": 701
+        },
+        "return": {
+          "median": 8419.5,
+          "p95": 19502,
+          "p99": 24583,
+          "maximum": 29161
+        },
+        "publish": {
+          "median": 2016.0,
+          "p95": 2716,
+          "p99": 10602,
+          "maximum": 15244
+        },
+        "retrieve": {
+          "median": 242114.0,
+          "p95": 242114,
+          "p99": 242114,
+          "maximum": 242114
+        },
+        "end_to_end": {
+          "median": 24335742.0,
+          "p95": 24335742,
+          "p99": 24335742,
+          "maximum": 24335742
+        }
+      },
+      "result_sha256": "8ea37aad541caa886dc9b9c525fe7183e71756261e816a09ed48e8e8fe985c68",
+      "cases": 1000,
+      "met": 1111,
+      "case_sha256": "cfa98fdad410c7bd9a1313f0972a17ffe3d4a558c5ae13917abaac341c4fc967"
+    },
+    {
+      "workload": "paired-2000",
+      "jobs": 4000,
+      "failures": 0,
+      "missing": 0,
+      "duplicates": 0,
+      "elapsed_s": 194.4762115,
+      "stage_us": {
+        "submit": {
+          "median": 42443757.0,
+          "p95": 42443757,
+          "p99": 42443757,
+          "maximum": 42443757
+        },
+        "queue": {
+          "median": 117888768.0,
+          "p95": 149593726,
+          "p99": 150466491,
+          "maximum": 150654458
+        },
+        "engine": {
+          "median": 252.0,
+          "p95": 355,
+          "p99": 519,
+          "maximum": 5000502
+        },
+        "return": {
+          "median": 28583.0,
+          "p95": 87315,
+          "p99": 140885,
+          "maximum": 1297313
+        },
+        "publish": {
+          "median": 2644.5,
+          "p95": 5443,
+          "p99": 21351,
+          "maximum": 263941
+        },
+        "retrieve": {
+          "median": 1372306.0,
+          "p95": 1372306,
+          "p99": 1372306,
+          "maximum": 1372306
+        },
+        "end_to_end": {
+          "median": 194476212.0,
+          "p95": 194476212,
+          "p99": 194476212,
+          "maximum": 194476212
+        }
+      },
+      "result_sha256": "faf977dce06fc446ff2a09f9b556f7113ee2464af53b0da0c050b0ade6e79e3f",
+      "cases": 2000,
+      "met": 2274,
+      "case_sha256": "b7009d069e0e9cfed67fae916d839c7fa789c57a5c477e86a6dfdd8d58a763c2"
+    }
+  ],
+  "cancellation": {
+    "jobs": 4000,
+    "late_publication_denied": true,
+    "elapsed_s": 2.8259476
+  },
+  "finished_utc": "2026-12-25T19:51:50.568675+00:00"
+}

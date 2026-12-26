@@ -3,8 +3,16 @@
 import json
 
 
-def evaluate(kind: str, payload_json: str) -> int:
-    """Phase 0 probe. Domain computations will register in subsequent waves."""
+def evaluate(kind: str, payload_json: str) -> int | dict:
+    """Execute the frozen payload without opening the store in a child process."""
+    if kind == "dt.adversary":
+        from aimi.dt.adversary.jobs import evaluate as model
+
+        return model(payload_json)
+    if kind == "dt.run":
+        from aimi.dt.simulation.jobs import evaluate as simulate
+
+        return simulate(payload_json)
     if kind != "probe":
         raise ValueError("Unsupported task")
     values = json.loads(payload_json)["values"]

@@ -2,7 +2,8 @@
 
 import asyncio
 import json
-from contextlib import closing
+from contextlib import closing, contextmanager
+from threading import Lock
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import StreamingResponse
@@ -18,6 +19,43 @@ from .picture import clock_now, next_transition
 router = APIRouter(tags=["live"])
 PAGE = 100
 RETENTION = 86_400_000
+
+
+class FeedChanges:
+    """Wake local readers after commit. Only the authenticated DB poll supplies data."""
+
+    def __init__(self):
+        self._lock = Lock()
+        self._listeners = {}
+
+    @contextmanager
+    def listen(self, xid, generation):
+        key = xid, generation
+        loop = asyncio.get_running_loop()
+        signal = asyncio.Event()
+        listener = loop, signal
+        with self._lock:
+            self._listeners.setdefault(key, set()).add(listener)
+        try:
+            yield signal
+        finally:
+            with self._lock:
+                listeners = self._listeners[key]
+                listeners.remove(listener)
+                if not listeners:
+                    del self._listeners[key]
+
+    def confirmed(self, xid, generation):
+        # Synchronous HTTP handlers run on a worker thread. Never touch the
+        # event directly there, or hold the registry lock across a callback.
+        with self._lock:
+            listeners = tuple(self._listeners.get((xid, generation), ()))
+        for loop, signal in listeners:
+            try:
+                loop.call_soon_threadsafe(signal.set)
+            except RuntimeError:
+                # A disconnected reader may have shut down its loop during commit.
+                continue
 
 
 def poll(request, xid, generation, after, deadline=None):
@@ -127,10 +165,12 @@ def stream(
     initial = read(request, xid, lambda db, s: {})
     pinned = generation or initial["generation"]
 
-    async def messages():
+    async def updates(signal):
         cursor = after
         deadline = None
         while not await request.is_disconnected():
+            # Clear before reading so a commit during the poll cannot be lost.
+            signal.clear()
             try:
                 events, deadline = await run_in_threadpool(poll, request, xid, pinned, cursor, deadline)
             except Conflict, Problem:
@@ -145,6 +185,16 @@ def stream(
                 yield ": keep-alive\n\n"
             if once:
                 return
-            await asyncio.sleep(1)
+            try:
+                await asyncio.wait_for(signal.wait(), timeout=1)
+            except TimeoutError:
+                # Retain the original cadence for expiry, non-feed changes and
+                # publication by a different API process.
+                pass
+
+    async def messages():
+        with request.app.state.feed_changes.listen(xid, pinned) as signal:
+            async for data in updates(signal):
+                yield data
 
     return StreamingResponse(messages(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"})

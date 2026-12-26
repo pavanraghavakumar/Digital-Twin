@@ -1,0 +1,87 @@
+import { expect, test, type Page } from '@playwright/test';
+import { captureScreen } from './screen-capture';
+
+test.skip(!!process.env['AIMI_BASE_URL'],'Local disposable training exercises only.');
+test.use({trace:'off',screenshot:'off',video:'off',actionTimeout:20000});
+const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true});
+const panel=(page:Page)=>page.locator('app-geography .detail');
+async function seek(page:Page,time:number){
+  const input=page.getByRole('slider',{name:'Playback time in seconds'});
+  await input.evaluate((slider:HTMLInputElement,t)=>{slider.valueAsNumber=t;slider.dispatchEvent(new Event('input',{bubbles:true}));},time);
+  await expect(input).toHaveValue(String(time));
+}
+async function enter(page:Page,exercise:'Cloud Field'|'Blue Quay'){
+  await page.goto('/login');
+  await page.getByLabel('Username').fill('training-viewer');
+  await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
+  await button(page,'Sign in').click();
+  await page.locator('.exercise-row').filter({hasText:exercise}).getByRole('link',{name:'Training areas'}).click();
+  await expect(page.locator('#geo-title')).toHaveText(exercise);
+  await expect(page.getByRole('img',{name:/Interactive local 3D/})).toBeVisible();
+  await button(page,exercise+' tour · Scripted').press('Enter');
+}
+async function select(page:Page,key:string){
+  await page.locator('.list button').filter({hasText:key}).first().click();
+  await expect(panel(page).locator('.eyebrow').first()).toContainText(key);
+}
+for(const area of ['Cloud Field','Blue Quay'] as const){
+  test('Training scene · '+area+' · offline deterministic seeks and independent evidence',async({page})=>{
+    test.setTimeout(120000);
+    const outside:string[]=[],mutations:string[]=[],errors:string[]=[];
+    page.on('request',r=>{
+      const url=new URL(r.url());
+      if(url.protocol.startsWith('http')&&url.hostname!=='127.0.0.1')outside.push(url.host);
+      if(url.pathname.includes('/dt/exercises/')&&r.method()!=='GET')mutations.push(url.pathname);
+    });
+    page.on('pageerror',err=>errors.push(err.message));
+    await enter(page,area);
+    const key=area==='Cloud Field'?'PILOT-2':'LOAD';
+    await select(page,key);
+    await seek(page,52);
+    const location=panel(page).getByText(/Scripted pose/);
+    await expect(location).toBeVisible();
+    const sample=await location.innerText();
+    await captureScreen(page,area==='Cloud Field'?'cloud-field':'blue-quay');
+    for(const light of ['Daylight','Dusk','Night']){
+      await page.getByRole('combobox',{name:'Lighting',exact:true}).selectOption(light);
+      for(const weather of ['Clear','Overcast','Light rain','Mist']){
+        await page.getByRole('combobox',{name:'Weather',exact:true}).selectOption(weather);
+        await expect(page.locator('.weather span')).toContainText(light+' · '+weather);
+        await expect(location).toHaveText(sample);
+      }
+    }
+    await button(page,'Low').click();
+    await seek(page,79);
+    await seek(page,52);
+    await expect(location).toHaveText(sample);
+    if(area==='Cloud Field'){
+      await expect(page.locator('.caption')).toContainText('Cockpit occupied');
+      await select(page,'LIFT');
+      await button(page,'Include transport return').click();
+      await seek(page,130);
+      await expect(page.locator('.caption')).toContainText('Transport parked');
+      await button(page,'Include transport return').click();
+      await expect(page.getByRole('slider',{name:'Playback time in seconds'})).toHaveValue('90');
+      await button(page,'Live · Recorded').click();
+      await button(page,'Reporting post').click();
+      await expect(panel(page)).toContainText('Current');
+      await button(page,'Open report history').click();
+      await expect(page.getByRole('button',{name:/Original POST-01-00/}).first()).toBeVisible();
+    }else{
+      await button(page,'Locate submarine').click();
+      await seek(page,44);
+      await expect(panel(page)).toContainText('Depth 9 m · Below water');
+      await expect(page.getByRole('img',{name:/Submarine depth/})).toBeVisible();
+      await button(page,'Reduced motion').click();
+      await seek(page,56);
+      await expect(panel(page)).toContainText('At surface');
+      await seek(page,44);
+      await expect(panel(page)).toContainText('Below water');
+      await expect(page.locator('.station')).toContainText('switch to Live for recorded service');
+      await button(page,'Live · Recorded').click();
+      await expect(page.locator('.station')).toContainText('No confirmed service completion');
+    }
+    await expect(page.getByRole('img',{name:/Interactive local 3D/})).toBeVisible();
+    expect({outside,mutations,errors}).toEqual({outside:[],mutations:[],errors:[]});
+  });
+}

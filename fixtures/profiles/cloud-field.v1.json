@@ -1,0 +1,158 @@
+[
+  {
+    "data_origin": "synthetic",
+    "profile": "track",
+    "profile_version": 1,
+    "family": "radar",
+    "source": "ROT",
+    "layer": "air",
+    "external_ref": "OFFLINE-TRACK-1",
+    "shared_ref": "POST-01",
+    "area": "CLOUD",
+    "quality": 90,
+    "observed_xt": "2026-12-25T13:50:00Z",
+    "received_xt": "2026-12-25T13:50:05Z",
+    "unit": "m",
+    "point_m": [
+      31,
+      31,
+      0
+    ],
+    "availability": "known_available"
+  },
+  {
+    "data_origin": "synthetic",
+    "profile": "status",
+    "profile_version": 1,
+    "family": "ground_sensor",
+    "source": "LOCAL",
+    "layer": "land",
+    "external_ref": "OFFLINE-LOCAL-1",
+    "shared_ref": "POST-01",
+    "area": "CLOUD",
+    "quality": 90,
+    "observed_xt": "2026-12-25T13:51:00Z",
+    "received_xt": "2026-12-25T13:51:05Z",
+    "unit": "code",
+    "availability": "known_limited"
+  },
+  {
+    "data_origin": "synthetic",
+    "profile": "image_annotation",
+    "profile_version": 1,
+    "family": "drone",
+    "source": "DRONE",
+    "layer": "imagery",
+    "external_ref": "OFFLINE-ANNOTATION-1",
+    "shared_ref": "APRON",
+    "area": "CLOUD",
+    "quality": 90,
+    "observed_xt": "2026-12-25T13:52:00Z",
+    "received_xt": "2026-12-25T13:52:05Z",
+    "unit": "m",
+    "point_m": [
+      78,
+      48,
+      0
+    ],
+    "annotation": "Illustrated inspection marker"
+  },
+  {
+    "data_origin": "synthetic",
+    "profile": "status",
+    "profile_version": 1,
+    "family": "satellite",
+    "source": "SAT",
+    "layer": "coverage",
+    "external_ref": "OFFLINE-COVERAGE-1",
+    "shared_ref": "TOWER",
+    "area": "CLOUD",
+    "quality": 90,
+    "observed_xt": "2026-12-25T13:53:00Z",
+    "received_xt": "2026-12-25T13:53:05Z",
+    "unit": "m",
+    "coverage_m": [
+      [
+        8,
+        7
+      ],
+      [
+        36,
+        8
+      ],
+      [
+        38,
+        35
+      ],
+      [
+        18,
+        42
+      ]
+    ],
+    "annotation": "Prepared coverage illustration only"
+  },
+  {
+    "data_origin": "synthetic",
+    "profile": "status",
+    "profile_version": 1,
+    "family": "staff",
+    "source": "STF-1",
+    "layer": "land",
+    "external_ref": "OFFLINE-STAFF-1",
+    "shared_ref": "RUNWAY",
+    "area": "CLOUD",
+    "quality": 90,
+    "observed_xt": "2026-12-25T13:54:00Z",
+    "received_xt": "2026-12-25T13:54:05Z",
+    "unit": "code",
+    "availability": "known_available"
+  },
+  {
+    "data_origin": "synthetic",
+    "profile": "status",
+    "profile_version": 1,
+    "family": "communications_status",
+    "source": "COMM",
+    "layer": "communications",
+    "external_ref": "OFFLINE-COMMS-1",
+    "shared_ref": "COMMS-1",
+    "area": "CLOUD",
+    "quality": 90,
+    "observed_xt": "2026-12-25T13:55:00Z",
+    "received_xt": "2026-12-25T13:55:05Z",
+    "unit": "code",
+    "availability": "known_limited"
+  },
+  {
+    "data_origin": "synthetic",
+    "profile": "status",
+    "profile_version": 1,
+    "family": "staff",
+    "source": "STF-1",
+    "layer": "sea",
+    "external_ref": "OFFLINE-UNMATCHED-1",
+    "shared_ref": "MISSING-REF",
+    "area": "CLOUD",
+    "quality": 90,
+    "observed_xt": "2026-12-25T13:56:00Z",
+    "received_xt": "2026-12-25T13:56:05Z",
+    "unit": "text",
+    "annotation": "Unassociated fictional record"
+  },
+  {
+    "data_origin": "synthetic",
+    "profile": "status",
+    "profile_version": 1,
+    "family": "ground_sensor",
+    "source": "LOCAL",
+    "layer": "land",
+    "external_ref": "OFFLINE-LATE-1",
+    "shared_ref": "POST-01",
+    "area": "CLOUD",
+    "quality": 90,
+    "observed_xt": "2026-12-25T13:52:00Z",
+    "received_xt": "2026-12-25T13:59:00Z",
+    "unit": "code",
+    "availability": "known_available"
+  }
+]

@@ -1,0 +1,138 @@
+<header>
+  <div>
+    <div class="eyebrow">SYNTHETIC DATA · DEMONSTRATION <span> / </span> SYNTHETIC DATA · FICTIONAL SCENARIO</div>
+    <h1 tabindex="-1">Lantern Basin</h1>
+    <div class="notice">{{banner}}</div>
+  </div>
+  <nav aria-label="Chapter">
+    <button type="button" (click)="fullscreen()">{{expanded()?'Exit full screen':'Full screen'}}</button>
+    <button type="button" (click)="close()">{{active()||comparison()?'Back':'Skip'}}</button>
+  </nav>
+</header>
+<main>
+  @if (loading()) {<p role="status">Verifying both saved schedules and local 3D content…</p>}
+  @if (unavailable()) {
+    <p role="alert">The story pair could not be verified. No score is available. Retry or return to your previous view.</p>
+    <button (click)="load(changed())">Retry</button>
+  }
+  @if (stories();as pair) {
+    <p class="objective">Shared objective · Luma and Vale must both reach Lantern Hall by exercise minute 40.</p>
+    @if(disconnected()){<p role="alert">Connection interrupted at {{time().toFixed(1)}} s. Showing the last verified snapshot. Playback and controls are paused while access is checked.</p>}
+    <fieldset [disabled]="disconnected()">
+      <legend>Story selection</legend>
+      <div class="options">
+        @for(board of [pair.A,pair.B];track board.saved.run_id){
+          <button class="choice" (click)="switchTo(board.saved.story)" [attr.aria-pressed]="active()===board.saved.story"
+             [attr.aria-label]="(comparison()?'Replay ':'Story ')+board.saved.story">
+            <strong>{{comparison()?'Replay':'Story'}} {{board.saved.story}}</strong>
+            <span class="progress">{{progress()[board.saved.story]?'Viewed':seconds()[board.saved.story]+' / 45 s viewed'}}</span>
+            <small>Run {{board.saved.run_id}}</small>
+          </button>
+        }
+        <button class="compare" [disabled]="!progress().A||!progress().B||comparing()||!!comparison()" (click)="compare()">
+          {{comparing()?'Verifying…':'Compare endings'}}
+        </button>
+      </div>
+      @if(!current()&&!comparison()){
+        <section class="intro">
+          <h2>Two stories, one opening</h2>
+          <p>Choose either story first. These fictional runs are separate from Fast and Lean. Each second at 1× represents one exercise minute.</p>
+          <p>Watch or step through both stories to compare their endings. Seeking skips viewing credit. Reset and switching keep your progress until you leave.</p>
+          <p>Scripted · The encounter, forecast and visual effects are prewritten. Simulated schedule · The teams’ arrival times come from saved runs.</p>
+        </section>
+      }
+      @if(current();as board){
+        @if(frame();as scene){
+          <div class="controls">
+            <button class="primary" (click)="playing()?pause():play()">{{playing()?'Pause':time()===45?'Replay':'Play'}}</button>
+            <button (click)="step(-1)" [disabled]="time()<=0">Previous event</button>
+            <button (click)="step(1)" [disabled]="time()>=45">Next event</button>
+            <button (click)="reset()">Reset</button>
+            <label>Speed
+              <select [value]="rate()" (change)="speed(+$any($event.target).value)">
+                @for(s of speeds;track s){<option [value]="s" [selected]="s===rate()">{{s}}×</option>}
+              </select>
+            </label>
+            <label>Camera
+              <select [value]="fixed()||reduced()?'wide':'director'" [disabled]="reduced()" (change)="fixed.set($any($event.target).value==='wide')">
+                <option value="director" [selected]="!fixed()&&!reduced()">Director</option><option value="wide" [selected]="fixed()||reduced()">Fixed overview</option>
+              </select>
+            </label>
+            <label><input type="checkbox" [checked]="reduced()" (change)="reduced.set($any($event.target).checked)"> Reduced motion</label>
+          </div>
+          <div class="scrub">
+            <output>{{time().toFixed(1)}} / 45 s</output>
+            <input #scrub type="range" min="0" max="45" step="0.1" [value]="time()" aria-label="Story time in seconds"
+              [attr.aria-valuetext]="time().toFixed(1)+' seconds, exercise minute '+time().toFixed(1)" (input)="seek(scrub.valueAsNumber)">
+            <span>Minute {{time().toFixed(1)}}</span>
+          </div>
+          <div class="theatre">
+            <div class="view">
+              <app-story-stage [frame]="scene" (lost)="pause()"/>
+              <p role="status" class="caption"><strong>{{time()<30?'Scripted':'Simulated schedule'}}</strong> · {{scene.caption}}</p>
+            </div>
+            <aside>
+              <app-story-map [frame]="scene"/>
+              <div aria-live="polite" class="cue">
+                @if(scene.forecast){<p><strong>Scripted forecast</strong> · {{scene.forecast}}</p>}
+                @if(scene.verdict){<p><strong>Scripted event</strong> · {{scene.verdict}}</p>}
+                @if(scene.count!==null){
+                  <p class="deadline">Simulated schedule<br>Projected · {{scene.count===2?'Met':'Missed'}}, {{scene.count}} of 2 arrived.</p>
+                  <p>Deadline held at minute 40</p>
+                }
+              </div>
+              @if(time()>=30){
+                <div class="timeline"><strong>Simulated schedule · Timeline</strong>
+                  @for(m of board.saved.milestones;track m.team){
+                    <div>{{m.team}} ·
+                      @if(m.completed_min!==null&&m.completed_min<=time()){
+                        {{m.completed_min>40?'Late arrival':'Arrived'}} at minute {{m.completed_min}}
+                      }@else if(time()===45){Incomplete at minute 45}
+                      @else{Awaiting arrival}
+                    </div>
+                  }
+                </div>
+              }
+            </aside>
+          </div>
+          <div class="damages">
+            <strong>Scripted damage</strong>
+            @for(item of scene.actors;track item.actor.actor_key){@if(item.damaged){<span>{{item.actor.label}} · damaged</span>}}
+          </div>
+          <details>
+            <summary>Cast and positions · Local metres east and north</summary>
+            <div class="cast">
+              @for(item of scene.actors;track item.actor.actor_key){
+                @if(item.actor.model_key!=='Set'){
+                  <p><strong>{{item.actor.label}}</strong> · {{item.pose[0].toFixed(1)}} E, {{item.pose[1].toFixed(1)}} N · {{item.clip}}
+                  @if(item.actor.parent){ · aboard {{item.actor.parent}}}</p>
+                }
+              }
+            </div>
+          </details>
+          <p class="hint">At 1×, one second represents one exercise minute. Use Play or Next event through every interval to unlock comparison. Seeking gives no credit.</p>
+        }
+      }
+      @if(comparison();as result){
+        <app-story-scorecard [pair]="result" [coverage]="progress()"/>
+        <div class="paired">
+          @for(end of endings();track $index){
+            <section>
+              <h3>Story {{$index===0?'A':'B'}} · Minute 40</h3>
+              <app-story-map [frame]="end"/>
+              @for(pose of ($index===0?result.left:result.right).projected;track pose.team){
+                <p>{{pose.team}} · {{pose.label}}</p>
+              }
+            </section>
+          }
+        </div>
+      }
+      <details class="variant">
+        <summary>Saved schedule variant</summary>
+        <p>Change only Vale’s duration in Story A. Switching run pairs clears both viewing records.</p>
+        <button (click)="load(!changed())">{{changed()?'Restore original pair':'Load changed A'}}</button>
+      </details>
+      @if(changed()){<p class="notice">Changed A · Saved schedule variant</p>}
+    </fieldset>
+  }
+</main>

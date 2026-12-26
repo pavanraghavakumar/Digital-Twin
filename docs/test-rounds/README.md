@@ -1,5 +1,7 @@
 # Test rounds and acceptance evidence
 
+See the [sequential review procedure](wave-handoff.md) for the Wave 4–7 gate identifiers, candidate fingerprint and local runner. Synthetic exercise captures keep the original origin. Separate independent review summaries use the redacted-review origin and must omit all private observations.
+
 Run the following from `backend` using the locked environment. The first command tests the harness. The second lists the 20 product tests without executing them.
 
 ```powershell
@@ -21,7 +23,7 @@ Every passing observation names a relative JSON artifact inside the round direct
 
 For the 20 product tests the observation must match the pinned normalized fields. For DT-F04.A1 also include two `queue_inclusive_ms` values and two `result_sha256` digests. Both times must include submission through persistence and be at most 60,000 ms. Both output digests must match.
 
-For every other check, include the reviewer’s explicit `observed.result` set to `passed` and a nonempty `observed.evidence` string identifying the trace, screenshot or test report. Record any other outcome with its reason in the round report and leave that check open. The validator checks the capture and reference. Reviewers still inspect the referenced material and judge visual quality, accessibility and presentation.
+For every other check, include the reviewer’s explicit `observed.result` set to `passed` and a nonempty `observed.evidence` string identifying the trace, screenshot or test report. Expanded product observations also require the measured fields in the sequential procedure. Record any other outcome with its reason in the round report and leave that check open. Reviewers still inspect the referenced material and judge visual quality, accessibility and presentation.
 
 ```powershell
 $env:AIMI_ACCEPTANCE_RUN = (Resolve-Path .\evidence\round.json).Path

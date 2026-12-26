@@ -1,0 +1,93 @@
+{
+  "build": "bdaee720e5e8c7fbb480b8b804b5a396ee4f48e8a60e56a6a75818331070eaec",
+  "phase": 5,
+  "started_at": 1798276924867,
+  "package_version": "2.4.0",
+  "package_sha256": "c1e2bc6dd6b7e21ef3a14e389984124efe84453ecffb3217e265f4d3e5ff9238",
+  "fixture_hashes": {
+    "inputs.json": "78ea198c6388429ddfb80d2d1f84cb74d5ee27acd17f2bb1e9a02237b63677db",
+    "expected.json": "3a80b179ddedf27cc211a57b3968a80ac7feb97dffa7a2cc5115055cbb98ea7b",
+    "registry.json": "481120dea50ddbefdefdd4d05667cc2f65210626fe8264b477bece1cfd1d03e1"
+  },
+  "reviewers": [
+    "Automated engineering check"
+  ],
+  "observations": {
+    "DT-F09.A1": {
+      "status": "passed",
+      "reviewer": "Automated engineering check",
+      "role": "test process",
+      "generation": "2c82ab00-f6df-423e-a714-2d0f76593bbf",
+      "preconditions": "Synthetic EX-VERIFY on a disposable SQLite store",
+      "action": "Run all five prepared changes, then reconcile each displayed case, its assumptions and its worker outcome.",
+      "reason": null,
+      "artifact": "DT-F09.A1.json",
+      "sha256": "ee2006eab2573387c75caa79b8a0b8739d8d8f5b7ca47a8aa0ab2efd503d59e2"
+    },
+    "DT-F09.A2": {
+      "status": "passed",
+      "reviewer": "Automated engineering check",
+      "role": "test process",
+      "generation": "071410c9-1d12-4c51-b608-026e528ed968",
+      "preconditions": "Synthetic EX-VERIFY on a disposable SQLite store",
+      "action": "Force one worker failure, inspect the evaluated denominator and retry flag, then retry only that saved input.",
+      "reason": null,
+      "artifact": "DT-F09.A2.json",
+      "sha256": "d4d73924626efdad6cc8e7f27ce4213e8fe58a36448506b13c8fe0407663303b"
+    },
+    "DT-F10.A1": {
+      "status": "passed",
+      "reviewer": "Automated engineering check",
+      "role": "test process",
+      "generation": "5c9cb9b1-f5b4-4713-b5f8-be619848ce50",
+      "preconditions": "Synthetic EX-VERIFY on a disposable SQLite store",
+      "action": "Run a control, inject a prepared delay during handover, trace sign-off and execute the revised staffing option with the same injection.",
+      "reason": null,
+      "artifact": "DT-F10.A1.json",
+      "sha256": "74b04ef64ce46db9122cfc5d306f70de9d0175048ea0c5d252e16a08745d9baf"
+    },
+    "DT-F11.A1": {
+      "status": "passed",
+      "reviewer": "Automated engineering check",
+      "role": "test process",
+      "generation": "857ed9ef-e41b-42ad-8911-5c9105aa6f2b",
+      "preconditions": "Synthetic EX-VERIFY on a disposable SQLite store",
+      "action": "Check each summary link in a separate 1,000-site exercise, submit one transfer and follow its area history to the original report.",
+      "reason": null,
+      "artifact": "DT-F11.A1.json",
+      "sha256": "10bbc8dd828fd8fa135d1d4e90cef3394f746589a3dab0f3eb8cd810fc218237"
+    }
+  },
+  "findings": [],
+  "change_requests": [],
+  "regressions_added": [],
+  "required_checks": [
+    "#101",
+    "#102",
+    "AI-01.T1",
+    "AI-01.T2",
+    "AI-01.T3",
+    "AI-01.T4",
+    "AI-01.T5",
+    "AI-01.independent",
+    "DR-16.T1",
+    "DR-17.T1",
+    "DR-18.T1",
+    "DR-19.T1",
+    "DR-20.T1",
+    "DR-21.T1",
+    "DT-F09.A1",
+    "DT-F09.A2",
+    "DT-F10.A1",
+    "DT-F11.A1",
+    "business-fusion",
+    "business-sync",
+    "day-speed",
+    "entities",
+    "learned-advice",
+    "monte-carlo",
+    "offline-install",
+    "sync-latency",
+    "throughput"
+  ]
+}

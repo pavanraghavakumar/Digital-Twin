@@ -172,7 +172,7 @@ def start(home: Path, web: Path, port: int, timeout: float):
         recover_pending(db)
         collect_orphans(db)
         if fresh:
-            seed_examples(db)
+            seed_examples(db, include_lantern=True, include_training=True)
             provision(home)
         credentials = home / "service-credentials.json"
         if not credentials.is_file() or credentials.is_symlink():

@@ -1,33 +1,32 @@
+import { IconComponent } from '../shared/icon';
 import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ApiClient, Problem, ProblemHandler, Snapshot } from './api';
+import { Problem, ProblemHandler } from './api';
 import { AuthService } from './session';
-import type { Health } from './openapi';
-import { ServiceMapComponent } from '../shared/service-map';
 import { ProblemPanelComponent } from '../shared/primitives';
 import { FieldErrorComponent, passwordLength, requiredText } from '../shared/validation';
 
 @Component({
   selector: 'app-account',
-  imports: [RouterLink, ServiceMapComponent, ProblemPanelComponent, DatePipe, ReactiveFormsModule, FieldErrorComponent],
+  imports: [IconComponent, RouterLink, ProblemPanelComponent, ReactiveFormsModule, FieldErrorComponent],
   templateUrl: './account.html',
+  styleUrl: './account.css',
 })
 export class AccountComponent {
   readonly title = inject(ActivatedRoute).snapshot.data['title'];
-  private readonly api = inject(ApiClient);
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly problems = inject(ProblemHandler);
   readonly auth = inject(AuthService);
-  readonly health = new Snapshot<Health>(this.problems);
   readonly error = signal<Problem | null>(null);
   readonly bootstrapFailure = signal<Problem | null>(null);
   readonly token = signal('');
   readonly busy = signal(false);
+  readonly reveal = signal(false);
+  readonly capsLock = signal(false);
   readonly login = this.fb.group({ username: ['', [...requiredText,Validators.maxLength(64)]], password: ['', Validators.required] });
   readonly password = this.fb.group({
     current_password: ['', Validators.required],
@@ -37,10 +36,11 @@ export class AccountComponent {
 
   constructor() {
     if (this.title === 'Sign in') {
-      this.refresh();
       if (!this.auth.changedElsewhere()) this.prepare();
       effect(() => {
         if (this.auth.changedElsewhere()) {
+          this.reveal.set(false);
+          this.capsLock.set(false);
           this.login.reset();
           this.token.set('');
           this.error.set(null);
@@ -49,14 +49,11 @@ export class AccountComponent {
       });
     }
     this.destroy.onDestroy(() => {
-      this.health.clear();
       this.login.reset();
       this.password.reset();
       this.token.set('');
     });
   }
-
-  refresh() { this.health.load(this.api.health()); }
 
   prepare() {
     if (this.auth.changedElsewhere()) return;
@@ -68,6 +65,8 @@ export class AccountComponent {
   }
 
   signIn() {
+    this.reveal.set(false);
+    this.capsLock.set(false);
     this.login.markAllAsTouched();
     const token = this.token();
     if (!token || this.auth.changedElsewhere() || this.busy() || this.login.invalid) return;

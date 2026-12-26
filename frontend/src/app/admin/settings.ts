@@ -1,6 +1,7 @@
+import { IconComponent } from '../shared/icon';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, input, signal } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { tap } from 'rxjs';
@@ -14,13 +15,13 @@ import { LoadStatusComponent } from './results';
 
 @Component({
   selector: 'app-setting',
-  imports: [DatePipe, ReactiveFormsModule, LoadStatusComponent, FieldErrorComponent, ProblemPanelComponent],
+  imports: [IconComponent, DatePipe, ReactiveFormsModule, LoadStatusComponent, FieldErrorComponent, ProblemPanelComponent],
   template: `
     <section class="panel">
       <div class="panel-heading">
-        <h2>{{ title() }}</h2>
+        <h2 class="section-heading"><app-icon [name]="key() === 'audit_page_size' ? 'history' : 'sliders'"/>{{ title() }}</h2>
         <button type="button" class="quiet" (click)="read()" [disabled]="current.busy() || saving()">
-          {{ current.problem() ? 'Retry' : 'Refresh' }}
+          <app-icon name="refresh"/>{{ current.problem() ? 'Retry' : 'Refresh' }}
         </button>
       </div>
       <app-load-status [state]="current" />
@@ -143,9 +144,9 @@ export class SettingComponent implements OnInit {
 }
 
 @Component({
-  selector: 'app-settings', imports: [SettingComponent, RouterOutlet, RouterLink],
+  selector: 'app-settings', imports: [SettingComponent, RouterOutlet],
   template: `
-    <div class="intro"><div><div class="eyebrow">Administration</div><h1>Settings</h1></div><a routerLink="/admin/settings/demo" class="cta">Demo management</a></div>
+    <div class="intro"><div><h1>Settings</h1><p class="subtitle">Choose how many records to show on each page.</p></div></div>
     <div class="settings">
       <app-setting key="default_page_size" title="Default page size" />
       <app-setting key="audit_page_size" title="Audit page size" />

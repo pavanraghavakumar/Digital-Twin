@@ -1,0 +1,150 @@
+import { Component, ElementRef, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { DatePipe } from '@angular/common';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { FieldErrorComponent, requiredText } from '../../shared/validation';
+import { LabelPipe,XtPipe } from '../api';
+import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace, toggle } from '../planning/state';
+import { DtComparisonService } from './service';
+import { DtSimulationService, Run } from '../runs/service';
+
+export function searchRuns(rows:Run[],term:string){
+  const q=term.trim().toLowerCase();
+  if(!q)return rows;
+  return rows.filter(r=>[r.option_name,r.baseline_name,r.objective_name,r.id,r.status,'v'+r.version_no]
+    .some(value=>value?.toLowerCase().includes(q)));
+}
+
+@Component({
+  selector:'app-comparison-list',host:{class:'planning'},
+  styles:'.run-choices{max-height:min(420px,55dvh);overflow-y:auto;padding:6px;scroll-padding:6px}',
+  imports:[DatePipe,RouterLink,XtPipe,LabelPipe,ReactiveFormsModule,QueryStatusComponent,SubmitProblemComponent,FieldErrorComponent],
+  template:`
+    <div class="intro">
+      <div><div class="eyebrow">Planning · Saved evidence</div><h1>Comparisons</h1></div>
+      <a [routerLink]="ws.link('runs')" [queryParams]="ws.query">All runs</a>
+    </div>
+    <app-query-status [view]="list" label="comparisons"/>
+    @if(list.value();as rows){
+      <div class="plan-grid">
+        @for(row of rows;track row.id){
+          <article class="panel paper">
+            <h2><a [routerLink]="ws.link('comparisons',row.id)" [queryParams]="ws.query">{{row.name}}</a></h2>
+            <p>{{row.runs.length}} projections · {{row.created_by}} · {{row.created_at|date:'medium'}} local</p>
+          </article>
+        } @empty {<p class="muted">No comparisons have been saved.</p>}
+      </div>
+    }
+    @if(ws.can('dt.run.execute')){
+      <div class="intro"><h2>Compare saved runs</h2></div>
+      <app-query-status [view]="runs" label="runs"/>
+      @if(runs.value();as values){
+        <form class="panel paper plan-stack" [formGroup]="form" (ngSubmit)="save()">
+          <label>Comparison name<input formControlName="name" maxlength="128" required/>
+            <app-field-error [control]="form.controls.name" name="name" [problem]="submit.problem()" hint="Name this comparison."/>
+          </label>
+          @if(unavailable().length){
+            <div class="notice" role="alert">
+              These selected runs cannot be compared. Remove them or wait for the results to finish.
+              @for(id of unavailable();track id){<span class="small-code">{{id}}</span>}
+              <button type="button" class="quiet" (click)="removeUnavailable()" [disabled]="runs.state()!=='ready'">Remove unavailable runs</button>
+            </div>
+          }
+          <fieldset class="reviewable">
+            <legend>Include runs</legend>
+            @if(values.length){
+              <div class="toolbar">
+                <label>Find a run
+                  <input #search type="search" placeholder="Plan, baseline, status or ID" [value]="term()" (input)="term.set(search.value)"/>
+                </label>
+                @if(term()){<button class="quiet" type="button" (click)="term.set('');search.focus()">Clear search</button>}
+              </div>
+              <p class="muted" role="status">{{matches(values,term()).length}} of {{values.length}} shown · {{form.controls.run_ids.value.length}} selected</p>
+              <p class="soft">Select 2–100 completed runs. Your selections stay checked when you search.</p>
+            }
+            <div class="run-choices" role="region" aria-label="Available projections" tabindex="0">
+            @for(r of matches(values,term());track r.id){
+              <label class="check">
+                <input type="checkbox" [checked]="selected(r)" [disabled]="r.status!=='failed' && r.status!=='succeeded'" (change)="choose(r)"/>
+                <span>{{r.option_name}} v{{r.version_no}} · {{r.baseline_name}} · {{r.status | label}}
+                  @if(r.completion_xt){ · {{r.completion_xt|xt}}}
+                  <span class="small-code">{{r.id}} · {{r.created_at | date:'medium'}} local</span>
+                </span>
+              </label>
+            } @empty {<p class="muted">{{values.length?'No runs match this search.':'Submit at least two runs before saving a comparison.'}}</p>}
+            </div>
+          </fieldset>
+          <label>Reference run
+            <select formControlName="reference_run_id" required>
+              <option value="">Choose a successful included run</option>
+              @for(r of values;track r.id){
+                @if(selected(r) && r.status==='succeeded'){
+                  <option [value]="r.id">{{r.option_name}} v{{r.version_no}} · {{r.baseline_name}} · {{r.id}}</option>
+                }
+              }
+            </select>
+            <app-field-error [control]="form.controls.reference_run_id" name="reference_run_id" [problem]="submit.problem()" hint="Select a successful run as the reference."/>
+          </label>
+          @if(form.touched && !valid()){<p role="alert" class="field-error">Select 2–100 completed runs and choose a successful reference.</p>}
+          <app-submit-problem [problem]="submit.problem()"/>
+          <div><button type="submit" class="primary" [disabled]="submit.busy() || runs.state()!=='ready'">Save comparison</button></div>
+        </form>
+      }
+    }`,
+})
+export class ComparisonListPageComponent {
+  readonly ws=new Workspace();
+  private host=inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly term=signal('');
+  readonly matches=searchRuns;
+  private api=inject(DtComparisonService);
+  private simulation=inject(DtSimulationService);
+  private initial=inject(ActivatedRoute).snapshot.queryParamMap.get('run');
+  readonly list=new View(()=>this.api.list(),()=>'',true);
+  readonly runs=new View(()=>this.simulation.runs(),()=>'',true);
+  readonly submit=new Action();
+  readonly form=inject(FormBuilder).nonNullable.group({
+    name:['',[...requiredText,Validators.maxLength(128)]],
+    reference_run_id:['',Validators.required],
+    run_ids:[this.initial?[this.initial]:[] as string[]],
+  });
+  private forget=this.ws.draft('comparison-'+(this.initial??''),this.form);
+  selected(run:Run){return this.form.controls.run_ids.value.includes(run.id);}
+  choose(run:Run){
+    const control=this.form.controls.run_ids;
+    control.setValue(toggle(control.value,run.id));
+    if(!this.selected(run) && run.id===this.form.controls.reference_run_id.value)this.form.controls.reference_run_id.reset();
+  }
+  unavailable(){
+    return this.form.controls.run_ids.value.filter(id=>!this.runs.value()?.some(r=>r.id===id &&
+      (r.status==='succeeded' || r.status==='failed')));
+  }
+  removeUnavailable(){
+    const unavailable=new Set(this.unavailable());
+    const {run_ids,reference_run_id}=this.form.getRawValue();
+    this.form.patchValue({run_ids:run_ids.filter(id=>!unavailable.has(id)),
+      reference_run_id:unavailable.has(reference_run_id)?'':reference_run_id});
+    this.host.nativeElement.querySelector<HTMLSelectElement>('[formControlName="reference_run_id"]')?.focus();
+  }
+  valid(){
+    const {run_ids,reference_run_id}=this.form.getRawValue();
+    return run_ids.length>=2 && run_ids.length<=100 && new Set(run_ids).size===run_ids.length &&
+      run_ids.includes(reference_run_id) && !this.unavailable().length &&
+      this.runs.value()?.some(r=>r.id===reference_run_id && r.status==='succeeded');
+  }
+  save(){
+    this.form.markAllAsTouched();
+    if(!this.ws.can('dt.run.execute') || this.runs.state()!=='ready' || this.submit.busy())return;
+    if(this.form.invalid || !this.valid()){
+      const selector=this.form.controls.name.invalid?'[formControlName="name"]':
+        this.form.controls.run_ids.value.length<2?'input[type=search]':'[formControlName="reference_run_id"]';
+      this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus();
+      return;
+    }
+    const body=this.form.getRawValue();
+    this.submit.run(this.api.create({...body,name:body.name.trim()}),result=>{
+      this.forget();
+      this.ws.go(['comparisons',result.id]);
+    });
+  }
+}

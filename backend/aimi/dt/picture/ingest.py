@@ -9,6 +9,7 @@ from pydantic import Field, StringConstraints, ValidationError, model_validator
 from aimi.core.http import Strict
 
 from .common import AVAILABILITY, FIELDS, checksum, encoded, instant, invalid, receipt, sequence
+from .profiles import PREFIX, normalise
 from .projection import project
 
 Code = Annotated[str, StringConstraints(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.:-]+$")]
@@ -126,6 +127,9 @@ def _position(db, generation, entity, body, values):
 
 
 def validate_report(db, generation, row, receipt_xt=None):
+    profile = isinstance(row, dict) and ("profile" in row or "profile_version" in row)
+    if profile:
+        row = normalise(db, generation, row)
     try:
         body = Incoming.model_validate(row)
     except ValidationError as exc:
@@ -145,6 +149,8 @@ def validate_report(db, generation, row, receipt_xt=None):
         (generation, body.source),
         "Unknown source.",
     )[0]
+    if not profile and body.summary and body.summary.startswith("AIMI/FICTIONAL/1 "):
+        raise ValueError("summary: reserved for validated fictional profiles.")
     entity = db.execute(
         """SELECT x.id,x.domain,t.tracks_availability FROM dt_entity x JOIN dt_record_type t
         ON t.id=x.record_type_id AND t.exercise_id=x.exercise_id WHERE x.exercise_id=? AND x.exercise_ref=?""",
@@ -180,6 +186,7 @@ def validate_report(db, generation, row, receipt_xt=None):
         )
     return dict(
         source=source,
+        profile=profile,
         entity_id=entity["id"] if entity else None,
         body=body,
         values=values,
@@ -219,7 +226,7 @@ def _save(db, generation, r, now, batch_id, package_update_id):
                 body.summary,
                 package_update_id,
                 seq,
-                f"{body.source}/{body.external_ref}",
+                (PREFIX if r["profile"] else "") + f"{body.source}/{body.external_ref}",
                 r["digest"],
                 batch_id,
                 body.withdraws_id,
@@ -279,6 +286,8 @@ def ingest(
             try:
                 parsed = validate_report(db, generation, row, receipt_xt)
                 body = parsed["body"]
+                if not atomic and body.external_ref.startswith("execution:"):
+                    raise ValueError("Execution references require a confirmed batch or prepared update.")
                 if not parsed["existing"] and (body.source, body.external_ref) in reserved:
                     raise ValueError("Source reference is reserved for a scheduled report.")
             except ValueError as exc:

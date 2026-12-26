@@ -1,0 +1,57 @@
+:host {display:block;min-width:0;}
+h2 {margin-bottom:10px;}
+fieldset,details {min-width:0;}
+label {min-width:0;max-width:100%;}
+input,select {min-width:0;max-width:100%;}
+section .actions {align-items:end;gap:10px 14px;}
+section .actions,details,fieldset {margin:1rem 0 .5rem;}
+section .actions > label {flex:1 1 min(205px,100%);max-width:32rem;}
+section > label {display:block;max-width:36rem;margin-block-start:14px;}
+section > .plan-form {margin-block-start:14px;}
+section > .panel-heading {min-height:0;padding:0 0 12px;margin-block-end:12px;}
+section > .panel-heading h2 {margin-bottom:0;}
+.study-choices {display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(212px,100%),1fr));}
+label.choice {display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 10px;cursor:pointer;
+  border-radius:7px;border:1px solid var(--line);font-weight:500;}
+label.choice:has(:checked) {border-color:#377573;}
+label.choice:has(:focus-visible) {outline:2px solid var(--amber);outline-offset:1px;}
+input[type=checkbox] {width:19px;height:19px;margin:0;flex-shrink:0;}
+.choice .badge {display:inline-block;padding:1px 5px;}
+.attainment {font-size:18px;color:var(--aqua);font-weight:600;}
+.alternative {min-height:32px;}
+.alternative h2 {margin:0;}
+.digests {display:grid;grid-template-columns:7rem minmax(0,1fr);gap:6px 14px;margin-block:12px;}
+.digests dt {color:var(--muted);font-size:14px;}
+.digests dd {min-width:0;margin:0;}
+.digests code {user-select:all;}
+.score {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 9px;}
+.score strong {font-size:22px;color:var(--blue);font-weight:600;}
+.schedule-row {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;
+  border-top:1px solid var(--line);padding-block:9px;font-size:14px;}
+.schedule-row strong {font-weight:600;}
+@media(max-width:540px) {
+  .digests {grid-template-columns:minmax(0,1fr);gap:2px;}
+  .digests dd {margin-block-end:10px;}
+  .schedule-row {grid-template-columns:minmax(0,1fr) auto;}
+  .schedule-row strong {grid-column:1/-1;}
+}
+.result {border-top:1px solid var(--line);margin-top:14px;padding-top:12px;}
+.result button {white-space:normal;max-width:100%;overflow-wrap:anywhere;}
+progress {width:100%;height:1rem;accent-color:var(--aqua);}
+.bucket {display:grid;grid-template-columns:minmax(2em,auto) minmax(2em,1fr) auto;align-items:center;gap:12px;}
+meter {width:100%;min-width:0;}
+button[aria-pressed=true] {border-color:#446479;}
+.saved-study + .saved-study {border-top:1px solid var(--line);}
+.saved-study button {width:100%;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) minmax(6rem,auto) minmax(12rem,auto);
+  gap:6px 18px;min-height:50px;padding:10px 12px;}
+.saved-study button[aria-current] {background:#153038;box-shadow:inset 3px 0 var(--aqua);}
+.saved-study button span:not(.soft) {color:var(--ink);font-size:14px;}
+.saved-study button .soft {text-align:right;}
+details > button,.launch-event {margin-block:12px 4px;}
+@media (max-width:759px) {
+  .saved-study button {grid-template-columns:1fr auto;padding:12px 4px;gap:3px 8px;}
+  .saved-study button .soft {grid-column:1/-1;text-align:left;}
+  .saved-study button[aria-current] {padding-inline-start:10px;}
+  section .actions > label {max-width:none;}
+  section .actions {gap:8px;}
+}

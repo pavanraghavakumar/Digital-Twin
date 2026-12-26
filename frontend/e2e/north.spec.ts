@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
+import { captureScreen } from './screen-capture';
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -375,6 +376,14 @@ test('metadata-only administration verifies local imports, archives and global r
   await expect(send).toBeDisabled();
   await choose('empty.zip',Buffer.alloc(0));
   await expect(send).toBeDisabled();
+  await choose('empty.aimiex',Buffer.alloc(0));
+  await expect(send).toBeDisabled();
+  await choose('north.aimiex',packageBytes('duplicate'));
+  await expect(send).toBeEnabled();
+  await captureScreen(page,'package-import');
+  await send.click();
+  await expect(page.getByText(/Already installed EX-NORTH-01/)).toBeVisible();
+  await button(page,'Import package').click();
   await choose('corrupt.zip',Buffer.from('not a zip'));
   await send.click();
   await expect(dialog.getByRole('alert')).toBeVisible();
@@ -393,6 +402,7 @@ test('metadata-only administration verifies local imports, archives and global r
   await page.getByLabel('Archive scope').selectOption({label:'North Hall readiness'});
   await button(page,'Create archive').click();
   await expect(page.getByText(/Verified archive .*North Hall readiness/)).toBeVisible({timeout:30_000});
+  await captureScreen(page,'archive-recovery');
   await page.route('**/archives/*/verify',route=>route.fulfill({status:507,json:{data_origin:'synthetic',
     code:'INSUFFICIENT_STORAGE',required_bytes:9999,errors:[{field:'assets/example',message:'Dependency unavailable'}]}}),{times:1});
   await button(page,'Verify').first().click();

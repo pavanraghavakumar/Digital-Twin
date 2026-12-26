@@ -17,7 +17,7 @@ function fallback(snapshot:AreaSnapshot,unavailable=false):AreaLoad {
 /** Publish a complete snapshot and its time-bounded evidence together. */
 export function loadArea(api:AreaApi,area:string,saved:Scene|null):Observable<AreaLoad> {
   return api.snapshot(area).pipe(switchMap(snapshot=>{
-    if(!snapshot.scene_id||snapshot.code==='unspecified')return of(fallback(snapshot));
+    if(!snapshot.scene_id||snapshot.scene_id==='lantern-basin'||snapshot.code==='unspecified')return of(fallback(snapshot));
     const canReuse=saved&&saved.generation===snapshot.generation&&saved.id===snapshot.scene_id&&
       saved.area===snapshot.code&&saved.version===snapshot.version;
     const detail=canReuse?of(saved):api.catalogue().pipe(switchMap(all=>{

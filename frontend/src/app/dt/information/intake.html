@@ -1,0 +1,110 @@
+<div class="plan-stack">
+  <details class="panel">
+    <summary>Sources and report history · {{sources.value()?.length??0}} registered</summary>
+    <div class="plan-stack">
+      <app-query-status [view]="sources" label="sources"/>
+      @if(api.canManage()){
+        <form class="plan-form" #registerForm="ngForm" (ngSubmit)="register()">
+          <h2 class="full">Register a source</h2>
+          <label>Source code<input name="code" [(ngModel)]="draft.code" maxlength="128" required/></label>
+          <label>Source name<input name="name" [(ngModel)]="draft.name" maxlength="120" required/></label>
+          <label>Intake method<select name="adapter" [(ngModel)]="draft.adapter">
+            <option value="operator_v1">Operator entry · my account</option><option value="business_v1">Business JSON · named writer</option>
+          </select></label>
+          @if(draft.adapter==='business_v1'){
+            <label>Authorised writer<select name="actor" [(ngModel)]="draft.actor_id" required>
+              <option [ngValue]="undefined">Choose an account</option>
+              @for(a of actors.value();track a.id){<option [value]="a.id">{{a.username}}</option>}
+            </select></label>
+            <app-query-status [view]="actors" label="eligible accounts"/>
+          }
+          <label>Source trust (1–100)<input name="trust" type="number" [(ngModel)]="draft.trust" min="1" max="100" required/></label>
+          <label>Reporting interval (minutes)<input name="interval" type="number" [(ngModel)]="draft.interval_minutes" min="1" max="525600" required/></label>
+          <div class="actions"><button type="submit" class="primary" [disabled]="registerForm.invalid || registerAction.busy()">Register source</button></div>
+          <app-submit-problem class="full" [problem]="registerAction.problem()"/>
+        </form>
+      }
+      @if(message()){<p role="status" class="notice">{{message()}}</p>}
+      @for(s of sources.value();track s.id){
+        <div class="section-rule wide-link" [attr.data-source]="s.code" [attr.data-source-id]="s.id">
+          <div><b>{{s.code}} · {{s.name}}</b> · {{s.adapter}} · {{s.enabled?'Enabled':'Disabled'}} · v{{s.version}}
+            <p>{{s.writable?'You can report':'Read only'}} · Trust {{s.trust}}/100 · {{s.interval_minutes}} min</p>
+            <p class="small-code">Source {{s.id}} · Writer {{s.actor_id}}</p></div>
+          <div class="actions">
+            <button type="button" class="quiet" (click)="show(s.id)">History for {{s.code}}</button>
+            @if(api.canManage()){<button type="button" class="quiet" (click)="reason='';editing.set(s)">{{s.enabled?'Disable':'Enable'}} {{s.code}}</button>}
+          </div>
+        </div>
+      }
+      @if(editing();as s){
+        <form class="toolbar" (ngSubmit)="update(s)">
+          <label>Reason to {{s.enabled?'disable':'enable'}} {{s.code}}<input name="reason" [(ngModel)]="reason" minlength="5" maxlength="500" required/></label>
+          <button type="submit" class="primary" [disabled]="reason.trim().length<5 || editAction.busy()">Confirm change</button>
+          <button type="button" class="quiet" (click)="editing.set(null)">Cancel change</button>
+          <app-submit-problem [problem]="editAction.problem()"/>
+        </form>
+      }
+      <div class="actions"><button class="quiet" type="button" (click)="show('quarantine')">Quarantined reports</button>
+        @if(historyId()){<button type="button" class="quiet" (click)="show('')">Close history</button>}</div>
+      @if(historyId()){
+        <app-query-status [view]="history" label="report history"/>
+        @if(history.value();as page){
+          <section><h3>{{page.total}} {{historyId()==='quarantine'?'quarantined':'source'}} reports</h3>
+            @for(r of page.items;track r.id){<app-info-report [report]="r"/>}
+            @if(cursor()){<button type="button" class="quiet" (click)="cursor.set('')">Newest reports</button>}
+            @if(page.next_cursor;as token){<button type="button" class="quiet" (click)="cursor.set(token)">Older reports</button>}
+          </section>
+        }
+      }
+    </div>
+  </details>
+  @if(api.canWrite()){
+    <details class="panel">
+      <summary>Submit information</summary>
+      <form class="plan-form" (ngSubmit)="source() && submit(source()!)" #reportForm="ngForm">
+        <label>Reporting source<select name="source" [ngModel]="author()" (ngModelChange)="choose($event)" required [disabled]="receive.busy()">
+          <option value="">Choose an authorised source</option>
+          @for(s of sources.value();track s.id){@if(s.writable){<option [value]="s.id">{{s.code}} · {{s.name}}</option>}}
+        </select></label>
+        @if(source();as s){
+          @if(!s.writable){<p class="notice full" role="alert">This source is no longer writable.</p>}
+          @else {
+            @if(s.adapter==='operator_v1'){
+              <label>Report business key<input name="businessKey" [(ngModel)]="entry.business_key" maxlength="128" required/></label>
+              <label>Native report ID<input name="native" [(ngModel)]="entry.native_id" maxlength="128" required/></label>
+              <label>Observed at (UTC)<input type="datetime-local" step="1" name="observed" [(ngModel)]="entry.observed" required/></label>
+              <div class="actions"><button class="quiet" type="button" (click)="stamp()">Use current time</button></div>
+              <label>Report quality (1–100)<input type="number" name="quality" min="1" max="100" [(ngModel)]="entry.quality" required/></label>
+              <label>Exact aliases, comma separated<input name="aliases" [(ngModel)]="entry.aliases"/></label>
+              <label>Corrects report ID<input name="corrects" [(ngModel)]="entry.corrects_id"/></label>
+              <p class="full soft">Enter only observed fields. Use a new native report ID for a correction. Local points require both coordinates and an area.</p>
+              <label>Reported status<select name="status" [(ngModel)]="entry.status"><option value="">No observation</option>
+                @for(status of statuses;track status){<option [value]="status">{{status|label}}</option>}</select></label>
+              <label>Record name<input name="name" [(ngModel)]="entry.name" maxlength="120"/></label>
+              <label>Reported area<input name="area" [(ngModel)]="entry.area" maxlength="128"/></label>
+              <label>X (metres)<input name="x" type="number" step="any" min="-1000000" max="1000000" [(ngModel)]="entry.x_m"/></label>
+              <label>Y (metres)<input name="y" type="number" step="any" min="-1000000" max="1000000" [(ngModel)]="entry.y_m"/></label>
+              <label>Capacity<input name="capacity" type="number" min="0" max="100000000" [(ngModel)]="entry.capacity"/></label>
+              <label>Work (minutes)<input name="work" type="number" min="0" max="100000000" [(ngModel)]="entry.work_minutes"/></label>
+            } @else {
+              <div class="full notice">Local business JSON only · ≤ 1 MiB · adapter business_v1 · 1–1,000 reports<br>
+                Each report must contain source_id <code>{{s.id}}</code>, native_id, business_key, quality (1–100), observed_at (UTC) and values.
+                No URLs, sensor feeds or transport protocols.</div>
+              <label>Business JSON file<input type="file" accept=".json,application/json" #file (change)="load(file)" [disabled]="receive.busy()"/></label>
+              @if(batch();as b){<p>{{b.reports.length}} reports ready for server validation.</p>}
+            }
+            <div class="full actions"><button class="primary" type="submit" [disabled]="reportForm.invalid || receive.busy() || loading() || (s.adapter!=='operator_v1' && !batch())">
+              {{s.adapter==='operator_v1'?'Submit report':'Submit business file'}}</button></div>
+          }
+        }
+        @if(parseError()){<p class="miss full" role="alert">{{parseError()}}</p>}
+        <app-submit-problem class="full" [problem]="receive.problem()"/>
+        @if(receipt();as result){
+          <div class="full notice" role="status">Receipt {{result.seq}} · {{result.accepted}} accepted · {{result.duplicated}} duplicates · {{result.quarantined}} quarantined
+            @for(item of result.items;track $index){@if(item.reason){<p>{{item.native_id}} · {{item.reason|label}}</p>}}
+          </div>
+        }
+      </form>
+    </details>
+  }
+</div>

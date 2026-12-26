@@ -1,0 +1,21 @@
+{
+  "criterion": "DT-F11.A1",
+  "build": "bdaee720e5e8c7fbb480b8b804b5a396ee4f48e8a60e56a6a75818331070eaec",
+  "generation": "857ed9ef-e41b-42ad-8911-5c9105aa6f2b",
+  "package_sha256": "c1e2bc6dd6b7e21ef3a14e389984124efe84453ecffb3217e265f4d3e5ff9238",
+  "data_origin": "synthetic",
+  "captured_at": 1798276930733,
+  "observed": {
+    "before": [
+      400,
+      350,
+      250
+    ],
+    "after": [
+      399,
+      351,
+      250
+    ],
+    "change_opens_source": true
+  }
+}

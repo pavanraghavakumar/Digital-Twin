@@ -1,0 +1,16 @@
+{
+  "browser": "159.0.4402.78",
+  "sessions": 5,
+  "single_commit": true,
+  "conflicts": 4,
+  "cross_session_csrf": 403,
+  "replayed": true,
+  "changed_retry": 409,
+  "revoked_session": 401,
+  "unaffected_sessions": 4,
+  "nonlocal_page_requests": 0,
+  "data_origin": "synthetic",
+  "session_source": "bootstrap and login with disposable accounts",
+  "secret_free_logs": true,
+  "reopened_version": 2
+}

@@ -25,8 +25,8 @@
     @if (canReset()) { <button type="button" class="danger" [disabled]="disabled()" (click)="reset()">Reset this exercise</button> }
   </div>
   <div class="feed-line muted">
-    <span>Last contact <time>{{f.last_contact_at | xt:true}}</time> UTC</span>
-    <span>Last confirmed <time>{{f.last_confirmed_at | xt:true}}</time> UTC</span>
+    <span>Last contact @if(f.last_contact_at){<time>{{f.last_contact_at | xt:true}}</time> UTC}@else{<strong>No contact yet</strong>}</span>
+    <span>Last confirmed @if(f.last_confirmed_at){<time>{{f.last_confirmed_at | xt:true}}</time> UTC}@else{<strong>No confirmation yet</strong>}</span>
     @if (f.pending; as pending) {
       <span>Pending {{pending.from_xt | xt:true}}–{{pending.to_xt | xt:true}} · Missing parts {{pending.missing_parts.join(', ') || 'None'}}</span>
     }

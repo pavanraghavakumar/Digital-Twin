@@ -12,20 +12,26 @@
   <app-availability-totals [summary]="data.summary" [active]="filters()['availability']" (applied)="apply($event)"/>
   <div class="picture-meta">
     <span>{{data.summary.total}} sites and assets tracking availability</span>
-    <span>{{data.rows.total}} matching records · {{data.summary.conflicts}} conflicts</span>
+    <span>{{data.rows.total}} matching {{data.rows.total===1?'record':'records'}} · {{data.summary.conflicts}} {{data.summary.conflicts===1?'conflict':'conflicts'}}</span>
   </div>
   <section class="panel inset">
     <app-record-filter [summary]="data.summary" [filters]="filters()" (applied)="apply($event)"/>
   </section>
+  <app-area-changes [generation]="data.rows.generation" (select)="select($event)"/>
   <div class="split picture-split">
     <section class="panel">
       <div class="panel-heading"><h2>Sites and records</h2><span class="muted">Schematic · current page</span></div>
       @if (data.rows.items.length) {
         <app-site-overview [rows]="data.rows.items" [summary]="data.summary" [selected]="selected()" (select)="select($event)" (area)="apply($event)"/>
-        <app-record-table [rows]="data.rows.items" [selected]="selected()" [highlight]="highlight()" (select)="select($event)"/>
+        @if(data.rows.total>50){
+          <app-virtual-records [page]="data.rows" [filters]="filters()" [selected]="selected()" [highlight]="highlight()"
+            (select)="select($event)" (loaded)="loaded.set($event)" (retry)="apply(filters())"/>
+        } @else {
+          <app-record-table [rows]="data.rows.items" [selected]="selected()" [highlight]="highlight()" (select)="select($event)"/>
+        }
       } @else { <p class="empty" role="status">No records match these filters. Clear the filters to see all records.</p> }
       <div class="paging">
-        <span>{{data.rows.items.length}} shown of {{data.rows.total}}</span>
+        <span>{{data.rows.total>50?loaded().length:data.rows.items.length}} shown of {{data.rows.total}}</span>
         <div class="actions">
           @if (cursor()) { <a queryParamsHandling="merge" [routerLink]="[]" [queryParams]="{cursor:null}">First page</a> }
           @if (data.rows.next_cursor) { <a queryParamsHandling="merge" [routerLink]="[]" [queryParams]="{cursor:data.rows.next_cursor}">Next page</a> }

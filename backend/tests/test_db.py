@@ -30,13 +30,13 @@ def test_fresh_replay_activation_wal_reader_and_restart(tmp_path):
     path = tmp_path / "file.sqlite"
     with closing(initialize(path)) as db:
         db.executescript(EVIDENCE.read_text(encoding="utf8"))
-        assert schema_counts(db) == {"tables": 71, "indexes": 32, "triggers": 65}
+        assert schema_counts(db) == {"tables": 76, "indexes": 34, "triggers": 85}
         assert db.execute("SELECT version_num FROM alembic_version").fetchone()[0] == REVISION
         assert (
             db.execute("SELECT COUNT(*) FROM pragma_table_list WHERE schema='main' AND strict=1").fetchone()[
                 0
             ]
-            == 71
+            == 76
         )
         assert (
             db.execute("SELECT count(*) FROM dt_decision_run WHERE decision_id='decision'").fetchone()[0] == 2

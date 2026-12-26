@@ -1,0 +1,112 @@
+<a class="skip" href="#workspace" (click)="skipToContent($event, workspace)">Skip to content</a>
+<ng-template #navigationPanel>
+  <div class="brand-row">
+    <a class="brand" [routerLink]="operator() ? '/dt/exercises' : '/'" [attr.aria-label]="compact() && !mobile() ? 'AIMI Labs Digital Twin' : null" (click)="closeMenu()">
+      <img src="/brand.svg" alt="" width="36" height="36">
+      <span><strong>AIMI Labs</strong>{{ ' Digital Twin' }}</span>
+    </a>
+    @if (mobile()) {
+      <button type="button" class="icon-button" aria-label="Close navigation" (click)="closeMenu()" autofocus>
+        <app-icon name="close"/>
+      </button>
+    }
+  </div>
+  <nav class="areas" aria-label="Workspace">
+    @for (link of areas(); track link.url; let i = $index) {
+      @if (link.group === 'Account') { <div class="skyline" aria-hidden="true"></div> }
+      @if (link.group !== areas()[i-1]?.group) {
+        <div class="section-label" [class.account-label]="link.group === 'Account'">{{ link.group }}</div>
+      }
+      @if (mobile() && link.group === 'Account') {
+        @if (auth.store.session(); as user) {
+          <div class="profile">
+            <span class="avatar" aria-hidden="true">{{ initials(user.displayName || user.username || '') }}</span>
+            <div><strong>{{ user.displayName }}</strong><span>{{ '@' + user.username }}</span></div>
+          </div>
+        }
+      }
+      <a [routerLink]="link.url" routerLinkActive="selected" ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{exact:true}"
+        [attr.aria-label]="link.label" [title]="link.label" (click)="closeMenu()">
+        <app-icon [name]="link.icon"/><span>{{ link.label }}</span>
+      </a>
+      @if (link.url === '/dt/exercises') {
+        @for (shortcut of auth.store.links(); track shortcut.label) {
+          <a [routerLink]="shortcut.commands" [queryParams]="shortcut.query" class="shortcut"
+            [title]="shortcut.label" [attr.aria-label]="shortcut.label" (click)="closeMenu()">
+            <app-icon name="right"/><span>{{ shortcut.label }}</span>
+          </a>
+        }
+      }
+    }
+    <button type="button" class="sign-out" aria-label="Sign out" title="Sign out" [disabled]="pending()" (click)="closeMenu(); account(true)">
+      <app-icon name="logout"/><span>Sign out</span>
+    </button>
+  </nav>
+</ng-template>
+<div class="shell" [class.authenticated]="auth.store.session()" [class.compact]="compact() && !mobile()">
+  @if (auth.store.session()) {
+    @if (mobile()) {
+      <dialog #drawer aria-label="Navigation" id="sidebar" (click)="$event.target === drawer && closeMenu()">
+        <div class="side"><ng-container *ngTemplateOutlet="navigationPanel"/></div>
+      </dialog>
+    } @else {
+      <aside id="sidebar" class="side"><ng-container *ngTemplateOutlet="navigationPanel"/></aside>
+    }
+  }
+  <div class="page" [class.login-page]="loginPage()">
+    <header>
+      @if (auth.store.session(); as user) {
+        <div class="topbar">
+          <button type="button" class="icon-button toggle" aria-controls="sidebar"
+            [attr.aria-label]="mobile() ? 'Open navigation' : compact() ? 'Expand sidebar' : 'Collapse sidebar'"
+            [attr.aria-expanded]="mobile() ? null : !compact()" (click)="toggleMenu()">
+            <app-icon [name]="mobile() ? 'menu' : 'panel'"/>
+          </button>
+          <div class="crumbs"><span>{{ location().group }}</span><app-icon name="right"/>{{ location().label }}</div>
+          @if (informationPage()) { <span class="eyebrow">Information workspace</span> }
+          @else { <app-synthetic-banner [fictional]="fictional()" /> }
+          <div class="profile">
+            <span class="avatar" aria-hidden="true">{{ initials(user.displayName || user.username || '') }}</span>
+            <div><strong>{{ user.displayName }}</strong><span>{{ '@' + user.username }}</span></div>
+          </div>
+          @if (mobile()) {
+            <button type="button" class="icon-button" [disabled]="pending()" aria-label="Sign out" (click)="account(true)">
+              <app-icon name="logout"/>
+            </button>
+          }
+        </div>
+        @if (auth.store.warning()) {
+          <div role="alert" class="warning expiry">Your session expires in less than two minutes.
+            <button class="quiet" type="button" [disabled]="pending()" (click)="account(false)">Keep working</button>
+          </div>
+        }
+        @if (failure()) { <div role="alert" class="problem">{{ failure() }}</div> }
+      } @else {
+        <div class="mast">
+          <a class="wordmark" routerLink="/"><img src="/brand.svg" alt="" width="34" height="34">
+            <strong>AIMI Labs</strong>
+            @if (!loginPage()) { <span>Digital Twin</span> }
+          </a>
+          @if (!loginPage()) {
+            <app-synthetic-banner [fictional]="fictional()" />
+            <a class="sign-in" routerLink="/login">Sign in</a>
+          }
+        </div>
+      }
+    </header>
+    <main #workspace id="workspace" tabindex="-1">
+      @if (loadFailed()) {
+        <section class="panel route-recovery" role="alert">
+          <h2>View could not load</h2>
+          <p>The local application may have been updated. Save any work on this screen before reloading.</p>
+          <button class="primary" type="button" (click)="reload()">Reload workspace</button>
+        </section>
+      }
+      @if (auth.store.session() || !protectedArea()) { <router-outlet /> }
+    </main>
+    @if (!loginPage()) {
+      <footer><span>AIMI Labs · Digital Twin v2.4</span><span><app-icon name="server"/> Local demonstration</span></footer>
+    }
+  </div>
+</div>

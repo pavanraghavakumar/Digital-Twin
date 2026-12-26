@@ -1,0 +1,13 @@
+# Fictional profile example
+
+**SYNTHETIC DATA · FICTIONAL SCENARIOS**
+
+Use `cloud-field.v1.json` only inside a disposable **Cloud Field** training exercise (EX-AIR-01). Every value is authored. These formats have no live data source or formal protocol conformance.
+
+1. Sign in as the assigned training planner. Open Cloud Field, pause its feed, and choose the Cloud Field area in Geography. The fixture timestamps precede its 14:00 XT opening. The existing package supplies the sources and registered records.
+2. Under **Information layers**, open **Import authored profiles** and select the local JSON file. The existing exercise report endpoint receives an array of eight typed synthetic rows. Expect seven matched and one unresolved. Repeating the file preserves the same eight receipts. A changed row using the same source and external ID is rejected. Invalid profile versions, source families, origins and units are reported per row.
+3. Toggle land, air, sea, imagery, observation coverage and communications availability. The textual list has the same source history and selection as the supplied graphics. Only the declared local metre point or polygon is drawn. An available layer with no received rows at a selected instant stays empty. Earlier exercises continue to use the existing evidence drawer.
+4. Inspect POST-01. ROT and LOCAL share this exact exercise reference. The LOCAL limited observation disagrees with ROT at 13:58 XT. A later LOCAL correction was observed at 13:52 and received at 13:59. Before receipt it must remain absent. At 13:59 the two available claims agree. The package's independent 14:00 opening reports remain part of the complete record. MISSING-REF is unresolved and never creates a registered record.
+5. The regular authenticated `GET /api/v1/dt/exercises/{xid}/reports` supports `profiles_only=true`, optional `area_id` and `as_of_xt`. The server clamps future cutoffs to live XT. The receipt-bounded regression runs from the backend with `.venv\Scripts\python.exe -m pytest -q tests/information/test_synthetic_profiles.py`.
+
+The three version-one shapes are `track`, `image_annotation` and `status`. A track requires a registered matching domain and a three-coordinate point for mapped records. An image annotation requires a label and a point. Status uses a code or text, with optional authored coverage in metres. The import validates registered source family, quality (1–100), UTC-offset times, explicit units and version before normalisation. Stored reports use a distinct versioned source-event key and structured metadata, preserving original identifiers and preventing legacy summary text from being parsed as a profile. No content from this example belongs in the operational information journal.

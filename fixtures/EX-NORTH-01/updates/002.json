@@ -1,0 +1,19 @@
+{
+  "name": "Equipment register check",
+  "mode": "prepared",
+  "data_origin": "synthetic",
+  "effective_xt": "2026-12-25T09:00:00Z",
+  "reports": [
+    {
+      "data_origin": "synthetic",
+      "source": "STF-1",
+      "external_ref": "north-prepared-equipment",
+      "shared_ref": "SV-08",
+      "observed_xt": "2026-12-25T08:59:00Z",
+      "received_xt": "2026-12-25T09:00:00Z",
+      "values": {
+        "status_note": "Equipment register checked offline."
+      }
+    }
+  ]
+}

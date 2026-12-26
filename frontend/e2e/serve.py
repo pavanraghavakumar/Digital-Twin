@@ -2,6 +2,7 @@
 
 import os
 import secrets
+import subprocess
 import sys
 import time
 from contextlib import closing
@@ -25,7 +26,16 @@ def seed_access(db, secret: str) -> None:
     now = time.time_ns() // 1_000_000
     scopes = dict(db.execute("SELECT code,id FROM dt_exercise_scope"))
     north, yard = scopes["EX-NORTH-01"], scopes["EX-YARD-01"]
+    training = [north, yard, scopes["EX-AIR-01"], scopes["EX-PORT-01"]]
     identities = {
+        "planning-planner": [("DT_PLANNER", north)],
+        "training-planner": [("DT_PLANNER", key) for key in training],
+        "training-viewer": [("DT_VIEWER", key) for key in training],
+        "training-owner": [("DT_DECISION_OWNER", key) for key in training],
+        "planning-owner": [("DT_DECISION_OWNER", north)],
+        "planning-reviewer": [("DT_REVIEWER", north)],
+        "planning-viewer": [("DT_VIEWER", north)],
+        "story-viewer": [("DT_VIEWER", key) for key in scopes.values()],
         "north-planner": [("DT_PLANNER", north)],
         "north-viewer": [("DT_VIEWER", north)],
         "yard-planner": [("DT_PLANNER", yard)],
@@ -74,12 +84,23 @@ def feed_loop(port: int, token: str, secret: str, stop: Event) -> None:
     with httpx.Client(
         base_url=f"http://127.0.0.1:{port}/api/v1/",
         headers={"Authorization": "Bearer " + token},
+        timeout=10,
         trust_env=False,
     ) as client:
         while not stop.is_set():
             started = time.monotonic()
             try:
                 csrf = step(client, credentials, csrf)
+            except httpx.HTTPStatusError as exc:
+                # Match the production service on transient outages and throttling.
+                # A persistent permission failure must still fail the rehearsal.
+                delay = exc.response.headers.get("Retry-After", "")
+                if exc.response.status_code in (401, 429) and delay.isdecimal() and len(delay) <= 3:
+                    csrf = None
+                    stop.wait(max(1, int(delay)))
+                    continue
+                if exc.response.status_code < 500:
+                    raise
             except httpx.TransportError:
                 stop.wait(0.25)
                 continue
@@ -100,20 +121,50 @@ def main():
         port = int(os.environ.get("AIMI_E2E_PORT", "18873"))
         token = secrets.token_urlsafe(32)
         if secret:
-            seed_examples(path)
+            seed_examples(path, include_lantern=True, include_training=True)
         with closing(initialize(path)) as db:
             if secret:
                 seed_access(db, secret)
         seed(path)
         stop = Event()
         thread = Thread(target=feed_loop, args=(port, token, secret, stop), daemon=True) if secret else None
-        app = create_app(path, feed_token=token)
+        heartbeat = Path(work) / "worker-heartbeat.json"
+        app = create_app(path, feed_token=token, heartbeat=heartbeat)
+        worker = None
+        shutdown = Path(work) / "worker.stop"
         if thread:
             thread.start()
+            worker = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-m",
+                    "aimi.worker",
+                    "--db",
+                    str(path),
+                    "--heartbeat",
+                    str(heartbeat),
+                    "--stop-file",
+                    str(shutdown),
+                ],
+                cwd=ROOT / "backend",
+                # Playwright waits for its web-server pipes to reach EOF. The worker
+                # and its pool must not keep those pipes open during teardown.
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                env={k: v for k, v in os.environ.items() if k != "AIMI_E2E_SECRET"},
+            )
         try:
             uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
         finally:
             stop.set()
+            if worker:
+                shutdown.touch()
+                try:
+                    worker.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    worker.kill()
+                    worker.wait()
             if thread:
                 thread.join(timeout=10)
 

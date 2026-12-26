@@ -1,0 +1,39 @@
+{
+  "data_origin": "synthetic",
+  "speed": 4,
+  "wall_seconds": 1800,
+  "started_at": 1798222180199,
+  "active": [
+    {
+      "code": "CONT-A",
+      "confirmed": 589,
+      "first_delivery_ms": 596,
+      "generation": "aa060480-b057-4065-8a06-e0660ec95d87",
+      "first_stream_seq": 42,
+      "last_stream_seq": 1218,
+      "first_interval_xt": 1798189200000,
+      "last_interval_xt": 1798401240000,
+      "p95_confirm_interval_ms": 3744,
+      "max_confirm_interval_ms": 9500,
+      "reissued_batches": 0,
+      "missing_or_duplicate_reports": 0,
+      "gaps": 0
+    },
+    {
+      "code": "CONT-B",
+      "confirmed": 589,
+      "first_delivery_ms": 753,
+      "generation": "a2e32e71-5235-410d-b74d-8c5706d8c3ce",
+      "first_stream_seq": 41,
+      "last_stream_seq": 1217,
+      "first_interval_xt": 1798189200000,
+      "last_interval_xt": 1798401240000,
+      "p95_confirm_interval_ms": 3409,
+      "max_confirm_interval_ms": 10509,
+      "reissued_batches": 0,
+      "missing_or_duplicate_reports": 0,
+      "gaps": 0
+    }
+  ],
+  "untouched_exercises": 2
+}

@@ -1,12 +1,29 @@
 # Digital Twin v2.4 implementation waves
 
-[Master tracker #107](https://github.com/pavanraghavakumar/Digital-Twin/issues/107) · [All issues](https://github.com/pavanraghavakumar/Digital-Twin/issues) · [Source plan, §§10 and 12](IMPLEMENTATION_PLAN_Digital_Twin_v2.4_FINAL.md) · Reviewed 25 December 2026
+[Master tracker #107](https://github.com/pavanraghavakumar/Digital-Twin/issues/107) · [All issues](https://github.com/pavanraghavakumar/Digital-Twin/issues) · [Source plan, §§10 and 12](IMPLEMENTATION_PLAN_Digital_Twin_v2.4_FINAL.md) · Reviewed 26 December 2026
 
-**Seven major waves cover all 107 issues.** Issues #1–#106 deliver and verify the demo. #107 tracks requirements, evidence and decisions across all seven waves. Start with [#1](https://github.com/pavanraghavakumar/Digital-Twin/issues/1), then develop #2, #3, #8, #12 and #13 in parallel. Do not begin Wave 2 until [#14](https://github.com/pavanraghavakumar/Digital-Twin/issues/14) records approval.
+**Seven major waves cover 117 issues.** Issues #1–#106 deliver and verify the original demo. #107 tracks delivery, [#108](https://github.com/pavanraghavakumar/Digital-Twin/issues/108) adds the Wave 5 story scorecard and [#109](https://github.com/pavanraghavakumar/Digital-Twin/issues/109) adds the Wave 6 adversary AI model. Start with [#1](https://github.com/pavanraghavakumar/Digital-Twin/issues/1), then develop #2, #3, #8, #12 and #13 in parallel. Do not begin Wave 2 until [#14](https://github.com/pavanraghavakumar/Digital-Twin/issues/14) records approval.
+
+**Expanded handoff.** #111–#118 add the nine product checks in [the implementation plan](IMPLEMENTATION_PLAN_Digital_Twin_v2.4_FINAL.md#16-expanded-product-acceptance). Integrate #108 after #72–#75 and before #76. A recorded story score cannot satisfy the separate AI-01 requirement in Wave 6. PR #110 is reconciled here on main. #109 is the single adversary model ticket.
+
+The [product traceability matrix](PRODUCT_TRACEABILITY.md) records engineering trials, missing evidence and decisions. The [sequential review procedure](../docs/test-rounds/wave-handoff.md) checks this workspace on main. Keep each later wave on hold while a preceding approval is outstanding.
+
+## Candidate verification on main
+
+Use the [ticket audit](../docs/test-rounds/ticket-review.md) alongside the checklist for each step. Keep the prior entry gates even when engineering checks have run ahead of an independent review. A closed issue is not a signed phase decision.
+
+| Order | Integration and evidence |
+| --- | --- |
+| 4 | Check #52–64 with the sealed run and rehearsal history, approval separation, stale draft recovery and the six F04–06 captures. #65 owns the independent walkthrough and visual review. |
+| 5 | Verify execution, visibility at receipt time, corrections and note recovery across actual process restarts. Capture F07–08 and both Lantern orders. #76 and #80 still require witnessed checks. |
+| 6 | Exercise F09–11, the field-change API, information receipts and live delivery. Keep observed capacity, saturation and visible latency separate. Supply both models to the independent evaluator with an authorised split. #101 and #102 own performance and tour decisions. |
+| 7 | Rebuild the candidate, verify served assets and API, repeat the browser and assistive-technology matrix, and reconcile installation, recovery, performance and model evidence before #105 and #106. |
+
+Run the [engineering procedures](../docs/test-rounds/application-review.md) from the same reviewed tree. An intake measurement, a passing automated suite or a capture packet cannot approve a later wave.
 
 ## Execution order
 
-The seven waves follow the source plan’s Phases 0–6. Waves 1–5 deliver Essential scope, Wave 6 delivers Advanced scope and Wave 7 verifies the complete offline demo. Each wave ends with a software **and** asset review. A failed review holds the next wave.
+With additions the tracker covers 116 tasks and one cross-wave tracker. The seven waves follow the source plan’s Phases 0–6. Waves 1–5 deliver Essential scope, Wave 6 delivers Advanced scope and Wave 7 verifies the complete offline demo. Each wave ends with a software **and** asset review. A failed review holds the next wave.
 
 | Major wave | GitHub phase | Issues | GitHub issues by wave | Required exit |
 | --- | --- | --- | --- | --- |
@@ -14,9 +31,9 @@ The seven waves follow the source plan’s Phases 0–6. Waves 1–5 deliver Ess
 | [Wave 2 · Identity, access and assets](#wave-2) | [Phase 1](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22phase%3A%201%22) | #15–#22 (8) | [wave: 2](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22wave%3A%202%22) | [#21](https://github.com/pavanraghavakumar/Digital-Twin/issues/21) and [#22](https://github.com/pavanraghavakumar/Digital-Twin/issues/22) · R1 access matrix and signed asset register |
 | [Wave 3 · Operating picture, feeds and Glass Yard](#wave-3) | [Phase 2](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22phase%3A%202%22) | #23–#51 (29) | [wave: 3](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22wave%3A%203%22) | [#51](https://github.com/pavanraghavakumar/Digital-Twin/issues/51) · F01–F03, partial F08 and land tour |
 | [Wave 4 · Planning, decisions and run replay](#wave-4) | [Phase 3](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22phase%3A%203%22) | #52–#65 (14) | [wave: 4](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22wave%3A%204%22) | [#65](https://github.com/pavanraghavakumar/Digital-Twin/issues/65) · F04–F06, approval and replay |
-| [Wave 5 · Review, offline recovery and Lantern Basin](#wave-5) | [Phase 4](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22phase%3A%204%22) | #66–#80 (15) | [wave: 5](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22wave%3A%205%22) | [#76](https://github.com/pavanraghavakumar/Digital-Twin/issues/76) and [#80](https://github.com/pavanraghavakumar/Digital-Twin/issues/80) · F07–F08, R2–R4 and Essential rehearsal |
-| [Wave 6 · Advanced analysis, air and harbour](#wave-6) | [Phase 5](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22phase%3A%205%22) | #81–#102 (22) | [wave: 6](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22wave%3A%206%22) | [#101](https://github.com/pavanraghavakumar/Digital-Twin/issues/101) and [#102](https://github.com/pavanraghavakumar/Digital-Twin/issues/102) · F09–F11, three-area tour and measurements |
-| [Wave 7 · Integrated acceptance and handover](#wave-7) | [Phase 6](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22phase%3A%206%22) | #103–#106 (4) | [wave: 7](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22wave%3A%207%22) | [#106](https://github.com/pavanraghavakumar/Digital-Twin/issues/106) · R5, guides and complete same-build acceptance |
+| [Wave 5 · Review, offline recovery and Lantern Basin](#wave-5) | [Phase 4](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22phase%3A%204%22) | #66–#80 and #108 (16) | [wave: 5](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22wave%3A%205%22) | [#76](https://github.com/pavanraghavakumar/Digital-Twin/issues/76) and [#80](https://github.com/pavanraghavakumar/Digital-Twin/issues/80) · F07–F08, R2–R4 and Essential rehearsal |
+| [Wave 6 · Advanced analysis, air and harbour](#wave-6) | [Phase 5](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22phase%3A%205%22) | #81–#102 and #109, #111–#116 (29) | [wave: 6](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22wave%3A%206%22) | [#101](https://github.com/pavanraghavakumar/Digital-Twin/issues/101) and [#102](https://github.com/pavanraghavakumar/Digital-Twin/issues/102) · F09–F11, AI-01, three-area tour and measurements |
+| [Wave 7 · Integrated acceptance and handover](#wave-7) | [Phase 6](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22phase%3A%206%22) | #103–#106 and #117–#118 (6) | [wave: 7](https://github.com/pavanraghavakumar/Digital-Twin/issues?q=is%3Aissue%20label%3A%22wave%3A%207%22) | [#106](https://github.com/pavanraghavakumar/Digital-Twin/issues/106) · R5, guides and complete same-build acceptance |
 
 ### Using the schedule
 
@@ -465,7 +482,8 @@ The linked issues contain their full acceptance checklists. **Inputs** are direc
 | **5.3** | [#69](https://github.com/pavanraghavakumar/Digital-Twin/issues/69) [#77](https://github.com/pavanraghavakumar/Digital-Twin/issues/77) | #69 ← #66 #68<br>#77 ← #66 #67 | Keep variance calculations isolated from R2 fault injection. |
 | **5.4** | [#70](https://github.com/pavanraghavakumar/Digital-Twin/issues/70) [#71](https://github.com/pavanraghavakumar/Digital-Twin/issues/71) | #70 ← #68 #69<br>#71 ← #69 | Use distinct Review and update-queue entry points. |
 | **5.5** | [#75](https://github.com/pavanraghavakumar/Digital-Twin/issues/75) [#78](https://github.com/pavanraghavakumar/Digital-Twin/issues/78) [#79](https://github.com/pavanraghavakumar/Digital-Twin/issues/79) | #75 ← #70 #73 #74<br>#78 ← #66 #69 #70<br>#79 ← #71 | Isolate story playback, R3 evidence and destructive R4 trials. |
-| **5.6** | [#76](https://github.com/pavanraghavakumar/Digital-Twin/issues/76) | #76 ← #72 #73 #74 #75 | Verify both endings and both return paths offline. |
+| **5.5a** | [#108](https://github.com/pavanraghavakumar/Digital-Twin/issues/108) | #108 ← #72 #73 #74 #75 | Compare both fully synthetic 3D stories using fictional arrival scores. |
+| **5.6** | [#76](https://github.com/pavanraghavakumar/Digital-Twin/issues/76) | #76 ← #72 #73 #74 #75 #108 | Verify both endings, the scorecard and both return paths offline. |
 | **5.7** | [#80](https://github.com/pavanraghavakumar/Digital-Twin/issues/80) | #80 ← #67 #70 #71 #76 #77 #78 #79 | Pass both approvals, R2–R4 and the Essential rehearsal. |
 
 **Release gate — #76 and #80.** Verify DR-14.T1–T4 separately with both story orders and return paths, changed arrivals, captions, deadline frames and the ground-scene laptop test. Pass all four F07–F08 criteria, North Hall steps 10–12, disconnected reopen and restore, every DR-02 timing and decision case including T5, and R2–R4.
@@ -473,7 +491,7 @@ The linked issues contain their full acceptance checklists. **Inputs** are direc
 For the eight-minute walkthrough, run DR-05.T1 automation and DR-05.T2 human presentation. Each completes Fast twice with a verified scoped reset in between, then Lean separately. Reconcile ten records, both snapshots and only the selected execution’s outcomes. Confirm the Fast finish at 09:54 with 136 staff-minutes and Lean at 09:59 with 83.
 
 <details>
-<summary>Wave 5 · All dependencies and proposed files for 15 issues</summary>
+<summary>Wave 5 · All dependencies and proposed files for 16 issues</summary>
 
 The linked issues contain their full acceptance checklists. **Inputs** are direct integration dependencies. **Wait for** adds sequencing checks. **Coordinate** identifies adjacent owners, including partners who can use fixtures. A dash means no item in that column.
 
@@ -492,7 +510,8 @@ The linked issues contain their full acceptance checklists. **Inputs** are direc
 | [#75](https://github.com/pavanraghavakumar/Digital-Twin/issues/75) Play either fictional story and unlock fair side-by-side endings | #73 #74 #45 #70 #46 | — | — | `frontend/src/app/shared/playback/fictional` |
 | [#78](https://github.com/pavanraghavakumar/Digital-Twin/issues/78) Verify decision, execution and evidence invariants under R3 | #60 #66 #69 | #70 | #41 #54 #59 | `backend/tests/acceptance/evidence`<br>`frontend/e2e/review` |
 | [#79](https://github.com/pavanraghavakumar/Digital-Twin/issues/79) Verify offline archive restore, retention and rollback under R4 | #7 #6 #38 #71 | — | #5 | `backend/tests/recovery`<br>`docs/test-rounds/restore` |
-| [#76](https://github.com/pavanraghavakumar/Digital-Twin/issues/76) Verify Lantern Basin visuals, isolation and changed arrivals offline | #72 #73 #74 #75 | — | — | `frontend/e2e/lantern`<br>`docs/test-rounds/lantern` |
+| [#108](https://github.com/pavanraghavakumar/Digital-Twin/issues/108) Compare two fully synthetic Lantern Basin battle stories with an offline 3D scorecard | #72 #73 #74 #75 | — | — | `frontend/src/app/shared/playback/story-scorecard`<br>`frontend/e2e/story-scorecard` |
+| [#76](https://github.com/pavanraghavakumar/Digital-Twin/issues/76) Verify Lantern Basin visuals, isolation and changed arrivals offline | #72 #73 #74 #75 | #108 | — | `frontend/e2e/lantern`<br>`docs/test-rounds/lantern` |
 | [#80](https://github.com/pavanraghavakumar/Digital-Twin/issues/80) Rehearse the eight-minute North Hall demo with both approvals | #67 #70 #71 #77 #78 #79 #76 | — | — | `frontend/e2e/north-hall`<br>`docs/presenter/essential` |
 
 </details>
@@ -538,6 +557,12 @@ The linked issues contain their full acceptance checklists. **Inputs** are direc
 
 **Combined check** · #75 uses existing launch slots. #78 runs evidence and approval invariants on a private store. #79 restores and rolls back only a separate offline copy. Never run restore against the UI suite or developer state. Keep evidence directories distinct.
 
+**Step 5.5a**
+
+- **#108** · Build the read-only scorecard against synthetic examples while #75 develops the player. After #75 merges, have one integrator mount the component in the paired view. Use only reviewed local fictional assets and saved synthetic milestones. Keep real-world data, external feeds and tactical recommendations out of the demo.
+
+**Combined check** · Complete both stories in either order before showing scores. Verify original A scores 2/2, B scores 1/2 and changed A ties B at 1/2. Reject unverified content. Confirm keyboard and text-only access, persistent synthetic labels, no external requests and no saved plan changes. Pass the integrated build to #76 and retain the scorecard in the Wave 7 checks.
+
 **Step 5.6**
 
 - **#76** · Own independent visual and browser verification. Prepare expected-frame comparisons from cue and schedule contracts. The finished package is required for sign-off.
@@ -566,18 +591,19 @@ The linked issues contain their full acceptance checklists. **Inputs** are direc
 
 | Step | Parallel issues in merge order | Prerequisites inside this wave | Integration check |
 | --- | --- | --- | --- |
-| **6.1** | [#81](https://github.com/pavanraghavakumar/Digital-Twin/issues/81) [#86](https://github.com/pavanraghavakumar/Digital-Twin/issues/86) [#89](https://github.com/pavanraghavakumar/Digital-Twin/issues/89) [#91](https://github.com/pavanraghavakumar/Digital-Twin/issues/91) [#93](https://github.com/pavanraghavakumar/Digital-Twin/issues/93) [#95](https://github.com/pavanraghavakumar/Digital-Twin/issues/95) [#98](https://github.com/pavanraghavakumar/Digital-Twin/issues/98) | Entry gate | Publish separate analysis, search, import and scene contracts. |
-| **6.2** | [#82](https://github.com/pavanraghavakumar/Digital-Twin/issues/82) [#87](https://github.com/pavanraghavakumar/Digital-Twin/issues/87) [#90](https://github.com/pavanraghavakumar/Digital-Twin/issues/90) [#92](https://github.com/pavanraghavakumar/Digital-Twin/issues/92) [#94](https://github.com/pavanraghavakumar/Digital-Twin/issues/94) [#99](https://github.com/pavanraghavakumar/Digital-Twin/issues/99) | #82 ← #81<br>#87 ← #86<br>#90 ← #89<br>#92 ← #91<br>#94 ← #95<br>#99 ← #98 | Separate batch and rehearsal dispatch from UI and art. |
-| **6.3** | [#83](https://github.com/pavanraghavakumar/Digital-Twin/issues/83) [#88](https://github.com/pavanraghavakumar/Digital-Twin/issues/88) [#96](https://github.com/pavanraghavakumar/Digital-Twin/issues/96) [#100](https://github.com/pavanraghavakumar/Digital-Twin/issues/100) [#101](https://github.com/pavanraghavakumar/Digital-Twin/issues/101) | #83 ← #82<br>#88 ← #87<br>#96 ← #94 #95<br>#100 ← #98 #99<br>#101 ← #82 #89 #90 | Run analysis, rehearsal UI, crew, harbour and benchmarks apart. |
+| **6.1** | [#81](https://github.com/pavanraghavakumar/Digital-Twin/issues/81) [#86](https://github.com/pavanraghavakumar/Digital-Twin/issues/86) [#89](https://github.com/pavanraghavakumar/Digital-Twin/issues/89) [#91](https://github.com/pavanraghavakumar/Digital-Twin/issues/91) [#93](https://github.com/pavanraghavakumar/Digital-Twin/issues/93) [#95](https://github.com/pavanraghavakumar/Digital-Twin/issues/95) [#98](https://github.com/pavanraghavakumar/Digital-Twin/issues/98) [#109](https://github.com/pavanraghavakumar/Digital-Twin/issues/109) [#111](https://github.com/pavanraghavakumar/Digital-Twin/issues/111) [#114](https://github.com/pavanraghavakumar/Digital-Twin/issues/114) | Entry gate<br>#111 ← #16 #26 #27 #28 #41 #80<br>#114 ← #3 #5 #6 #7 #15 #16 #17 #79 #80 | Publish separate analysis, search, import, model and scene contracts. |
+| **6.2** | [#82](https://github.com/pavanraghavakumar/Digital-Twin/issues/82) [#87](https://github.com/pavanraghavakumar/Digital-Twin/issues/87) [#90](https://github.com/pavanraghavakumar/Digital-Twin/issues/90) [#92](https://github.com/pavanraghavakumar/Digital-Twin/issues/92) [#94](https://github.com/pavanraghavakumar/Digital-Twin/issues/94) [#99](https://github.com/pavanraghavakumar/Digital-Twin/issues/99) [#112](https://github.com/pavanraghavakumar/Digital-Twin/issues/112) | #82 ← #81<br>#87 ← #86<br>#90 ← #89<br>#92 ← #91<br>#94 ← #95<br>#99 ← #98<br>#112 ← #31 #32 #33 #34 #77 #111 | Separate batch and rehearsal dispatch from UI and art. |
+| **6.2b** | [#115](https://github.com/pavanraghavakumar/Digital-Twin/issues/115) | #115 ← #30 #89 #90 #111 | Load and reconcile an isolated population. |
+| **6.3** | [#83](https://github.com/pavanraghavakumar/Digital-Twin/issues/83) [#88](https://github.com/pavanraghavakumar/Digital-Twin/issues/88) [#96](https://github.com/pavanraghavakumar/Digital-Twin/issues/96) [#100](https://github.com/pavanraghavakumar/Digital-Twin/issues/100) [#101](https://github.com/pavanraghavakumar/Digital-Twin/issues/101) [#113](https://github.com/pavanraghavakumar/Digital-Twin/issues/113) [#116](https://github.com/pavanraghavakumar/Digital-Twin/issues/116) | #83 ← #82<br>#88 ← #87<br>#96 ← #94 #95<br>#100 ← #98 #99<br>#101 ← #82 #89 #90<br>#113 ← #41 #53 #56 #60 #81 #82<br>#116 ← #54 #82 #90 #112 #115 | Run analysis, rehearsal UI, crew, harbour and benchmarks apart. |
 | **6.4** | [#84](https://github.com/pavanraghavakumar/Digital-Twin/issues/84) [#85](https://github.com/pavanraghavakumar/Digital-Twin/issues/85) [#97](https://github.com/pavanraghavakumar/Digital-Twin/issues/97) | #84 ← #81 #82 #83<br>#85 ← #81 #83<br>#97 ← #94 #95 #96 | Use separate batch and comparison slots. Assemble air once. |
-| **6.5** | [#102](https://github.com/pavanraghavakumar/Digital-Twin/issues/102) | #102 ← #84 #85 #88 #90 #92 #93 #97 #100 #101 | Pass Advanced criteria, the three-area tour and budgets. |
+| **6.5** | [#102](https://github.com/pavanraghavakumar/Digital-Twin/issues/102) | #102 ← #84 #85 #88 #90 #92 #93 #97 #100 #101 #109 #111 #112 #113 #114 #115 #116 | Pass AI-01 and Advanced criteria, the three-area tour and budgets. |
 
-**Release gate — #101 and #102.** Pass the four F09–F11 criteria, per-activity range regression, fixed and sampled cases, retries, sensitivity, the revised rehearsal and the 1,000-record transfer. Complete the air and harbour decisions, three-area tour, role isolation, original story, asset reconciliation, recovery and laptop checks. Repeat earlier scene tests and verify DR-16–20.
+**Release gate — #101 and #102.** Require AI-01.T1–T5 from #109, including an independently reviewed model evaluation. Scripted playback cannot pass this gate. Pass the four F09–F11 criteria, per-activity range regression, fixed and sampled cases, retries, sensitivity, the revised rehearsal and the 1,000-record transfer. Complete the air and harbour decisions, three-area tour, role isolation, original story, asset reconciliation, recovery and laptop checks. Repeat earlier scene tests and verify DR-16–20.
 
 Record DR-21 throughput, synchronisation and scale separately in #101. Report measured, unmet and untested reference targets honestly. Preserve F04 and F11 acceptance thresholds. Attach the measurements to the combined #102 review.
 
 <details>
-<summary>Wave 6 · All dependencies and proposed files for 22 issues</summary>
+<summary>Wave 6 · All dependencies and proposed files for 23 issues</summary>
 
 The linked issues contain their full acceptance checklists. **Inputs** are direct integration dependencies. **Wait for** adds sequencing checks. **Coordinate** identifies adjacent owners, including partners who can use fixtures. A dash means no item in that column.
 
@@ -604,7 +630,14 @@ The linked issues contain their full acceptance checklists. **Inputs** are direc
 | [#84](https://github.com/pavanraghavakumar/Digital-Twin/issues/84) Build fixed and sampled batch setup, analysis and retry screens | #81 #82 #83 #64 | — | — | `frontend/src/app/dt/batches` |
 | [#85](https://github.com/pavanraghavakumar/Digital-Twin/issues/85) Explain changed inspection duration against the original projections | #61 #64 #81 | #83 | #83 | `frontend/src/app/dt/comparisons/sensitivity` |
 | [#97](https://github.com/pavanraghavakumar/Digital-Twin/issues/97) Assemble Cloud Field and prove the delayed reporting decision | #94 #95 #96 #47 | — | #41 #54 | `fixtures/EX-AIR-01/assembly` |
-| [#102](https://github.com/pavanraghavakumar/Digital-Twin/issues/102) Run the three-area tour, recovery matrix and Advanced phase review | #51 #93 #97 #100 #92 #84 #88 #90 #85 #101 | — | — | `frontend/e2e/tour`<br>`docs/test-rounds/phase5` |
+| [#109](https://github.com/pavanraghavakumar/Digital-Twin/issues/109) Implement and validate an offline adversary AI behaviour model | #41 #54 #63 #80 | — | #102 #105 #106 | `backend/aimi/dt/adversary/`<br>`backend/tests/adversary/`<br>`frontend/src/app/dt/adversary/` |
+| [#111](https://github.com/pavanraghavakumar/Digital-Twin/issues/111) Fuse authorised operator and business records with evidence and confidence | #16 #26 #27 #28 #41 #80 | — | #107 | `backend/aimi/dt/information/ and tests/information` |
+| [#112](https://github.com/pavanraghavakumar/Digital-Twin/issues/112) Synchronise live operator and business changes across sessions and views | #31 #32 #33 #34 #77 #111 | — | #107 | `frontend/src/app/dt/information/ and backend/aimi/dt/information/stream.py` |
+| [#113](https://github.com/pavanraghavakumar/Digital-Twin/issues/113) Train and run explainable offline readiness and service recommendations | #41 #53 #56 #60 #81 #82 | — | #107 | `backend/aimi/dt/options/ and frontend/src/app/dt/analysis/` |
+| [#114](https://github.com/pavanraghavakumar/Digital-Twin/issues/114) Package a disconnected installation and authenticated encrypted recovery path | #3 #5 #6 #7 #15 #16 #17 #79 #80 | — | #107 | `backend/aimi/core/offline/ and tools/offline*.py` |
+| [#115](https://github.com/pavanraghavakumar/Digital-Twin/issues/115) Serve and stress 100,000 concurrent entities and evaluate the event-rate target | #30 #89 #90 #111 | — | #107 | `tools/scale*.py and backend/aimi/dt/information/queries.py` |
+| [#116](https://github.com/pavanraghavakumar/Digital-Twin/issues/116) Instrument end-to-end latency and benchmark a full simulated day | #54 #82 #90 #112 #115 | — | #107 | `tools/measure*.py and frontend/e2e/performance/` |
+| [#102](https://github.com/pavanraghavakumar/Digital-Twin/issues/102) Run the three-area tour, recovery matrix and Advanced phase review | #51 #93 #97 #100 #92 #84 #88 #90 #85 #101 #109 #111 #112 #113 #114 #115 #116 | — | — | `frontend/e2e/tour`<br>`docs/test-rounds/phase5` |
 
 </details>
 
@@ -621,7 +654,9 @@ The linked issues contain their full acceptance checklists. **Inputs** are direc
 - **#95** · Own airfield and sensor models plus inset and console content. Use synthetic evidence bindings. The shared layer panel and aircraft files stay with their owners.
 - **#98** · Own fleet and water assets. Use named pier and berth anchors and dummy attachment points. Shore facilities and people are separate files.
 
-**Combined check** · #81 publishes fixed and sampled cases, #86 the event adapter, #89 search and transfers, #91 source profiles, #93 camera controls, #95 airfield anchors and #98 fleet anchors. Use separate fixtures and one migration queue. Check old inputs and default scenes still load.
+- **#109** · Own the offline AI model, input validation, accessible replay and independent evaluation report. Keep its trace separate from recorded reports and fictional story cues. Coordinate route registration and generated bindings with the shared integrator.
+
+**Combined check** · #81 publishes fixed and sampled cases, #86 the event adapter, #89 search and transfers, #91 source profiles, #93 camera controls, #95 airfield anchors, #98 fleet anchors and #109 the model contract and reproducible trace. Use separate fixtures and one migration queue. Check old inputs and default scenes still load.
 
 **Step 6.2**
 
@@ -656,7 +691,7 @@ The linked issues contain their full acceptance checklists. **Inputs** are direc
 
 - **#102** · Own integrated tour scripts and Advanced phase evidence. Use individual area manifests for early preparation. Sign-off uses the combined packages.
 
-**Combined check** · #102 combines all scenes, F09–F11, range regression, delay and service decisions, area isolation and original walkthrough. Repeat earlier scenes, DR-16–20, DR-21 measurements and laptop checks on the integrated build.
+**Combined check** · #102 combines all scenes, F09–F11, AI-01.T1–T5, range regression, delay and service decisions, area isolation and original walkthrough. Repeat earlier scenes, DR-16–20, DR-21 measurements and laptop checks on the integrated build.
 
 </details>
 
@@ -673,9 +708,9 @@ The linked issues contain their full acceptance checklists. **Inputs** are direc
 
 | Step | Parallel issues in merge order | Prerequisites inside this wave | Integration check |
 | --- | --- | --- | --- |
-| **7.1** | [#103](https://github.com/pavanraghavakumar/Digital-Twin/issues/103) [#104](https://github.com/pavanraghavakumar/Digital-Twin/issues/104) | Entry gate | Freeze the candidate. Isolate R5 and laptop measurements. |
-| **7.2** | [#105](https://github.com/pavanraghavakumar/Digital-Twin/issues/105) | #105 ← #103 #104 | Publish tested guides and reconcile them with R5. |
-| **7.3** | [#106](https://github.com/pavanraghavakumar/Digital-Twin/issues/106) | #106 ← #103 #104 #105 | Repeat the complete clean round and decide acceptance. |
+| **7.1** | [#103](https://github.com/pavanraghavakumar/Digital-Twin/issues/103) [#104](https://github.com/pavanraghavakumar/Digital-Twin/issues/104) [#117](https://github.com/pavanraghavakumar/Digital-Twin/issues/117) [#118](https://github.com/pavanraghavakumar/Digital-Twin/issues/118) | Entry gate<br>#117 ← #101 #102 #114 #115 #116<br>#118 ← #102 #109 #113 | Freeze the candidate. Isolate R5 and laptop measurements. |
+| **7.2** | [#105](https://github.com/pavanraghavakumar/Digital-Twin/issues/105) | #105 ← #103 #104 #117 #118 | Publish tested guides and reconcile them with R5. |
+| **7.3** | [#106](https://github.com/pavanraghavakumar/Digital-Twin/issues/106) | #106 ← #103 #104 #117 #118 #105 | Repeat the complete clean round and decide acceptance. |
 
 **Final release gate — #106.** Record the version, reviewers, results, findings and added tests. Require all five conditions from §10.6 on the same candidate.
 
@@ -696,8 +731,10 @@ The linked issues contain their full acceptance checklists. **Inputs** are direc
 | --- | --- | --- | --- | --- |
 | [#103](https://github.com/pavanraghavakumar/Digital-Twin/issues/103) Validate every screen, role and documented route under R5 | #12 #21 #102 | — | #11 | `frontend/e2e/screens`<br>`backend/tests/api_parity`<br>`docs/test-rounds/screens` |
 | [#104](https://github.com/pavanraghavakumar/Digital-Twin/issues/104) Prove disconnected graphics, latency and memory budgets on the presentation laptop | #13 #44 #77 #102 | — | #93 | `frontend/e2e/laptop`<br>`docs/test-rounds/hardware` |
-| [#105](https://github.com/pavanraghavakumar/Digital-Twin/issues/105) Deliver operator, presenter and recovery guides with measured limits | #80 #102 #101 #104 | #103 | #79 | `docs/operator`<br>`docs/presenter/guides`<br>`docs/recovery` |
-| [#106](https://github.com/pavanraghavakumar/Digital-Twin/issues/106) Freeze the candidate, close findings and certify the complete v2.4 demo | #21 #77 #78 #79 #80 #76 #102 #103 #104 #105 | — | #14 #51 #65 | `docs/test-rounds/final`<br>`frontend/e2e/integrated` |
+| [#117](https://github.com/pavanraghavakumar/Digital-Twin/issues/117) Independently verify isolation, security, load and recovery on the release candidate | #101 #102 #114 #115 #116 | — | #107 | `docs/acceptance/security-scale/ and independent test harness` |
+| [#118](https://github.com/pavanraghavakumar/Digital-Twin/issues/118) Independently validate both local models and audit decision separation | #102 #109 #113 | — | #107 | `docs/acceptance/models/ and independent evaluation harness` |
+| [#105](https://github.com/pavanraghavakumar/Digital-Twin/issues/105) Deliver operator, presenter and recovery guides with measured limits | #80 #102 #101 #104 #117 #118 | #103 | #79 | `docs/operator`<br>`docs/presenter/guides`<br>`docs/recovery` |
+| [#106](https://github.com/pavanraghavakumar/Digital-Twin/issues/106) Freeze the candidate, close findings and certify the complete v2.4 demo | #21 #77 #78 #79 #80 #76 #102 #103 #104 #117 #118 #105 | — | #14 #51 #65 | `docs/test-rounds/final`<br>`frontend/e2e/integrated` |
 
 </details>
 
@@ -726,6 +763,13 @@ The linked issues contain their full acceptance checklists. **Inputs** are direc
 </details>
 
 [Back to execution order](#execution-order)
+
+## Expanded work and exclusive ownership
+
+- In 6.1 keep #111 source validation and outbox, #114 offline package controls and #109 local inference independent of the #81 and #86 engines. Freeze the contracts for each before UI work. Keep the original area owners and review checkpoints.
+- In 6.2 the #112 owner consumes #111 without editing its schema. Complete #90 before #115 benchmarks in 6.2b. In 6.3 #113 uses frozen case inputs, while #116 instruments #112 and #115. #101 retains its independent baseline trials. Run each measurement on a reserved host in sequence.
+- The integrator alone changes schema registration, archive order, worker dispatch, route registries, shared headers, role matrix, navigation and generated bindings. Register database changes before dispatch, then APIs, generated clients, screens and tests. Rehearse migration and rollback before #102. Keep offline releases blocked until the original software and asset gates pass.
+- In 7.1 #117 owns independent isolation, capacity, latency and recovery checks. #118 owns the two model reviews. #103 and #104 use distinct candidate copies. Serialize hardware trials, compare candidate digests and gather all four reports before #105. #106 repeats the final round. No reviewer may certify their own implementation.
 
 ## Merge procedure
 
@@ -767,11 +811,17 @@ These five coordination references point forward. A fixture lets the earlier com
 
 ## Verification record
 
+**Wave 6 addition** · [#109](https://github.com/pavanraghavakumar/Digital-Twin/issues/109) adds five model acceptance checks in step 6.1. #102 verifies the model, #105 documents its limits and #106 checks the frozen build. The original schedule counts below predate #108 and #109.
+
+**Wave 5 addition** · [#108](https://github.com/pavanraghavakumar/Digital-Twin/issues/108) adds one task with eight acceptance checks in step 5.5a. Its four inputs precede it, and #76 follows it. The seven release reviews stay in place. The counts below describe the original schedule before this addition.
+
+### Original schedule review
+
 The review compared the seven-wave schedule with the previous guide, all live GitHub issues and the supplied v2.4 plan. These are planning checks. No implementation, hardware result or release approval is implied.
 
 | Check | Result |
 | --- | --- |
-| Scope | Each of the 106 tasks has one of seven GitHub wave labels. #107 remains the cross-wave tracker. All 42 execution steps preserve the original group membership and merge order. |
+| Scope | Each of the original 106 tasks has one of seven GitHub wave labels. #107 remains the cross-wave tracker. All 42 execution steps preserve the original group membership and merge order. |
 | Acceptance | The 106 task checklists contain 543 items. The tracker retains its 106 task entries and four acceptance items. All 107 issue bodies were checked against the prior review. |
 | Dependencies | All 268 integration inputs and 29 additional sequencing checks precede their consumers. The combined graph is acyclic. Each wave’s final review reaches every task in that wave. |
 | Coordination | All 79 coordination links are retained. Fifteen are also explicit sequencing checks. No pair in a parallel row depends on or has a recorded coordination link to the other. |
@@ -779,4 +829,8 @@ The review compared the seven-wave schedule with the previous guide, all live Gi
 | Ownership | 163 proposed primary paths were checked across 958 pairs in the same major wave, including all 137 pairs grouped for simultaneous work. No equal or nested paths were found. Shared registries, generated files and the laptop still require the controls above. |
 | Release gates | All seven software and asset reviews remain in sequence. Partial tests in Wave 3, preliminary clips in Wave 4 and the candidate freeze in Wave 7 retain separate completion checks. |
 
-At review time the repository had no commits, remote branches or open pull requests. Recheck actual diffs at merge time. The supplied v2.4 implementation plan was the baseline. The original feature specification was unavailable for independent comparison.
+These figures describe the original planning baseline before the additional issues. The current review covers the main checkout and incorporates the documentation changes from PR #110. The original feature specification remains unavailable for independent comparison.
+
+### Expanded schedule review
+
+The [updated register](../docs/measurements/issues.json) retains the seven waves and adds the necessary ordering within Wave 6. In particular, #109 uses the baseline, run and replay contracts from #41, #54 and #63 after the #80 gate. Step 6.2b puts #115 after #90. The shared HTTP entry point, generated client, migrations and worker dispatch have a single integration owner. Run the local benchmark, graphics review, restore exercise and independent release round in separate time slots. Recheck actual diffs before publication.

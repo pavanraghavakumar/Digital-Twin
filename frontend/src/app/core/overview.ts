@@ -1,3 +1,4 @@
+import { IconComponent } from '../shared/icon';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
@@ -12,7 +13,7 @@ import { ServiceMapComponent } from '../shared/service-map';
 @Component({
   selector: 'app-overview',
   templateUrl: './overview.html',
-  imports: [DataTableComponent, DatePipe, ElapsedPipe, EmptyStateComponent, ProblemPanelComponent,
+  imports: [IconComponent, DataTableComponent, DatePipe, ElapsedPipe, EmptyStateComponent, ProblemPanelComponent,
     EffortChartComponent, ServiceMapComponent],
 })
 export class OverviewComponent {

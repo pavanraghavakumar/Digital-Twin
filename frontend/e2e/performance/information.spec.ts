@@ -1,0 +1,127 @@
+import {test,expect,type Page} from '@playwright/test';
+import {writeFileSync,mkdirSync} from 'node:fs';
+import {resolve} from 'node:path';
+
+test.skip(!!process.env['AIMI_BASE_URL'] || process.env['AIMI_PROFILE_SYNC']!=='1',
+  'Opt-in measurements require a disposable local candidate.');
+test.use({trace:'off',screenshot:'off',video:'off'});
+
+type Times={delivered?:number;paint?:number;received:number};
+type Sample={trial:number;session:number;ingestion:number;processing:number;persistence:number;
+  delivery:number|null;visible:number|null;total:number|null;events:number};
+declare global {
+  interface Window { timings:Record<string,Times> }
+}
+
+function stats(numbers:number[]) {
+  if (!numbers.length) return null;
+  const v=numbers.slice().sort((a,b)=>a-b);
+  const quantile=(p:number)=>v[Math.max(0,Math.ceil(v.length*p)-1)];
+  return {count:v.length,median:(v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2,
+    p95:quantile(.95),p99:quantile(.99),maximum:v[v.length-1]};
+}
+
+async function instrument(page:Page,user:string) {
+  // Read the application's real EventSource. Do not replace its responses or its onmessage.
+  await page.addInitScript(()=>{
+    window.timings={};
+    const now=()=>performance.timeOrigin+performance.now();
+    const Native=window.EventSource;
+    window.EventSource=class extends Native {
+      constructor(url:string|URL,init?:EventSourceInit){
+        super(url,init);
+        if(!this.url.includes('/information/stream'))return;
+        this.addEventListener('message',event=>{
+          const body=JSON.parse(event.data);
+          if(!body.operation_id)return;
+          const sample=window.timings[body.operation_id]??={received:0};
+          sample.received++;
+          if(sample.delivered!=null)return;
+          sample.delivered=now();
+          const observer=new MutationObserver(()=>{
+            const visible=document.querySelector('[data-information-seq="'+body.seq+'"]');
+            const list=visible?.querySelector<HTMLElement>('.record-row[data-key="A-0001"]');
+            const marker=visible?.querySelector<HTMLElement>('.map-point[data-key="A-0001"]');
+            if(!list || !marker || !list.getClientRects().length || !marker.getClientRects().length ||
+               marker.dataset['status']!==list.dataset['status'])return;
+            observer.disconnect();
+            requestAnimationFrame(()=>requestAnimationFrame(()=>{sample.paint=now();}));
+          });
+          observer.observe(document.body,{attributes:true,subtree:true,characterData:true,childList:true});
+          setTimeout(()=>observer.disconnect(),12000);
+        });
+      }
+    };
+  });
+  await page.goto('/login');
+  await page.getByLabel('Username').fill(user);
+  await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
+  const login=page.waitForResponse(r=>r.url().endsWith('/auth/login')&&r.request().method()==='POST');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  const token=(await (await login).json()).csrf_token;
+  await page.getByRole('link',{name:'Open picture',exact:true}).click();
+  await page.getByRole('link',{name:'Live information',exact:true}).click();
+  await expect(page.locator('.info-stream')).toHaveAttribute('data-live','true');
+  return token as string;
+}
+
+test('profile actual information intake through visible list and map on five sessions',async({browser})=>{
+  test.setTimeout(360_000);
+  const users=['planning-planner','north-planner','planning-viewer','planning-reviewer','planning-owner'];
+  const contexts=await Promise.all(users.map(()=>browser.newContext({viewport:{width:1440,height:900}})));
+  const samples:Sample[]=[];
+  const directory=resolve('../artifacts');
+  try {
+    const pages=await Promise.all(contexts.map(c=>c.newPage()));
+    const token=await instrument(pages[0],users[0]);
+    for(let i=1;i<pages.length;i++)await instrument(pages[i],users[i]);
+    const writer=pages[0];
+    const request=async (path:string,data:Record<string,unknown>,version?:number)=>writer.evaluate(async args=>{
+      const url=new URL(location.href);
+      const headers:Record<string,string>={'Content-Type':'application/json','X-CSRF-Token':args.token,
+        'X-Generation':url.searchParams.get('generation')!,'Idempotency-Key':crypto.randomUUID()};
+      if(args.version)headers['If-Match']='"'+args.version+'"';
+      const body=JSON.stringify(args.data);
+      const started=performance.timeOrigin+performance.now();
+      const response=await fetch('/api/v1'+url.pathname+'/'+args.path,{method:'POST',headers,body});
+      if(!response.ok)throw new Error('Local profile failed '+response.status+' '+(await response.json()).code);
+      const cuts=Object.fromEntries((response.headers.get('Server-Timing')??'').split(', ').map(x=>x.split(';dur=')));
+      return {started,cuts,commit:Number(response.headers.get('X-Committed-At-Ms')),body:await response.json()};
+    },{path,data,version,token});
+    const source=await request('sources',{code:'PROFILE',name:'Capacity desk',adapter:'operator_v1',trust:95,interval_minutes:60});
+    const iterations=Number(process.env['AIMI_PROFILE_SAMPLES']??20);
+    expect(Number.isInteger(iterations)&&iterations>=5&&iterations<=500).toBeTruthy();
+    for(let trial=0;trial<iterations;trial++){
+      const status=trial%2?'limited':'available';
+      const reply=await request('reports',{reports:[{source_id:source.body.id,native_id:'P-'+trial,
+        observed_at:new Date().toISOString(),business_key:'A-0001',quality:95,
+        values:{area:'DESK',x_m:10,y_m:20,status}}]},source.body.version);
+      expect(reply.body.accepted).toBe(1);
+      const op=reply.body.operation_id;
+      await Promise.all(pages.map(async(page,session)=>{
+        await page.waitForFunction(id=>window.timings[id]?.paint!=null,op,{timeout:7000}).catch(()=>undefined);
+        const measured=await page.evaluate(id=>window.timings[id],op);
+        samples.push({trial,session,ingestion:Number(reply.cuts['intake']),processing:Number(reply.cuts['processing']),
+          persistence:Number(reply.cuts['persistence']),delivery:measured?.delivered==null?null:measured.delivered-reply.commit,
+          visible:measured?.paint==null||measured.delivered==null?null:measured.paint-measured.delivered,
+          total:measured?.paint==null?null:measured.paint-reply.started,events:measured?.received??0});
+        await expect(page.locator('.record-row[data-key="A-0001"]')).toHaveAttribute('data-status',status);
+        await expect(page.locator('.map-point[data-key="A-0001"]')).toHaveAttribute('data-status',status);
+      }));
+    }
+  } finally {
+    const stages=['ingestion','processing','persistence','delivery','visible','total'] as const;
+    const summary=Object.fromEntries(stages.map(k=>[k,stats(samples.filter(s=>s[k]!=null&&
+      (!['ingestion','processing','persistence'].includes(k)||s.session===0)).map(s=>s[k]!))]));
+    mkdirSync(directory,{recursive:true});
+    const report={browser:browser.version(),unit:'ms',sessions:users.length,
+      clock:'Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.',
+      missing:samples.filter(s=>s.total==null).length,duplicates:samples.filter(s=>s.events>1).length,
+      breaches:samples.filter(s=>s.total!=null&&s.total>=100).length,summary,samples};
+    writeFileSync(resolve(directory,'information-latency.json'),JSON.stringify(report,null,2)+'\n');
+    console.log('Information latency',JSON.stringify(summary),'missing',report.missing,'over budget',report.breaches);
+    await Promise.all(contexts.map(c=>c.close()));
+    expect(report.missing).toBe(0);
+    expect(report.duplicates).toBe(0);
+  }
+});

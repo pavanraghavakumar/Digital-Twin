@@ -1,65 +1,71 @@
 @if (title === 'Sign in') {
-  <div class="entry">
-    <div class="intro">
-      <div>
-        <div class="eyebrow">AIMI Labs · Local workspace</div>
-        <h1>Digital Twin</h1>
+  <div class="login-screen">
+    <div class="identity">
+      <h1>Tactical Digital Twin</h1>
+      <p>Track movement across 3D terrain, check unit readiness, and compare exercise plans.</p>
+      <!-- Public sample totals from EX-YARD-01. No account or live exercise data is loaded here. -->
+      <div class="inventory">
+        <div class="inventory-title" id="inventory-title">Sample exercise inventory</div>
+        <dl aria-labelledby="inventory-title">
+          <div><dt><app-icon name="vehicle"/>Vehicles</dt><dd>12</dd></div>
+          <div><dt><app-icon name="users"/>Personnel</dt><dd>14</dd></div>
+          <div><dt><app-icon name="building"/>Buildings</dt><dd>10</dd></div>
+          <div><dt><app-icon name="package"/>Equipment &amp; supplies</dt><dd>15</dd></div>
+        </dl>
       </div>
-      @if (health.checked(); as checked) {
-        <span class="muted">Last checked <time>{{ checked | date:'HH:mm:ss' }}</time></span>
-      }
     </div>
-    <div class="split">
-      <section class="panel topology" aria-labelledby="service-title">
-        <div class="panel-heading">
-          <h2 id="service-title">Local services</h2>
-          @if (health.value(); as h) {
-            <span class="status" [class.warning]="h.status !== 'ok' || health.state() === 'stale'">
-              {{ health.state() === 'stale' ? 'Last known' : h.status === 'ok' ? 'Operational' : 'Degraded' }}
-            </span>
-          }
-        </div>
-        @if (health.problem(); as p) {
-          <app-problem-panel [problem]="p" [stale]="health.state() === 'stale'" />
-        }
-        @if (health.value(); as h) { <app-service-map [health]="h" /> }
-        @else if (health.busy()) { <p role="status" class="empty">Checking local services…</p> }
-        @if (health.problem() || health.value()?.status === 'degraded') {
-          <button class="quiet" type="button" [disabled]="health.busy()" (click)="refresh()">Check again</button>
-        }
-      </section>
-      <section class="panel welcome" aria-labelledby="sign-in">
+
+    <section class="welcome" aria-labelledby="sign-in">
+      <div>
         <h2 id="sign-in">Sign in</h2>
-        @if (auth.notice()) { <p role="status">{{ auth.notice() }}</p> }
-        @if (auth.changedElsewhere()) {
-          <a class="primary" href="/login">Reload sign-in</a>
-        } @else {
-          @if (bootstrapFailure(); as error) {
-            <app-problem-panel [problem]="error" />
-            <button class="quiet" type="button" (click)="prepare()">Retry sign-in setup</button>
-          }
-          @if (error(); as p) { <app-problem-panel [problem]="p" /> }
-          <form class="stack" [formGroup]="login" (ngSubmit)="signIn()">
-            <label>Username
-              <input formControlName="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-              <app-field-error [control]="login.controls.username" name="username" [problem]="error()" hint="Enter your username (up to 64 characters)." />
-            </label>
-            <label>Password
-              <input formControlName="password" type="password" autocomplete="current-password" required>
-              <app-field-error [control]="login.controls.password" name="password" [problem]="error()" hint="Enter your password." />
-            </label>
-            <button class="primary" [disabled]="busy() || !token()">
-              {{ busy() ? 'Signing in…' : !token() && !bootstrapFailure() ? 'Preparing sign-in…' : 'Sign in' }}
-            </button>
-          </form>
-        }
-        <a routerLink="/">Open system overview <span aria-hidden="true">→</span></a>
-      </section>
-    </div>
+        <p class="intro-text">Use your workspace account to continue.</p>
+      </div>
+      @if (auth.notice()) { <p role="status">{{ auth.notice() }}</p> }
+      @if (auth.changedElsewhere()) {
+        <a class="primary" href="/login">Reload sign-in</a>
+      } @else if (bootstrapFailure(); as failure) {
+        <app-problem-panel [problem]="failure" />
+        <button class="primary" type="button" (click)="prepare()"><app-icon name="refresh"/>Retry sign-in setup</button>
+      } @else {
+        @if (error(); as p) { <app-problem-panel [problem]="p" /> }
+        <form class="stack" [formGroup]="login" (ngSubmit)="signIn()">
+          <div class="credential">
+            <label for="username">Username</label>
+            <div class="control">
+              <app-icon name="user"/>
+              <input id="username" formControlName="username" placeholder="Enter your username"
+                autocomplete="username" autocapitalize="none" spellcheck="false" required aria-describedby="username-error">
+            </div>
+            <app-field-error id="username-error" [control]="login.controls.username" name="username" [problem]="error()"
+              [hint]="login.controls.username.hasError('maxlength') ? 'Use up to 64 characters.' : 'Enter your username.'" />
+          </div>
+          <div class="credential">
+            <label for="password">Password</label>
+            <div class="control">
+              <app-icon name="lock"/>
+              <input id="password" formControlName="password" placeholder="Enter your password" [type]="reveal() ? 'text' : 'password'"
+                autocomplete="current-password" required aria-describedby="password-error caps-lock"
+                (keydown)="capsLock.set($event.getModifierState('CapsLock'))"
+                (keyup)="capsLock.set($event.getModifierState('CapsLock'))" (blur)="capsLock.set(false)">
+              <button class="icon-button reveal" type="button" aria-controls="password"
+                [title]="reveal() ? 'Hide password' : 'Show password'" (click)="reveal.set(!reveal())">
+                <app-icon [name]="reveal() ? 'eyeOff' : 'eye'"/>
+                <span class="sr-only">{{ reveal() ? 'Hide password' : 'Show password' }}</span>
+              </button>
+            </div>
+            <span id="caps-lock" role="status" class="warning">@if (capsLock()) { Caps Lock is on. }</span>
+            <app-field-error id="password-error" [control]="login.controls.password" name="password" [problem]="error()" hint="Enter your password." />
+          </div>
+          <button type="submit" class="primary" [disabled]="busy() || !token()">
+            {{ busy() ? 'Signing in…' : !token() ? 'Preparing sign-in…' : 'Sign in' }}<app-icon name="arrow"/>
+          </button>
+        </form>
+      }
+    </section>
   </div>
 } @else if (title === 'Change password') {
   <section class="panel account password">
-    <div class="eyebrow">Account · {{ auth.store.session()?.username }}</div>
+    <div class="eyebrow section-heading"><app-icon name="lock"/>Account · {{ auth.store.session()?.username }}</div>
     <h1>Change password</h1>
     @if (auth.store.session()?.forced) { <p class="warning">Set a new password before opening your workspace.</p> }
     <p>Changing your password signs you out on every device. Sign in again with your new password.</p>

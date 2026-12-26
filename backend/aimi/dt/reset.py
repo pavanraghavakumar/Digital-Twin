@@ -11,10 +11,11 @@ from fastapi import APIRouter, Request
 from pydantic import Field
 
 from aimi.core.archives.files import ArchiveError
-from aimi.core.archives.service import ArchiveStore, active, discard_pending_files, journal
+from aimi.core.archives.service import ArchiveStore, active, journal
 from aimi.core.db import audit, connect, immediate
 from aimi.core.http import Problem, Strict, Synthetic, principal
 from aimi.core.http.operations import match_version
+from aimi.core.recovery import discard_operation
 from aimi.core.recovery.activation import _release_leases
 
 from .access import bind, emit, generation_header, invalid
@@ -221,8 +222,7 @@ def reset(request, xid, body):
 
             result = immediate(db, activate, correlation_id=cid)
         except Exception:
-            discard_pending_files(db, path, operation)
-            immediate(db, lambda c: journal(c, operation, "discarded"))
+            discard_operation(db, path, operation)
             raise
         store.finish(db, operation, xid, result)
         return {k: v for k, v in result.items() if k in ResetResult.model_fields}

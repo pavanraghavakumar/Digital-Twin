@@ -1,0 +1,114 @@
+import { expect, test, type Page } from '@playwright/test';
+import { AxeBuilder } from '@axe-core/playwright';
+import { captureScreen } from './screen-capture';
+
+test.skip(!!process.env['AIMI_BASE_URL'], 'Requires disposable identities and exercise packages.');
+test.use({ trace:'off', screenshot:'off', video:'off', reducedMotion:'reduce' });
+const viewports = [
+  [1920,1080],[1536,864],[1366,768],[1280,720],[1024,768],[768,1024],
+  // CSS viewport equivalents of a 1280 × 720 display at 125%, 150% and 200%.
+  [1024,576],[853,480],[640,360],[360,800],
+] as const;
+
+async function inspect(page:Page, name:string) {
+  if(name==='overview') {
+    await expect.poll(async()=> (await (await page.request.get('/api/v1/health')).json()).worker)
+      .toBe('running');
+    await expect(page.locator('app-service-map')).toContainText(/Running/i);
+  }
+  await expect(page.locator('main h1,main h2').first()).toBeVisible();
+  await expect.soft(page.locator('main h1')).toHaveCount(1,{timeout:2000});
+  await expect(page.locator('main app-problem-panel [role="alert"]')).toHaveCount(0);
+  if(name==='information') await expect(page.locator('[data-information-seq]')).toBeVisible();
+  if(name==='analysis') await expect(page.getByRole('button',{name:'Refresh history'})).toBeEnabled();
+  if(name==='admin-settings-demo') {
+    await expect(page.locator('app-exercises .exercise-row').first()).toBeVisible();
+    await expect(page.locator('.archives table')).toBeVisible();
+  }
+  if(name==='runs') await expect(page.locator('app-runs .run-row,app-runs .empty').first()).toBeVisible();
+  if(name==='adversary') {
+    await expect(page.locator('main .provenance')).toBeVisible();
+    await expect(page.locator('main app-load-status .loading')).toHaveCount(0);
+  }
+  if(name==='decisions') await expect(page.locator('app-decision-list app-load-status time')).toBeVisible();
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  for (const [width,height] of viewports) {
+    await page.setViewportSize({width,height});
+    const result = await page.evaluate(async () => {
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      const controls = Array.from(document.querySelectorAll<HTMLElement>(
+        'main button, main a, main input:not([type=hidden]), main select, main textarea, main summary'));
+      return {
+        overflow:document.documentElement.scrollWidth - innerWidth,
+        duplicates: Array.from(document.querySelectorAll('[id]'),node=>node.id)
+          .filter((id,i,all)=>id && all.indexOf(id)!==i),
+        clipped:controls.filter(node=>{
+          const rect=node.getBoundingClientRect();
+          if (!rect.width || !rect.height || node.closest('table, [role=grid], [inert]')) return false;
+          if(node.closest('[hidden]') || node.matches('input[type=checkbox],input[type=radio],input[type=range]')) return false;
+          return rect.width < 4 || rect.height < 4;
+        }).map(node=>node.tagName+'.'+node.className)
+      };
+    });
+    expect.soft(result,name+' at '+width+'px').toEqual({overflow:0,duplicates:[],clipped:[]});
+    if ([360,1366].includes(width)) await captureScreen(page,name);
+  }
+  await page.setViewportSize({width:1366,height:800});
+  const report=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  expect.soft(report.violations.map(v=>[v.id,v.nodes.map(n=>n.target)]),name).toEqual([]);
+}
+
+for(const [actor, screens] of [
+  ['north-planner', ['picture','unresolved','baselines','options','runs','comparisons','decisions','review','analysis','adversary','information']],
+  ['manager',['/','/admin/users','/admin/settings','/admin/settings/demo','/account/password']],
+  ['auditor',['/admin/audit']],
+] as const) {
+  test('R5 · accessible responsive workspace · '+actor,async({page})=>{
+    test.setTimeout(240_000);
+    const errors:string[]=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    page.on('console',message=>{if(message.type()==='error')errors.push(message.text().slice(0,160));});
+    page.on('response',res=>{
+      if (res.status() >= 400) errors.push(res.status()+' '+new URL(res.url()).pathname);
+    });
+    page.on('requestfailed',request=>{
+      if (request.failure()?.errorText!=='net::ERR_ABORTED') errors.push(new URL(request.url()).pathname);
+    });
+    await page.goto('/login');
+    if(actor==='north-planner') await inspect(page,'sign-in');
+    await page.getByLabel('Username').fill(actor);
+    await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
+    await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    await expect(page.locator('main h1').first()).toBeVisible();
+    await expect(page).not.toHaveURL(/\/login/);
+    if(actor==='north-planner'){
+      await expect(page.locator('.exercise-row')).toHaveCount(1);
+      await inspect(page,'exercises');
+      await page.getByRole('link',{name:'Open picture',exact:true}).click();
+      await expect(page.locator('.picture-table tbody tr')).toHaveCount(10);
+    }
+    for(const path of screens) {
+      if(path.startsWith('/')) await page.goto(path);
+      else if(path!=='picture') {
+        await page.locator('.exercise-tabs a[href*="/'+path+'?"]').click();
+      }
+      await expect(page).toHaveURL(new RegExp('/'+path.replace(/^\//,'')+'([?]|$)'));
+      await inspect(page,path==='/'?'overview':path.replace(/^\//,'').replaceAll('/','-'));
+      if (path==='picture') {
+        const changes=page.locator('app-area-changes');
+        await changes.locator('summary').press('Enter');
+        await expect(changes.getByRole('status')).toContainText(/No area changes|of \d+ area changes/);
+        await captureScreen(page,'area-changes');
+        await changes.locator('summary').press('Enter');
+        await page.setViewportSize({width:360,height:800});
+        await page.getByRole('button',{name:/Show exercise controls/}).click();
+        await expect(page.locator('app-feed-control')).toBeVisible();
+        await page.getByRole('button',{name:/Hide exercise controls/}).click();
+        await expect(page.locator('app-feed-control')).not.toBeVisible();
+        await page.setViewportSize({width:1366,height:768});
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+}

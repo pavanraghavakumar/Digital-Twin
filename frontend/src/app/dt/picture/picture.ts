@@ -3,6 +3,9 @@ import { Component, DestroyRef, computed, effect, inject, signal, untracked } fr
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { tap } from 'rxjs';
+import { VirtualRecordsComponent } from './virtual-records';
+import { AreaChangesComponent } from './area-changes';
+import type { PictureRecord } from './service';
 import { ProblemHandler, Snapshot } from '../../core/api';
 import { DtStreamService } from '../../core/stream';
 import { ProblemPanelComponent } from '../../shared/primitives';
@@ -13,7 +16,7 @@ import { RecordFilterComponent, RecordTableComponent, RecordDetailDrawerComponen
 @Component({
   selector:'app-picture',
   imports:[DatePipe, XtPipe, RouterLink, ProblemPanelComponent, RecordFilterComponent, AvailabilityTotalsComponent,
-    RecordTableComponent, SiteOverviewComponent, RecordDetailDrawerComponent],
+    RecordTableComponent, VirtualRecordsComponent, SiteOverviewComponent, RecordDetailDrawerComponent, AreaChangesComponent],
   templateUrl:'./picture.html',
 })
 export class PicturePageComponent {
@@ -27,7 +30,11 @@ export class PicturePageComponent {
   readonly filters = computed(() => queryFilters(Object.fromEntries(filterKeys.map(k => [k,this.query().get(k) ?? '']))),
     {equal:(a,b) => JSON.stringify(a)===JSON.stringify(b)});
   readonly page = new Snapshot<Picture>(inject(ProblemHandler));
-  readonly selectedVisible = computed(() => !!this.page.value()?.rows.items.some(item=>item.id===this.selected()));
+  readonly loaded=signal<PictureRecord[]>([]);
+  readonly selectedVisible = computed(() => {
+    const response=this.page.value()?.rows;
+    return !!(response && (response.total>50 ? this.loaded():response.items).some(item=>item.id===this.selected()));
+  });
   readonly comparison = computed(() => this.scoped.store.scope()?.links.compare);
   readonly cursor = computed(() => this.query().get('cursor'));
   readonly highlight = signal<ReadonlySet<string>>(new Set());

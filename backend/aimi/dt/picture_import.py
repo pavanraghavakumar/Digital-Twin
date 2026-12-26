@@ -23,6 +23,50 @@ def _name(row, field):
     return value
 
 
+def _validate_outcomes(update):
+    """Validate file-local links on import, then recheck the live evidence on publication."""
+    items = update.get("outcomes", [])
+    _check(isinstance(items, list))
+    _check(not items or update.get("mode", "prepared") == "prepared")
+    reports = {(r["source"], r["external_ref"]): r for r in update["reports"]}
+    used = set()
+    for item in items:
+        _check(isinstance(item, dict) and item.get("data_origin", "synthetic") == "synthetic")
+        _check(
+            set(item)
+            <= {
+                "data_origin",
+                "source",
+                "external_ref",
+                "execution_id",
+                "run_id",
+                "activity_code",
+                "completed_xt",
+                "received_xt",
+                "staff_min",
+                "supersedes_id",
+                "binding",
+            }
+        )
+        ref = item["source"], item["external_ref"]
+        _check(ref in reports and ref not in used)
+        used.add(ref)
+        r = reports[ref]
+        if item.get("binding") == "active":
+            _check("execution_id" not in item and "run_id" not in item and not item.get("supersedes_id"))
+        else:
+            _check("binding" not in item)
+            for key in ("execution_id", "run_id"):
+                _name(item, key)
+        _name(item, "activity_code")
+        if item.get("supersedes_id") is not None:
+            _name(item, "supersedes_id")
+        _check(type(item["staff_min"]) is int and 0 <= item["staff_min"] < 2**63)
+        _check(instant(item["completed_xt"]) <= instant(r["observed_xt"]))
+        if "received_xt" in item:
+            _check(instant(item["received_xt"]) == instant(r["received_xt"]))
+
+
 def _point(row):
     xyz = tuple(row[k] for k in ("x_m", "y_m", "z_m"))
     _check(all(type(v) in (float, int) and math.isfinite(v) and abs(v) <= 10_000_000 for v in xyz))
@@ -51,8 +95,13 @@ def _north(content):
     _check(start % 86_400_000 == 9 * 3_600_000 and content["exercise"]["context"] == "corps_division")
     _check(initial["TF-02"]["values"]["availability"] == "known_available")
     _check(instant(initial["SV-07"]["observed_xt"]) == start - 40 * 60000)
-    _check(all(u["mode"] == "feed" for u in content["updates"]))
-    scripted = [r for u in content["updates"] for r in u["reports"]]
+    from .decisions.executions import validate_script
+
+    scripts = [u for u in content["updates"] if u.get("mode") == "execution"]
+    _check(len(scripts) <= 1)
+    if scripts:
+        validate_script(scripts[0], start)
+    scripted = [r for u in content["updates"] if u.get("mode") == "feed" for r in u["reports"]]
     _check(not any(r.get("shared_ref") in ("OP-03", "SV-07") for r in scripted))
     routine = [
         r
@@ -309,17 +358,9 @@ def _plans(db, generation, content, actor, now):
             "INSERT INTO dt_option_version VALUES(?,?,1,?,NULL,?,NULL,?,?)",
             (str(uuid4()), key, encoded(plan), checksum(plan), actor, now),
         )
-    for item in content["cases"]:
-        key = str(uuid4())
-        db.execute(
-            """INSERT INTO dt_case_set(id,exercise_id,name,created_by,created_at) VALUES(?,?,?,?,?)""",
-            (key, generation, _name(item, "name"), actor, now),
-        )
-        for n, case in enumerate(item["cases"], 1):
-            db.execute(
-                "INSERT INTO dt_case VALUES(?,?,?,?,?)",
-                (str(uuid4()), key, n, _name(case, "name"), encoded(case["changes"])),
-            )
+    from .batches.cases import install_analysis
+
+    install_analysis(db, generation, content, actor, now)
 
 
 def install(db, generation, content, *, actor, now):
@@ -342,7 +383,13 @@ def install(db, generation, content, *, actor, now):
         used = set()
         for ordinal, update in enumerate(content.get("updates", []), 1):
             effective = instant(update["effective_xt"])
-            _check(update.get("mode", "prepared") in {"feed", "prepared"} and update["reports"])
+            _check(update.get("mode", "prepared") in {"feed", "prepared", "execution"} and update["reports"])
+            _check(
+                isinstance(update["reports"], list) and update.get("data_origin", "synthetic") == "synthetic"
+            )
+            _validate_outcomes(update)
+            if update.get("mode") == "execution":
+                _check(content["exercise"]["code"] == "EX-NORTH-01")
             for row in update["reports"]:
                 validated = validate_report(db, generation, row)
                 # Feed intervals are (start, end]. Earlier receipts belong in the

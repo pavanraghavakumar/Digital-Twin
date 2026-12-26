@@ -1,0 +1,151 @@
+import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { EMPTY, catchError, from, map, mergeMap, throwError, toArray } from 'rxjs';
+import { BasisLabelComponent, EffortPipe, SyntheticBannerComponent } from '../../shared/primitives';
+import { XtPipe } from '../api';
+import { speeds } from '../geography/playback';
+import { QueryStatusComponent, View, margin } from '../planning/state';
+import { DtSimulationService } from '../runs/service';
+import type { RunSelection } from './launcher';
+import { replayClock, project, type ReplayCursor } from './projection';
+import type { ProjectedStage } from './stage';
+
+@Component({
+  selector:'app-run-playback',host:{class:'planning'},
+  imports:[MatDialogModule,XtPipe,EffortPipe,SyntheticBannerComponent,BasisLabelComponent,QueryStatusComponent],
+  templateUrl:'./player.html',
+  styles:`
+    :host {display:flex;flex-direction:column;max-height:98dvh}
+    mat-dialog-content {max-height:none;min-height:0;flex:1}
+    .intro>*,.actions>*,.viewer>* {min-width:0;max-width:100%}
+    .intro select {width:100%;max-width:100%}
+    .transport {background:var(--field);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:16px}
+    .transport .actions {gap:6px 10px}
+    .transport .count {font-family:var(--mono);letter-spacing:.01em;margin-inline-end:auto}
+    .transport button.primary {min-width:76px}
+    .transport label {display:flex;align-items:center;gap:8px}
+    .transport select {margin:0;min-inline-size:74px}
+    .transport .bar-labels {font-variant-numeric:tabular-nums}
+    .phase p {font-size:14px;color:var(--muted);margin-block:3px}
+    .phase p.warning {color:var(--amber)}
+    .phase.done strong {color:var(--aqua)}
+    .phase .timeline-rail {height:12px;margin-bottom:2px}
+    .phase .timeline-rail .segment {top:3px;bottom:3px}
+    .phase.done .timeline-rail .segment {background:var(--aqua)}
+    .viewer {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr);gap:14px}
+    .screen {background:#091828;border-radius:10px;border:1px solid var(--line);overflow:hidden}
+    canvas {display:block;width:100%;height:clamp(185px,34vh,390px)}
+    .stations {display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-around;padding:.6rem;font-size:.85rem;color:var(--blue)}
+    .stations span {display:inline-grid;text-align:center;gap:2px}
+    .stations span::before{content:"";border-top:3px solid currentColor}
+    .phase {border-left:3px solid var(--blue);padding:4px 12px;margin-bottom:.75rem}
+    .done {border-color:var(--aqua)}
+    .count {font-size:1.25rem;font-variant-numeric:tabular-nums;color:var(--blue)}
+    @media(max-width:760px){
+      .viewer {grid-template-columns:minmax(0,1fr)}
+      mat-dialog-content {padding-inline:14px}
+      .intro {margin-block:12px}
+      .intro label {flex:1 0 100%}
+      .transport {padding:12px}
+      .transport .actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+      .transport label {display:grid;gap:3px}
+      .transport button {min-height:44px;padding:8px 5px}
+      .transport .count {font-size:clamp(15px,4vw,20px);margin:0}
+      .transport .actions button.primary {min-width:0}
+      .transport .bar-labels {flex-wrap:wrap}
+      .transport .bar-labels span:nth-child(2) {order:3;flex-basis:100%;text-align:left}
+      .stations span {max-width:100%}
+    }
+    @media(max-height:490px){
+      mat-dialog-actions {padding-block:4px;min-height:0}
+      h2[mat-dialog-title] {font-size:16px;padding-block:0}
+    }
+  `,
+})
+export class RunPlaybackComponent {
+  private api=inject(DtSimulationService);
+  private data=inject<RunSelection>(MAT_DIALOG_DATA);
+  private destroy=inject(DestroyRef);
+  private canvas=viewChild<ElementRef<HTMLCanvasElement>>('stage');
+  private frame=0;
+  private renderer?:ProjectedStage;
+  private refresh=signal(0);
+  private retryCount=signal(0);
+  private resume?:ReplayCursor;
+  readonly unavailable=signal(false);
+  readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  readonly selected=signal(this.data.id);
+  readonly options=new View(()=>from(this.data.choices).pipe(
+    mergeMap(id=>this.api.playback(id).pipe(catchError(error=>id===this.selected()?throwError(()=>error):EMPTY)),4),
+    toArray(),map(runs=>runs.sort((a,b)=>this.data.choices.indexOf(a.id)-this.data.choices.indexOf(b.id)))
+  ));
+  readonly unavailableChoices=computed(()=>this.data.choices.length-(this.options.value()?.length??0));
+  readonly run=computed(()=>this.options.value()?.find(r=>r.id===this.selected()));
+  readonly window=computed(()=>{
+    const runs=this.options.value();
+    return runs?.length?replayClock(runs,this.resume):null;
+  });
+  readonly now=computed(()=>{
+    this.refresh();
+    const window=this.window();
+    return window?window.start+window.clock.position*60_000:0;
+  });
+  readonly rows=computed(()=>{
+    const run=this.run();
+    return run?.activities.map(row=>project(row,this.now(),Date.parse(run.horizon_xt),Date.parse(run.baseline_xt)))??[];
+  });
+  readonly stations=computed(()=>this.rows().filter(row=>!!row.activity.binding));
+  readonly rates=speeds;
+  readonly margin=margin;
+  readonly parse=Date.parse;
+  constructor(){
+    effect(onCleanup=>{
+      const canvas=this.canvas()?.nativeElement;
+      const run=this.run();
+      const low=this.retryCount()>0;
+      if(!canvas || !run || !run.activities.length || run.status!=='succeeded')return;
+      let cancelled=false;
+      const lose=(e:Event)=>{e.preventDefault();this.pause();this.unavailable.set(true);};
+      canvas.addEventListener('webglcontextlost',lose);
+      this.unavailable.set(false);
+      import('./stage').then(({ProjectedStage})=>{
+        if(cancelled)return;
+        this.renderer=new ProjectedStage(canvas,this.stations(),low);
+        this.renderer.render(this.stations());
+      }).catch(()=>{if(!cancelled)this.unavailable.set(true);});
+      onCleanup(()=>{cancelled=true;canvas.removeEventListener('webglcontextlost',lose);this.renderer?.dispose();this.renderer=undefined;});
+    });
+    effect(()=>{this.rows();untracked(()=>this.draw());});
+    this.destroy.onDestroy(()=>cancelAnimationFrame(this.frame));
+  }
+  private draw(){
+    if(this.unavailable())return;
+    try{this.renderer?.render(this.stations());}catch{this.unavailable.set(true);}
+  }
+  private update(){this.refresh.update(value=>value+1);}
+  retryChoices(){
+    if(this.options.busy())return;
+    this.pause();
+    const window=this.window();
+    this.resume=window ? {at:this.now(),rate:window.clock.rate}:undefined;
+    this.options.refresh();
+  }
+  change(id:string){
+    this.pause();
+    if(this.options.value()?.some(run=>run.id===id))this.selected.set(id);
+  }
+  seek(value:number){this.pause();this.window()?.clock.seek(value);this.update();}
+  step(direction:1|-1){this.pause();this.window()?.clock.step(direction);this.update();}
+  speed(value:number){this.window()?.clock.speed(value);this.update();}
+  reset(){this.pause();this.window()?.clock.reset();this.update();}
+  pause(){cancelAnimationFrame(this.frame);this.window()?.clock.pause();this.update();}
+  retry(){this.retryCount.update(n=>n+1);}
+  play(){
+    this.pause();
+    const clock=this.window()?.clock;
+    if(!clock)return;
+    clock.play();
+    const tick=()=>{clock.tick();this.update();if(clock.playing)this.frame=requestAnimationFrame(tick);};
+    tick();
+  }
+}

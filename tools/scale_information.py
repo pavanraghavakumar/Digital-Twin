@@ -1,0 +1,270 @@
+"""Local HTTP capacity, rate and restart trials against disposable business records."""
+
+import argparse
+import json
+import math
+import platform
+import shutil
+import socket
+import statistics
+import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from contextlib import ExitStack
+from datetime import UTC, datetime
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from uuid import uuid4
+
+import psutil
+from essential_rehearsal import Actor
+
+from aimi.app import DEFAULT_WEB, ROOT
+from aimi.cli.demo import start, stop
+
+
+def percentiles(data):
+    if not data:
+        return None
+    values = sorted(data)
+    return {
+        "samples": len(values),
+        "median": statistics.median(values),
+        "p95": values[math.ceil(0.95 * len(values)) - 1],
+        "p99": values[math.ceil(0.99 * len(values)) - 1],
+        "maximum": values[-1],
+    }
+
+
+def timed(actor, route, body=None, version=None, *, retries=0):
+    headers = {"X-Generation": actor.north["generation"], "Idempotency-Key": str(uuid4())}
+    if version is not None:
+        headers["If-Match"] = f'"{version}"'
+    path = "dt/exercises/" + actor.north["id"] + "/information/" + route
+    began = time.perf_counter_ns()
+    for attempt in range(retries + 1):
+        response = actor.web.request("GET" if body is None else "POST", path, json=body, headers=headers)
+        if response.status_code != 429 or attempt >= retries:
+            break
+        # Preserve both the idempotency key and every observation timestamp.
+        time.sleep(min(10, max(1, int(response.headers.get("retry-after", "1")))))
+    elapsed = (time.perf_counter_ns() - began) / 1e6
+    if response.status_code != 200:
+        raise RuntimeError(
+            f"{route.split('?')[0]} returned {response.status_code} {response.json().get('code')}"
+        )
+    assert response.headers["X-Data-Origin"] == "operational"
+    cuts = {
+        k: float(v)
+        for x in response.headers.get("server-timing", "").split(", ")
+        if ";dur=" in x
+        for k, v in [x.split(";dur=")]
+    }
+    return response.json(), dict(cuts, http=elapsed, retries=attempt)
+
+
+def rows(source, start_at, count, prefix="E"):
+    observed = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    return [
+        dict(
+            source_id=source,
+            native_id=f"{prefix}-{i}",
+            business_key=f"ENTITY-{i:07}",
+            observed_at=observed,
+            quality=90,
+            values=dict(
+                status=("available", "limited", "unavailable")[i % 3],
+                area=("A" if i % 1000 < 400 else "B" if i % 1000 < 750 else "C"),
+            ),
+        )
+        for i in range(start_at, start_at + count)
+    ]
+
+
+def offered_load(actor, source, population, seconds):
+    """Bound the generator as well as the service. Account for unsent batches explicitly."""
+    pending = set()
+    scheduled = 100 * seconds
+    dropped = 0
+    responses = []
+    failures = []
+    with ThreadPoolExecutor(max_workers=4) as writers:
+        start_at = time.perf_counter()
+        for i in range(scheduled):
+            target = start_at + i / 100
+            if (delay := target - time.perf_counter()) > 0:
+                time.sleep(delay)
+            if len(pending) == 4:
+                done, pending = wait(pending, timeout=0, return_when=FIRST_COMPLETED)
+                responses.extend(done)
+            if time.perf_counter() > target + 0.010 or len(pending) == 4:
+                dropped += 1000
+                continue
+            offset = (i % (population // 1000)) * 1000
+            payload = dict(reports=rows(source, offset, 1000, f"RATE-{i}"))
+            pending.add(writers.submit(timed, actor, "reports", payload, 1, retries=3))
+        responses.extend(pending)
+    duration = max(float(seconds), time.perf_counter() - start_at)
+    measurements = []
+    for future in responses:
+        try:
+            result, stage = future.result()
+        except RuntimeError as exc:
+            failures.append(str(exc))
+        else:
+            assert result["accepted"] == 1000 and not result["duplicated"] and not result["quarantined"]
+            measurements.append(stage)
+    durable = len(measurements) * 1000
+    assert durable + dropped + 1000 * len(failures) == scheduled * 1000
+    return dict(
+        target_events_per_s=100000,
+        scheduled=scheduled * 1000,
+        submitted=len(responses) * 1000,
+        client_backpressure=dropped,
+        durable=durable,
+        errors=1000 * len(failures),
+        failed_batches=failures,
+        successful_batch_timings=measurements,
+        offered_seconds=seconds,
+        wall_seconds=duration,
+        durable_per_second=durable / duration,
+        scope="Four concurrent batches at most, three retries on HTTP 429, rate includes drain time.",
+    )
+
+
+def trial(home, out, limit, burst, duration=1):
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    data = dict(
+        start=datetime.now(UTC).isoformat(),
+        host=platform.platform(),
+        cores=psutil.cpu_count(logical=False),
+        ram_bytes=psutil.virtual_memory().total,
+        entity_target=limit,
+        synthetic_test_inputs=True,
+        transport="loopback HTTP, two independently authenticated sessions",
+        checkpoints=[],
+        samples=[],
+        reads_ms=[],
+    )
+    code = sorted((ROOT / "backend/aimi/dt/information").glob("*.py")) + [
+        ROOT / "backend/aimi/dt/information/schema.sql",
+        Path(__file__),
+    ]
+    data["source_sha256"] = {f.relative_to(ROOT).as_posix(): sha256(f.read_bytes()).hexdigest() for f in code}
+
+    def save():
+        out.write_text(json.dumps(data, indent=2) + "\n", "utf8")
+
+    try:
+        base = start(home, DEFAULT_WEB, port, 180) + "/api/v1/"
+        keys = json.loads((home / "credentials.json").read_bytes())
+        with ExitStack() as stack, ThreadPoolExecutor(max_workers=2) as pool:
+            operator = Actor(stack, base, "demo-planner", keys["demo-planner"], True)
+            reader = Actor(stack, base, "reviewer", keys["reviewer"], True)
+            source = timed(
+                operator,
+                "sources",
+                dict(code="OPS", name="Capacity trial", adapter="operator_v1", trust=90, interval_minutes=60),
+            )[0]
+            sid = source["id"]
+
+            def push(items):
+                return timed(operator, "reports", dict(reports=items), 1)
+
+            current = 0
+            load_start = time.monotonic()
+            for size in sorted({x for x in (1000, 10000, 100000, limit) if x <= limit}):
+                while current < size:
+                    if (
+                        shutil.disk_usage(home).free < 1024**3
+                        or psutil.virtual_memory().available < 220 * 1024**2
+                    ):
+                        raise RuntimeError("Storage or memory headroom reached")
+                    count = min(1000, size - current)
+                    body = rows(sid, current, count)
+                    future = pool.submit(timed, reader, "snapshot?area=A&limit=25")
+                    reply, measurement = push(body)
+                    page, read_time = future.result()
+                    assert page["total"] == sum(page["counts"].values()) and len(page["items"]) <= 25
+                    assert reply["accepted"] == count and not reply["quarantined"] and not reply["duplicated"]
+                    data["reads_ms"].append(read_time["http"])
+                    current += count
+                    data["samples"].append(dict(entities=current, count=count, **measurement))
+                    if current % 10000 == 0:
+                        save()
+                        print("Durable entities", current, flush=True)
+                overview, read_time = timed(reader, "snapshot?limit=25")
+                assert (
+                    overview["total"] == current == sum(overview["counts"].values())
+                    and len(overview["items"]) <= 25
+                )
+                detail = timed(reader, f"records?business_key=ENTITY-{current - 1:07}")[0]
+                assert detail["total"] == 1
+                if size == 1000:
+                    move = rows(sid, 0, 1, "MOVE")
+                    move[0]["values"]["area"] = "B"
+                    assert push(move)[0]["accepted"] == 1
+                    assert push(move)[0]["duplicated"] == 1
+                    assert [timed(reader, "snapshot?area=" + key)[0]["total"] for key in "ABC"] == [
+                        399,
+                        351,
+                        250,
+                    ]
+                data["checkpoints"].append(
+                    dict(
+                        total=overview["total"],
+                        page_ms=read_time["http"],
+                        storage=sum(f.stat().st_size for f in home.glob("*.sqlite3*")),
+                        process_rss=sum(
+                            c.memory_info().rss
+                            for c in psutil.Process().children(recursive=True)
+                            if c.is_running()
+                        ),
+                    )
+                )
+                save()
+            data["population_load_seconds"] = time.monotonic() - load_start
+            if burst:
+                data["burst"] = offered_load(operator, sid, current, duration)
+                accepted = data["burst"]["durable"]
+            before = timed(reader, "snapshot?limit=1")[0]
+            assert before["seq"] == 1 + current + (1 if limit >= 1000 else 0) + (accepted if burst else 0)
+            password = operator.password
+        stop(home)
+        base = start(home, DEFAULT_WEB, port, 180) + "/api/v1/"
+        with ExitStack() as stack:
+            operator = Actor(stack, base, "demo-planner", password, False)
+            after = timed(operator, "snapshot?limit=1")[0]
+            assert all(before[k] == after[k] for k in ("seq", "total", "generation", "counts", "areas"))
+            data["reopened"] = dict(total=after["total"], seq=after["seq"], matched=True)
+    except Exception as exc:
+        data["interrupted"] = str(exc)[:160]
+        raise
+    finally:
+        stop(home)
+        data["statistics_ms"] = {
+            k: percentiles([s[k] for s in data["samples"] if k in s])
+            for k in ("http", "intake", "processing", "persistence")
+        }
+        data["statistics_ms"]["filtered_read"] = percentiles(data["reads_ms"])
+        save()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--entities", type=int, default=100100)
+    parser.add_argument("--burst", action="store_true")
+    parser.add_argument(
+        "--seconds", type=int, default=1, help="Offer 100,000 events/s for this many seconds under --burst"
+    )
+    parser.add_argument("--out", type=Path, default=ROOT / "artifacts/information-scale.json")
+    args = parser.parse_args()
+    if args.entities < 1000:
+        parser.error("Use at least 1,000 entities")
+    args.out.parent.mkdir(exist_ok=True, parents=True)
+    with TemporaryDirectory() as temp:
+        if args.seconds < 1 or args.seconds > 3600:
+            parser.error("Use 1 to 3,600 seconds per trial")
+        trial(Path(temp), args.out, args.entities, args.burst, args.seconds)

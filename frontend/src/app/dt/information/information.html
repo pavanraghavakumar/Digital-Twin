@@ -1,0 +1,102 @@
+@if(api.active()){
+<div class="plan-stack">
+  <header class="wide-link">
+    <div>
+      <a class="text-link" routerLink="/dt/exercises">All workspaces</a>
+      <h1>Operational information</h1>
+      <p>Authorised operator and business records only · UTC · {{api.scope.exercise}}</p>
+    </div>
+    <div>
+      <strong class="info-stream" [attr.data-live]="channel.state()==='live' && !view.problem()" role="status">
+        {{view.problem()?'Refresh required':channel.state()|label}}
+      </strong>
+      <button type="button" class="quiet" (click)="refresh()" [disabled]="view.busy()">Refresh information</button>
+    </div>
+  </header>
+  @if(replay()!==null){
+    <div class="notice" role="status">Historical receipt {{replay()}} · Updates and editing paused.
+      <button type="button" class="quiet" (click)="review(null)">Return to live</button></div>
+  } @else {
+    @if(channel.state()==='reconnecting' || view.problem()){
+      <p class="notice" role="alert">Live data may be incomplete. The last verified picture is retained while reconnecting.</p>
+    }
+    <app-info-intake/>
+  }
+  <section class="panel paper">
+    <form class="toolbar" (ngSubmit)="apply()">
+      <label>Business key<input name="key" [(ngModel)]="search" maxlength="128" placeholder="Find a record" /></label>
+      <label>Match<select name="match" [(ngModel)]="match"><option value="prefix">Starts with</option><option value="business_key">Exact key</option></select></label>
+      <label>Area code<input name="area" [(ngModel)]="areaFilter" maxlength="128"/></label>
+      <label>Status<select name="status" [(ngModel)]="status"><option value="">Any status</option>
+        @for(s of statuses;track s){<option [value]="s">{{s|label}}</option>}</select></label>
+      <label>Freshness<select name="age" [(ngModel)]="freshness"><option value="">Any age</option>
+        @for(f of ['current','stale','unreported'];track f){<option [value]="f">{{f|label}}</option>}</select></label>
+      <label>Conflict<select name="conflict" [(ngModel)]="conflict"><option value="">All records</option>
+        <option value="true">In conflict</option><option value="false">No conflict</option></select></label>
+      <button type="submit" class="primary">Apply filters</button>
+      <button type="button" class="quiet" (click)="reset()">Clear filters</button>
+    </form>
+  </section>
+  <app-query-status [view]="view" label="information"/>
+  @if(notice()){<p class="notice" role="status">{{notice()}}</p>}
+  @if(view.value();as data){
+    <section class="panel paper plan-stack" [attr.data-information-seq]="data.as_of_seq">
+      <div class="wide-link">
+        <div><h2>{{data.total}} matching {{data.total===1?'record':'records'}}</h2>
+          <p class="soft">Receipt {{data.as_of_seq}} · As of {{data.as_of_at|date:'yyyy-MM-dd HH:mm:ss':'UTC'}} UTC</p></div>
+        <form class="actions" (ngSubmit)="review(sequence)">
+          <label>Receipt to replay<input type="number" name="seq" min="0" [max]="data.seq" [(ngModel)]="sequence" required/></label>
+          <button class="quiet" type="submit" [disabled]="sequence==null || sequence<0 || sequence>data.seq">Replay receipt</button>
+        </form>
+      </div>
+      <div class="info-summary">
+        @for(s of statuses;track s){<div class="measure" [attr.data-status]="s">{{s|label}}<strong>{{data.counts[s] || 0}}</strong></div>}
+        <div class="measure">Stale<strong>{{data.stale}}</strong></div><div class="measure">Conflicts<strong>{{data.conflicts}}</strong></div>
+      </div>
+      @if(data.areas.length){
+        <div class="actions"><span class="soft">Filter by area</span>
+          @for(a of data.areas;track a.area){<button type="button" class="quiet" (click)="areaFilter=a.area;apply()">{{a.area}} · {{a.total}}</button>}
+        </div>
+      }
+      @if(rows().length){
+        <div class="info-columns">
+          <div>
+            <cdk-virtual-scroll-viewport class="record-window" itemSize="72" [style.max-height.px]="rows().length*72+2" tabindex="0" aria-label="Matching information records" role="region">
+              <button class="record-row" type="button" *cdkVirtualFor="let row of rows(); let i=index; trackBy: track"
+                [attr.data-key]="row.business_key" [attr.data-status]="row.status" [attr.aria-pressed]="selected()===row.id"
+                (click)="choose(row)">
+                <span><span class="sr-only">Row {{pages.length*200+i+1}} of {{data.total}} · </span><b>{{row.business_key}}</b>@if(row.name!==row.business_key){ · {{row.name}}}<small>{{row.area || 'Unassigned area'}} · {{row.freshness|label}}{{row.has_conflict?' · Conflict':''}}</small></span>
+                <span class="state">{{row.status|label}}</span>
+              </button>
+            </cdk-virtual-scroll-viewport>
+            <div class="wide-link info-pager">
+              <button type="button" class="quiet" (click)="page(null)" [disabled]="!pages.length">Previous page</button>
+              <span>Page {{pages.length+1}} · {{rows().length}} shown</span>
+              <button class="quiet" type="button" (click)="page(data.next_cursor)" [disabled]="!data.next_cursor">Next page</button>
+            </div>
+          </div>
+          <section>
+            <div class="wide-link"><h3>Local positions</h3>
+              @if(areas().length){<label>Mapped area<select [ngModel]="mapArea()" (ngModelChange)="area.set($event)">
+                @for(name of areas();track name){<option [value]="name">{{name}}</option>}</select></label>}
+            </div>
+            <div class="info-map" role="group" aria-label="Record positions in local metres">
+              @for(point of points();track point.row.id){
+                <button type="button" class="map-point" [style.left.%]="point.left" [style.top.%]="point.top"
+                  [attr.data-key]="point.row.business_key" [attr.data-status]="point.row.status"
+                  [title]="point.row.business_key+' · '+point.row.status+' · '+point.row.x_m+', '+point.row.y_m+' m'"
+                  [attr.aria-label]="point.row.business_key+' · '+point.row.status+', '+point.row.x_m+', '+point.row.y_m+' metres'"
+                  [attr.aria-pressed]="selected()===point.row.id" (click)="choose(point.row,true)">
+                  {{point.row.has_conflict?'!':point.row.status==='unknown'?'?':point.row.status.charAt(0).toUpperCase()}}
+                </button>
+              } @empty {<p>No local positions on this page. Use the record list for all results.</p>}
+            </div>
+            <p class="soft">{{points().length}} mapped on this page · X east, Y north in metres · ! conflict. Select a marker or use the record list for exact coordinates.</p>
+          </section>
+        </div>
+      } @else {<p>No records match. Clear filters or check the source history.</p>}
+    </section>
+  } @else if(view.problem()){<button class="quiet" type="button" (click)="first();reset()">Restart this search</button>}
+  @if(selected();as id){<app-info-evidence [recordId]="id" [receipt]="replay()" (dismiss)="selected.set('')"/>}
+</div>
+}

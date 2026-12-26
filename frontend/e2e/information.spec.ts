@@ -1,0 +1,110 @@
+import { expect, test, type Page } from '@playwright/test';
+import { captureScreen } from './screen-capture';
+import { AxeBuilder } from '@axe-core/playwright';
+
+// Disposable local data only. Never publish reports or credentials to an external workspace.
+test.skip(!!process.env['AIMI_BASE_URL'],'Requires a local disposable scope and companion journal.');
+test.use({trace:'off',screenshot:'off',video:'off',actionTimeout:15_000});
+const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true});
+const field=(p:Page,name:string)=>['Intake method','Authorised writer','Reporting source','Reported status','Supporting report','Match'].includes(name)
+  ? p.getByRole('combobox',{name,exact:true}):p.getByLabel(name,{exact:true});
+const row=(p:Page)=>p.locator('app-information .record-row[data-key="STORE-01"]');
+const marker=(p:Page)=>p.locator('app-information .map-point[data-key="STORE-01"]');
+async function enter(page:Page,role:'planner'|'viewer'){
+  await page.goto('/login');
+  await field(page,'Username').fill('planning-'+role);
+  await field(page,'Password').fill(process.env['AIMI_E2E_SECRET']!);
+  await button(page,'Sign in').click();
+  await page.getByRole('link',{name:'Open picture',exact:true}).click();
+  await page.getByRole('link',{name:'Live information',exact:true}).click();
+  await expect(page.locator('.info-stream')).toHaveAttribute('data-live','true');
+  await expect(page.locator('body')).not.toContainText('SYNTHETIC DATA');
+}
+async function register(p:Page,code:string,enterprise=false){
+  await field(p,'Source code').fill(code);
+  await field(p,'Source name').fill('Office '+code);
+  if(enterprise){
+    await field(p,'Intake method').selectOption('business_v1');
+    await field(p,'Authorised writer').selectOption({label:'planning-planner'});
+  }
+  await button(p,'Register source').click();
+  const item=p.locator('[data-source="'+code+'"]');
+  await expect(item).toBeVisible();
+  return (await item.getAttribute('data-source-id'))!;
+}
+test('operational reports reconcile across sessions, replay at receipt, respect source grants and retain evidence',async({browser})=>{
+  test.setTimeout(150000);
+  const a=await browser.newContext(),b=await browser.newContext({viewport:{width:390,height:844}});
+  const writer=await a.newPage(),viewer=await b.newPage();
+  const errors:string[]=[];
+  try{
+    for(const page of [writer,viewer])page.on('pageerror',e=>errors.push(e.name+': '+e.message.slice(0,180)));
+    await enter(writer,'planner');await enter(viewer,'viewer');
+    await expect(viewer.getByText('Submit information',{exact:true})).toHaveCount(0);
+    await expect(button(viewer,'Register source')).toHaveCount(0);
+    await writer.locator('summary').filter({hasText:'Sources and report history'}).click();
+    const office=await register(writer,'OFFICE');
+    const business=await register(writer,'PARTNER',true);
+    await writer.locator('summary').filter({hasText:'Submit information'}).click();
+    await field(writer,'Reporting source').selectOption(office);
+    await field(writer,'Report business key').fill('STORE-01');
+    await field(writer,'Native report ID').fill('A-001');
+    await field(writer,'Reported status').selectOption('available');
+    await field(writer,'Reported area').fill('EAST');
+    await field(writer,'X (metres)').fill('8');
+    await field(writer,'Y (metres)').fill('12');
+    await field(writer,'Capacity').fill('0');
+    await button(writer,'Submit report').click();
+    await expect(writer.getByText(/1 accepted/)).toBeVisible();
+    await expect(row(viewer)).toHaveAttribute('data-status','available');
+    await expect(marker(viewer)).toHaveAttribute('data-status','available');
+    await row(viewer).click();
+    await expect(viewer.locator('.info-detail')).toContainText('A-001');
+    await captureScreen(viewer,'information-evidence');
+    const first=(await viewer.locator('[data-information-seq]').getAttribute('data-information-seq'))!;
+    await field(writer,'Reporting source').selectOption(business);
+    const file=field(writer,'Business JSON file');
+    const load=(source_id:string)=>file.setInputFiles({name:'business.json',mimeType:'application/json',
+      buffer:Buffer.from(JSON.stringify({adapter:'business_v1',reports:[{source_id,business_key:'STORE-01',native_id:'B-002',
+        observed_at:new Date().toISOString(),quality:85,values:{status:'limited'}}]}))});
+    await load(office);
+    await expect(writer.getByText(/Choose a local business_v1/)).toBeVisible();
+    await expect(button(writer,'Submit business file')).toBeDisabled();
+    await load(business);
+    await button(writer,'Submit business file').click();
+    await expect(row(viewer)).toHaveAttribute('data-status','limited');
+    await expect(marker(viewer)).toHaveAttribute('data-status','limited');
+    await expect(viewer.locator('.info-detail')).toHaveAttribute('data-status','limited');
+    await expect(viewer.locator('.info-detail')).toContainText('B-002');
+    await expect(button(viewer,'Resolve Status')).toHaveCount(0);
+    await row(writer).click();
+    await button(writer,'Resolve Status').click();
+    await field(writer,'Supporting report').selectOption({label:(await field(writer,'Supporting report').locator('option').filter({hasText:'A-001'}).innerText()).trim()});
+    await field(writer,'Resolution reason').fill('Confirmed directly with the office');
+    await button(writer,'Record resolution').click();
+    await expect(viewer.locator('.info-detail')).toContainText('Confirmed directly with the office');
+    await expect(row(viewer)).toHaveAttribute('data-status','available');
+    await field(viewer,'Receipt to replay').fill(first);
+    await button(viewer,'Replay receipt').click();
+    await expect(viewer.locator('.info-stream')).toHaveText('Replay');
+    await row(viewer).click();await expect(viewer.locator('.info-detail')).toContainText('A-001');
+    await expect(viewer.locator('.info-detail')).not.toContainText('B-002');
+    await button(viewer,'Return to live').click();await expect(viewer.locator('.info-stream')).toHaveAttribute('data-live','true');
+    await button(writer,'Disable PARTNER').click();
+    await field(writer,'Reason to disable PARTNER').fill('End of import window');
+    await button(writer,'Confirm change').click();
+    await expect(writer.locator('[data-source="PARTNER"]')).toContainText('Disabled');
+    await expect(button(writer,'Submit business file')).toHaveCount(0);
+    await button(viewer,'Clear filters').click();
+    await field(viewer,'Business key').fill('STORE-0');
+    await field(viewer,'Match').selectOption('business_key');
+    await button(viewer,'Apply filters').click();
+    await expect(row(viewer)).toHaveCount(0);
+    await field(viewer,'Match').selectOption('prefix');await button(viewer,'Apply filters').click();
+    await expect(row(viewer)).toBeVisible();
+    expect(await viewer.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+    const results=await new AxeBuilder({page:viewer}).include('app-information').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+    expect(results.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
+    expect(errors).toEqual([]);
+  } finally {await a.close();await b.close();}
+});

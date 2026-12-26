@@ -1,0 +1,126 @@
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { of } from 'rxjs';
+import type { BusinessBatch, BusinessReport, BusinessValues, EditInformationSourceData, EditInformationSourceResponse,
+  ListInformationActorsResponse, ListInformationQuarantineResponse, RegisterInformationSourceResponse, Source,
+  SourceInput, SubmitInformationReportsResponse } from '../../core/openapi';
+import { LabelPipe, part } from '../api';
+import { Action, QueryStatusComponent, SubmitProblemComponent, View, atUTC } from '../planning/state';
+import { ReportComponent } from './evidence';
+import { InformationApi, LiveView, params, statuses } from './service';
+
+type Actor=ListInformationActorsResponse['items'][number];
+const freshSource=():SourceInput=>({code:'',name:'',trust:80,interval_minutes:60,adapter:'operator_v1'});
+const now=()=>new Date().toISOString().slice(0,19);
+const blank=()=>({business_key:'',native_id:'',observed:now(),name:'',area:'',aliases:'',quality:100,
+  status:'' as ''|NonNullable<BusinessValues['status']>,corrects_id:'',x_m:null as number|null,
+  y_m:null as number|null,capacity:null as number|null,work_minutes:null as number|null});
+export function localBatch(text:string,source:Source):BusinessBatch {
+  const file=JSON.parse(text);
+  if(!source.enabled || source.adapter!=='business_v1' || !source.writable || file?.adapter!=='business_v1' ||
+    Object.keys(file).some(k=>!['adapter','reports'].includes(k)) || !Array.isArray(file.reports) ||
+    !file.reports.length || file.reports.length>1000 ||
+    file.reports.some((r:BusinessReport)=>!r || r.source_id!==source.id))throw new Error('Invalid business batch.');
+  return {reports:file.reports};
+}
+
+@Component({
+  selector:'app-info-intake',imports:[FormsModule,QueryStatusComponent,SubmitProblemComponent,LabelPipe,ReportComponent],
+  templateUrl:'./intake.html',
+})
+export class IntakeComponent {
+  readonly api=inject(InformationApi);
+  readonly statuses=statuses;
+  readonly sources=new LiveView(()=>this.api.pages<Source>('/sources'));
+  readonly actors=new View(()=>this.api.canManage() ? this.api.pages<Actor>('/actors') : of([]));
+  readonly author=signal('');
+  readonly source=computed(()=>this.sources.value()?.find(s=>s.id===this.author()));
+  readonly historyId=signal('');
+  readonly cursor=signal('');
+  readonly history=new LiveView(()=>this.historyId() ? this.api.read<ListInformationQuarantineResponse>(
+    this.historyId()==='quarantine' ? '/quarantine':'/sources/'+part(this.historyId())+'/history',params({cursor:this.cursor()})):of(null),
+    ()=>JSON.stringify([this.historyId(),this.cursor()]));
+  readonly registerAction=new Action();
+  readonly editAction=new Action();
+  readonly receive=new Action();
+  readonly message=signal('');
+  readonly parseError=signal('');
+  readonly editing=signal<Source|null>(null);
+  readonly batch=signal<BusinessBatch|null>(null);
+  readonly receipt=signal<SubmitInformationReportsResponse|null>(null);
+  readonly loading=signal(false);
+  private readFile=0;
+  draft=freshSource();
+  entry=blank();
+  reason='';
+  constructor(){
+    effect(()=>{if(this.api.refresh())untracked(()=>{
+      const event=this.api.last;
+      if(!event || event.topic.startsWith('information.source.'))this.sources.reconcile();
+      if(this.historyId() && (!event || event.topic==='information.reports.received')){
+        if(this.cursor())this.cursor.set('');
+        else this.history.reconcile();
+      }
+    });});
+  }
+  register() {
+    if(!this.api.canManage())return;
+    const body={...this.draft};
+    if(body.adapter==='operator_v1')delete body.actor_id;
+    this.registerAction.run(this.api.write<RegisterInformationSourceResponse>('/sources',body),source=>{
+      this.message.set('Registered '+source.code+' · Source ID '+source.id);
+      this.draft=freshSource();
+      this.api.changed();
+    });
+  }
+  update(s:Source){
+    if(!this.api.canManage() || this.reason.trim().length<5)return;
+    const body:EditInformationSourceData['body']={enabled:!s.enabled,reason:this.reason.trim()};
+    this.editAction.run(this.api.write<EditInformationSourceResponse>('/sources/'+part(s.id),body,s.version,'PATCH'),result=>{
+      this.editing.set(null);this.reason='';
+      this.message.set(result.code+(result.enabled?' enabled.':' disabled. No further submissions will be accepted.'));
+      this.api.changed();
+    },()=>this.sources.refresh());
+  }
+  show(id:string){this.cursor.set('');this.historyId.set(id);}
+  choose(id:string){
+    this.readFile++;this.loading.set(false);this.parseError.set('');this.batch.set(null);this.receipt.set(null);
+    this.receive.problem.set(null);this.author.set(id);
+  }
+  async load(input:HTMLInputElement){
+    const file=input.files?.item(0),s=this.source(),token=++this.readFile;
+    this.parseError.set('');this.batch.set(null);
+    if(!file || !s)return;
+    this.loading.set(true);
+    try{
+      if(file.size>1048576 || !file.name.toLowerCase().endsWith('.json'))throw new Error('Invalid file.');
+      const text=await file.text();
+      if(token===this.readFile && this.api.active())this.batch.set(localBatch(text,s));
+    } catch {
+      if(token===this.readFile)this.parseError.set('Choose a local business_v1 JSON file up to 1 MiB with 1–1,000 reports for this exact source.');
+    } finally {if(token===this.readFile)this.loading.set(false);}
+  }
+  private manual(s:Source):BusinessBatch|null {
+    const d=this.entry,observed=atUTC(d.observed);
+    if(!observed)return null;
+    const values:BusinessValues={};
+    if(d.status)values.status=d.status;
+    if(d.name.trim())values.name=d.name.trim();
+    if(d.area.trim())values.area=d.area.trim();
+    for(const field of ['x_m','y_m','capacity','work_minutes'] as const)if(d[field]!=null)values[field]=d[field];
+    if(!Object.keys(values).length || ((d.x_m==null)!==(d.y_m==null)) || (d.x_m!=null && !values.area))return null;
+    return {reports:[{business_key:d.business_key.trim(),native_id:d.native_id.trim(),source_id:s.id,quality:d.quality,
+      observed_at:observed,aliases:d.aliases.split(',').map(a=>a.trim()).filter(Boolean),
+      ...(d.corrects_id.trim()?{corrects_id:d.corrects_id.trim()}:{}),values}]};
+  }
+  submit(s:Source){
+    if(!this.api.canWrite() || !s.writable || s.id!==this.source()?.id)return;
+    this.parseError.set('');this.receipt.set(null);
+    const body=s.adapter==='operator_v1'?this.manual(s):this.batch();
+    if(!body){this.parseError.set('Supply an observation time and one or more business fields. A local point needs an area and both coordinates.');return;}
+    this.receive.run(this.api.write<SubmitInformationReportsResponse>('/reports',body,s.version),result=>{
+      this.receipt.set(result);this.entry=blank();this.batch.set(null);this.api.changed();
+    },problem=>{if(problem.version!=null)this.sources.refresh();});
+  }
+  stamp(){this.entry.observed=now();}
+}

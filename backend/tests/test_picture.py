@@ -712,7 +712,7 @@ def test_north_snapshots_and_scoped_filtered_counts(north):
     from aimi.dt.picture.records import get_records, summary
 
     x = north
-    oracle = json.loads((ROOT / "docs/picture/north-1.0.0.json").read_text())
+    oracle = json.loads((ROOT / "docs/picture/north-1.0.1.json").read_text())
     assert oracle["version"] == package()["exercise"]["version"]
     assert oracle["activity_bindings"] == {a["code"]: a["binding"] for a in package()["activities"]}
     cursor = 0

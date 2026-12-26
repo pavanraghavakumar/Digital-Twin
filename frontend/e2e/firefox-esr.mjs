@@ -55,11 +55,13 @@ try {
   session = '/session/' + sessionId;
   const run = (script) => call(session + '/execute/sync', { script, args: [] });
   const waitFor = async (script) => {
-    for (let i = 0; i < 120; i++) {
+    const end = Date.now() + 30_000;
+    do {
       if (await run('return !!(' + script + ')')) return;
       await pause(100);
-    }
-    throw new Error('Condition did not become true: ' + script);
+    } while (Date.now() < end);
+    const path = await run('return location.pathname');
+    throw new Error('Condition did not become true at ' + path + ' for ' + script);
   };
   console.log('ESR session ready', capabilities.browserVersion);
   await call(session + '/url', { url });
@@ -77,30 +79,36 @@ try {
 
   // Exercise Firefox's own page zoom in this disposable profile.
   const initial = await run('return [window.innerWidth, window.devicePixelRatio]');
-  const extension = await mkdtemp(join(tmpdir(), 'aimi-zoom-'));
-  try {
-    await writeFile(join(extension, 'manifest.json'), JSON.stringify({
-      manifest_version: 2, name: 'Zoom check for the disposable loopback test', version: '1.0',
-      permissions: ['http://127.0.0.1/*'], background: { scripts: ['zoom.js'] },
-    }));
-    await writeFile(join(extension, 'zoom.js'),
-      `browser.tabs.query({url:'http://127.0.0.1/*'}).then(tabs => {
-        for (const tab of tabs) {
-          if (new URL(tab.url).origin === ${JSON.stringify(new URL(url).origin)}) {
-            browser.tabs.setZoom(tab.id, 2);
-          }
-        }
-      });`);
-    const id = await call(session + '/moz/addon/install', {path: extension, temporary: true});
+  for (const factor of [1.25, 1.5, 2]) {
+    const extension = await mkdtemp(join(tmpdir(), 'aimi-zoom-'));
     try {
-      await waitFor('window.devicePixelRatio >= ' + (initial[1] * 1.99));
+      await writeFile(join(extension, 'manifest.json'), JSON.stringify({
+        manifest_version: 2, name: 'Zoom check for the disposable loopback test', version: '1.0',
+        permissions: ['http://127.0.0.1/*'], background: { scripts: ['zoom.js'] },
+      }));
+      await writeFile(join(extension, 'zoom.js'),
+        `browser.tabs.query({url:'http://127.0.0.1/*'}).then(tabs => {
+          for (const tab of tabs) {
+            if (new URL(tab.url).origin === ${JSON.stringify(new URL(url).origin)}) {
+              browser.tabs.setZoom(tab.id, ${factor});
+            }
+          }
+        });`);
+      const id = await call(session + '/moz/addon/install', {path: extension, temporary: true});
+      try {
+        await waitFor('Math.abs(window.devicePixelRatio / ' + initial[1] + ' - ' + factor + ') < .02');
+        const pixels = await run('return [window.innerWidth, document.documentElement.scrollWidth]');
+        assert(Math.abs(pixels[0] * factor - initial[0]) <= 2 && pixels[1] <= pixels[0]);
+        assert(await run("return document.querySelector('[role=dialog]').innerText.includes('1.25 staff-hours')"));
+        console.log('PASS native', factor * 100, '% zoom, dialog and table at', pixels[0], 'CSS px.');
+      } finally {
+        await call(session + '/moz/addon/uninstall', {id});
+      }
     } finally {
-      await call(session + '/moz/addon/uninstall', {id});
+      await rm(join(extension, 'manifest.json'), {force: true});
+      await rm(join(extension, 'zoom.js'), {force: true});
+      await rmdir(extension);
     }
-  } finally {
-    await rm(join(extension, 'manifest.json'), {force: true});
-    await rm(join(extension, 'zoom.js'), {force: true});
-    await rmdir(extension);
   }
   const zoomed = await run('return [window.innerWidth, window.devicePixelRatio]');
   assert(Math.abs(zoomed[0] * 2 - initial[0]) <= 2 && Math.abs(zoomed[1] / initial[1] - 2) < .02);
@@ -132,7 +140,8 @@ try {
     ]}]});
     const checkLayout = async () => {
       await local();
-      assert(await run("return document.body.innerText.includes('SYNTHETIC DATA · DEMONSTRATION')"));
+      assert.equal(await run("return document.body.innerText.includes('SYNTHETIC DATA · DEMONSTRATION')"),
+        await run("return location.pathname !== '/login'"));
       assert(await run('return document.documentElement.scrollWidth <= window.innerWidth'));
       assert(await run('return window.devicePixelRatio >= ' + (initial[1] * 1.99)));
     };
@@ -145,8 +154,14 @@ try {
       await waitFor("document.querySelector('nav.areas')");
       assert(await run("return location.pathname !== '/account/password'"), 'Complete first-use changes before this smoke.');
     };
+    const openNavigation = async () => {
+      await run("if (document.querySelector('dialog#sidebar:not([open])')) " +
+        "document.querySelector('button[aria-label=\"Open navigation\"]').click()");
+      await waitFor("document.querySelector('nav.areas')?.getBoundingClientRect().width > 0");
+    };
     const signOut = async () => {
-      await run("document.querySelector('nav.areas button').click()");
+      await openNavigation();
+      await run("document.querySelector('nav.areas .sign-out').click()");
       await waitFor("document.querySelector('.welcome button.primary:enabled')");
       assert(await run("return !document.querySelector('.directory, .audit, app-setting, nav.areas')"));
     };
@@ -160,7 +175,10 @@ try {
     await checkLayout();
     await press('\uE00C');
     await waitFor("!document.querySelector('[role=dialog]')");
-    await run("document.querySelector('nav a[href*=settings]').click()");
+    await openNavigation();
+    await run("document.querySelector('nav a[href=\"/admin/settings\"]').focus()");
+    await press('\uE007');
+    await waitFor("location.pathname.endsWith('/settings')");
     await waitFor("document.querySelectorAll('app-setting input[type=number]').length === 2");
     await checkLayout();
     await signOut();
@@ -192,6 +210,20 @@ try {
       await press('\uE007');
       await waitFor("document.querySelector('.evidence-stack')?.innerText.includes('TF-02')");
       await checkLayout();
+      for (const [label, page] of [
+        ['Baselines', 'app-baselines'], ['Options', 'app-option-list'], ['Runs', 'app-runs'],
+        ['Comparisons', 'app-comparison-list'], ['Decisions', 'app-decision-list'],
+        ['Review', 'app-review-page'],
+      ]) {
+        const link = "[...document.querySelectorAll('a')].find(e => e.innerText.trim() === " +
+          JSON.stringify(label) + ")";
+        await waitFor(link);
+        await run(link + '.focus()');
+        await press('\uE007');
+        await waitFor("document.querySelector('" + page + "')");
+        await checkLayout();
+      }
+      console.log('PASS Firefox ESR keyboard access to planning, approval history and review at 200% zoom.');
       await call(session + '/url', { url: origin + '/dt/exercises' });
       await open('EX-YARD-01', 'Training areas');
       await waitFor("document.body.innerText.includes('53 of 53 items')");

@@ -3,15 +3,20 @@
 import json
 from collections import Counter, defaultdict
 
+from aimi.core.http.operations import decode_cursor, encode_cursor
+
 from .common import (
     AVAILABILITY,
     FIELDS,
     FRESHNESS,
+    checksum,
     decision_availability,
     freshness,
+    invalid,
     iso,
     missing,
     next_transition,
+    sequence,
 )
 
 _UNSPECIFIED = "unspecified"
@@ -31,9 +36,9 @@ _KEYS = {
 }
 
 
-def _select(db, generation, instant, filters):
+def _select(db, generation, instant, filters, *, after=None, limit=None, count=False):
     if filters.get("match_none"):
-        return []
+        return 0 if count else []
     conditions = ["x.exercise_id=:generation"]
     params = {"generation": generation, "instant": instant}
     for name, expression in _KEYS.items():
@@ -45,20 +50,69 @@ def _select(db, generation, instant, filters):
     if filters.get("q"):
         conditions.append("instr(lower(x.exercise_ref || ' ' || x.name),lower(:q))>0")
         params["q"] = filters["q"]
-    return db.execute(
-        f"""SELECT x.id,x.exercise_ref,x.name,x.domain,x.in_scope,x.event_xt,
+    if filters.get("exercise_ref"):
+        conditions.append("x.exercise_ref=:exact")
+        params["exact"] = filters["exercise_ref"]
+    if filters.get("ref_prefix"):
+        # Exercise references are ASCII codes. Literal range queries also work for '_' and '%'.
+        conditions.append("x.exercise_ref>=:prefix AND x.exercise_ref<:end")
+        params.update(prefix=filters["ref_prefix"], end=filters["ref_prefix"] + chr(0x10FFFF))
+    if after:
+        conditions.append("(x.exercise_ref,x.id)>(:key,:last)")
+        params.update(key=after[0], last=after[1])
+    fields = (
+        "count(*)"
+        if count
+        else f"""x.id,x.exercise_ref,x.name,x.domain,x.in_scope,x.event_xt,
           x.original_position_json,x.registered_area_id,registered.code AS source,t.code AS record_type,t.kind,
           t.tracks_availability,t.reporting_interval_min,s.area_id,a.name AS area_name,a.code AS area_code,
           s.location_id,l.name AS location_name,l.x_m,l.y_m,l.z_m,s.availability,
-          s.freshness_observed_xt AS observed_xt,s.has_conflict,{_FRESH} AS freshness,s.projection_seq
-        FROM dt_entity x JOIN dt_entity_state s ON s.entity_id=x.id AND s.exercise_id=x.exercise_id
+          s.freshness_observed_xt AS observed_xt,s.has_conflict,{_FRESH} AS freshness,s.projection_seq"""
+    )
+    order = "" if count else " ORDER BY x.exercise_ref,x.id"
+    if limit is not None:
+        order += " LIMIT :limit"
+        params["limit"] = limit
+    result = db.execute(
+        f"""SELECT {fields} FROM dt_entity x JOIN dt_entity_state s ON s.entity_id=x.id AND s.exercise_id=x.exercise_id
         JOIN dt_record_type t ON t.id=x.record_type_id AND t.exercise_id=x.exercise_id
         LEFT JOIN dt_area a ON a.id=s.area_id AND a.exercise_id=x.exercise_id
         LEFT JOIN dt_location l ON l.id=s.location_id AND l.area_id=a.id
         LEFT JOIN dt_source registered ON registered.id=x.registered_source_id AND registered.exercise_id=x.exercise_id
-        WHERE {" AND ".join(conditions)} ORDER BY x.exercise_ref,x.id""",
+        WHERE {" AND ".join(conditions)}{order}""",
         params,
-    ).fetchall()
+    )
+    return result.fetchone()[0] if count else result.fetchall()
+
+
+def record_page(request, db, generation, instant, filters, paging):
+    """Bound work by the selected page, even when the register contains thousands of entities."""
+    limit, cursor = paging
+    query = request.query_params
+    if any(len(query.getlist(k)) != 1 for k in query):
+        raise invalid("query", "Supply each filter only once.")
+    total = _select(db, generation, instant, filters, count=True)
+    # A stable receipt sequence keeps all memberships except freshness fixed. Within one
+    # sequence current membership is decreasing, stale membership increasing.
+    key = checksum(
+        [
+            request.state.user_id,
+            request.url.path,
+            sequence(db, generation),
+            total,
+            sorted((k, v) for k, v in query.items() if k not in ("limit", "cursor")),
+        ]
+    )
+    secret = request.app.state.cursor_key
+    after = decode_cursor(cursor, key, generation, secret)
+    selected = _select(
+        db, generation, instant, filters, after=json.loads(after) if after else None, limit=limit + 1
+    )
+    token = None
+    if len(selected) > limit:
+        last = selected[limit - 1]
+        token = encode_cursor(key, generation, json.dumps([last["exercise_ref"], last["id"]]), secret)
+    return dict(total=total, next_cursor=token, items=_hydrate(db, generation, instant, selected[:limit]))
 
 
 def _point(row):
@@ -94,28 +148,37 @@ def _registered_point(row):
 
 
 def get_records(db, generation, instant, **filters):
-    selected = _select(db, generation, instant, filters)
+    return _hydrate(db, generation, instant, _select(db, generation, instant, filters))
+
+
+def _hydrate(db, generation, instant, selected):
+    if not selected:
+        return []
+    ids = json.dumps([row["id"] for row in selected])
     by_entity = defaultdict(dict)
     for field in db.execute(
         """SELECT f.*,r.source_event_key,p.x_m,p.y_m,p.z_m,p.orientation_json,p.motion_state,
             s.code AS source FROM dt_entity_field f JOIN dt_report r ON r.id=f.report_id AND r.entity_id=f.entity_id
             JOIN dt_source s ON s.id=r.source_id AND s.exercise_id=r.exercise_id
             LEFT JOIN dt_position p ON p.report_id=f.report_id AND p.exercise_id=r.exercise_id
-            WHERE r.exercise_id=?""",
-        (generation,),
+            WHERE r.exercise_id=? AND f.entity_id IN (SELECT value FROM json_each(?))""",
+        (generation, ids),
     ):
         by_entity[field["entity_id"]][field["field_code"]] = field
     conflicts = {
         (r[0], r[1])
         for r in db.execute(
             """SELECT c.entity_id,c.field_code FROM dt_conflict c
-        JOIN dt_entity x ON x.id=c.entity_id WHERE x.exercise_id=? AND c.closed_xt IS NULL""",
-            (generation,),
+        JOIN dt_entity x ON x.id=c.entity_id WHERE x.exercise_id=? AND c.closed_xt IS NULL AND c.entity_id IN (SELECT value FROM json_each(?))""",
+            (generation, ids),
         )
     }
     located = {
         r[0]
-        for r in db.execute("SELECT DISTINCT entity_id FROM dt_position WHERE exercise_id=?", (generation,))
+        for r in db.execute(
+            "SELECT DISTINCT entity_id FROM dt_position WHERE exercise_id=? AND entity_id IN (SELECT value FROM json_each(?))",
+            (generation, ids),
+        )
     }
     result = []
     for row in selected:

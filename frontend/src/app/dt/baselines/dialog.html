@@ -1,0 +1,50 @@
+<h2 mat-dialog-title>Capture a baseline</h2>
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content>
+    <app-query-status [view]="preview" label="evidence"/>
+    <div class="plan-stack">
+      <label>Baseline name
+        <input formControlName="name" maxlength="120" autocomplete="off" required/>
+        <app-field-error name="name" [control]="form.controls.name" [problem]="submit.problem()"
+          [hint]="form.controls.name.hasError('taken')?'That name is already in use. Choose a different name.':'Enter a unique name.'"/>
+      </label>
+      @if(preview.value();as data) {
+        <div class="measure"><app-basis-label basis="recorded"/><strong>{{data.clock_xt | xt}} · {{data.record_count}} records</strong>
+          <p>{{data.gaps.length}} evidence gaps</p>
+          @for(gap of data.gaps;track $index){
+            <div>{{gap.exercise_ref}} · {{gap.field_code | label}} · {{gap.kind | label}}</div>
+          }
+        </div>
+        <fieldset>
+          <legend>Working assumptions to include</legend>
+          @for(item of data.assumptions;track item.id) {
+            <label class="check"><input type="checkbox" [checked]="include.value.includes(item.id)" (change)="choose(item.id)"/>
+              <span>{{item.exercise_ref}} · {{item.field_code | label}} · {{item.value | label}}
+                <span class="secondary">{{item.reason}} · {{item.author}} at {{item.assumed_xt | xt}}</span>
+              </span>
+            </label>
+          } @empty {<p>No active assumptions.</p>}
+        </fieldset>
+        @if(!validSelection()){
+          <div class="warning">A selected assumption changed. Review the current list.
+            <button type="button" (click)="include.setValue([])">Clear selection</button></div>
+        }
+        @if(confirmed()) {
+          <section class="notice" role="status">
+            <h3>Save {{form.controls.name.value}} at {{data.clock_xt | xt}}?</h3>
+            <p>{{data.record_count}} records · {{data.gaps.length}} gaps · {{include.value.length}} included · {{data.assumptions.length-include.value.length}} excluded</p>
+            @for(item of data.assumptions;track item.id){
+              <div>{{include.value.includes(item.id)?'Included':'Excluded'}} · {{item.exercise_ref}} · {{item.value | label}}</div>
+            }
+            <p>This freezes the recorded fields and any selected overrides.</p>
+          </section>
+        }
+      }
+      <app-submit-problem [problem]="submit.problem()"/>
+    </div>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button type="button" class="quiet" mat-dialog-close [disabled]="submit.busy()">Cancel</button>
+    <button type="submit" class="primary" [disabled]="submit.busy() || preview.state()!=='ready' || !validSelection()">{{confirmed()?'Save baseline':'Review baseline'}}</button>
+  </mat-dialog-actions>
+</form>

@@ -21,6 +21,8 @@ function matches(value: string | undefined, target: string): boolean {
 export function initialSelection(code: string, rows: readonly Choice[], requested: string | null): string | null {
   const selection = requested && rows.find(item => item.key === requested || item.record?.id === requested);
   if (selection) return selection.key;
+  const station=code==='EX-AIR-01'?'POST-01':code==='EX-PORT-01'?'BERTH-01':null;
+  if(station&&rows.some(row=>row.key===station))return station;
   const target = initialModels.get(code);
   if (target) {
     const model = rows.find(item => matches(item.visual?.model.model_key, target));

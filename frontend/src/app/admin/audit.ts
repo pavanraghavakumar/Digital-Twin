@@ -1,3 +1,4 @@
+import { IconComponent } from '../shared/icon';
 import { Component, inject } from '@angular/core';
 import { DatePipe, JsonPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -32,7 +33,7 @@ export class AuditEventDialogComponent { readonly event = inject<AuditEvent>(MAT
 
 @Component({
   selector: 'app-audit',
-  imports: [ReactiveFormsModule, FieldErrorComponent, LoadStatusComponent, PagerComponent, DatePipe],
+  imports: [IconComponent, ReactiveFormsModule, FieldErrorComponent, LoadStatusComponent, PagerComponent, DatePipe],
   templateUrl: './audit.html',
 })
 export class AuditPageComponent {

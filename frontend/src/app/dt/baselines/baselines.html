@@ -1,0 +1,64 @@
+<div class="intro">
+  <div><div class="eyebrow">Planning · Recorded evidence</div><h1>Baselines</h1></div>
+  @if(ws.can('dt.baseline.create')){
+    <button type="button" class="primary" [disabled]="rows.state()!=='ready'" (click)="capture()">Capture baseline</button>
+  }
+</div>
+@if(saved()){<p class="good" role="status">{{saved()}}</p>}
+<app-query-status [view]="rows" label="baselines"/>
+@if(rows.value();as list){
+  <div class="plan-grid">
+    @for(row of list;track row.id) {
+      <section class="panel paper" [class.selected-card]="selected()===row.id">
+        <div class="eyebrow">{{row.baseline_xt | xt}} · {{row.gaps.length}} gaps</div>
+        <h2>{{row.name}}</h2>
+        <p class="soft">{{row.created_by}} · {{row.created_at|date:'medium'}} local</p>
+        <div class="actions">
+          <a [routerLink]="ws.link('baselines')" [queryParams]="{generation:ws.scope.generation,baseline:row.id}">Inspect {{row.name}}</a>
+          @if(ws.can('dt.run.execute')){
+            <a class="minor" [routerLink]="ws.link('runs')" [queryParams]="{generation:ws.scope.generation,baseline:row.id}">Set up run</a>
+          }
+          @if(ws.can('dt.option.edit')){
+            <a class="minor" [routerLink]="ws.link('options')" [queryParams]="{generation:ws.scope.generation,baseline:row.id}">Generate options</a>
+          }
+        </div>
+      </section>
+    } @empty {<p class="panel empty">No baselines have been saved for this exercise.</p>}
+  </div>
+}
+@if(selected()){
+  <app-query-status [view]="detail" label="baseline evidence"/>
+  @if(detail.value();as item){
+    <section class="panel">
+      <div class="panel-heading"><div><div class="eyebrow">Frozen at {{item.baseline_xt | xt:true}}</div><h2>{{item.name}}</h2></div><app-basis-label basis="recorded"/></div>
+      <div class="paper">
+        <p>{{item.records.length}} records · {{item.gaps.length}} evidence gaps</p>
+        <div class="small-code">Package {{item.package_id}} · SHA-256 {{item.content_sha256}}</div>
+      </div>
+      @for(record of item.records;track record.entity_id){
+        <div class="run-row">
+          <div class="wide-link">
+            <strong>{{record.exercise_ref}} · {{record.name}}</strong>
+            <span [class.warning]="record.has_conflict || record.freshness!=='current'">{{record.freshness | label}} {{record.has_conflict?' · Conflict':''}}</span>
+          </div>
+          <p class="soft">{{record.area_name || 'Unspecified'}} · {{record.location_name || 'Unspecified location'}}</p>
+          <p>Recorded {{record.reported_availability | label}} · Decision value {{record.decision_availability | label}}</p>
+          @for(field of record.fields;track field.field_code){
+            <details>
+              <summary>{{field.field_code | label}} · {{field.effective_value | label}} · {{field.adopted_id?'Working assumption':'Recorded'}} · {{field.excluded_ids.length}} excluded</summary>
+              <p>Reported {{field.reported_value | label}} · Observed {{field.observed_xt | xt}} · Received {{field.received_xt | xt}}</p>
+              <p>Effective {{field.effective_value | label}} · {{field.freshness | label}}</p>
+              @if(field.adopted_id){<span class="small-code">Included {{field.adopted_id}}</span>}
+              @for(id of field.excluded_ids;track id){<span class="small-code">Excluded {{id}}</span>}
+              @for(choice of assumptions(field.evidence);track choice.id){
+                <p>{{choice.id===field.adopted_id?'Included':'Excluded'}} · {{choice.value|label}} · {{choice.adopted_by}} · {{choice.reason}}</p>
+              }
+              @if(field.evidence['winner_id'];as winner){<button type="button" class="quiet" (click)="report(winner)">Open source report</button>
+                <span class="small-code">{{winner}}</span>}
+            </details>
+          }
+        </div>
+      }
+    </section>
+  }
+}

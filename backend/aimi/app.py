@@ -18,7 +18,23 @@ from aimi.core.history.routes import router as history
 from aimi.core.http import Problem, ProblemBody
 from aimi.core.http.middleware import CODES, install, make_logger
 from aimi.core.permissions import SERVICE_ID, grants
-from aimi.dt import exercises, feed, packages, picture, reset, scenes, stream
+from aimi.dt import (
+    adversary,
+    batches,
+    exercises,
+    feed,
+    information,
+    options,
+    packages,
+    picture,
+    rehearsal,
+    reset,
+    scenes,
+    simulation,
+    storyboard,
+    stream,
+)
+from aimi.dt.decisions import routes as decisions
 from aimi.dt.fixture.router import router as fixture
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -125,6 +141,7 @@ def create_app(
     state.feed_intent = "paused"
     state.feed_contact = None
     state.feed_token = feed_token
+    state.feed_changes = stream.FeedChanges()
     state.now = now
     state.verify_factor = verify_factor or (lambda user_id, request: None)
     state.challenges = Challenges()
@@ -137,7 +154,23 @@ def create_app(
     app.include_router(administration, prefix="/api/v1")
     app.include_router(history, prefix="/api/v1")
     app.include_router(fixture, prefix="/api/v1")
-    for domain in (exercises, feed, packages, picture, reset, scenes, stream):
+    for domain in (
+        adversary,
+        batches,
+        decisions,
+        exercises,
+        feed,
+        information,
+        options,
+        packages,
+        picture,
+        rehearsal,
+        reset,
+        scenes,
+        simulation,
+        storyboard,
+        stream,
+    ):
         app.include_router(domain.router, prefix="/api/v1")
     if include_archives:
         from aimi.core.archives.routes import router as archive

@@ -1,0 +1,74 @@
+{
+  "name": "Service contention",
+  "model_version": "1.1.0",
+  "engine_version": "contention-tree-1",
+  "method": "behaviour_tree",
+  "origin": "Original local exercise model maintained in aimi.dt.adversary. No training data or external services.",
+  "usage_rights": "Local synthetic demonstration. Independent rights review pending.",
+  "limitations": "One synthetic request queue. Available records represent abstract service slots. No observed outcomes, operational guidance or prediction.",
+  "validation_status": "Unvalidated",
+  "seed": null,
+  "schema_version": 1,
+  "inputs": [
+    "waiting",
+    "available"
+  ],
+  "tree": {
+    "selector": [
+      {
+        "all": [
+          [
+            "waiting",
+            "eq",
+            0
+          ]
+        ],
+        "action": "idle",
+        "reason": "The competing queue is empty."
+      },
+      {
+        "all": [
+          [
+            "available",
+            "eq",
+            0
+          ]
+        ],
+        "action": "wait",
+        "reason": "No fresh, uncontested service slot is visible."
+      },
+      {
+        "all": [
+          [
+            "waiting",
+            "gte",
+            2
+          ],
+          [
+            "available",
+            "gte",
+            3
+          ]
+        ],
+        "action": "submit_pair",
+        "reason": "Two requests are waiting and at least 3 service slots are visible."
+      },
+      {
+        "all": [
+          [
+            "waiting",
+            "gte",
+            1
+          ],
+          [
+            "available",
+            "gte",
+            1
+          ]
+        ],
+        "action": "submit_one",
+        "reason": "The queue has work and a visible slot. The pair condition was not met."
+      }
+    ]
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "build": "bdaee720e5e8c7fbb480b8b804b5a396ee4f48e8a60e56a6a75818331070eaec",
+  "phase": 4,
+  "started_at": 1798276887999,
+  "package_version": "2.4.0",
+  "package_sha256": "c1e2bc6dd6b7e21ef3a14e389984124efe84453ecffb3217e265f4d3e5ff9238",
+  "fixture_hashes": {
+    "inputs.json": "78ea198c6388429ddfb80d2d1f84cb74d5ee27acd17f2bb1e9a02237b63677db",
+    "expected.json": "3a80b179ddedf27cc211a57b3968a80ac7feb97dffa7a2cc5115055cbb98ea7b",
+    "registry.json": "481120dea50ddbefdefdd4d05667cc2f65210626fe8264b477bece1cfd1d03e1"
+  },
+  "reviewers": [
+    "Automated engineering check"
+  ],
+  "observations": {
+    "DT-F07.A1": {
+      "status": "passed",
+      "reviewer": "Automated engineering check",
+      "role": "test process",
+      "generation": "aeebe387-ad23-4455-ba06-d7ce37cdef39",
+      "preconditions": "Synthetic EX-VERIFY on a disposable SQLite store",
+      "action": "Compare a worker projection with the separately reported finish and resolve its decision, attempt and original report.",
+      "reason": null,
+      "artifact": "DT-F07.A1.json",
+      "sha256": "4d26092a46186bac7f6c110d72a37b2862e24b64bc5ef9e68775794860679263"
+    },
+    "DT-F07.A2": {
+      "status": "passed",
+      "reviewer": "Automated engineering check",
+      "role": "test process",
+      "generation": "aeebe387-ad23-4455-ba06-d7ce37cdef39",
+      "preconditions": "Synthetic EX-VERIFY on a disposable SQLite store",
+      "action": "Replay both sides of the late receipt, then close, reopen and compare the stored lesson.",
+      "reason": null,
+      "artifact": "DT-F07.A2.json",
+      "sha256": "2fcc279f51060b124c82bb52885e0757a8f6dc16c468dad7b3070204a3641d5d"
+    },
+    "DT-F08.A1": {
+      "status": "passed",
+      "reviewer": "Automated engineering check",
+      "role": "test process",
+      "generation": "aeebe387-ad23-4455-ba06-d7ce37cdef39",
+      "preconditions": "Synthetic EX-VERIFY on a disposable SQLite store",
+      "action": "Open the exercise as planner, ingest a report, run the options and read back the owner's decision.",
+      "reason": null,
+      "artifact": "DT-F08.A1.json",
+      "sha256": "044d07582f65cf0eb0abf672e2c64014aca92da9495340dab215b4a160eff29e"
+    },
+    "DT-F08.A2": {
+      "status": "passed",
+      "reviewer": "Automated engineering check",
+      "role": "test process",
+      "generation": "aeebe387-ad23-4455-ba06-d7ce37cdef39",
+      "preconditions": "Synthetic EX-VERIFY on a disposable SQLite store",
+      "action": "Stop API, worker and feed, restart all three on the same local database and read back the decision and lesson.",
+      "reason": null,
+      "artifact": "DT-F08.A2.json",
+      "sha256": "3cd0e29b7a03602d9ff250dbf2f12b9fb60530a104f2dff46c5b725d232b56c9"
+    }
+  },
+  "findings": [],
+  "change_requests": [],
+  "regressions_added": [],
+  "required_checks": [
+    "#76",
+    "#80",
+    "DR-05.T1",
+    "DR-05.T2",
+    "DR-14.T1",
+    "DR-14.T2",
+    "DR-14.T3",
+    "DR-14.T4",
+    "DT-F07.A1",
+    "DT-F07.A2",
+    "DT-F08.A1",
+    "DT-F08.A2",
+    "R2",
+    "R3",
+    "R4"
+  ]
+}

@@ -12,10 +12,10 @@ import type { ImportPackageResponse } from '../../core/openapi';
     <h2 mat-dialog-title>Import exercise package</h2>
     <mat-dialog-content>
       <div class="stack">
-        <p>Select a local ZIP file. Publication waits for package, record and asset verification.</p>
+        <p>Select a local .aimiex exercise package or ZIP file. The application verifies its records and assets before publishing.</p>
         @if (target) { <p class="warning">Replace {{ target.name }} · Generation {{ target.generation }}</p> }
         <label>Exercise package
-          <input type="file" accept=".zip,application/zip" (change)="select($event)" [disabled]="busy()" />
+          <input type="file" accept=".aimiex,.zip,application/zip" (change)="select($event)" [disabled]="busy()" />
         </label>
         @if (invalid()) { <p class="field-error" role="alert">{{ invalid() }}</p> }
         @if (busy()) {
@@ -49,7 +49,7 @@ export class PackageImportDialogComponent {
     const file = (event.target as HTMLInputElement).files?.[0] ?? null;
     this.file.set(file);
     this.problem.set(null);
-    this.invalid.set(file && (!/\.zip$/i.test(file.name) || !file.size) ? 'Select a non-empty ZIP file.' : '');
+    this.invalid.set(file && (!/\.(?:zip|aimiex)$/i.test(file.name) || !file.size) ? 'Select a non-empty .aimiex or ZIP file.' : '');
   }
 
   submit() {

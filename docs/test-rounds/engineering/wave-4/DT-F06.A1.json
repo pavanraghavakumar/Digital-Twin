@@ -1,0 +1,13 @@
+{
+  "criterion": "DT-F06.A1",
+  "build": "bdaee720e5e8c7fbb480b8b804b5a396ee4f48e8a60e56a6a75818331070eaec",
+  "generation": "0176b929-5ca4-4506-ae96-87b1131cb864",
+  "package_sha256": "c1e2bc6dd6b7e21ef3a14e389984124efe84453ecffb3217e265f4d3e5ff9238",
+  "data_origin": "synthetic",
+  "captured_at": 1798276818394,
+  "observed": {
+    "minutes_gained": 5,
+    "extra_staff_hours": 0.75,
+    "other_baseline_flagged": true
+  }
+}

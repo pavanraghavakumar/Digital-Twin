@@ -1,0 +1,20 @@
+{
+  "criterion": "DT-F04.A1",
+  "build": "bdaee720e5e8c7fbb480b8b804b5a396ee4f48e8a60e56a6a75818331070eaec",
+  "generation": "1d4ee35e-9d89-4582-bbab-fa6bd77397c7",
+  "package_sha256": "c1e2bc6dd6b7e21ef3a14e389984124efe84453ecffb3217e265f4d3e5ff9238",
+  "data_origin": "synthetic",
+  "captured_at": 1798276812359,
+  "observed": {
+    "milestones_present": true,
+    "outcome_present": true,
+    "result_sha256": [
+      "dbc27a903d79b15e44c82d4df3f570af20edef639a1e9935621fb7c7f50e86e6",
+      "dbc27a903d79b15e44c82d4df3f570af20edef639a1e9935621fb7c7f50e86e6"
+    ],
+    "queue_inclusive_ms": [
+      1213,
+      101
+    ]
+  }
+}

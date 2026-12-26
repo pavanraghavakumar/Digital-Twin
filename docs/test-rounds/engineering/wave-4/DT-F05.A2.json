@@ -1,0 +1,14 @@
+{
+  "criterion": "DT-F05.A2",
+  "build": "bdaee720e5e8c7fbb480b8b804b5a396ee4f48e8a60e56a6a75818331070eaec",
+  "generation": "07ef0e04-13e0-46c1-8d2d-62f1ce1252d6",
+  "package_sha256": "c1e2bc6dd6b7e21ef3a14e389984124efe84453ecffb3217e265f4d3e5ff9238",
+  "data_origin": "synthetic",
+  "captured_at": 1798276814398,
+  "observed": {
+    "constraint": "staff_hours",
+    "shortfall_hours": 0.5,
+    "version": 2,
+    "edited_run_started": true
+  }
+}

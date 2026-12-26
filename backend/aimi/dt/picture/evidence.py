@@ -7,6 +7,7 @@ from aimi.core.db import Conflict
 
 from .common import FIELDS, invalid, iso, missing, receipt
 from .ingest import validate_value
+from .profiles import unpack
 from .records import _point
 
 
@@ -54,6 +55,12 @@ def reports(db, generation, *, association=None, report_id=None, area_id=None):
             basis="recorded",
             data_origin="synthetic",
         )
+        profile = unpack(item)
+        if profile:
+            item["profile"] = profile
+            item["summary"] = (
+                item["values"].get("status_note") or profile["profile"].replace("_", " ").title()
+            )
         result.append(item)
     return result
 
@@ -127,21 +134,61 @@ def conflicts(db, generation, entity_id=None, status="open"):
 
 
 def history(db, generation, entity_id):
+    initial = db.execute(
+        """SELECT a.code,x.exercise_ref,x.name,x.original_position_json,l.x_m,l.y_m,l.z_m FROM dt_entity x
+      LEFT JOIN dt_area a ON a.id=x.registered_area_id AND a.exercise_id=x.exercise_id
+      LEFT JOIN dt_location l ON l.id=x.registered_location_id AND l.area_id=a.id
+      WHERE x.exercise_id=? AND x.id=?""",
+        (generation, entity_id),
+    ).fetchone()
+    if not initial:
+        return []
+    area = initial["code"]
+    raw = json.loads(initial["original_position_json"] or "{}")
+    previous = [raw.get(name, initial[name]) for name in ("x_m", "y_m", "z_m")]
+    if None in previous:
+        previous = None
     rows = db.execute(
-        """SELECT h.* FROM dt_state_change h JOIN dt_report r ON r.id=h.cause_report_id
+        """SELECT h.*,s.code AS source,p.x_m,p.y_m,p.z_m,r.receipt_seq
+        FROM dt_state_change h JOIN dt_report r ON r.id=h.cause_report_id
         AND r.exercise_id=h.exercise_id AND r.entity_id=h.entity_id
-        WHERE h.exercise_id=? AND h.entity_id=? ORDER BY r.receipt_seq DESC,h.field_code""",
+        JOIN dt_source s ON s.id=r.source_id AND s.exercise_id=r.exercise_id
+        LEFT JOIN dt_position p ON p.report_id=r.id AND p.exercise_id=r.exercise_id
+        WHERE h.exercise_id=? AND h.entity_id=? ORDER BY r.receipt_seq,h.field_code""",
         (generation, entity_id),
     )
-    return [
-        dict(
-            dict(r),
+    items = []
+    for r in rows:
+        item = dict(r)
+        replacement = [item.pop(name) for name in ("x_m", "y_m", "z_m")]
+        seq = item.pop("receipt_seq")
+        if None in replacement:
+            replacement = None
+        item.update(
+            exercise_ref=initial["exercise_ref"],
+            name=initial["name"],
             applied_to_current=bool(r["applied_to_current"]),
             observed_xt=iso(r["observed_xt"]),
             received_xt=iso(r["received_xt"]),
         )
-        for r in rows
-    ]
+        if r["field_code"] == "area":
+            item["old_value"] = r["old_value"] or area
+            item["previous_point_m"] = previous
+            action = "retained" if previous else "absent"
+            if r["applied_to_current"]:
+                if replacement is not None:
+                    action = "replaced"
+                    previous = replacement
+                elif area != r["new_value"] and previous:
+                    action = "cleared"
+                    previous = None
+                area = r["new_value"]
+            item["position_action"] = action
+            item["replacement_point_m"] = replacement if action == "replaced" else None
+        elif r["field_code"] == "location" and r["applied_to_current"]:
+            previous = replacement
+        items.append((seq, item))
+    return [item for _, item in sorted(items, key=lambda pair: -pair[0])]
 
 
 def assume(db, scope, entity_id, body, at, now):

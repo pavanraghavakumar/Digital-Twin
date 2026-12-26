@@ -1,0 +1,74 @@
+<app-query-status [view]="view" label="record evidence"/>
+@if(view.value();as data){
+  @let row=data.record;
+  <article class="panel paper info-detail plan-stack" [attr.data-key]="row.business_key" [attr.data-status]="row.status">
+    <div class="wide-link">
+      <div><h2>{{row.business_key}}@if(row.name!==row.business_key){ · {{row.name}}}</h2>
+        <p>{{row.area}} · <b class="state">{{row.status|label}}</b> · {{row.freshness|label}} · Revision {{row.version}}</p>
+        <small>As of receipt {{data.as_of_seq}} · {{data.as_of_at|date:'yyyy-MM-dd HH:mm:ss':'UTC'}} UTC</small>
+      </div>
+      <button type="button" class="quiet" (click)="dismiss.emit()">Close evidence</button>
+    </div>
+    @if(row.has_conflict){<p class="notice">Sources disagree. Compare claims before using this record.</p>}
+    <details><summary>How sources are reconciled</summary>
+      <p>Each field uses the latest observation from each source. Receipt time and stable identifiers break ties.
+        Sources within the leading source’s reporting interval count towards agreement. Confidence is trust × quality × the
+        share supporting this value, expressed out of 100. It falls to zero when stale. It is not a probability.</p>
+      <p>Resolutions select existing claims and retain the originals. New evidence can reopen a dispute.
+        Local positions require a matching area and both coordinates in metres.</p>
+    </details>
+    <div class="plan-grid">
+      @for(f of row.fields;track f.field){
+        <div class="measure"><div class="wide-link">
+          <h3>{{f.field|label}} · {{f.value}}</h3><span [class.miss]="f.freshness==='stale'">{{f.freshness|label}}</span></div>
+          <p>{{f.source}} · {{f.support}}/{{f.sources}} agree · Confidence {{f.confidence}}/100</p>
+          <p>Trust {{f.trust}} · Quality {{f.quality}} @if(f.conflict){<b class="miss"> · Conflict</b>} @if(f.resolution_id){<b class="good"> · Resolved</b>}</p>
+          <p class="soft">Observed {{f.observed_at|date:'yyyy-MM-dd HH:mm:ss':'UTC'}} UTC<br>
+            Received {{f.received_at|date:'yyyy-MM-dd HH:mm:ss':'UTC'}} UTC<br>
+            Stale from {{f.stale_at|date:'yyyy-MM-dd HH:mm:ss':'UTC'}} UTC</p>
+          <p class="small-code">Report {{f.report_id}}</p>
+          @if((f.conflict || f.head_resolution_id) && api.canResolve() && receipt()==null && f.field!=='x_m' && f.field!=='y_m'){
+            <button class="quiet" type="button" (click)="begin(f)">{{f.conflict?'Resolve':'Revise'}} {{f.field|label}}</button>
+          }
+        </div>
+      }
+    </div>
+    @if(message()){<p role="status" class="notice">{{message()}}</p>}
+    @if(choice();as c){
+      <form class="plan-form" (ngSubmit)="resolve()">
+        <h3 class="full">Choose a current {{c.field.field|label}} claim</h3>
+        <label>Supporting report<select name="report" [(ngModel)]="reportId" required>
+          <option value="">Choose evidence</option>
+          @for(r of data.items;track r.id){
+            @if(r.values[c.field.field]!=null){
+              <option [value]="r.id">{{r.source_code}} · {{r.native_id}} · {{r.values[c.field.field]}} · #{{r.seq}}</option>
+            }
+          }
+        </select></label>
+        <label>Resolution reason<textarea name="reason" [(ngModel)]="reason" minlength="10" maxlength="1000" required></textarea></label>
+        @if(c.version!==row.version){<p class="notice full" role="alert">The record changed. Review the new claims and select Resolve or Revise again.</p>}
+        <div class="actions full">
+          <button type="submit" class="primary" [disabled]="!reportId || reason.trim().length<10 || save.busy() || c.version!==row.version">Record resolution</button>
+          <button type="button" class="quiet" (click)="clear()">Cancel resolution</button>
+        </div>
+        <app-submit-problem class="full" [problem]="save.problem()"/>
+      </form>
+    }
+    @if(data.resolutions.length){
+      <section><h3>Resolution history</h3>
+        @for(r of data.resolutions;track r.id){
+          <div class="section-rule"><b>{{r.field|label}} · #{{r.seq}}</b> {{r.reason}}
+            <p class="soft">{{r.actor_id}} · {{r.received_at|date:'yyyy-MM-dd HH:mm:ss':'UTC'}} UTC · Report {{r.report_id}}</p>
+            <p class="small-code">{{r.id}} @if(r.supersedes_id){ · Replaces {{r.supersedes_id}}}</p></div>
+        }
+      </section>
+    }
+    <section><h3>{{data.total}} original {{data.total===1?'report':'reports'}}</h3>
+      @for(r of data.items;track r.id){<app-info-report [report]="r"/>}
+      <div class="actions">
+        @if(cursor()){<button class="quiet" type="button" (click)="cursor.set('')">Newest reports</button>}
+        @if(data.next_cursor;as token){<button class="quiet" type="button" (click)="cursor.set(token)">Older reports</button>}
+      </div>
+    </section>
+  </article>
+}

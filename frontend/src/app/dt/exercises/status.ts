@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal, ViewEncapsulation } from '@angular/core';
+import { UpdateQueueComponent } from '../update-queue/queue';
 import { DatePipe } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { DtStreamService } from '../../core/stream';
@@ -31,9 +32,15 @@ import { LabelPipe, XtPipe } from '../api';
           <div class="warning" role="status">Live updates interrupted. Showing the last verified snapshot.
             <button class="quiet" type="button" (click)="stream.sync()">Reconnect</button></div>
         }
-        <app-feed-control [target]="x" [snapshot]="x.feed" [available]="stream.status.state()==='ready' && stream.connection()==='online'"
-          (updated)="stream.refresh()"/>
-        <ng-content select="[update-queue]"/>
+        <button class="quiet control-toggle" type="button" aria-controls="exercise-controls"
+          [attr.aria-expanded]="controlsOpen()" (click)="controlsOpen.set(!controlsOpen())">
+          {{controlsOpen() ? 'Hide' : 'Show'}} exercise controls · {{x.feed.state | label}}
+        </button>
+        <div id="exercise-controls" [class.revealed]="controlsOpen()">
+          <app-feed-control [target]="x" [snapshot]="x.feed" [available]="stream.status.state()==='ready' && stream.connection()==='online'"
+            (updated)="stream.refresh()"/>
+          <ng-content select="[update-queue]"/>
+        </div>
       </section>
       @if (x.status==='open') {
         <nav class="exercise-tabs" aria-label="Exercise views">
@@ -42,17 +49,37 @@ import { LabelPipe, XtPipe } from '../api';
             <a routerLink="geography" routerLinkActive="selected" ariaCurrentWhenActive="page" queryParamsHandling="merge" [queryParams]="{generation:x.generation}">{{x.views.includes('training_areas') ? 'Training areas' : 'Geography'}}</a>
           }
           <a routerLink="unresolved" routerLinkActive="selected" ariaCurrentWhenActive="page" queryParamsHandling="merge" [queryParams]="{generation:x.generation}">Unresolved reports</a>
+          @for(tab of tabs;track tab.path) {
+            <a [routerLink]="tab.path" routerLinkActive="selected" ariaCurrentWhenActive="page"
+              [queryParams]="{generation:x.generation}">{{tab.name}}</a>
+          }
+          @if (x.code !== 'EX-LANTERN-01') {
+            <a routerLink="analysis" routerLinkActive="selected" ariaCurrentWhenActive="page" [queryParams]="{generation:x.generation}">Analysis</a>
+            <a routerLink="adversary" routerLinkActive="selected" ariaCurrentWhenActive="page" [queryParams]="{generation:x.generation}">Adversary model</a>
+            <a routerLink="information" [queryParams]="{generation:x.generation}">Live information</a>
+          }
         </nav>
       } @else { <p class="empty">This exercise is closed. <a routerLink="/dt/exercises">Return to exercises</a></p> }
     } @else if (stream.status.busy()) { <p class="empty" role="status">Checking exercise access…</p> }
     @else { <button class="quiet" (click)="stream.sync()" type="button">Retry exercise status</button> }`,
 })
-export class ExerciseStatusBarComponent { readonly stream = inject(DtStreamService); }
+export class ExerciseStatusBarComponent {
+  readonly stream = inject(DtStreamService);
+  readonly controlsOpen = signal(false);
+  readonly tabs=[
+    {path:'baselines',name:'Baselines'},{path:'options',name:'Options'},
+    {path:'runs',name:'Runs'},{path:'comparisons',name:'Comparisons'},
+    {path:'decisions',name:'Decisions'},{path:'review',name:'Review'},
+  ];
+}
 
 @Component({
   selector:'app-exercise-shell', providers:[DtStreamService],
-  imports:[ExerciseStatusBarComponent, RouterOutlet],
-  template:`<app-exercise-status-bar/>
+  imports:[ExerciseStatusBarComponent, RouterOutlet, UpdateQueueComponent],
+  styleUrl:'../planning/planning.css',encapsulation:ViewEncapsulation.None,
+  template:`<app-exercise-status-bar>
+      @if (stream.status.value()?.status==='open') { <app-update-queue update-queue/> }
+    </app-exercise-status-bar>
     @if (stream.status.value()?.status==='open') { <router-outlet/> }`,
 })
 export class ExerciseShellComponent { readonly stream = inject(DtStreamService); }

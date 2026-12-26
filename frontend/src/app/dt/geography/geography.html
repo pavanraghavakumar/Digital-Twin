@@ -1,24 +1,22 @@
 <section aria-labelledby="geo-title">
   <div class="heading">
     <div>
-      <p class="eyebrow">Geography · {{stream.status.value()?.code}}</p>
+      <p class="eyebrow"><app-icon name="location"/> Training areas · {{stream.status.value()?.code}}</p>
       <h1 id="geo-title">{{snapshot()?.name || 'Training areas'}}</h1>
     </div>
     <strong class="fiction">SYNTHETIC DATA · FICTIONAL SCENARIO</strong>
   </div>
-  @if (exercises().length > 1) {
+  @if (portals().length > 1) {
     <details class="overview">
-      <summary>Assigned exercises ({{exercises().length}})</summary>
+      <summary>Assigned exercises ({{portals().length}})</summary>
       <div class="portals">
-        @for (x of exercises();track x.id) {
-          @if (x.status==='open' && (x.views.includes('geography')||x.views.includes('training_areas'))) {
+        @for (x of portals();track x.id) {
             <a [routerLink]="['/dt/exercises', x.id, 'geography']" [queryParams]="{generation:x.generation}"
                (click)="saveView()" [attr.aria-current]="x.generation===session.scope()?.generation?'page':null">
               <strong>{{x.name}}</strong><span>{{x.clock_xt|xt:true}} · {{x.feed.state|label}}</span>
               <span>Last report {{x.latest_report_xt|xt:true}} · {{x.stale}} stale · {{x.unreported}} missing</span>
               <small>Generation {{x.generation}}</small>
             </a>
-          }
         }
       </div>
     </details>
@@ -31,45 +29,63 @@
   }
   @if (loading()) { <p role="status">Checking area access and local content…</p> }
   @if (!areas().length && !loading() && !error()) { <p>No areas have been registered in this exercise.</p> }
-  <div class="actions areas" aria-label="Area selection">
+  @if(areas().length>1){
+  <div class="actions areas" role="group" aria-label="Area selection">
     @for (a of areas();track a.id) {
       <button type="button" (click)="changeArea(a.id)" [attr.aria-pressed]="a.id===selectedArea()">
         {{a.name}} <small>{{a.record_count}} records</small>
       </button>
     }
   </div>
+  }
   @if (snapshot();as snap) {
     <div class="stamp">
-      <span>{{snap.records.length}} records · confirmed {{snap.exercise_xt|xt:true}} UTC</span>
+      <span><app-icon name="clock"/> {{snap.records.length}} records · confirmed {{snap.exercise_xt|xt:true}} UTC</span>
       @if (scene();as s) { <span>{{s.domain|label}} · v{{s.version}} · {{s.actors.length}} placed</span> }
-      <span>Generation {{snap.generation}}</span>
-    </div>
-  }
-  @if (scene()) {
-    <div class="actions modes" aria-label="Viewing mode">
-      @for (opt of modes;track opt.mode) {
-        <button type="button" (click)="switchMode(opt.mode)" [attr.aria-pressed]="mode()===opt.mode">{{opt.label}}</button>
-      }
-      <button type="button" (click)="reduced()" [attr.aria-pressed]="motion()">Reduced motion</button>
+      <span class="generation">Generation {{snap.generation}}</span>
     </div>
   }
   <div class="workspace" [hidden]="!snapshot()">
     <div class="stage">
+      @if (scene()) {
+        <div class="actions modes" role="group" aria-label="Viewing mode">
+          @for (opt of modes;track opt.mode) {
+            <button type="button" (click)="switchMode(opt.mode)" [attr.aria-pressed]="mode()===opt.mode">{{opt.mode==='scripted'&&scene()?.domain!=='land'?scene()?.name+' tour · Scripted':opt.label}}</button>
+          }
+          @if(mode()==='scripted'&&scene()?.return_track?.length){
+            <button type="button" (click)="returnTrack()" [attr.aria-pressed]="extended()">Include transport return</button>
+          }
+          <button type="button" (click)="reduced()" [attr.aria-pressed]="motion()">Reduced motion</button>
+        </div>
+      }
+
       @if (graphicsError()) {
         <div class="problem" role="alert">{{graphicsError()}}
           <div class="actions"><button type="button" (click)="retry()">Retry graphics</button>
             <button type="button" (click)="retry(true)">Retry in Low detail</button></div>
         </div>
       }
+      <div class="scene-info">
+        <span class="view-badge">
+          {{mode()==='scripted'?'Scripted':mode()==='live'?'Live · Recorded':'Recorded replay'}} · {{instant()|xt:true}}
+        </span>
+        @if(selected();as row){
+          <span class="selection-badge">{{row.key}} · {{row.label}}</span>
+          <button type="button" class="inspect" (click)="inspectSelection()" aria-controls="geo-selection">
+            Details <app-icon name="right"/>
+          </button>
+        }
+      </div>
       <div class="viewport" [class.flat]="!graphics()">
         @for (surface of surfaces();track surface) {
         <canvas #viewport [hidden]="!graphics()" tabindex="0" role="img"
           aria-label="Interactive local 3D scene. Use the linked records or camera controls below."
-          (keydown)="keys($event)"></canvas>
+          aria-describedby="geo-camera-help" (keydown)="keys($event)"></canvas>
         }
         @if(!graphics() && snapshot()) {
-          <div class="terrain" aria-label="Area markers in the local grid">
+          <div class="terrain" role="group" aria-label="Area markers in the local grid">
             <span class="north">N ↑</span>
+            <div class="marker-field">
             @for (r of filtered(); track r.key) {
               @if(coordinate(r,0)!==null && coordinate(r,1)!==null && r.kind!=='scenery'){
                 <button type="button" class="marker" [attr.aria-pressed]="selection()===r.key"
@@ -79,18 +95,15 @@
                 </button>
               }
             }
+            </div>
           </div>
-        }
-        @if (graphics()) {
-          <div class="view-badge">{{mode()==='scripted'?'Scripted':mode()==='live'?'Live · Recorded':'Recorded replay'}} · {{instant()|xt:true}}</div>
-          <div class="selection-badge">{{selected()?.key}} · {{selected()?.label}}</div>
         }
       </div>
       @if(!scene() && !loading()) {
         <p class="hint">Detailed scene unavailable. Use the map and linked records. ■ Site · ▲ Event · ● Asset</p>
       }
       @if(scene()) {
-        <div class="caption">
+        <div class="caption" aria-label="Current activity">
           <strong>{{time()|number:'1.0-1'}} s</strong>
           <span>{{selected()?.visual?.caption || 'Select an item for its caption.'}}</span>
         </div>
@@ -98,6 +111,7 @@
           <div class="player">
             <div class="timeline"><span>0 s</span>
               <input aria-label="Playback time in seconds" type="range" min="0" [max]="end()" step="0.1"
+                [attr.aria-valuetext]="(time()|number:'1.0-1')+' of '+(end()|number:'1.0-1')+' seconds'"
                 [value]="time()" (input)="seek($any($event.target).valueAsNumber)">
               <span>{{end()|number:'1.0-1'}} s</span>
             </div>
@@ -112,13 +126,28 @@
               <button type="button" (click)="closePlayer()">Close playback</button>
             </div>
             <p class="hint">{{ mode()==='track' ? 'Recorded up to the last confirmed receipt. No future reports are included.' :
-              'Scripted rehearsal. These cues have no effect on reports, staff or readiness.' }} At 1× each second represents 30 exercise seconds.</p>
+              'Scripted rehearsal. These cues have no effect on reports, staff or readiness.' }} At 1× each second represents {{scene()?.scale}} exercise seconds.</p>
           </div>
         }
         @if(graphics()){
-          <div class="actions cameras" aria-label="Camera">
-            @for (cmd of cameras;track cmd.command){<button type="button" (click)="camera(cmd.command)">{{cmd.label}}</button>}
-            <button type="button" (click)="trackActor()" [attr.aria-pressed]="follow()">Follow selection</button>
+          <div class="actions cameras" role="group" aria-label="Camera">
+            @for (cmd of cameras;track cmd.command){<button type="button" (click)="camera(cmd.command)" [disabled]="cmd.command==='focus'&&!canFocus()">{{cmd.label}}</button>}
+            <button type="button" [disabled]="!canFocus()&&!follow()" (click)="trackActor()" [attr.aria-pressed]="follow()">Follow selection</button>
+          </div>
+        }
+        @if(scene();as s){
+          <div class="actions weather" role="group" aria-label="Local presentation">
+            <label>Lighting
+              <select aria-label="Lighting" [value]="daylight()" (change)="environment($any($event.target).value,weather())">
+                @for(day of daylights;track day){<option [value]="day">{{day}}</option>}
+              </select>
+            </label>
+            <label>Weather
+              <select aria-label="Weather" [value]="weather()" (change)="environment(daylight(),$any($event.target).value)">
+                @for(condition of conditions;track condition){<option [value]="condition">{{condition}}</option>}
+              </select>
+            </label>
+            <span>Illustrative only · {{daylight()}} · {{weather()}}</span>
           </div>
         }
         <details class="controls" open>
@@ -140,7 +169,8 @@
                 {{m.resourceBytes/1048576|number:'1.1-1'}} MiB estimated · {{m.people}} people · {{m.vehicles}} vehicles ·
                 {{m.proxy}} selectable proxies · {{reductions[m.reduction]}}</p>
             }
-            <p class="hint">Amber marks selection. White marks the latest confirmed point during interpolation. Drag to orbit, Shift-drag to pan or use the buttons. Choose a dot in the lower-right map to select an actor.</p>
+            <p class="hint">Amber marks the selection. White marks the last confirmed point. Select an actor from the list or the lower-right map.</p>
+            <p id="geo-camera-help" class="hint">Drag to orbit or Shift-drag to pan. With the scene focused, use the arrow keys, Shift with left or right to pan, + or − to zoom, F to focus and Home to fit the area.</p>
             @for(log of changes();track $index){<small>{{log}}</small>}
           }
         </details>
@@ -155,12 +185,48 @@
         </details>
       }
     </div>
-    <aside>
-      <div class="section">
+    <aside aria-label="Area records and selection">
+      @if(scene();as s){
+        @if(s.id==='blue-quay'||s.id==='cloud-field'){
+          <section class="station section" aria-label="Exercise evidence">
+            <h2><app-icon name="layers"/> {{s.id==='blue-quay'?'Harbour service':'Reporting check'}}</h2>
+            <div class="shortcuts" role="group" aria-label="Quick selection">
+            @if(s.id==='blue-quay'){
+              <button type="button" [attr.aria-pressed]="selection()==='BERTH-01'" (click)="select('BERTH-01')">Service berth</button>
+              <button type="button" [attr.aria-pressed]="selection()==='CARGO'" (click)="select('CARGO')">Cargo visit</button>
+              <button type="button" [attr.aria-pressed]="selection()==='SUB'" (click)="select('SUB')">Locate submarine</button>
+              <span>Service due 11:25 EX · 4 staff maximum · 90 staff-minutes</span>
+              @if(serviceBoard().receipt;as receipt){
+                <strong>Recorded · {{receipt.value}} · {{receipt.received_xt|xt:true}} EX</strong>
+              }@else{
+                <strong>{{mode()==='scripted'?'Scripted tour · switch to Live for recorded service':'No confirmed service completion'}}</strong>
+              }
+            }@else{
+              <button type="button" [attr.aria-pressed]="selection()==='POST-01'" (click)="select('POST-01')">Reporting post</button>
+              <button type="button" [attr.aria-pressed]="selection()==='IMAGERY'" (click)="select('IMAGERY')">Survey annotation</button>
+              <button type="button" [attr.aria-pressed]="selection()==='CONSOLE-2'" (click)="select('CONSOLE-2')">Equipment status only</button>
+              <span>2 minutes · requires a current status · 5-minute interval</span>
+            }
+            </div>
+            <div class="station-links">
+            <a [routerLink]="['../baselines']" [queryParams]="{generation:s.generation}" (click)="pause()">Baselines</a>
+            <a [routerLink]="['../runs']" [queryParams]="{generation:s.generation}" (click)="pause()">Service schedule</a>
+            <a [routerLink]="['../review']" [queryParams]="{generation:s.generation}" (click)="pause()">Review receipts</a>
+            </div>
+          </section>
+        }
+      }
+      <div class="section directory">
+        <div class="directory-heading">
+          <h2><app-icon name="search"/> Linked items</h2>
+          <small role="status">{{filtered().length}} of {{rows().length}} items</small>
+        </div>
         <label class="search">Find a person, place or item
           <input type="search" [value]="query()" (input)="query.set($any($event.target).value)" placeholder="Name, team or reference">
         </label>
-        <p class="hint">{{filtered().length}} of {{rows().length}} items</p>
+        @if(query()){
+          <button type="button" class="clear-query" (click)="query.set('')">Clear search</button>
+        }
         <div class="scroll list" aria-label="Linked area records" role="group">
           @for(row of filtered();track row.key){
             <button type="button" [attr.aria-pressed]="selection()===row.key" (click)="select(row.key)">
@@ -170,8 +236,58 @@
         </div>
       </div>
       @if (selected();as row) {
-        <div class="section detail">
+        <div id="geo-selection" class="section detail">
           <p class="eyebrow">{{row.key}} · {{row.kind|label}}</p><h2 #detailTitle tabindex="-1">{{row.label}}</h2>
+          @if(hidden().includes(row.kind)){
+            <p class="warning">The selected layer is hidden.</p>
+            <button type="button" (click)="layer(row.kind)">Show selected layer</button>
+          }
+          @if(row.key==='SUB'&&row.visual?.pose;as submerged){
+            <p>Depth {{-submerged[2]|number:'1.0-2'}} m · {{submerged[2]<0?'Below water':'At surface'}}</p>
+            <button type="button" [attr.aria-pressed]="cutaway()" (click)="cutaway.set(!cutaway())">Depth cutaway</button>
+            @if(cutaway()){
+              <svg viewBox="0 0 250 132" class="inset" role="img" aria-label="Submarine depth relative to the waterline">
+                <rect width="250" height="132" fill="#cde6ed"/><rect y="24" width="250" height="108" fill="#276475"/>
+                <path d="M0 24H250" stroke="#fff" stroke-width="2"/><text x="8" y="17">0 m</text>
+                <g [attr.transform]="'translate(132 '+(24-submerged[2]*9)+')'">
+                  <ellipse rx="70" ry="10" fill="#173549" stroke="#b8e0dc"/>
+                  <path d="M-8 -8V-17H6V-8M4 -15V-21" fill="#173549" stroke="#b8e0dc"/>
+                </g>
+                <text x="8" y="119" fill="white">10 m</text>
+              </svg>
+            }
+          }
+          @if(row.key==='CONSOLE-2'){
+            <figure>
+              <svg viewBox="0 0 250 102" class="inset" role="img" aria-label="Illustrative equipment cabinet with two closed drawers">
+                <rect width="250" height="102" fill="#153441"/>
+                <path fill="#628690" stroke="#80b9c1" d="M60 18H175V94H60ZM175 18L189 8V84L175 94Z"/>
+                <path fill="#96b5b6" d="M60 18L74 8H189L175 18Z"/>
+                <path fill="#234652" stroke="#bdd7da" d="M68 25H166V51H68ZM68 60H166V86H68Z"/>
+                <path stroke="#ecce70" stroke-width="3" d="M108 36H130M108 71H130"/>
+              </svg>
+              <figcaption>Equipment status only · Cabinet illustration. Status and history come from synthetic reports.</figcaption>
+            </figure>
+          }
+          @if(row.key==='IMAGERY'){
+            @if(history().length&&mode()!=='scripted'){
+              <figure>
+                <svg viewBox="0 0 250 116" class="inset" role="img" aria-label="Illustrative orbiting satellite and solar panels">
+                  <rect width="250" height="116" fill="#163645"/>
+                  <g transform="translate(125 53) rotate(-18)" stroke="#bee4e9">
+                    <path fill="#346b95" d="M-101 -19H-27V19H-101ZM27 -19H101V19H27Z"/>
+                    <path d="M-81 -19V19M-56 -19V19M81 -19V19M56 -19V19M-101 0H101"/>
+                    <rect x="-21" y="-25" width="42" height="50" rx="4" fill="#daa148"/>
+                    <path d="M-15 25Q0 43 15 25M0 32V42" fill="#f1eee0" stroke-width="3"/>
+                  </g>
+                </svg>
+                <figcaption>Satellite illustration · synthetic annotation received {{history()[0]!.received_xt|xt:true}} EX. Cosmetic only.</figcaption>
+              </figure>
+              @if(mode()==='live'){
+                <button type="button" (click)="showEvidence()">Original imagery annotation</button>
+              }
+            }@else{<p>Illustrative survey · open Live after receipt to inspect the dated annotation.</p>}
+          }
           @if (row.visual;as v) {
             <p>{{v.actor.team}} · {{v.model.family || v.model.model_key}} v{{v.model.revision}}</p>
             @if (v.pose;as p) {
@@ -223,7 +339,10 @@
       }
     </aside>
   </div>
+  <app-fictional-entry (opened)="pause()"/>
   @if(evidence() && mode()==='live' && selected()?.record;as record){
     <section class="evidence"><app-evidence-panel [recordId]="record.id"/></section>
   }
 </section>
+
+<app-synthetic-layers [areaId]="selectedArea()" [instant]="instant()" [historical]="mode()!=='live'"/>

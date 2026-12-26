@@ -1,0 +1,132 @@
+import { Component, computed, effect, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { forkJoin, from, map, mergeMap, reduce, switchMap } from 'rxjs';
+import { DtStreamService } from '../../core/stream';
+import { LabelPipe, XtPipe } from '../api';
+import { DtDecisionService, Execution } from './service';
+import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace } from '../planning/state';
+
+@Component({
+  selector:'app-decision-list',host:{class:'planning'},imports:[RouterLink,QueryStatusComponent,XtPipe],
+  template:`<header class="intro"><div><div class="eyebrow">Planning · Approvals</div><h1>Decisions</h1><p>Every approval keeps its exact projection and supporting evidence.</p></div>
+    <a [routerLink]="ws.link('comparisons')" [queryParams]="ws.query">Open comparisons</a></header>
+    <app-query-status [view]="data" label="decisions"/>
+    @if(data.value();as rows){<div class="plan-stack">
+    @for(d of rows;track d.id){
+      <article class="panel paper" [class.selected-card]="d.current">
+        <strong [class.good]="d.current">{{d.current?'Current':'Superseded'}}</strong> · {{d.decided_xt|xt}} EX · {{d.decided_by}}
+        <h2><a [routerLink]="ws.link('decisions',d.id)" [queryParams]="ws.query">{{d.plan_name}}</a></h2>
+        <p class="narrative">{{d.rationale}}</p>
+        <p>Reconsider if {{d.reconsider_condition}}</p>
+        <a [routerLink]="ws.link('review')" [queryParams]="{generation:ws.scope.generation,decision:d.id}">Review this decision</a>
+      </article>
+    } @empty {<p class="notice">No decision recorded. A decision owner can approve an option from a saved comparison.</p>}</div>}`
+})
+export class DecisionListPageComponent {
+  readonly ws=new Workspace();
+  private readonly service=inject(DtDecisionService);
+  readonly data=new View(()=>this.service.list(),undefined,true);
+}
+
+@Component({
+  selector:'app-decision-detail',host:{class:'planning'},
+  imports:[RouterLink,ReactiveFormsModule,QueryStatusComponent,SubmitProblemComponent,XtPipe,LabelPipe],
+  styles:`
+    .linked-run {border-block-end:1px solid var(--line);padding-block:8px 12px;}
+    .linked-run a {display:flex;align-items:flex-start;flex-direction:column;gap:2px;text-align:left;
+      text-decoration:none;padding-block:4px;}
+    .linked-run a > strong {text-decoration:underline;font-weight:600;}
+    .linked-run a .small-code {user-select:text;}
+  `,
+  template:`<a [routerLink]="ws.link('decisions')" [queryParams]="ws.query">All decisions</a>
+    @if(!data.value()){<h1>Decision details</h1>}
+    <app-query-status [view]="data" label="decision"/>
+    @if(data.value();as result){
+      @let d=result.decision;
+      <header class="intro"><div><strong [class.good]="d.current">{{d.current?'Current decision':'Superseded decision'}}</strong>
+      <h1>{{d.plan_name}}</h1><p>{{d.decided_by}} · {{d.decided_xt|xt:true}} EX · {{d.decided_at}} wall time</p></div>
+      <a [routerLink]="ws.link('review')" [queryParams]="{generation:ws.scope.generation,decision:d.id}">Review decision</a></header>
+      <div class="plan-grid">
+        <section class="panel paper"><h2>Rationale</h2><p class="narrative">{{d.rationale}}</p>
+          <h3>Outstanding assumptions</h3>@for(item of d.outstanding_assumptions;track $index){<p>{{item}}</p>}@empty{<p>None recorded</p>}
+          <h3>Reconsider if</h3><p>{{d.reconsider_condition}}</p>
+          @if(d.supersedes_decision_id){<p>{{d.revision_reason}}</p>
+            <a [routerLink]="ws.link('decisions',d.supersedes_decision_id)" [queryParams]="ws.query">Previous decision</a>}
+          @for(item of result.history;track item.id){@if(item.supersedes_decision_id===d.id){
+            <a [routerLink]="ws.link('decisions',item.id)" [queryParams]="ws.query">Superseded by {{item.plan_name}} · {{item.decided_xt|xt}}</a>}}
+        </section>
+        <section class="panel paper"><h2>Approval evidence</h2>
+          <div class="linked-run">
+            <a [routerLink]="ws.link('runs',d.primary_run_id)" [queryParams]="ws.query">
+              <strong>Primary projection · {{d.plan_name}}</strong><span class="small-code">{{d.primary_run_id}}</span>
+            </a>
+            <p class="small-code">Option version {{d.option_version_id}}</p>
+          </div>
+          @for(id of d.run_ids;track id){@if(id!==d.primary_run_id){
+            <div class="linked-run"><a [routerLink]="ws.link('runs',id)" [queryParams]="ws.query">
+              <strong>Supporting run</strong><span class="small-code">{{id}}</span>
+            </a></div>
+          }}
+          <a [routerLink]="ws.link('comparisons',d.comparison_id)" [queryParams]="ws.query">View original comparison</a>
+          @if(d.current && ws.can('dt.decision.record')){<p><a [routerLink]="ws.link('comparisons')" [queryParams]="ws.query">
+            Revise decision from a comparison</a></p>}
+        </section>
+      </div>
+      <section class="panel paper"><h2>Execution history</h2>
+        @for(a of result.attempts;track a.id){
+          <p><a [routerLink]="ws.link('review')" [queryParams]="{generation:ws.scope.generation,decision:d.id,execution:a.id}">
+            Attempt {{a.attempt_no}} · {{a.state|label}}</a> · {{a.started_xt|xt}} → {{a.finished_xt|xt}} · {{a.started_by}}</p>
+          <p>{{a.reason}}</p>
+        } @empty {
+          <p>No execution for this revision yet.</p>
+          @if(!result.all.length && d.current){<p>A planner can start the feed at the exercise checkpoint to run the approved option.</p>}
+        }
+        @if(active();as a){<p class="notice">Attempt {{a.attempt_no}} is active. Its approved run remains pinned.
+          <a [routerLink]="ws.link('review')" [queryParams]="{generation:ws.scope.generation,decision:a.decision_id,execution:a.id}">Review active execution</a>
+        </p>}
+        @if(canStart()){
+          <label>Reason for another attempt<input maxlength="500" [formControl]="reason"/></label>
+          <button type="button" class="primary" [disabled]="!reason.value.trim() || action.busy()" (click)="start()">Start another attempt</button>
+          <app-submit-problem [problem]="action.problem()"/>
+        }
+      </section>
+    }`
+})
+export class DecisionDetailPageComponent {
+  readonly ws=new Workspace();
+  readonly action=new Action();
+  readonly reason=new FormControl('',{nonNullable:true});
+  private readonly service=inject(DtDecisionService);
+  private readonly params=toSignal(inject(ActivatedRoute).paramMap,{requireSync:true});
+  readonly id=computed(()=>this.params().get('id')!);
+  private stream=inject(DtStreamService);
+  // Execution is exclusive across revisions. A new head may have no attempts of its own yet.
+  readonly data=new View(()=>forkJoin({decision:this.service.get(this.id()),history:this.service.list()}).pipe(
+    switchMap(({decision,history})=>from(history).pipe(
+      mergeMap(row=>this.service.attempts(row.id),3),
+      reduce((all,rows)=>all.concat(rows),[] as Execution[]),
+      map(all=>({decision,history,all,attempts:all.filter(row=>row.decision_id===decision.id)}))
+    ))
+  ),this.id,true);
+  readonly active=computed(()=>this.data.value()?.all.find(a=>a.state==='active'));
+  constructor(){
+    effect(()=>{this.id();this.reason.reset();this.action.problem.set(null);});
+  }
+  canStart(){
+    const d=this.data.value();
+    const feed=this.stream.status.value()?.feed;
+    return !!(d?.decision.current && d.all.length && !this.active() && this.ws.can('dt.feed.control') &&
+      this.data.state()==='ready' && feed && feed.state!=='running' && !feed.pending_id);
+  }
+  start(){
+    const decision_id=this.id(),reason=this.reason.value.trim();
+    if (!reason || !this.canStart())return;
+    this.ws.confirm('Start another attempt?',this.data.value()!.decision.plan_name+' · '+reason,'Start attempt',
+      ()=>this.id()===decision_id && this.canStart(),()=>this.action.run(this.service.start({decision_id,reason}),()=>{
+        if(this.id()===decision_id){this.reason.reset();this.data.refresh();}
+        this.stream.refresh();
+      }));
+  }
+}

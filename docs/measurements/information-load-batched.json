@@ -1,0 +1,525 @@
+{
+  "start": "2026-12-26T08:34:45.130634+00:00",
+  "host": "Windows-11-10.0.26300-SP0",
+  "cores": 2,
+  "ram_bytes": 8379490304,
+  "entity_target": 10000,
+  "synthetic_test_inputs": true,
+  "transport": "loopback HTTP, two independently authenticated sessions",
+  "checkpoints": [
+    {
+      "total": 1000,
+      "page_ms": 31.8637,
+      "storage": 5328896,
+      "process_rss": 218210304
+    },
+    {
+      "total": 10000,
+      "page_ms": 33.1977,
+      "storage": 51363840,
+      "process_rss": 219795456
+    }
+  ],
+  "samples": [
+    {
+      "entities": 1000,
+      "count": 1000,
+      "intake": 175.6077,
+      "processing": 579.4,
+      "persistence": 66.2573,
+      "http": 840.907,
+      "retries": 0
+    },
+    {
+      "entities": 2000,
+      "count": 1000,
+      "intake": 108.0788,
+      "processing": 670.9906,
+      "persistence": 112.1649,
+      "http": 916.9442,
+      "retries": 0
+    },
+    {
+      "entities": 3000,
+      "count": 1000,
+      "intake": 86.2251,
+      "processing": 638.3182,
+      "persistence": 127.8858,
+      "http": 869.7543,
+      "retries": 0
+    },
+    {
+      "entities": 4000,
+      "count": 1000,
+      "intake": 81.2864,
+      "processing": 815.2796,
+      "persistence": 157.4185,
+      "http": 1074.172,
+      "retries": 0
+    },
+    {
+      "entities": 5000,
+      "count": 1000,
+      "intake": 107.4825,
+      "processing": 681.8226,
+      "persistence": 161.8184,
+      "http": 973.8883,
+      "retries": 0
+    },
+    {
+      "entities": 6000,
+      "count": 1000,
+      "intake": 111.8037,
+      "processing": 658.768,
+      "persistence": 351.1971,
+      "http": 1196.7333,
+      "retries": 0
+    },
+    {
+      "entities": 7000,
+      "count": 1000,
+      "intake": 132.4994,
+      "processing": 370.1334,
+      "persistence": 156.8774,
+      "http": 679.6788,
+      "retries": 0
+    },
+    {
+      "entities": 8000,
+      "count": 1000,
+      "intake": 61.9503,
+      "processing": 485.4057,
+      "persistence": 159.7841,
+      "http": 722.7764,
+      "retries": 0
+    },
+    {
+      "entities": 9000,
+      "count": 1000,
+      "intake": 60.0416,
+      "processing": 407.4421,
+      "persistence": 205.8819,
+      "http": 689.8582,
+      "retries": 0
+    },
+    {
+      "entities": 10000,
+      "count": 1000,
+      "intake": 53.7738,
+      "processing": 1173.911,
+      "persistence": 254.8048,
+      "http": 1500.4456,
+      "retries": 0
+    }
+  ],
+  "reads_ms": [
+    168.2095,
+    95.373,
+    78.2946,
+    93.6371,
+    94.088,
+    127.1495,
+    123.6025,
+    57.9476,
+    54.4012,
+    57.3954
+  ],
+  "source_sha256": {
+    "backend/aimi/dt/information/__init__.py": "20dbfad936dd21e7989eb475ed2950e70ef09cf0c6959bb840a75b7fa16f0cb5",
+    "backend/aimi/dt/information/fusion.py": "34f073026bed18a7e000501c11e702c326e4bbb2325b62207c399202b942d8d4",
+    "backend/aimi/dt/information/models.py": "45fd4c6f3de6626aae7d18a4558e43ff18aca0ebe0c5368e2605b84177e45e20",
+    "backend/aimi/dt/information/queries.py": "b60d56da5141e1d9e50a355c1254ea016fb220bb53b1be70badae94e7c049b64",
+    "backend/aimi/dt/information/routes.py": "6ebd68aa9ec1ed955a287f3bbd80d0f0e044c97f5a1360fb29717491ad5e049d",
+    "backend/aimi/dt/information/storage.py": "f6baca026d0d2a332a51297fc2db654386a396c19b4b694fefa0ccdaa03be253",
+    "backend/aimi/dt/information/stream.py": "0f34b16dd62e9fc84a4d6091260d115ea01ab8f419391eefeef5b8beb0898887",
+    "backend/aimi/dt/information/schema.sql": "501eb0205b9e67f3b0e900973d050f5e9c9a9cdc28b776f090ed1674e2901def",
+    "tools/scale_information.py": "b0b0d3ab8670a2694dddea51f1727c1adc6ca931d5c328ee9d1ed8feea2ec664"
+  },
+  "population_load_seconds": 9.84324800001923,
+  "burst": {
+    "target_events_per_s": 100000,
+    "scheduled": 6000000,
+    "submitted": 47000,
+    "client_backpressure": 5953000,
+    "durable": 47000,
+    "errors": 0,
+    "failed_batches": [],
+    "successful_batch_timings": [
+      {
+        "intake": 283.7264,
+        "processing": 592.4064,
+        "persistence": 235.1872,
+        "http": 1131.6182,
+        "retries": 0
+      },
+      {
+        "intake": 1092.9573,
+        "processing": 540.7821,
+        "persistence": 235.7622,
+        "http": 1924.415,
+        "retries": 0
+      },
+      {
+        "intake": 1893.5412,
+        "processing": 570.5135,
+        "persistence": 248.0429,
+        "http": 2759.2374,
+        "retries": 0
+      },
+      {
+        "intake": 2732.6803,
+        "processing": 674.2497,
+        "persistence": 276.8106,
+        "http": 3723.9195,
+        "retries": 0
+      },
+      {
+        "intake": 2623.7912,
+        "processing": 596.2426,
+        "persistence": 250.1496,
+        "http": 3490.5881,
+        "retries": 0
+      },
+      {
+        "intake": 2693.581,
+        "processing": 548.0127,
+        "persistence": 255.0811,
+        "http": 3512.8706,
+        "retries": 0
+      },
+      {
+        "intake": 2664.5548,
+        "processing": 500.4517,
+        "persistence": 2953.0396,
+        "http": 6137.154,
+        "retries": 0
+      },
+      {
+        "intake": 5188.0385,
+        "processing": 510.0755,
+        "persistence": 205.3169,
+        "http": 5927.2162,
+        "retries": 0
+      },
+      {
+        "intake": 5048.7745,
+        "processing": 575.3858,
+        "persistence": 307.8357,
+        "http": 5952.3467,
+        "retries": 0
+      },
+      {
+        "intake": 5136.3196,
+        "processing": 695.0891,
+        "persistence": 323.6471,
+        "http": 6175.411,
+        "retries": 0
+      },
+      {
+        "intake": 2711.41,
+        "processing": 581.038,
+        "persistence": 1788.6959,
+        "http": 5100.2797,
+        "retries": 0
+      },
+      {
+        "intake": 4341.5365,
+        "processing": 626.017,
+        "persistence": 294.1173,
+        "http": 5281.9904,
+        "retries": 0
+      },
+      {
+        "intake": 4373.4334,
+        "processing": 618.5323,
+        "persistence": 275.9414,
+        "http": 5288.2582,
+        "retries": 0
+      },
+      {
+        "intake": 4245.974,
+        "processing": 599.6086,
+        "persistence": 317.9094,
+        "http": 5181.1512,
+        "retries": 0
+      },
+      {
+        "intake": 2782.2851,
+        "processing": 734.2556,
+        "persistence": 362.955,
+        "http": 3900.9396,
+        "retries": 0
+      },
+      {
+        "intake": 2967.1001,
+        "processing": 650.0528,
+        "persistence": 321.3345,
+        "http": 3957.6416,
+        "retries": 0
+      },
+      {
+        "intake": 3038.9636,
+        "processing": 631.4938,
+        "persistence": 326.8714,
+        "http": 4018.8279,
+        "retries": 0
+      },
+      {
+        "intake": 3090.6195,
+        "processing": 618.8848,
+        "persistence": 2980.3547,
+        "http": 6709.2205,
+        "retries": 0
+      },
+      {
+        "intake": 5591.3966,
+        "processing": 679.9147,
+        "persistence": 306.7257,
+        "http": 6595.1212,
+        "retries": 0
+      },
+      {
+        "intake": 5607.8385,
+        "processing": 1467.8832,
+        "persistence": 439.0155,
+        "http": 7540.851,
+        "retries": 0
+      },
+      {
+        "intake": 6608.6341,
+        "processing": 916.3804,
+        "persistence": 395.2543,
+        "http": 7941.3869,
+        "retries": 0
+      },
+      {
+        "intake": 4328.9432,
+        "processing": 634.0592,
+        "persistence": 350.5643,
+        "http": 5334.0765,
+        "retries": 0
+      },
+      {
+        "intake": 4334.421,
+        "processing": 707.1885,
+        "persistence": 307.8045,
+        "http": 5368.8679,
+        "retries": 0
+      },
+      {
+        "intake": 3424.8369,
+        "processing": 571.4249,
+        "persistence": 310.1649,
+        "http": 4334.0017,
+        "retries": 0
+      },
+      {
+        "intake": 2941.5278,
+        "processing": 614.9901,
+        "persistence": 386.5734,
+        "http": 3961.922,
+        "retries": 0
+      },
+      {
+        "intake": 2955.3886,
+        "processing": 641.1113,
+        "persistence": 429.1879,
+        "http": 4043.1889,
+        "retries": 0
+      },
+      {
+        "intake": 3004.3036,
+        "processing": 689.3305,
+        "persistence": 413.3649,
+        "http": 4130.0641,
+        "retries": 0
+      },
+      {
+        "intake": 3237.7767,
+        "processing": 705.2755,
+        "persistence": 399.6177,
+        "http": 4363.1488,
+        "retries": 0
+      },
+      {
+        "intake": 3346.251,
+        "processing": 646.818,
+        "persistence": 414.8233,
+        "http": 4426.9751,
+        "retries": 0
+      },
+      {
+        "intake": 3334.5071,
+        "processing": 807.077,
+        "persistence": 426.9683,
+        "http": 4591.249,
+        "retries": 0
+      },
+      {
+        "intake": 3464.6938,
+        "processing": 767.5779,
+        "persistence": 3090.3501,
+        "http": 7341.9374,
+        "retries": 0
+      },
+      {
+        "intake": 6215.24,
+        "processing": 704.7643,
+        "persistence": 439.0685,
+        "http": 7377.9933,
+        "retries": 0
+      },
+      {
+        "intake": 6302.2376,
+        "processing": 681.7698,
+        "persistence": 445.0856,
+        "http": 7445.8924,
+        "retries": 0
+      },
+      {
+        "intake": 6187.6237,
+        "processing": 779.1672,
+        "persistence": 507.2507,
+        "http": 7497.0238,
+        "retries": 0
+      },
+      {
+        "intake": 3620.0653,
+        "processing": 1051.2701,
+        "persistence": 479.2517,
+        "http": 5174.6026,
+        "retries": 0
+      },
+      {
+        "intake": 4014.6051,
+        "processing": 834.3487,
+        "persistence": 466.1715,
+        "http": 5333.1135,
+        "retries": 0
+      },
+      {
+        "intake": 4193.4447,
+        "processing": 790.5917,
+        "persistence": 455.7076,
+        "http": 5460.4033,
+        "retries": 0
+      },
+      {
+        "intake": 4150.1469,
+        "processing": 824.5828,
+        "persistence": 484.6557,
+        "http": 5479.143,
+        "retries": 0
+      },
+      {
+        "intake": 3910.0433,
+        "processing": 774.324,
+        "persistence": 484.9519,
+        "http": 5194.0575,
+        "retries": 0
+      },
+      {
+        "intake": 3882.4985,
+        "processing": 1223.2095,
+        "persistence": 480.2522,
+        "http": 5606.571,
+        "retries": 0
+      },
+      {
+        "intake": 4338.9171,
+        "processing": 742.7633,
+        "persistence": 3053.0681,
+        "http": 8155.926,
+        "retries": 0
+      },
+      {
+        "intake": 6859.8583,
+        "processing": 771.3234,
+        "persistence": 514.1353,
+        "http": 8167.5484,
+        "retries": 0
+      },
+      {
+        "intake": 6891.896,
+        "processing": 757.8522,
+        "persistence": 457.6536,
+        "http": 8127.6366,
+        "retries": 0
+      },
+      {
+        "intake": 4129.1881,
+        "processing": 953.3095,
+        "persistence": 514.0072,
+        "http": 5619.5809,
+        "retries": 0
+      },
+      {
+        "intake": 4029.7964,
+        "processing": 693.6764,
+        "persistence": 560.7353,
+        "http": 5309.7019,
+        "retries": 0
+      },
+      {
+        "intake": 6398.1388,
+        "processing": 1048.2378,
+        "persistence": 380.8364,
+        "http": 7848.5146,
+        "retries": 0
+      },
+      {
+        "intake": 3964.4652,
+        "processing": 863.0638,
+        "persistence": 515.8181,
+        "http": 5364.8042,
+        "retries": 0
+      }
+    ],
+    "offered_seconds": 60,
+    "wall_seconds": 65.57392550000804,
+    "durable_per_second": 716.7483056965109,
+    "scope": "Four concurrent batches at most, three retries on HTTP 429, rate includes drain time."
+  },
+  "reopened": {
+    "total": 10000,
+    "seq": 57002,
+    "matched": true
+  },
+  "statistics_ms": {
+    "http": {
+      "samples": 10,
+      "median": 893.34925,
+      "p95": 1500.4456,
+      "p99": 1500.4456,
+      "maximum": 1500.4456
+    },
+    "intake": {
+      "samples": 10,
+      "median": 96.8538,
+      "p95": 175.6077,
+      "p99": 175.6077,
+      "maximum": 175.6077
+    },
+    "processing": {
+      "samples": 10,
+      "median": 648.5431000000001,
+      "p95": 1173.911,
+      "p99": 1173.911,
+      "maximum": 1173.911
+    },
+    "persistence": {
+      "samples": 10,
+      "median": 158.60129999999998,
+      "p95": 351.1971,
+      "p99": 351.1971,
+      "maximum": 351.1971
+    },
+    "filtered_read": {
+      "samples": 10,
+      "median": 93.86255,
+      "p95": 168.2095,
+      "p99": 168.2095,
+      "maximum": 168.2095
+    }
+  }
+}

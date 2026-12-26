@@ -364,7 +364,7 @@ def test_global_install_same_version_denied_and_orphan_cleanup(demo, tmp_path):
     error = upload(demo.http, revised, 409)
     assert error["code"] == "PACKAGE_VERSION_CONFLICT" and error["errors"][0]["field"] == "exercise.json"
     assert demo.call() == old
-    data["version"] = "1.0.1"
+    data["version"] = "1.0.2"
     metadata.write_text(json.dumps(data), encoding="utf8")
     upgrade = build_package(source)
     upload(demo.http, upgrade, 409)

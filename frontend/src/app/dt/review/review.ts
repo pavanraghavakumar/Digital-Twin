@@ -1,0 +1,181 @@
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { JsonPipe } from '@angular/common';
+import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { DtStreamService } from '../../core/stream';
+import type { Entry, Note } from '../../core/openapi';
+import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
+import { FictionalEntryComponent } from '../../shared/playback/fictional/entry';
+import { LabelPipe, XtPipe } from '../api';
+import { OriginalReportDialogComponent } from '../fusion/report';
+import { DtDecisionService } from '../decisions/service';
+import { DtSimulationService } from '../runs/service';
+import { QueryStatusComponent, View, Workspace, timeChange, effortChange, atUTC } from '../planning/state';
+import { DtReviewService } from './service';
+import { NoteTarget, ReviewNoteDialogComponent } from './note';
+import { DeadlineAxisComponent } from '../comparisons/deadline-axis';
+import { axisEnd, axisOffset } from '../comparisons/timeline';
+
+export function timelineBounds(from:string,to:string){
+  const start=from?atUTC(from):null;
+  const end=to?atUTC(to):null;
+  if ((from&&!start) || (to&&!end))return null;
+  const first=start?Date.parse(start):-Infinity;
+  const last=end?Date.parse(end):Infinity;
+  return first<=last?{first,last}:null;
+}
+
+function objectFields(value:unknown):Record<string,unknown>{
+  return value && typeof value==='object' && !Array.isArray(value)?value as Record<string,unknown>:{};
+}
+
+export function sourceFields(row:Record<string,unknown>){
+  const sources=objectFields(row['field_sources']);
+  return Object.entries(objectFields(row['fields'])).map(([name,value])=>{
+    const source=objectFields(sources[name]);
+    return {name,value:value==null?'Unknown':typeof value==='object'?JSON.stringify(value):String(value),
+      source:source['source'],freshness:source['freshness'],report:source['report_id'],
+      observed:typeof source['observed_xt']==='string'?source['observed_xt']:null,
+      received:typeof source['received_xt']==='string'?source['received_xt']:null};
+  });
+}
+
+export function adjacent(times:number[],at:number,direction:1|-1) {
+  return (direction===1?times:[...times].reverse()).find(t=>(t-at)*direction>0);
+}
+export function minutesRemaining(value:number|null) {
+  if (value==null) return 'No outcome observed';
+  if (value===0) return 'On deadline';
+  return Math.abs(value)+' min '+(value>0?'remaining':'late');
+}
+
+@Component({
+  selector:'app-review-page',host:{class:'planning'},
+  imports:[JsonPipe,RouterLink,LabelPipe,XtPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,FictionalEntryComponent,DeadlineAxisComponent],
+  templateUrl:'./review.html',
+  styles:`
+    .review-rows {max-height:27rem;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:4px 8px 4px 4px}
+    .review-rows:focus-visible {outline-offset:0}
+    .review-rows article.at-cursor {background:#152841;box-shadow:inset 3px 0 var(--blue);padding:.75rem}
+    .review-rows .receipt {font-size:13px;color:var(--muted)}
+    .review-rows button.quiet {text-align:left;justify-content:flex-start;padding-inline:6px}
+    .review-rows details {margin-block-start:8px}
+    .provenance {margin:0 0 8px;border-top:1px solid var(--line);padding-top:8px}
+    .provenance dt {font-size:13px;color:var(--muted)}
+    .provenance dd {margin:0}
+    .provenance .soft {display:block}
+    .history .history-grid {margin-block-start:14px}
+    .history .history-grid > div {min-width:0}
+    .history h3 {font-size:16px;margin:0 0 10px}
+    .historical-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(218px,100%),1fr));align-items:end;gap:10px 14px;margin-block:16px}
+    .historical-filters button {justify-self:start;min-height:44px}
+    .compare-times {margin-block:16px}
+    .time-row {display:grid;grid-template-columns:5.5rem minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+    .time-row .timeline-rail {margin-block:4px}
+    .time-row .deadline {transform:translateX(-1px)}
+    .time-row app-deadline-axis {margin-block-start:0}
+    .note {padding:12px 0;border-top:1px solid var(--line)}
+    .note:last-child {padding-bottom:0}
+    .review-rows article {padding:.75rem 0;border-bottom:1px solid var(--line)}
+    .review-rows article:first-child {padding-top:0}
+    .review-rows article p {margin:.35rem 0}
+    .cursor {font-variant-numeric:tabular-nums;color:var(--blue)}
+    .at {width:100%;accent-color:var(--blue);min-height:44px}
+    .history {margin-top:1rem}
+    .history[open] {border-block-start:1px solid var(--line);padding-top:1rem}
+  `,
+})
+export class ReviewPageComponent {
+  readonly ws=new Workspace();
+  private service=inject(DtReviewService);
+  private decisions=inject(DtDecisionService);
+  private simulation=inject(DtSimulationService);
+  private stream=inject(DtStreamService);
+  private params=toSignal(inject(ActivatedRoute).queryParamMap,{requireSync:true});
+  readonly history=new View(()=>this.decisions.list(),undefined,true);
+  private pinned=signal('');
+  readonly id=computed(()=>this.params().get('decision')??this.pinned());
+  constructor(){
+    // A newer decision must not silently replace a reviewer’s selected revision.
+    effect(()=>{
+      const explicit=this.params().get('decision');
+      const current=this.history.value()?.find(d=>d.current)?.id;
+      if(explicit)this.pinned.set(explicit);
+      else if(!this.pinned() && current)this.pinned.set(current);
+    });
+  }
+  readonly execution=computed(()=>this.params().get('execution')??'');
+  readonly attempts=new View(()=>this.id()?this.decisions.attempts(this.id()):of([]),this.id,true);
+  readonly review=new View(()=>this.id()?this.service.review(this.id(),this.execution()):of(null),()=>this.id()+'|'+this.execution(),true);
+  readonly primary=computed(()=>this.review.value()?.decision.primary_run_id??'');
+  readonly projection=new View(()=>this.primary()?this.simulation.run(this.primary()):of(null),this.primary);
+  readonly notes=new View(()=>this.service.notes(),undefined,true);
+  readonly timeline=new View(()=>this.service.timeline(),undefined,true);
+  readonly kind=signal('');
+  readonly from=signal('');
+  readonly to=signal('');
+  readonly skipped=signal(false);
+  readonly at=signal<number|null>(null);
+  readonly filterKinds=['report','event','decision','execution','outcome','assumption','note'];
+  readonly first=computed(()=>Math.min(...(this.timeline.value()??[]).map(item=>Date.parse(item.receipt_xt)),this.last()));
+  readonly last=computed(()=>Date.parse(this.stream.status.value()?.clock_xt??''));
+  readonly bounds=computed(()=>timelineBounds(this.from(),this.to()));
+  readonly filtered=computed(()=>{
+    const bounds=this.bounds();
+    if(!bounds)return [];
+    return (this.timeline.value()??[]).filter(row=>(!this.kind() || row.kind===this.kind()) &&
+      Date.parse(row.receipt_xt)>=bounds.first && Date.parse(row.receipt_xt)<=bounds.last);
+  });
+  clearFilters(){this.from.set('');this.to.set('');this.kind.set('');}
+  readonly events=computed(()=>Array.from(new Set(this.filtered().map(row=>Date.parse(row.receipt_xt)))).sort((a,b)=>a-b));
+  readonly cursor=computed(()=>this.at()??(this.review.value()?Date.parse(this.review.value()!.decision.decided_xt):this.last()));
+  readonly instant=computed(()=>new Date(this.cursor()).toISOString());
+  readonly picture=new View(()=>this.service.replay(this.instant()),this.instant,true);
+  readonly rows=computed(()=>this.picture.value()?.records.map(record=>({record,fields:sourceFields(record)}))??[]);
+  readonly chartStart=computed(()=>Date.parse(this.projection.value()?.baseline_xt??''));
+  readonly chartEnd=computed(()=>{
+    const r=this.review.value();
+    return axisEnd(this.projection.value()?.horizon_xt,r?.deadline_xt,r?.projected_finish_xt,r?.actual_finish_xt);
+  });
+  readonly projectedWidth=computed(()=>this.width(this.review.value()?.projected_finish_xt));
+  readonly actualWidth=computed(()=>this.width(this.review.value()?.actual_finish_xt));
+  readonly deadline=computed(()=>this.width(this.review.value()?.deadline_xt));
+  readonly remaining=minutesRemaining;
+  readonly time=timeChange;
+  readonly effort=effortChange;
+  readonly newer=computed(()=>this.timeline.value()?.some(row=>Date.parse(row.receipt_xt)>this.cursor())??false);
+  elapsed(start:string,end:string){return (Date.parse(end)-Date.parse(start))/60_000;}
+  readonly string=String;
+  readonly parse=Date.parse;
+  readonly canWrite=computed(()=>this.ws.can('dt.review.write'));
+  width(end?:string|null){
+    return axisOffset(this.chartStart(),this.chartEnd(),end);
+  }
+  select(decision:string,execution=''){
+    if (decision!==this.id())this.at.set(null);
+    this.ws.go(['review'],{decision,...(execution?{execution}:{})});
+  }
+  event(direction:1|-1){return adjacent(this.events(),this.cursor(),direction);}
+  step(direction:1|-1){
+    const time=this.event(direction);
+    if(time!==undefined)this.at.set(time);
+  }
+  report(id:unknown){
+    if(typeof id==='string')this.ws.dialogs.open(OriginalReportDialogComponent,{data:id,width:'42rem',maxWidth:'96vw'});
+  }
+  note(target:NoteTarget){
+    if(!this.canWrite())return;
+    this.ws.dialogs.open(ReviewNoteDialogComponent,{data:target,width:'36rem',maxWidth:'96vw',autoFocus:'first-tabbable'})
+      .afterClosed().pipe(takeUntilDestroyed(this.ws.destroy)).subscribe(saved=>{
+        if(saved){this.notes.refresh();this.timeline.refresh();this.picture.refresh();}
+      });
+  }
+  correct(note:Note){
+    this.note({label:'Correction · '+(note.decision_id??note.event_entity_id),decision_id:note.decision_id??null,
+      event_entity_id:note.event_entity_id??null,prior:note});
+  }
+  annotate(row:Entry){
+    if(row.kind==='event' && row.entity_id)this.note({label:row.label,event_entity_id:row.entity_id});
+  }
+}

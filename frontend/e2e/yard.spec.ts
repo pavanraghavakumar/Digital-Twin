@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { captureScreen } from './screen-capture';
 
 test.skip(!!process.env['AIMI_BASE_URL'], 'Only use the local disposable yard and test accounts.');
 test.use({trace:'off',screenshot:'off',video:'off',actionTimeout:10_000});
@@ -30,6 +31,7 @@ test('Glass Yard uses checked local resources, linked evidence and a read-only d
   await expect(page.getByRole('img',{name:/Interactive local 3D/})).toBeVisible();
   await expect(page.getByText(/14 people · 12 vehicles/)).toBeVisible();
   await expect(page.getByRole('heading',{name:'Portable generator 01'})).toBeVisible();
+  await captureScreen(page,'glass-yard');
   await button(page,'Open report history').click();
   await expect(page.getByRole('button',{name:/Original GY-GEN-01-/}).first()).toBeVisible();
   await button(page,'Close evidence').click();
@@ -78,6 +80,7 @@ test('No-WebGL keyboard fallback keeps the same reduced-motion stills and select
   await button(page,'Yard tour · Scripted').press('Enter');
   await seek(page,40);
   await expect(page.getByText('Mechanic 01 · Operate the generator panel',{exact:true})).toBeVisible();
+  await captureScreen(page,'glass-yard-fallback');
   await button(page,'Retry in Low detail').click();
   await expect(page.getByRole('slider')).toHaveValue('40');
   await expect(page.getByRole('heading',{name:'Mechanic 01'})).toBeVisible();
@@ -131,6 +134,7 @@ test('A committed Yard feed supplies time-bounded track replay for two movers',a
   await button(page,'4×').click();
   await expect(button(page,'4×')).toHaveAttribute('aria-pressed','true');
   await button(page,'Start').click();
+  await expect(page.locator('app-feed-control').getByRole('button',{name:'Pause',exact:true})).toBeVisible();
   await expect(page.locator('.detail')).toContainText(/GY-LOC · observed 09:(?:1[0257]|[2-4][0257]):/, {timeout:35000});
   await page.locator('app-feed-control').getByRole('button',{name:'Pause',exact:true}).click();
   await expect(button(page,'Start')).toBeVisible();

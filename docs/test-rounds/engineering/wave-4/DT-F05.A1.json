@@ -1,0 +1,20 @@
+{
+  "criterion": "DT-F05.A1",
+  "build": "bdaee720e5e8c7fbb480b8b804b5a396ee4f48e8a60e56a6a75818331070eaec",
+  "generation": "195b0269-9126-4b7d-9083-ef7e7a7f829b",
+  "package_sha256": "c1e2bc6dd6b7e21ef3a14e389984124efe84453ecffb3217e265f4d3e5ff9238",
+  "data_origin": "synthetic",
+  "captured_at": 1798276813467,
+  "observed": {
+    "feasible_count": 2,
+    "durations_min": [
+      30,
+      20
+    ],
+    "staff_min": [
+      30,
+      40
+    ],
+    "rationales_present": true
+  }
+}

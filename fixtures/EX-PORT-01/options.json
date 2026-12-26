@@ -1,0 +1,1 @@
+[{"name":"Service crew of 3","is_reference":true,"plan":[{"code":"SERVICE","staff":3,"duration_min":28,"predecessors":[]}]},{"name":"Service crew of 4","is_reference":false,"plan":[{"code":"SERVICE","staff":4,"duration_min":20,"predecessors":[]}]}]

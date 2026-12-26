@@ -40,6 +40,42 @@ async function narrow(page:Page) {
   expect(audit.violations.map(v => [v.id,v.nodes.map(n=>n.target)])).toEqual([]);
 }
 
+test('sidebar, mobile drawer and local directory filters keep account actions accessible', async ({page}) => {
+  await login(page,'manager','Users');
+  const rows = page.locator('.directory tbody tr');
+  await expect(rows.first()).toBeVisible();
+  const total = await rows.count();
+  const due = rows.filter({hasText:'Password change due'});
+  const dueCount = await due.count();
+  expect(dueCount).toBeGreaterThan(0);
+  expect(dueCount).toBeLessThan(total);
+  await button(page,'Collapse sidebar').click();
+  await expect(link(page,'Users')).toHaveAttribute('aria-current','page');
+  await link(page,'Settings').click();
+  await expect(heading(page,'Settings')).toBeVisible();
+  await button(page,'Expand sidebar').click();
+  await link(page,'Users').click();
+  await page.getByRole('button',{name:/Password change due \d+/}).click();
+  await expect(rows).toHaveCount(dueCount);
+  await expect(due).toHaveCount(dueCount);
+  await due.first().locator('summary').click();
+  await expect(due.first().getByText(/Version \d+/)).toBeVisible();
+  await button(page,'Clear').click();
+  await expect(rows).toHaveCount(total);
+  await page.setViewportSize({width:390,height:844});
+  const menu = button(page,'Open navigation');
+  await menu.click();
+  await expect(page.getByRole('dialog',{name:'Navigation'})).toBeVisible();
+  await expect(link(page,'Audit history')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await link(page,'Settings').click();
+  await expect(heading(page,'Settings')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(menu).toBeFocused();
+});
+
 test('real bootstrap, lockout, replacement challenge and neutral rejection', async ({page}) => {
   let requests = 0;
   page.on('request',request => {if (request.url().endsWith('/auth/bootstrap')) requests++;});
@@ -177,9 +213,15 @@ test('an administrator manages accounts, and auditor links and data remain unava
   await expect(dialog).toHaveCount(0);
   await expect(create).toBeFocused();
   await create.click();
+  await expect(dialog.getByLabel('Username')).toBeFocused();
   await dialog.getByLabel('Username').fill('MANAGER');
   await dialog.getByLabel('Display name').fill('Demo operator');
   await dialog.getByLabel('Temporary password').fill(randomBytes(20).toString('hex'));
+  await expect(dialog.getByLabel('Temporary password')).toBeFocused();
+  // Keep even disposable credentials out of assertion output.
+  expect(await dialog.getByLabel('Username').evaluate((e:HTMLInputElement)=>e.value==='MANAGER')).toBe(true);
+  expect(await dialog.getByLabel('Temporary password').evaluate((e:HTMLInputElement)=>
+    e.type==='password' && e.value.length===40)).toBe(true);
   await dialog.getByLabel('Reason').fill('Requested for rehearsal');
   await dialog.getByRole('button',{name:'Create user'}).click();
   await expect(dialog.getByText(/Names are case-insensitive/)).toBeVisible();

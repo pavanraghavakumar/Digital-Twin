@@ -1,0 +1,65 @@
+<div class="intro">
+  <div><div class="eyebrow">Compare plans</div><h1>{{data.value()?.comparison?.name || 'Comparison'}}</h1></div>
+  <a [routerLink]="ws.link('comparisons')" [queryParams]="ws.query">All comparisons</a>
+</div>
+<app-query-status [view]="data" label="comparison"/>
+@if(data.value();as page){
+  <div class="plan-stack">
+    @if(headline()){<p class="notice">{{headline()}}</p>}
+    <section class="panel">
+      <div class="panel-heading"><div><h2>Deadline and effort</h2><p>All times on one exercise clock. The amber line marks each deadline.</p></div>
+        <app-basis-label basis="projected"/></div>
+      @for(row of rows();track row.run_id){
+        @let projection=run(row.run_id);
+        <article class="run-row">
+          <div class="wide-link">
+            <h3>{{row.plan_name}} v{{projection?.version_no}}
+              @if(row.run_id===page.comparison.reference_run_id){<span class="badge">Reference</span>}
+              @if(row.rank!=null){<span class="heading-tag"> · Rank {{row.rank}}</span>}
+            </h3>
+            <div class="actions">
+              <a [routerLink]="ws.link('runs',row.run_id)" [queryParams]="ws.query">Run details</a>
+              @if(row.status==='succeeded'){<app-playback-launcher [id]="row.run_id" [name]="row.plan_name" [choices]="replayIds()"/>}
+            </div>
+          </div>
+          <p>{{projection?.baseline_name}} · {{projection?.objective_name}} · {{projection?.case_id || 'Original conditions'}}</p>
+          <app-deadline-axis [start]="start()" [end]="end()" [deadline]="row.deadline_xt"/>
+          <div class="timeline-rail" aria-hidden="true">
+            @for(a of row.activities;track a.activity_code){
+              @if(a.start_xt && a.finish_xt){<span class="segment" [style.left.%]="offset(a.start_xt)" [style.width.%]="offset(a.finish_xt)-offset(a.start_xt)"></span>}
+            }
+            <span class="deadline" [style.left.%]="offset(row.deadline_xt)"></span>
+          </div>
+          <div class="wide-link">
+            <strong>{{row.finish_xt?(row.finish_xt|xt):'No finish'}} · {{margin(row.finish_xt,row.deadline_xt)}}</strong>
+            <span>{{row.staff_min|effort}} · {{row.staff_min|effort:true}}</span>
+            <strong [class.good]="row.objective_met" [class.miss]="row.objective_met===false">{{row.objective_met==null?(row.status|label):(row.objective_met?'Met':'Missed')}}</strong>
+          </div>
+          @if(!row.matched){
+            <p class="warning">Different conditions · Unranked</p>
+            @for(diff of row.differences;track diff.field){
+              <p>{{diff.field|label}} · Reference {{diff.reference|json}} · This run {{diff.value|json}}</p>
+            }
+          } @else if(row.run_id!==page.comparison.reference_run_id){
+            <p>{{time(row.delta_min)}} · {{effort(row.delta_staff_min)}} relative to the reference</p>
+          }
+          @for(reason of row.failure_reasons;track reason){<p class="warning">{{reason|label}}</p>}
+          <details>
+            <summary>Constraints, gaps and milestones</summary>
+            <p>{{projection?.resources?.max_concurrent_staff ?? 'Unspecified'}} concurrent staff · {{projection?.resources?.max_staff_min ?? 'Unspecified'}} staff-minutes</p>
+            <a [routerLink]="ws.link('baselines')" [queryParams]="{generation:ws.scope.generation,baseline:row.baseline_id}">Inspect {{baseline(row.baseline_id)?.gaps?.length}} evidence gaps</a>
+            @for(a of row.activities;track a.activity_code){
+              <p>{{a.activity_code}} · {{a.status|label}} · {{a.start_xt|xt}} – {{a.finish_xt|xt}} · {{a.staff}} staff</p>
+            }
+          </details>
+        </article>
+      }
+    </section>
+    @if(ws.can('dt.decision.record')){
+      @for(key of [id()];track key){
+        <app-decision-form [head]="head()" [runs]="page.runs" [comparison]="page.comparison"
+          [ready]="data.state()==='ready'" (reload)="data.refresh()"/>
+      }
+    }
+  </div>
+}

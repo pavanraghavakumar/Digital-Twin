@@ -1,67 +1,111 @@
 <div class="intro">
-  <div><div class="eyebrow">Administration</div><h1>Users</h1></div>
-  <button class="primary" type="button" [disabled]="records.state() !== 'ready'" (click)="open('create')">Create user</button>
+  <div><h1>Users</h1><p class="subtitle">Manage accounts, roles and exercise access.</p></div>
+  <button class="primary" type="button" [disabled]="records.state() !== 'ready'" (click)="open('create')">
+    <app-icon name="addUser"/>Create user
+  </button>
 </div>
+@if (records.value(); as page) {
+  @if (page.items.length < page.total || directory.filters()['q']) {
+    <p class="summary-note">{{ page.items.length < page.total ? 'Accounts on this page' : 'Search results' }}</p>
+  }
+  <div class="summaries" role="group" aria-label="Filter accounts on this page">
+    @for (item of segments; track item.key; let i = $index) {
+      <button type="button" [attr.data-filter]="item.key" [attr.aria-pressed]="segment() === item"
+        [disabled]="records.busy()" (click)="segment.set(item)">
+        <span class="tile-icon"><app-icon [name]="item.icon"/></span>
+        <span class="stat"><span>{{ item.label }}</span><strong>{{ counts()[i] }}</strong></span>
+      </button>
+    }
+  </div>
+}
 <section class="panel" aria-label="User directory">
   <form class="toolbar" [formGroup]="form" (ngSubmit)="find()">
-    <label>Find a user
-      <input formControlName="search" type="search" placeholder="Username, display name or ID" autocomplete="off">
-      @if (search.invalid && search.touched) { <span class="field-error" role="alert">Use at most 120 characters.</span> }
+    <label>
+      <span class="sr-only">Find a user</span>
+      <app-icon name="search"/>
+      <input formControlName="search" type="search" placeholder="Name, username or ID" autocomplete="off">
     </label>
-    <button class="primary" [disabled]="records.busy()">Search</button>
-    <button class="quiet" type="button" (click)="search.reset(); find()" [disabled]="records.busy()">Clear</button>
-    <button class="quiet" type="button" [disabled]="records.busy()" (click)="records.problem() ? directory.retry() : directory.refresh()">
-      {{ records.problem() ? 'Retry' : 'Refresh' }}
-    </button>
+    <button class="outline" [disabled]="records.busy()">Search</button>
+    @if (search.value || directory.filters()['q'] || segment().key !== 'all') {
+      <button class="quiet" type="button" (click)="clear()" [disabled]="records.busy()">Clear</button>
+    }
+    <div class="verification">
+      @if (records.busy()) { <span role="status">{{ records.checked() ? 'Refreshing…' : 'Loading…' }}</span> }
+      @else if (records.checked(); as checked) { <span>Last verified <time>{{ checked | date:'HH:mm:ss' }}</time></span> }
+      <button class="outline" type="button" [disabled]="records.busy()" (click)="records.problem() ? directory.retry() : directory.refresh()">
+        <app-icon name="refresh"/>{{ records.problem() ? 'Retry' : 'Refresh' }}
+      </button>
+    </div>
+    @if (search.invalid && search.touched) { <span class="field-error" role="alert">Use at most 120 characters.</span> }
   </form>
   @if (message()) { <p class="status inset" role="status">{{ message() }}</p> }
-  <app-load-status [state]="records" />
+  @if (records.problem(); as problem) { <app-problem-panel [problem]="problem" [stale]="records.state() === 'stale'"/> }
   @if (records.value(); as page) {
-    @if (page.items.length) {
+    @if (rows().length) {
+      @if (page.next_cursor || directory.previous().length) {
+        <button class="quiet pager-jump" type="button" (click)="pager.focus()">Jump to page controls</button>
+      }
       <table class="comparison directory">
         <caption class="sr-only">Accounts, active role assignments and management actions</caption>
-        <thead><tr><th>User</th><th>Account</th><th>Active roles and scopes</th><th>Actions</th></tr></thead>
+        <thead><tr><th>User</th><th>Status</th><th>Roles and scopes</th><th>Actions</th></tr></thead>
         <tbody>
-          @for (user of page.items; track user.id) {
+          @for (row of rows(); track row.user.id) {
+            @let user = row.user;
             <tr>
               <th scope="row">
-                <strong>{{ user.display_name }}</strong>
-                <span class="secondary">{{ user.username }}</span>
-                <span class="secondary code">{{ user.id }}</span>
+                <details>
+                  <summary>
+                    <span class="sr-only">Account details for </span>
+                    <span class="avatar" [attr.data-tone]="user.username.charCodeAt(0) % 5" aria-hidden="true">
+                      @if (user.service_account) { <app-icon name="server"/> } @else { {{ initials(user.display_name) }} }
+                    </span>
+                    <span class="identity"><strong>{{ user.display_name }}</strong><span>{{ '@' + user.username }}</span></span>
+                    <app-icon name="right"/>
+                  </summary>
+                  <div class="code">ID {{ user.id }}<br>Version {{ user.version }}
+                    @for (role of row.roles; track role.code) { <br>{{ role.code }} }
+                  </div>
+                </details>
               </th>
               <td>
-                <span class="status" [class.warning]="user.status === 'disabled'">{{ user.status === 'active' ? 'Active' : 'Disabled' }}</span>
-                @if (user.must_change_password) { <span class="secondary">Password change due</span> }
-                <span class="secondary">Version {{ user.version }}</span>
+                <span class="status" [class.disabled]="user.status === 'disabled'">{{ user.status === 'active' ? 'Active' : 'Disabled' }}</span>
+                @if (user.must_change_password) { <span class="due"><app-icon name="key"/>Password change due</span> }
               </td>
               <td>
-                @for (grant of user.grants; track grant.id) {
-                  <div class="grant">
-                    <div><strong>{{ grant.role_code }}</strong>
-                      <span class="secondary">{{ scopeName(grant.scope_id, page.scopes) }}</span>
+                @for (role of row.roles; track role.code) {
+                  <div class="role-line">
+                    <span class="role" [attr.data-role]="role.code" [title]="role.code">{{ role.name }}</span>
+                    <div class="scopes">
+                      @for (grant of role.grants; track grant.id) {
+                        @let scope = scopeName(grant.scope_id, page.scopes);
+                        <div class="scope">
+                          <span>{{ scope }}</span>
+                          @if (auth.allowed('core.role.manage')) {
+                            <button class="icon-button revoke" type="button" [disabled]="records.state() !== 'ready'"
+                              [matTooltip]="'Revoke ' + role.name + ' for ' + scope"
+                              [attr.aria-label]="'Revoke ' + role.code + ' for ' + user.username + ' in ' + scope"
+                              (click)="open('revoke', user, grant)"><app-icon name="close"/></button>
+                          }
+                        </div>
+                      }
                     </div>
-                    @if (auth.allowed('core.role.manage')) {
-                      <button class="quiet" type="button" [disabled]="records.state() !== 'ready'"
-                        [attr.aria-label]="'Revoke ' + grant.role_code + ' for ' + user.username + ' in ' + scopeName(grant.scope_id, page.scopes)"
-                        (click)="open('revoke',user,grant)">Revoke</button>
-                    }
                   </div>
                 } @empty { <span class="muted">No active roles</span> }
               </td>
               <td>
                 <div class="actions">
-                  <button type="button" class="quiet" [disabled]="records.state() !== 'ready'"
-                    [attr.aria-label]="'Edit ' + user.username" (click)="open('edit',user)">Edit</button>
+                  <button type="button" class="icon-button" [disabled]="records.state() !== 'ready'"
+                    matTooltip="Edit user" [attr.aria-label]="'Edit ' + user.username" (click)="open('edit',user)"><app-icon name="edit"/><span>Edit</span></button>
                   @if (auth.allowed('core.role.manage') && user.status === 'active') {
-                    <button type="button" class="quiet" [disabled]="records.state() !== 'ready'"
-                      [attr.aria-label]="'Grant role to ' + user.username" (click)="open('grant',user)">Grant role</button>
+                    <button type="button" class="icon-button" [disabled]="records.state() !== 'ready'"
+                      matTooltip="Grant role" [attr.aria-label]="'Grant role to ' + user.username" (click)="open('grant',user)"><app-icon name="grant"/><span>Grant role</span></button>
                   }
                   @if (user.status === 'active') {
-                    <button type="button" class="danger" [disabled]="records.state() !== 'ready'"
-                      [attr.aria-label]="'Disable ' + user.username" (click)="open('disable',user)">Disable</button>
+                    <button type="button" class="icon-button danger" [disabled]="records.state() !== 'ready'"
+                      matTooltip="Disable user" [attr.aria-label]="'Disable ' + user.username" (click)="open('disable',user)"><app-icon name="disabled"/><span>Disable</span></button>
                   } @else {
-                    <button type="button" class="quiet" [disabled]="records.state() !== 'ready'"
-                      [attr.aria-label]="'Enable ' + user.username" (click)="open('enable',user)">Enable</button>
+                    <button type="button" class="icon-button enable" [disabled]="records.state() !== 'ready'"
+                      matTooltip="Enable user" [attr.aria-label]="'Enable ' + user.username" (click)="open('enable',user)"><app-icon name="active"/><span>Enable</span></button>
                   }
                 </div>
               </td>
@@ -69,7 +113,11 @@
           }
         </tbody>
       </table>
+    } @else if (page.items.length) {
+      <p class="empty" role="status">No users on this page match the selected status.
+        <button type="button" class="quiet" (click)="segment.set(segments[0])">Show all users</button>
+      </p>
     } @else { <p class="empty" role="status">No matching users. Clear the search to see all accounts.</p> }
-    <app-pager [results]="directory" />
+    <div #pager tabindex="-1"><app-pager [results]="directory" /></div>
   }
 </section>

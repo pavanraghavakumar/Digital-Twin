@@ -1,0 +1,129 @@
+import { Component, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { DatePipe } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { forkJoin, of } from 'rxjs';
+import { LabelPipe,XtPipe } from '../api';
+import { DtOptionService, Option, Version } from '../options/service';
+import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace } from '../planning/state';
+import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
+import { RunInputsComponent } from './inputs';
+import { Catalog, DtSimulationService } from './service';
+
+@Component({
+  selector:'app-run-setup',
+  imports:[ReactiveFormsModule,RunInputsComponent,QueryStatusComponent,SubmitProblemComponent],
+  template:`
+    <section class="panel paper plan-stack">
+      <h2>Set up a projection</h2>
+      <div class="plan-form">
+        <label>Option
+          <select [formControl]="option" (change)="chooseHead()">
+            <option value="">Choose an option</option>
+            @for(item of options();track item.id){<option [value]="item.id">{{item.name}}{{item.status==='dismissed'?' · Dismissed':''}}</option>}
+          </select>
+        </label>
+        <label>Option version
+          <select [formControl]="version">
+            <option value="">Choose a version</option>
+            @for(item of versions.value();track item.id){
+              <option [value]="item.id">v{{item.version_no}} · {{item.rationale.reason}}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <app-query-status [view]="versions" label="version history"/>
+      @if(selected();as item){
+        <div class="notice">
+          <strong>{{chosen()?.name}} v{{item.version_no}}</strong> · {{item.plan.length}} activities
+          <div class="small-code">{{item.id}}</div>
+        </div>
+      } @else if(versions.state()==='ready'){<p class="warning">Select a saved option and version. Unavailable choices cannot be submitted.</p>}
+      <app-run-inputs purpose="run" [catalog]="catalog()" [initial]="initial" [problem]="submit.problem()"/>
+      <app-submit-problem [problem]="submit.problem()"/>
+      <div><button type="button" class="primary" [disabled]="submit.busy() || !ready() || versions.state()!=='ready' || !selected()" (click)="run()">
+        {{submit.busy()?'Submitting…':'Run projection'}}
+      </button></div>
+    </section>`,
+})
+export class RunSetupComponent implements OnInit {
+  readonly catalog=input.required<Catalog>();
+  readonly options=input.required<Option[]>();
+  readonly ready=input.required<boolean>();
+  private readonly params=inject(ActivatedRoute).snapshot.queryParamMap;
+  readonly initial=this.params.get('baseline')??'';
+  private ws=new Workspace();
+  private api=inject(DtSimulationService);
+  private library=inject(DtOptionService);
+  readonly submit=new Action();
+  readonly option=new FormControl('',{nonNullable:true});
+  readonly version=new FormControl('',{nonNullable:true});
+  readonly inputs=viewChild.required(RunInputsComponent);
+  private selectedOption=toSignal(this.option.valueChanges,{initialValue:''});
+  readonly versions=new View(()=>this.selectedOption()?this.library.versions(this.selectedOption()):of([] as Version[]),this.selectedOption);
+  ngOnInit(){
+    const saved=this.options().find(o=>o.is_reference) ?? this.options()[0];
+    this.option.setValue(this.params.get('option') ?? saved?.id ?? '');
+    this.version.setValue(this.params.get('version') ?? this.chosen()?.head.id ?? '');
+  }
+  chosen(){return this.options().find(item=>item.id===this.option.value);}
+  chooseHead(){this.version.setValue(this.chosen()?.head.id ?? '');}
+  selected(){return this.chosen() && this.versions.value()?.find(v=>v.id===this.version.value && v.option_id===this.option.value);}
+  run(){
+    if(!this.ready() || this.submit.busy() || !this.ws.can('dt.run.execute'))return;
+    const inputs=this.inputs().read();
+    const selected=this.selected();
+    if(!inputs || !selected || this.versions.state()!=='ready')return;
+    this.submit.run(this.api.queue({...inputs,option_version_id:selected.id}),run=>{
+      this.inputs().forget();
+      this.ws.go(['runs',run.id]);
+    });
+  }
+}
+
+@Component({
+  selector:'app-runs',host:{class:'planning'},
+  imports:[RunSetupComponent,DatePipe,XtPipe,LabelPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,RouterLink],
+  template:`
+    <div class="intro"><div><div class="eyebrow">Planning · Simulations</div><h1>Runs</h1></div>
+      @if((runs.value()?.length ?? 0)>1){<a [routerLink]="ws.link('comparisons')" [queryParams]="ws.query">Compare plans</a>}
+    </div>
+    @if(ws.can('dt.run.execute')){
+      <app-query-status [view]="inputs" label="run setup"/>
+      @if(inputs.value();as data) {
+        @if(data.catalog.baselines.length && data.options.length && data.catalog.objectives.length) {
+          <app-run-setup [catalog]="data.catalog" [options]="data.options" [ready]="inputs.state()==='ready'"/>
+        } @else {
+          <p class="notice">A run needs a saved baseline, an objective and a saved option.
+            <a [routerLink]="ws.link('baselines')" [queryParams]="ws.query">Open baselines</a>
+            <a [routerLink]="ws.link('options')" [queryParams]="ws.query">Open options</a>
+          </p>
+        }
+      }
+    }
+    <div class="intro"><h2>Run history</h2><button class="quiet" type="button" (click)="runs.refresh()">Refresh runs</button></div>
+    <app-query-status [view]="runs" label="runs"/>
+    @if(runs.value();as list){
+      <section class="panel">
+        @for(r of list;track r.id){
+          <div class="run-row">
+            <div class="wide-link"><a [routerLink]="ws.link('runs',r.id)" [queryParams]="ws.query">{{r.option_name}} v{{r.version_no}} · {{r.baseline_name}}</a>
+              <span>{{r.status | label}} · {{r.created_at | date:'medium'}} local</span></div>
+            <app-basis-label basis="projected"/>
+            @if(r.status==='succeeded'){ {{r.completion_xt ? (r.completion_xt|xt) : 'No finish'}} · {{r.staff_min|effort}} · {{r.objective_met?'Met':'Missed'}} }
+            @else { {{r.error_code || r.progress}} }
+            <span class="small-code">{{r.id}}</span>
+          </div>
+        } @empty {<p class="empty">No runs have been submitted.</p>}
+      </section>
+    }`,
+})
+export class RunListPageComponent {
+  readonly ws=new Workspace();
+  private api=inject(DtSimulationService);
+  private options=inject(DtOptionService);
+  readonly runs=new View(()=>this.api.runs(),()=>'',true);
+  readonly inputs=new View(()=>this.ws.can('dt.run.execute')?
+    forkJoin({catalog:this.api.catalog(),options:this.options.list()}):of(null),()=>'',true);
+}

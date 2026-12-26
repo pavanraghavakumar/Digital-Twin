@@ -62,6 +62,12 @@
         <div class="source-row">
           <strong>{{row.field_code | label}} · {{row.applied_to_current ? 'Applied' : 'Historical only'}}</strong>
           <span>{{row.old_value | label}} → {{row.new_value | label}}</span>
+          @if(row.position_action){
+            <span>{{row.source}} · Position {{row.position_action}}
+              @if(row.previous_point_m){ · Previous {{row.previous_point_m.join(', ')}} m}
+              @if(row.replacement_point_m){ · Replacement {{row.replacement_point_m.join(', ')}} m}
+            </span>
+          }
           <span>Observed {{row.observed_xt | xt}} · Received {{row.received_xt | xt}}</span>
           <button type="button" class="quiet" (click)="report(row.cause_report_id)">Open source report</button>
         </div>

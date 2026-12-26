@@ -1,0 +1,146 @@
+{
+  "data_origin": "synthetic",
+  "mode": "automated HTTP",
+  "walkthroughs": [
+    {
+      "plan": "Fast",
+      "elapsed_seconds": 35.137,
+      "generation": "009408bb-5183-4e84-ac4c-57175c173d75",
+      "decision_id": "94ae6e49-2708-4f7b-9c33-882cb2a11840",
+      "decided_xt": "2026-12-25T09:30:00.000Z",
+      "execution_id": "8b69489c-8d1e-4cd5-82b5-a7c0826e5cfa",
+      "note_id": "523c14fd-0b41-4de5-bd2e-a6628d0c6ad9",
+      "note_xt": "2026-12-25T09:54:00.000Z",
+      "follow_up_id": "bd991edb-c52d-41fc-bdc8-e788e3c3b690",
+      "follow_up_due": "2027-01-02",
+      "actual_finish_xt": "2026-12-25T09:54:00.000Z",
+      "staff_min": 136,
+      "remaining_min": 6,
+      "snapshots": [
+        "2c5bfc54562e51ab250a4356fa5df6fd45d8068a6ee3a3e5f9b83b72f8adb45c",
+        "388e680ef2c3e648e64614b98a5b1f8e5751cba0a4a23967eb8c9e03f8339278"
+      ],
+      "projections": {
+        "Current": {
+          "completion_xt": "2026-12-25T10:15:00.000Z",
+          "staff_min": 75,
+          "objective_met": false,
+          "result_sha256": "547a06786fdfe4c21e29e664ca7692216017eee0c27d834918f1b352de406c18",
+          "speed_ratio": 11537.463104154449,
+          "elapsed_us": 312027
+        },
+        "Fast": {
+          "completion_xt": "2026-12-25T09:50:00.000Z",
+          "staff_min": 120,
+          "objective_met": true,
+          "result_sha256": "dbc27a903d79b15e44c82d4df3f570af20edef639a1e9935621fb7c7f50e86e6",
+          "speed_ratio": 11564.964582295966,
+          "elapsed_us": 311285
+        },
+        "Lean": {
+          "completion_xt": "2026-12-25T09:55:00.000Z",
+          "staff_min": 75,
+          "objective_met": true,
+          "result_sha256": "745a67cadcc6fb204b60aa958c50b2b5eeaef0ab8a4933a32da1981dc35f6877",
+          "speed_ratio": 9888.099672044695,
+          "elapsed_us": 364074
+        }
+      },
+      "verified_rollback": "43d1d226-1238-4d3c-9a98-c9fec6b84796"
+    },
+    {
+      "plan": "Fast",
+      "elapsed_seconds": 28.98,
+      "generation": "8cb08bbd-9b86-4b75-883e-02e74c837415",
+      "decision_id": "fdad751e-8b09-478c-9d78-f3c5ab17cb8b",
+      "decided_xt": "2026-12-25T09:30:00.000Z",
+      "execution_id": "5161c726-fcc8-4df2-84c2-69a0a83f38c2",
+      "note_id": "4147edb2-490d-4d93-a47c-4f5aacc29f1b",
+      "note_xt": "2026-12-25T09:54:00.000Z",
+      "follow_up_id": "6d2220c8-3670-4e37-999e-d98f3505aedb",
+      "follow_up_due": "2027-01-02",
+      "actual_finish_xt": "2026-12-25T09:54:00.000Z",
+      "staff_min": 136,
+      "remaining_min": 6,
+      "snapshots": [
+        "ddb0bc9075d4bb65c55dddeab0b5fcf8c052261158397bf612a19a176c6b9614",
+        "d0f678b86d4795c5ef9654d45bbab54d665c07637f7b118429d442bb4e9a31ff"
+      ],
+      "projections": {
+        "Current": {
+          "completion_xt": "2026-12-25T10:15:00.000Z",
+          "staff_min": 75,
+          "objective_met": false,
+          "result_sha256": "547a06786fdfe4c21e29e664ca7692216017eee0c27d834918f1b352de406c18",
+          "speed_ratio": 8592.357098361008,
+          "elapsed_us": 418977
+        },
+        "Fast": {
+          "completion_xt": "2026-12-25T09:50:00.000Z",
+          "staff_min": 120,
+          "objective_met": true,
+          "result_sha256": "dbc27a903d79b15e44c82d4df3f570af20edef639a1e9935621fb7c7f50e86e6",
+          "speed_ratio": 6985.977590536329,
+          "elapsed_us": 515318
+        },
+        "Lean": {
+          "completion_xt": "2026-12-25T09:55:00.000Z",
+          "staff_min": 75,
+          "objective_met": true,
+          "result_sha256": "745a67cadcc6fb204b60aa958c50b2b5eeaef0ab8a4933a32da1981dc35f6877",
+          "speed_ratio": 4155.038330228596,
+          "elapsed_us": 866418
+        }
+      },
+      "verified_rollback": "c58f77d1-b0b6-4500-bdf2-945547f03139"
+    },
+    {
+      "plan": "Lean",
+      "elapsed_seconds": 32.182,
+      "generation": "2a5f055a-a863-4918-90ae-9b90da83056a",
+      "decision_id": "790207e8-48eb-4dcd-b15b-ee209be93319",
+      "decided_xt": "2026-12-25T09:30:00.000Z",
+      "execution_id": "dd22b857-3a11-42ea-9c87-0e29a8155f26",
+      "note_id": "8219804e-8ec0-4f14-a40d-4be5edb5783e",
+      "note_xt": "2026-12-25T09:59:00.000Z",
+      "follow_up_id": "442e99a6-fd95-46e9-abca-3b0cca736293",
+      "follow_up_due": "2027-01-02",
+      "actual_finish_xt": "2026-12-25T09:59:00.000Z",
+      "staff_min": 83,
+      "remaining_min": 1,
+      "snapshots": [
+        "1bd046a7bb2643ed9f7912cfe7b618855ed654a4a9af2f235204750fac921345",
+        "c5dc9f5f065d47e486f89966a72006e0481928055be1f80a40e237b797907d56"
+      ],
+      "projections": {
+        "Current": {
+          "completion_xt": "2026-12-25T10:15:00.000Z",
+          "staff_min": 75,
+          "objective_met": false,
+          "result_sha256": "547a06786fdfe4c21e29e664ca7692216017eee0c27d834918f1b352de406c18",
+          "speed_ratio": 9188.056547383574,
+          "elapsed_us": 391813
+        },
+        "Fast": {
+          "completion_xt": "2026-12-25T09:50:00.000Z",
+          "staff_min": 120,
+          "objective_met": true,
+          "result_sha256": "dbc27a903d79b15e44c82d4df3f570af20edef639a1e9935621fb7c7f50e86e6",
+          "speed_ratio": 15031.503526140203,
+          "elapsed_us": 239497
+        },
+        "Lean": {
+          "completion_xt": "2026-12-25T09:55:00.000Z",
+          "staff_min": 75,
+          "objective_met": true,
+          "result_sha256": "745a67cadcc6fb204b60aa958c50b2b5eeaef0ab8a4933a32da1981dc35f6877",
+          "speed_ratio": 11700.696191423389,
+          "elapsed_us": 307674
+        }
+      }
+    }
+  ],
+  "reset_count": 2,
+  "restart_verified": true,
+  "human_review": null
+}

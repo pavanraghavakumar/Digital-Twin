@@ -1,0 +1,77 @@
+@if(areaId()){
+  <section class="panel layers">
+    <div class="eyebrow">Synthetic data · Fictional scenarios</div>
+    <h2>Information layers</h2>
+    <p>Prepared illustrations · Known at {{instant()|xt:true}} XT, capped at the latest live receipt. Display changes leave every recorded value intact.</p>
+    <app-query-status [view]="feed" label="authored layers"/>
+    @if(ws.can('dt.report.ingest') && !historical()){
+      <details><summary>Import authored profiles</summary>
+        <p>Pause the feed first. Choose only the local fictional track, image annotation and status example JSON for this exercise. Validation runs separately for each row.</p>
+        <label>Fictional profile file<input type="file" #file accept=".json,application/json" (change)="load(file)" [disabled]="upload.busy()"/></label>
+        @if(error()){<p role="alert">{{error()}}</p>}
+        <app-submit-problem [problem]="upload.problem()"/>
+        @if(receipt();as result){
+          <p role="status">{{result.accepted.length}} matched · {{result.unresolved.length}} unresolved · {{result.rejected.length}} rejected</p>
+          @for(r of result.rejected;track $index){<p>{{r.external_ref || 'Missing reference'}} · {{r.reason}}</p>}
+        }
+      </details>
+    }
+    @if(known().length){
+      <fieldset><legend>Visible layers</legend>
+        @for(layer of layers;track layer){
+          <label><input type="checkbox" [checked]="!hidden().includes(layer)" (change)="toggle(layer)"/>
+            {{layer==='coverage'?'Observation coverage':layer==='communications'?'Communications availability':(layer|label)}}</label>
+        }
+      </fieldset>
+      <div class="layer-grid">
+        <div>
+          @if(graphic().length){
+            <svg viewBox="0 0 400 220" role="img" aria-label="Authored local metre points and supplied coverage outlines. Use the report list for evidence.">
+              @for(shape of graphic();track shape.id){@if(!hidden().includes(shape.layer)){
+                @if(shape.polygon){<polygon [attr.points]="shape.polygon" [class.chosen]="selected()===shape.id"/>}
+                @if(shape.point;as xy){<circle [attr.cx]="xy[0]" [attr.cy]="xy[1]" r="5" [class.chosen]="selected()===shape.id"/>}
+              }}
+            </svg>
+            <p>● Authored position · Shaded outline = supplied coverage · Amber = selected. Local metres, north up.</p>
+          }
+          <div class="layer-list" role="group" aria-label="Source reports">
+            @for(r of visible();track r.id){
+              <button type="button" class="quiet" [attr.aria-pressed]="selected()===r.id" (click)="choose(r.id)">
+                <b>{{r.source}} · {{r.external_ref}}</b> {{r.profile.layer|label}} · {{r.association==='resolved'?r.shared_ref:'Unresolved'}}
+                <span>{{r.observed_xt|xt:true}} observed · {{r.received_xt|xt:true}} received</span>
+              </button>
+            } @empty {<p>All available layers hidden. Show a layer to see its reports.</p>}
+          </div>
+        </div>
+        @if(current();as r){
+          <div>
+            <h3>{{r.source}} · {{r.profile.family|label}}</h3>
+            <p>{{r.profile.profile|label}} v{{r.profile.profile_version}} · Quality {{r.profile.quality}}/100 · Units {{r.profile.unit}}</p>
+            @if(hidden().includes(r.profile.layer)){<p>Selected layer hidden. Evidence retained.</p>}
+            <p>Observed {{r.observed_xt|xt:true}} · Received {{r.received_xt|xt:true}} XT · Age {{age(r)|elapsed}}</p>
+            @if(subject.value();as record){
+              <p>{{age(r)>record.reporting_interval_min*60000?'Stale · reporting gap':'Within reporting interval'}} · {{record.reporting_interval_min}} min</p>
+            }
+            @if(r.entity_id){<p>Exact exercise reference {{r.shared_ref}} linked {{history().length}} profile reports.</p>}
+            @else {<p>Unresolved · {{r.association_reason}} · {{r.shared_ref}}</p>}
+            @if(r.profile.point_m){<p>Local point {{r.profile.point_m.join(', ')}} m</p>}
+            @if(r.profile.coverage_m){<p>Coverage vertices {{r.profile.coverage_m.join(' · ')}} m</p>}
+            @for(claim of claims();track claim?.field){@if(claim){
+              <p>{{claim.field|label}} · {{claim.winner.values[claim.field]}} · {{claim.winner.source}}
+                @if(claim.conflict){<strong class="warning"> · Conflicting profile reports</strong>}</p>
+            }}
+            <h3>Supporting history</h3>
+            @for(item of history();track item.id){
+              <button type="button" class="quiet" (click)="openReport(item.id)">Original {{item.external_ref}} · {{item.source}} · {{item.received_xt|xt:true}}</button>
+              @for(field of item.values|keyvalue;track field.key){<small>{{field.key|label}} · {{field.value}} </small>}
+            }
+            @if(r.entity_id && !historical()){
+              <button type="button" class="quiet" (click)="liveDetails.set(!liveDetails())">{{liveDetails()?'Close':'Open'}} current evidence</button>
+              @if(liveDetails()){<app-evidence-panel [recordId]="r.entity_id"/>}
+            }
+          </div>
+        } @else {<p>Choose a report to inspect quality, matching, gaps and receipt history.</p>}
+      </div>
+    } @else if(!feed.busy()&&!feed.problem()){<p>No profile reports for this area and instant. Use the recorded list for legacy source evidence.</p>}
+  </section>
+}

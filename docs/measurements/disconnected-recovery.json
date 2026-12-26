@@ -1,0 +1,57 @@
+{
+  "start_utc": "2026-12-25T20:46:25.216910+00:00",
+  "python": "3.14.7",
+  "release_sha256": "3b267f0b52bad6f487d2f14465810c08ccf544f8210f405d878013fed0451132",
+  "signed_files": 1629,
+  "authority": "local engineering exercise, temporary test keys",
+  "physical_network_isolation": "not established",
+  "before": {
+    "status": "ok",
+    "database": "ok",
+    "schema": "v24_analysis",
+    "worker": "running",
+    "feed": "paused",
+    "total": 12,
+    "sequence": 13,
+    "counts": {
+      "available": 4,
+      "limited": 4,
+      "unavailable": 4,
+      "unknown": 0
+    },
+    "areas": [
+      {
+        "area": "A",
+        "total": 12
+      }
+    ],
+    "record_digest": "6a1b2ca7942cbceb2cd4c3cd88e5eb81e1eb622b670687a09dedd2c7847647cc"
+  },
+  "protected_files": 80,
+  "encrypted_bytes": 488798,
+  "restored_files": 80,
+  "after": {
+    "status": "ok",
+    "database": "ok",
+    "schema": "v24_analysis",
+    "worker": "running",
+    "feed": "paused",
+    "total": 12,
+    "sequence": 13,
+    "counts": {
+      "available": 4,
+      "limited": 4,
+      "unavailable": 4,
+      "unknown": 0
+    },
+    "areas": [
+      {
+        "area": "A",
+        "total": 12
+      }
+    ],
+    "record_digest": "6a1b2ca7942cbceb2cd4c3cd88e5eb81e1eb622b670687a09dedd2c7847647cc"
+  },
+  "matched": true,
+  "complete_utc": "2026-12-25T20:48:18.401583+00:00"
+}

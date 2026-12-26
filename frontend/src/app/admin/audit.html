@@ -1,11 +1,12 @@
 <div class="intro">
-  <div><div class="eyebrow">Security · Read only</div><h1>Audit history</h1></div>
+  <div><h1>Audit history</h1><p class="subtitle">Review the read-only log of account and exercise changes.</p></div>
   <button type="button" class="quiet" [disabled]="records.busy()" (click)="records.problem() ? events.retry() : events.refresh()">
-    {{ records.problem() ? 'Retry' : 'Refresh' }}
+    <app-icon name="refresh"/>{{ records.problem() ? 'Retry' : 'Refresh' }}
   </button>
 </div>
 <section class="panel" aria-label="Decision history">
   <form class="inset stack" [formGroup]="search" (ngSubmit)="find()">
+    <h2 class="section-heading"><app-icon name="sliders"/>Filter events</h2>
     <div class="filter-grid">
       @for (item of filters; track item[0]) {
         <label>{{ item[1] }}
@@ -22,13 +23,16 @@
       </label>
     </div>
     <div class="actions">
-      <button class="primary" [disabled]="records.busy()">Search history</button>
+      <button class="primary" [disabled]="records.busy()"><app-icon name="search"/>Search history</button>
       <button class="quiet" type="button" [disabled]="records.busy()" (click)="search.reset(); find()">Clear filters</button>
       <span class="muted">All filters use exact matches. Times are inclusive.</span>
     </div>
   </form>
   <app-load-status [state]="records" />
   @if (records.value(); as page) {
+    @if (page.next_cursor || events.previous().length) {
+      <button class="quiet pager-jump" type="button" (click)="pager.focus()">Jump to page controls</button>
+    }
     @if (page.items.length) {
       <table class="comparison audit">
         <caption class="sr-only">Immutable history, newest first</caption>
@@ -52,6 +56,6 @@
         </tbody>
       </table>
     } @else { <p class="empty" role="status">No events match these filters. Broaden the time range or clear the filters.</p> }
-    <app-pager [results]="events" />
+    <div #pager tabindex="-1"><app-pager [results]="events" /></div>
   }
 </section>

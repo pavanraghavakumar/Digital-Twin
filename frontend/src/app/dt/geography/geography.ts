@@ -10,10 +10,16 @@ import { DtExerciseService, LabelPipe, XtPipe, type Exercise, type ExerciseStatu
 import { EvidencePanelComponent } from '../fusion/evidence';
 import type { PictureRecord } from '../picture/service';
 import { DtGeographyService, restricted, type Area, type AreaSnapshot } from './service';
+import { daylights,conditions,transportReturn,type Daylight,type Weather } from './environment';
 import { PlayerClock, SceneIndex, speeds, receiptEvents, withdrawnAt, type Fix, type Mode, type Preset, type Visual } from './playback';
 import { reductions, type Metrics } from './quality';
 import type { CameraAction, YardRenderer } from './renderer';
 import { initialSelection } from './selection';
+import { cameraShortcut } from './viewport';
+import { IconComponent } from '../../shared/icon';
+import { DtReviewService } from '../review/service';
+import { SyntheticLayersComponent } from '../picture/synthetic-layers';
+import { FictionalEntryComponent } from '../../shared/playback/fictional/entry';
 
 interface Row {key:string;label:string;record:PictureRecord|null;visual:Visual|null;kind:string;status:string}
 const disabledGraphics='3D graphics are unavailable. The full record list, markers and playback remain available.';
@@ -26,7 +32,7 @@ const menu:{command:CameraAction;label:string}[]=[
 
 @Component({
   selector:'app-geography',templateUrl:'./geography.html',styleUrl:'./geography.css',
-  imports:[RouterLink,LabelPipe,XtPipe,DecimalPipe,EvidencePanelComponent],
+  imports:[RouterLink,IconComponent,LabelPipe,XtPipe,DecimalPipe,EvidencePanelComponent,FictionalEntryComponent,SyntheticLayersComponent],
 })
 export class Geography {
   readonly session=inject(SessionStore);
@@ -42,6 +48,8 @@ export class Geography {
   readonly title=viewChild<ElementRef<HTMLElement>>('detailTitle');
   readonly motion=signal(matchMedia('(prefers-reduced-motion: reduce)').matches);
   readonly exercises=signal<Exercise[]>([]);
+  readonly portals=computed(()=>this.exercises().filter(x=>x.status==='open' &&
+    (x.views.includes('geography') || x.views.includes('training_areas'))));
   readonly areas=signal<Area[]>([]);
   readonly snapshot=signal<AreaSnapshot|null>(null);
   readonly selectedArea=signal('');
@@ -68,6 +76,21 @@ export class Geography {
   readonly rates=speeds;
   readonly cameras=menu;
   readonly reductions=reductions;
+  readonly daylights=daylights;
+  readonly conditions=conditions;
+  readonly daylight=signal<Daylight>('Daylight');
+  readonly weather=signal<Weather>('Clear');
+  readonly cutaway=signal(true);
+  readonly extended=signal(false);
+  private original:SceneIndex|null=null;
+  readonly submarine=computed(()=>this.frame().find(v=>v.actor.actor_key==='SUB'));
+  private readonly reviews=inject(DtReviewService);
+  private readonly verifiedReceipt=signal<string|null>(null);
+  readonly serviceBoard=computed(()=>{
+    const r=this.snapshot()?.records.find(r=>r.exercise_ref==='BERTH-01');
+    const note=r?.fields.find(f=>f.field_code==='status_note'&&!!f.report_id&&!f.has_conflict);
+    return {record:r,receipt:note?.report_id&&note.report_id===this.verifiedReceipt()&&note.received_xt&&Date.parse(note.received_xt)<=this.instant()&&this.mode()!=='scripted'?note:null};
+  });
   readonly presets:Preset[]=['Low','Medium','High'];
   readonly modes:{mode:Mode,label:string}[]=[{mode:'live',label:'Live · Recorded'},{mode:'track',label:'Track replay · Recorded'},{mode:'scripted',label:'Yard tour · Scripted'}];
   readonly offline=computed(()=>['retrying','resync'].includes(this.stream.connection()));
@@ -102,6 +125,10 @@ export class Geography {
       [row.key,row.label,row.visual?.actor.team??'',row.kind].join(' ').toLowerCase().includes(needle));
   });
   readonly selected=computed(()=>this.rows().find(r=>r.key===this.selection())??null);
+  readonly canFocus=computed(()=>{
+    const row=this.selected();
+    return !!row?.visual?.pose && !this.hidden().includes(row.kind);
+  });
   readonly history=computed(()=>{
     const row=this.selected();
     return row?.visual ? (this.index()?.tracks.get(row.key)??[]).filter(f=>Date.parse(f.received_xt)<=this.instant())
@@ -134,6 +161,24 @@ export class Geography {
   private fresh=new Map<string,boolean>();
   private work=new Map<string,string>();
   constructor(){
+    effect(clear=>{
+      const snapshot=this.snapshot();
+      this.verifiedReceipt.set(null);
+      if(!snapshot||snapshot.scene_id!=='blue-quay')return;
+      const berth=snapshot.records.find(r=>r.exercise_ref==='BERTH-01');
+      const note=berth?.fields.find(f=>f.field_code==='status_note'&&!f.has_conflict);
+      if(!berth||!note?.report_id||!note.received_xt||!note.value?.startsWith('SERVICE complete · '))return;
+      // A matching status string alone cannot certify service. Require a committed,
+      // decision-bound outcome with the same report, subject and receipt time.
+      const request=this.reviews.timeline({kind:'outcome',to:snapshot.exercise_xt}).subscribe({
+        next:events=>{
+          if(this.snapshot()===snapshot&&events.some(item=>item.kind==='outcome'&&item.label==='SERVICE'
+            &&item.report_id===note.report_id&&item.entity_id===berth.id&&item.receipt_xt===note.received_xt
+            &&item.completed_xt&&Date.parse(item.completed_xt)<=Date.parse(item.receipt_xt)))this.verifiedReceipt.set(note.report_id);
+        },error:()=>this.verifiedReceipt.set(null)
+      });
+      clear(()=>request.unsubscribe());
+    });
     this.session.accessLost.pipe(takeUntilDestroyed()).subscribe(()=>this.clear());
     effect(()=>{
       const scope=this.session.scope();
@@ -180,6 +225,7 @@ export class Geography {
     this.mode.set('live');this.time.set(0);this.evidence.set(false);this.changes.set([]);
   }
   private cleanup(){
+    this.clearExtension();
     this.briefing?.unsubscribe();this.player=undefined;this.playing.set(false);this.index.set(null);this.frame.set([]);
     this.current.clear();this.fresh.clear();this.work.clear();this.summary.set(null);this.follow.set(false);
     this.disposeCanvas();
@@ -342,17 +388,36 @@ export class Geography {
     }
     if(this.viewport&&(this.redraw||this.viewport.needsDraw)){
       try{
-        const m=this.viewport.render(this.frame().filter(v=>!this.hidden().includes(v.model.category)),this.selection(),this.time()+this.advanceMs/30000,true);
+        const m=this.viewport.render(this.frame().filter(v=>!this.hidden().includes(v.model.category)),this.selection(),this.time()+this.advanceMs/30000,true,
+          {daylight:this.daylight(),weather:this.weather(),reduced:this.motion()});
         if(m&&(now-this.statsTime>500||(!this.playing()&&!this.liveRunning()))){
           this.metrics.set(m);this.profiled.set(this.viewport.quality.profiled);this.statsTime=now;
           this.changes.set([...this.viewport.quality.transitions]);
         }
+        if(this.viewport.following!==this.follow())this.follow.set(this.viewport.following);
         this.redraw=false;
       }catch{this.loss();}
     }
     this.animation=requestAnimationFrame(this.loop);
   };
+  environment(daylight:Daylight,weather:Weather){
+    if(!daylights.includes(daylight)||!conditions.includes(weather))return;
+    this.daylight.set(daylight);this.weather.set(weather);this.redraw=true;
+  }
+  returnTrack(){
+    const idx=this.index();
+    if(!idx||this.mode()!=='scripted'||!idx.scene.return_track)return;
+    this.pause();
+    if(this.extended()&&this.original){this.index.set(this.original);this.original=null;}
+    else{this.original=idx;this.index.set(new SceneIndex(transportReturn(idx.scene)));}
+    this.extended.update(v=>!v);this.newPlayer(this.time());this.syncFrame();
+  }
+  private clearExtension(){
+    if(this.original)this.index.set(this.original);
+    this.original=null;this.extended.set(false);
+  }
   switchMode(mode:Mode){
+    this.clearExtension();
     // Pin the complete snapshot when leaving Live. A late background refresh must
     // not replace the time range and receipts underneath an already open player.
     if(mode!=='live'&&this.request&&!this.request.closed) {
@@ -378,20 +443,23 @@ export class Geography {
   reset(){this.player?.reset();this.rate.set(1);this.seek(0);this.camera('fit');}
   reduced(){this.motion.update(m=>!m);this.syncFrame();}
   select(key:string){
+    if(!this.rows().some(row=>row.key===key))return;
     this.selection.set(key);this.evidence.set(false);this.summary.set(null);this.redraw=true;
     const id=this.selected()?.record?.id??key;
     if(id)void this.router.navigate([], {relativeTo:this.route,queryParams:{selected:id,area_id:this.selectedArea()},
       queryParamsHandling:'merge',replaceUrl:true});
     this.bookmark();
   }
-  camera(cmd:CameraAction){this.viewport?.command(cmd);this.follow.set(this.viewport?.following??false);}
+  camera(cmd:CameraAction){
+    if(cmd==='focus'&&!this.canFocus())return;
+    this.viewport?.command(cmd);this.follow.set(this.viewport?.following??false);
+  }
+  inspectSelection(){this.title()?.nativeElement.focus();}
   trackActor(){
-    if(this.viewport){this.viewport.following=!this.viewport.following;this.follow.set(this.viewport.following);this.redraw=true;}
+    if(this.viewport&&(this.canFocus()||this.follow())){this.viewport.following=!this.viewport.following;this.follow.set(this.viewport.following);this.redraw=true;}
   }
   keys(e:KeyboardEvent){
-    const cmd:Record<string,CameraAction>={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'north',ArrowDown:'south',
-      Equal:'closer',Minus:'farther',Home:'fit',KeyF:'focus'};
-    const action=cmd[e.code];
+    const action=cameraShortcut(e);
     if(action){e.preventDefault();this.camera(action);}
   }
   layer(name:string){
@@ -420,7 +488,7 @@ export class Geography {
     const boundary=this.snapshot()?.boundary??[];
     const coords=boundary.map(p=>p[axis]!).filter(Number.isFinite);
     const value=this.coordinate(row,axis)??0,min=coords.length?Math.min(...coords):0,max=coords.length?Math.max(...coords):100;
-    const n=Math.max(3,Math.min(97,(value-min)*100/Math.max(1,max-min)));
+    const n=Math.max(0,Math.min(100,(value-min)*100/Math.max(1,max-min)));
     return axis===0?n:100-n;
   }
 }

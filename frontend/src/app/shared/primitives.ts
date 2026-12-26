@@ -1,3 +1,4 @@
+import { IconComponent } from './icon';
 import { Component, Pipe, PipeTransform, input, output } from '@angular/core';
 import type { Fixture } from '../core/openapi';
 import type { Problem } from '../core/api';
@@ -31,8 +32,8 @@ export class ElapsedPipe implements PipeTransform {
 }
 
 @Component({
-  selector: 'app-synthetic-banner',
-  template: `<span>SYNTHETIC DATA · DEMONSTRATION</span>
+  selector: 'app-synthetic-banner', imports:[IconComponent],
+  template: `<span><app-icon name="flask"/>SYNTHETIC DATA · DEMONSTRATION</span>
     @if (fictional()) { <span>SYNTHETIC DATA · FICTIONAL SCENARIO</span> }`,
 })
 export class SyntheticBannerComponent { readonly fictional = input(false); }

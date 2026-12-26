@@ -1,0 +1,589 @@
+"""Offline, read-only evaluation of saved exercise queue or service schedule predictions.
+
+Private protocol and reference observations remain with the evaluator. Never writes
+to the application, acceptance register, protocol, model, or observations.
+"""
+
+import argparse
+import getpass
+import hashlib
+import json
+import sys
+from collections import Counter
+from datetime import UTC, datetime
+from pathlib import Path
+from random import Random
+from statistics import fmean
+from typing import Annotated, Literal
+
+import httpx
+from pydantic import Field, TypeAdapter
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+
+from aimi.core.http import Strict  # noqa: E402
+from aimi.dt.adversary import model as tree  # noqa: E402
+from aimi.dt.adversary.models import AdversaryResult  # noqa: E402
+from aimi.dt.options import advice, learned  # noqa: E402
+from aimi.dt.options.advice_models import Recommendation  # noqa: E402
+from aimi.dt.picture.common import checksum, instant  # noqa: E402
+from aimi.dt.picture.models import BaselineDetail  # noqa: E402
+from aimi.dt.simulation.engine import ENGINE  # noqa: E402
+
+Digest = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+Key = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}$")]
+Time = Annotated[str, Field(max_length=32)]
+ACTIONS = ("idle", "wait", "submit_one", "submit_pair")
+SAMPLES = 1000
+SEED = 118109
+DEMOS = {"EX-NORTH-01", "EX-YARD-01", "EX-AIR-01", "EX-PORT-01", "EX-LANTERN-01"}
+
+
+def source_pin():
+    """Bind the scoring program, models and preprocessing to this checkout."""
+    base = ROOT / "backend" / "aimi" / "dt"
+    files = [Path(__file__).resolve(), base / "picture" / "common.py"]
+    for folder in ("adversary", "options", "simulation", "batches"):
+        files.extend((base / folder).rglob("*.py"))
+    return checksum(
+        {f.relative_to(ROOT).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
+    )
+
+
+class Hold(ValueError):
+    """Only fixed, non-sensitive reason codes may be returned to the terminal."""
+
+
+def require(condition, code):
+    if not condition:
+        raise Hold(code)
+
+
+class Authority(Strict):
+    # Digests refer to private records, never to copies shipped with the appliance.
+    rights_sha256: Digest
+    provenance_sha256: Digest
+    separation_review_sha256: Digest
+    deidentification_sha256: Digest
+    authorised: bool
+    expires_utc: Time
+
+
+class Binding(Strict):
+    exercise: Key
+    generation: Key
+    result_id: Key
+    option_version_id: Key | None = None
+    input_sha256: Digest
+    result_sha256: Digest
+    baseline_sha256: Digest
+    package_sha256: Digest | None = None
+
+
+class Episode(Strict):
+    key: Key
+    site_period_sha256: Digest
+    episode_sha256: Digest
+    related_cluster_sha256: Digest
+    split: Literal["analysis", "held_out"]
+    domain: Literal["queue", "readiness", "allocation", "service"]
+    decision_xt: Time
+    binding: Binding | None = None
+
+
+class Reference(Strict):
+    observed_xt: Time
+    outcome: Literal["met", "missed", "idle", "wait", "submit_one", "submit_pair"]
+
+
+class Protocol(Strict):
+    schema_version: Literal["offline-model-evaluation-1"]
+    origin: Literal["synthetic_qa", "authorised_deidentified"]
+    authority: Authority | None = None
+    reviewer: Key
+    model_author: Key
+    custodian: Key
+    revision: Annotated[str, Field(pattern=r"^[a-f0-9]{40}$")]
+    source_sha256: Digest
+    population_sha256: Digest
+    exclusions_sha256: Digest
+    excluded_count: int = Field(ge=0)
+    reference_sha256: Digest
+    model: Literal["queue", "schedule"]
+    model_version: Key
+    model_sha256: Digest
+    engine: Key
+    seed: int | None
+    training_sha256: Digest | None
+    metric: Literal["macro_f1", "brier"]
+    comparator: Literal["better_of_majority_and_single", "constant_training_rate"]
+    minimum_per_outcome: int = Field(ge=1)
+    minimum_improvement: float = Field(ge=0, le=1)
+    minimum_macro_f1: float | None = Field(default=None, ge=0, le=1)
+    minimum_recall: float | None = Field(default=None, ge=0, le=1)
+    episodes: list[Episode] = Field(min_length=2, max_length=5000)
+
+
+def validate_protocol(p):
+    require(p.source_sha256 == source_pin(), "SOURCE_DIGEST")
+    require(len({x.casefold() for x in (p.reviewer, p.model_author, p.custodian)}) == 3, "ROLE_CONFLICT")
+    if p.origin == "authorised_deidentified":
+        require(p.authority and p.authority.authorised, "NO_AUTHORITY")
+        require(instant(p.authority.expires_utc) > datetime.now(UTC).timestamp() * 1000, "EXPIRED_AUTHORITY")
+    else:
+        require(p.authority is None, "QA_HAS_NO_AUTHORITY")
+    if p.model == "queue":
+        require(
+            p.metric == "macro_f1"
+            and p.comparator == "better_of_majority_and_single"
+            and p.minimum_per_outcome >= 30
+            and p.minimum_improvement >= 0.10
+            and (p.minimum_macro_f1 or 0) >= 0.75
+            and (p.minimum_recall or 0) >= 0.60
+            and p.seed is None
+            and p.training_sha256 is None
+            and p.engine == tree.ENGINE
+            and tree.PINS.get(p.model_version) == p.model_sha256,
+            "QUEUE_PROTOCOL",
+        )
+    else:
+        require(
+            p.metric == "brier"
+            and p.comparator == "constant_training_rate"
+            and p.minimum_macro_f1 is None
+            and p.minimum_recall is None
+            and p.model_version == learned.VERSION
+            and p.seed == learned.SEED
+            and p.engine == ENGINE
+            and p.training_sha256,
+            "SCHEDULE_PROTOCOL",
+        )
+    # One independent episode per site-period and related cluster. Never count
+    # candidate variants from the same comparison as independent observations.
+    for field in ("key", "site_period_sha256", "episode_sha256", "related_cluster_sha256"):
+        require(len({getattr(e, field) for e in p.episodes}) == len(p.episodes), "RELATED_EPISODES")
+    held = [e for e in p.episodes if e.split == "held_out"]
+    analysis = [e for e in p.episodes if e.split == "analysis"]
+    require(held and analysis, "EMPTY_SPLIT")
+    cutoff = min(instant(e.decision_xt) for e in held)
+    require(max(instant(e.decision_xt) for e in analysis) < cutoff, "SPLIT_ORDER")
+    for e in p.episodes:
+        require((e.domain == "queue") == (p.model == "queue"), "WRONG_DOMAIN")
+        b = e.binding
+        require((b is not None) == (e.split == "held_out"), "UNBOUND_EPISODE")
+        if b:
+            require((b.option_version_id is None) == (p.model == "queue"), "OPTION_BINDING")
+            require((b.package_sha256 is not None) == (p.model == "queue"), "PACKAGE_BINDING")
+    for field in ("input_sha256", "baseline_sha256"):
+        require(len({getattr(e.binding, field) for e in held}) == len(held), "REUSED_INPUT")
+    return analysis, held, cutoff
+
+
+def references(p, raw, cutoff):
+    require(hashlib.sha256(raw).hexdigest() == p.reference_sha256, "REFERENCE_DIGEST")
+    labels = TypeAdapter(dict[Key, Reference]).validate_python(decode(raw))
+    require(set(labels) == {e.key for e in p.episodes}, "LABEL_COVERAGE")
+    for e in p.episodes:
+        r = labels[e.key]
+        require((r.outcome in ACTIONS) == (p.model == "queue"), "WRONG_TARGET")
+        observed = instant(r.observed_xt)
+        require(instant(e.decision_xt) < observed, "LABEL_TIME")
+        require(e.split != "analysis" or observed < cutoff, "FUTURE_ANALYSIS_LABEL")
+    return labels
+
+
+def read(client, path, generation=None):
+    headers = {"X-Generation": generation} if generation else {}
+    response = client.get("/api/v1/" + path, headers=headers, follow_redirects=False)
+    require(response.status_code == 200, "API_ACCESS_OR_EVIDENCE_UNAVAILABLE")
+    data = response.json()
+    if generation:
+        require(data["generation"] == generation and data["data_origin"] == "synthetic", "SCOPE_MISMATCH")
+    return data
+
+
+def check_reviewer(client, p, held):
+    identity = read(client, "auth/me")
+    require(
+        identity["username"] == p.reviewer
+        and not identity["must_change_password"]
+        and identity["user_id"].casefold() not in {p.model_author.casefold(), p.custodian.casefold()},
+        "REVIEWER",
+    )
+    for scope, generation in {(e.binding.exercise, e.binding.generation) for e in held}:
+        roles = [g for g in identity["grants"] if g["scope_id"] in (scope, None)]
+        require(
+            roles
+            and all(
+                g["role_code"] == "DT_VIEWER"
+                and g["generation"] == generation
+                and "dt.exercise.read" in g["permissions"]
+                for g in roles
+            ),
+            "READ_ONLY_REVIEWER_REQUIRED",
+        )
+    return identity["user_id"]
+
+
+def queue_prediction(p, b, data, at):
+    row = AdversaryResult.model_validate(data)
+    require(
+        row.status == "succeeded"
+        and row.model_version == p.model_version
+        and row.engine_version == p.engine
+        and instant(row.baseline_xt) == at,
+        "QUEUE_PIN",
+    )
+    frozen = dict(
+        data_origin="synthetic",
+        baseline_xt=at,
+        baseline_sha256=b.baseline_sha256,
+        package_sha256=b.package_sha256,
+        model=row.model.model_dump(),
+        config=row.config.model_dump(),
+        observations=[
+            {
+                k: instant(v) if k.endswith("_xt") and v is not None else v
+                for k, v in item.model_dump().items()
+            }
+            for item in row.observations
+        ],
+    )
+    require(checksum(frozen) == b.input_sha256, "QUEUE_INPUT_DIGEST")
+    rerun = tree.simulate(frozen)
+    require(rerun["trace"] == data["trace"] and rerun["result_sha256"] == b.result_sha256, "QUEUE_REPLAY")
+    first = row.trace[0]
+    simple = "idle" if not first.waiting else "wait" if not first.available else "submit_one"
+    return first.action, simple
+
+
+def training_rate(p):
+    # Recreate the frozen recipe's training prevalence; never fit the constant
+    # on evaluation outcomes. Model evidence also pins the preprocessing text.
+    fitted = advice.model()
+    rows = list(learned._scenarios())
+    require(
+        checksum(fitted) == p.model_sha256
+        and checksum(rows) == p.training_sha256 == fitted["data_sha256"]
+        and fitted["seed"] == p.seed
+        and fitted["training_groups"] == sorted({g for g, *_ in rows if g % 5})
+        and fitted["held_out_groups"] == sorted({g for g, *_ in rows if not g % 5}),
+        "SCHEDULE_TRAINING_PIN",
+    )
+    return fmean(y for g, _, _, y in rows if g % 5)
+
+
+def schedule_prediction(p, b, data, at):
+    item = Recommendation.model_validate(data)
+    require(
+        checksum(data["model"]) == p.model_sha256
+        and item.model.version == p.model_version
+        and item.model.seed == p.seed
+        and item.model.data_sha256 == p.training_sha256
+        and item.validation_state == advice.LIMIT
+        and item.approval_required
+        and item.explanation.strip()
+        and at < instant(item.deadline_xt) <= instant(item.horizon_xt),
+        "SCHEDULE_PIN",
+    )
+    # The wire representation resolves the saved winner ordinal to an option
+    # ID and decorates each candidate. Undo only those transport enrichments.
+    payload = {
+        k: data[k]
+        for k in (
+            "horizon_xt",
+            "deadline_xt",
+            "max_staff_min",
+            "max_concurrent_staff",
+            "assumptions",
+            "approval_required",
+            "explanation",
+            "validation_state",
+            "case_count",
+            "case_set_sha256",
+            "baseline_sha256",
+        )
+    }
+    ids = [row.option_version_id for row in item.candidates]
+    require(len(ids) == len(set(ids)) and b.option_version_id in ids, "OPTION_IDENTITY")
+    payload["candidates"] = [
+        {k: v for k, v in row.items() if k != "option_version_id"} for row in data["candidates"]
+    ]
+    eligible = [
+        i
+        for i, row in enumerate(item.candidates)
+        if row.feasible and not row.limitations and row.support == "synthetic_only"
+    ]
+    winner = max(
+        eligible, key=lambda i: (item.candidates[i].score, -item.candidates[i].staff_min, -i), default=None
+    )
+    require(
+        item.recommended_option_version_id == (ids[winner] if winner is not None else None),
+        "INELIGIBLE_WINNER",
+    )
+    payload["winner"] = winner
+    require(checksum(payload) == b.result_sha256, "SCHEDULE_RESULT_DIGEST")
+    for row in item.candidates:
+        require(
+            0 <= row.score_min <= row.score <= row.score_max <= 1
+            and row.timeline
+            and set(row.features) == set(learned.FEATURES)
+            and row.contributions == {k: item.model.coefficients[k] * v for k, v in row.features.items()},
+            "SCHEDULE_EXPLANATION",
+        )
+    selection = item.candidates[ids.index(b.option_version_id)]
+    require(selection.support == "synthetic_only" and not selection.limitations, "OUT_OF_SUPPORT")
+    return selection.score, None
+
+
+def prediction(client, p, episode):
+    b = episode.binding
+    base = f"dt/exercises/{b.exercise}/"
+
+    def get(path):
+        return read(client, base + path, b.generation)
+
+    scope = get("status")
+    at = instant(episode.decision_xt)
+    require(
+        scope["id"] == b.exercise
+        and scope["code"] != "EX-LANTERN-01"
+        and (p.origin == "synthetic_qa" or scope["code"] not in DEMOS)
+        and scope["connectivity"] == "Isolated"
+        and instant(scope["clock_xt"]) >= at,
+        "EXERCISE_SOURCE",
+    )
+    is_queue = p.model == "queue"
+    path = f"adversary/runs/{b.result_id}/" if is_queue else f"recommendations/{b.result_id}"
+    row = get(path + "result" if is_queue else path)
+    require(
+        row["id"] == b.result_id
+        and row["input_sha256"] == b.input_sha256
+        and row["result_sha256"] == b.result_sha256
+        and row["model_sha256"] == p.model_sha256
+        and row["baseline_sha256"] == b.baseline_sha256,
+        "EVIDENCE_DIGEST",
+    )
+    baseline_id = TypeAdapter(Key).validate_python(row["baseline_id"])
+    baseline = BaselineDetail.model_validate(get(f"baselines/{baseline_id}"))
+    require(
+        baseline.id == baseline_id
+        and baseline.content_sha256 == b.baseline_sha256
+        and instant(baseline.baseline_xt) == at
+        and baseline.records,
+        "BASELINE_PIN",
+    )
+    for record in baseline.records:
+        for field in record.fields:
+            require(
+                field.baseline_id == baseline.id
+                and field.entity_id == record.entity_id
+                and (
+                    (field.observed_xt is None and field.received_xt is None)
+                    or instant(field.observed_xt) <= instant(field.received_xt) <= at
+                ),
+                "FUTURE_OR_UNBOUND_EVIDENCE",
+            )
+    replay = get(path + "replay" if is_queue else path)
+    # Only the transport sequence may advance between two independent reads.
+    require(row == {**replay, "seq": row["seq"]}, "REPLAY_CHANGED")
+    result = (queue_prediction if is_queue else schedule_prediction)(p, b, row, at)
+    return result, None if is_queue else instant(row["deadline_xt"])
+
+
+def queue_scores(rows, majority):
+    def measure(pairs):
+        counts = Counter(pairs)
+        table = {}
+        for action in ACTIONS:
+            tp = counts[action, action]
+            n = sum(counts[action, cls] for cls in ACTIONS)
+            calls = sum(counts[cls, action] for cls in ACTIONS)
+            table[action] = dict(
+                n=n, precision=tp / max(calls, 1), recall=tp / max(n, 1), f1=2 * tp / max(n + calls, 1)
+            )
+        return fmean(row["f1"] for row in table.values()), table, counts
+
+    score, classes, matrix = measure((truth, guess) for truth, guess, _ in rows)
+    single = measure((truth, simple) for truth, _, simple in rows)[0]
+    constant = measure((truth, majority) for truth, _, _ in rows)[0]
+    return dict(
+        score=score,
+        majority=constant,
+        single=single,
+        improvement=score - max(single, constant),
+        classes=classes,
+        failures=sum(t != g for t, g, _ in rows),
+        confusion={t: {g: matrix[t, g] for g in ACTIONS} for t in ACTIONS},
+    )
+
+
+def schedule_scores(rows, rate):
+    errors = [(score - (truth == "met")) ** 2 for truth, score, _ in rows]
+    loss = fmean(errors)
+    constant = fmean((rate - (truth == "met")) ** 2 for truth, _, _ in rows)
+    return dict(
+        score=loss,
+        training_rate=rate,
+        constant=constant,
+        improvement=constant - loss,
+        outliers=sum(v >= 0.75**2 for v in errors),
+    )
+
+
+def metrics(p, rows, comparator):
+    score = queue_scores if p.model == "queue" else schedule_scores
+    stats = score(rows, comparator)
+    counts = Counter(row[0] for row in rows)
+    actions = ACTIONS if p.model == "queue" else ("met", "missed")
+    supported = min(counts[key] for key in actions) >= p.minimum_per_outcome
+    rng = Random(SEED)
+    distribution = [score(rng.choices(rows, k=len(rows)), comparator) for _ in range(SAMPLES)]
+    for field in ("score", "improvement"):
+        ordered = sorted(v[field] for v in distribution)
+        stats[field + "_95"] = [ordered[24], ordered[974]]
+    meets = supported and stats["improvement"] >= p.minimum_improvement and stats["improvement_95"][0] > 0
+    if p.model == "queue":
+        meets = (
+            meets
+            and stats["score"] >= p.minimum_macro_f1
+            and min(v["recall"] for v in stats["classes"].values()) >= p.minimum_recall
+        )
+    else:
+        stats["calibration"] = []
+        for i in range(5):
+            batch = [(v, t == "met") for t, v, _ in rows if min(int(v * 5), 4) == i]
+            if batch:
+                stats["calibration"].append(
+                    dict(
+                        lower=i / 5,
+                        upper=(i + 1) / 5,
+                        n=len(batch),
+                        mean_score=fmean(x[0] for x in batch),
+                        observed_rate=fmean(x[1] for x in batch),
+                    )
+                )
+    return dict(
+        n=len(rows),
+        counts={key: counts[key] for key in actions},
+        sufficient_support=supported,
+        statistical_thresholds_met=meets,
+        **stats,
+    )
+
+
+def evaluate(client, protocol_raw, protocol_sha256, read_references):
+    require(hashlib.sha256(protocol_raw).hexdigest() == protocol_sha256, "PROTOCOL_DIGEST")
+    p = Protocol.model_validate(decode(protocol_raw))
+    analysis, held, cutoff = validate_protocol(p)
+    user = check_reviewer(client, p, held)
+    comparator = training_rate(p) if p.model == "schedule" else None
+    predictions = [prediction(client, p, e) for e in held]
+    require(user == check_reviewer(client, p, held), "REVIEWER_CHANGED")
+    # No labels are loaded until all pinned forecasts have been verified.
+    labels = references(p, read_references(), cutoff)
+    if p.model == "queue":
+        counts = Counter(labels[e.key].outcome for e in analysis)
+        comparator = max(ACTIONS, key=counts.__getitem__)
+    rows = []
+    for e, (forecast, deadline) in zip(held, predictions, strict=True):
+        label = labels[e.key]
+        if deadline is not None and label.outcome == "missed":
+            require(instant(label.observed_xt) >= deadline, "PREMATURE_MISS")
+        rows.append((label.outcome, *forecast))
+    domains = sorted({e.domain for e in held})
+    overall = metrics(p, rows, comparator)
+    return dict(
+        origin=p.origin,
+        validation_status="Unvalidated",
+        release="hold",
+        revision=p.revision,
+        source_sha256=p.source_sha256,
+        protocol_sha256=protocol_sha256,
+        model=p.model,
+        model_version=p.model_version,
+        model_sha256=p.model_sha256,
+        engine=p.engine,
+        seed=p.seed,
+        training_sha256=p.training_sha256,
+        comparator=p.comparator,
+        metric=p.metric,
+        analysis_count=len(analysis),
+        excluded_count=p.excluded_count,
+        bootstrap=dict(seed=SEED, replicates=SAMPLES, unit="independent episode"),
+        overall=overall,
+        slices={
+            d: overall
+            if len(domains) == 1
+            else metrics(p, [r for e, r in zip(held, rows, strict=True) if e.domain == d], comparator)
+            for d in domains
+        },
+    )
+
+
+def decode(raw):
+    def unique(pairs):
+        values = dict(pairs)
+        require(len(values) == len(pairs), "DUPLICATE_JSON_KEY")
+        return values
+
+    return json.loads(raw, object_pairs_hook=unique)
+
+
+def private(path):
+    require(not path.drive.startswith("\\\\"), "PRIVATE_FILE_REQUIRED")
+    value = path.resolve(strict=True)
+    require(value.is_file() and not value.is_relative_to(ROOT), "PRIVATE_FILE_REQUIRED")
+    require(value.stat().st_size <= 16 * 1024 * 1024, "FILE_LIMIT")
+    return value.read_bytes()
+
+
+def main():
+    if sys.argv[1:] == ["--source-sha256"]:
+        print(source_pin())
+        return 0
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--protocol", type=Path, required=True)
+    cli.add_argument("--protocol-sha256", required=True)
+    cli.add_argument("--references", type=Path, required=True)
+    cli.add_argument("--port", type=int, default=8765)
+    args = cli.parse_args()
+    try:
+        require(1024 <= args.port <= 65535, "PORT")
+        raw = private(args.protocol)
+        require(hashlib.sha256(raw).hexdigest() == args.protocol_sha256, "PROTOCOL_DIGEST")
+        p = Protocol.model_validate(decode(raw))
+        validate_protocol(p)
+        require(sys.stdin.isatty(), "INTERACTIVE_LOGIN_REQUIRED")
+        with httpx.Client(
+            base_url=f"http://127.0.0.1:{args.port}", trust_env=False, follow_redirects=False, timeout=30
+        ) as client:
+            csrf = read(client, "auth/bootstrap")["csrf_token"]
+            login = client.post(
+                "/api/v1/auth/login",
+                json={"username": p.reviewer, "password": getpass.getpass("Local reviewer password: ")},
+                headers={"X-CSRF-Token": csrf},
+            )
+            require(login.status_code == 200, "LOGIN")
+            try:
+                report = evaluate(client, raw, args.protocol_sha256, lambda: private(args.references))
+            finally:
+                logout = client.post(
+                    "/api/v1/auth/logout", headers={"X-CSRF-Token": login.json()["csrf_token"]}
+                )
+                require(logout.status_code == 204, "LOGOUT")
+        print(json.dumps(report, sort_keys=True, indent=2, allow_nan=False))
+        return 0
+    except Hold as exc:
+        message = str(exc)
+    except Exception:
+        # API bodies, Pydantic input fragments, protected paths and user identifiers
+        # are all private. Never expose a traceback or pass them through to stdout.
+        message = "INVALID_OR_UNAVAILABLE_EVIDENCE"
+    print(json.dumps(dict(validation_status="Unvalidated", release="hold", error=message)), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -160,11 +160,25 @@ def run(home, seconds, speed):
                                          HAVING count(*)>1""",
                     (g,),
                 ).fetchone()
+                intervals = sorted(b[3] - a[3] for a, b in zip(rows, rows[1:], strict=False))
+                retries = db.execute(
+                    "SELECT count(*) FROM core_feed_batch WHERE exercise_id=? AND attempt>1", (g,)
+                ).fetchone()[0]
                 result["active"].append(
                     {
                         "code": ex["code"],
                         "confirmed": len(rows),
                         "first_delivery_ms": delay,
+                        "generation": g,
+                        "first_stream_seq": seq,
+                        "last_stream_seq": db.execute(
+                            "SELECT stream_seq FROM core_feed_receipt WHERE batch_id=?", (rows[-1][4],)
+                        ).fetchone()[0],
+                        "first_interval_xt": rows[0][1],
+                        "last_interval_xt": rows[-1][2],
+                        "p95_confirm_interval_ms": intervals[int(len(intervals) * 0.95)],
+                        "max_confirm_interval_ms": max(intervals),
+                        "reissued_batches": retries,
                         "missing_or_duplicate_reports": 0,
                         "gaps": 0,
                     }

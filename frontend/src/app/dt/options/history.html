@@ -1,0 +1,49 @@
+<div class="intro">
+  <div><div class="eyebrow">Planning · Version history</div><h1>{{data.value()?.item?.name || (id()==='new'?'Create option':'Option details')}}</h1></div>
+  <a [routerLink]="ws.link('options')" [queryParams]="ws.query">All options</a>
+</div>
+<app-query-status [view]="data" label="option"/>
+<app-submit-problem [problem]="submit.problem()"/>
+@if(data.value();as record){
+  <div class="plan-stack">
+    @if(record.item;as item){
+      <section class="panel paper plan-stack">
+        <div class="wide-link">
+          <div>{{item.is_reference?'Reference · ':''}}{{item.status==='dismissed'?'Dismissed':'Candidate'}} · Latest v{{item.head.version_no}}</div>
+          @if(ws.can('dt.option.edit') && item.status!=='dismissed') {
+            <div class="actions">
+              @if(!item.is_reference){
+                <button type="button" class="quiet" [disabled]="submit.busy()" (click)="update(item,'reference')">Set as reference</button>
+                <button type="button" class="quiet" [disabled]="submit.busy()" (click)="update(item,'dismiss')">Dismiss option</button>
+              }
+            </div>
+          }
+        </div>
+        <div class="actions">
+          @for(version of record.history;track version.id) {
+            <a [routerLink]="ws.link('options',item.id)" [queryParams]="{generation:ws.scope.generation,version:version.id}"
+              [attr.aria-current]="selected()?.id===version.id?'page':null">Version {{version.version_no}}</a>
+          }
+        </div>
+        @if(selected();as version){
+          <div class="notice">
+            <h2>{{item.name}} v{{version.version_no}}</h2>
+            <p>{{version.rationale.reason}}</p>
+            <p class="soft">{{version.created_by || 'Package'}} · {{version.created_at | date:'medium'}} local</p>
+            <div class="small-code">Version {{version.id}} · SHA-256 {{version.content_sha256}}</div>
+            @for(step of version.plan;track step.code){
+              <p>{{step.code}} · {{step.staff}} staff · {{step.duration_min}} min · Predecessors {{step.predecessors.join(', ') || 'none'}}</p>
+            }
+          </div>
+          @if(ws.can('dt.run.execute')){
+            <div><a class="cta" [routerLink]="ws.link('runs')" [queryParams]="{generation:ws.scope.generation,option:item.id,version:version.id}">
+              Evaluate {{item.name}} v{{version.version_no}}</a></div>
+          }
+        } @else {<p class="warning">That saved version is unavailable. Choose a version from this exercise.</p>}
+      </section>
+    }
+    @if(ws.can('dt.option.edit') && record.item?.status!=='dismissed'){
+      @for(key of [id()];track key){<app-plan-editor [item]="record.item" [templates]="record.library.activity_templates" (updated)="data.refresh()"/>}
+    } @else if(!record.item){<p class="empty">Only an authorised planner can create an option.</p>}
+  </div>
+}

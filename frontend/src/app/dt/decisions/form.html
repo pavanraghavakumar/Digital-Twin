@@ -1,0 +1,74 @@
+<form class="panel paper plan-stack" [formGroup]="form" (ngSubmit)="save()">
+  <div>
+    <div class="eyebrow">Decision owner</div>
+    <h2>{{head()?'Revise the current decision':'Choose a projection'}}</h2>
+    @if(head();as current){
+      <p>Current approval · {{current.plan_name}} · {{current.decided_by}} at {{current.decided_xt|xt}}</p>
+      <div class="small-code">{{current.id}}</div>
+    }
+  </div>
+  @if(stale()){
+    <div class="notice" role="alert">
+      The decision or supporting evidence changed. Your draft is preserved. Review the current approval and projection before continuing.
+      <button type="button" class="quiet" [disabled]="!ready()" (click)="reconcile()">Use reviewed revision</button>
+    </div>
+  }
+  @if(unavailable().length){
+    <div class="notice" role="alert">
+      These saved selections are missing, incomplete or no longer match this comparison.
+      @for(id of unavailable();track id){<span class="small-code">{{id}}</span>}
+      <button type="button" class="quiet" data-review-unavailable [disabled]="!ready() || send.busy()"
+        (click)="removeUnavailable()">Remove unavailable evidence</button>
+    </div>
+  }
+  @for(item of comparison().runs;track item.run_id){
+    @if(item.study_only){<p class="secondary">{{item.plan_name}} is a study or rehearsal. Run it under normal conditions before approval.</p>}
+  }
+  <label>Primary projection
+    <select formControlName="primary_run_id" required (change)="choose()">
+      <option value="">Select a completed projection</option>
+      @for(r of comparison().runs;track r.run_id){
+        @if(eligible(r)){<option [value]="r.run_id">{{r.plan_name}} v{{run(r.run_id)?.version_no}} · {{r.finish_xt|xt}} · {{r.run_id}}</option>}
+      }
+    </select>
+    <app-field-error name="primary_run_id" [control]="form.controls.primary_run_id" [problem]="send.problem()" hint="Choose one successful projection with a finish."/>
+  </label>
+  @if(primary();as p){
+    <div class="notice"><strong>{{p.plan_name}} · {{p.finish_xt|xt}} EX</strong><span class="small-code">Version {{p.option_version_id}}</span>
+      @for(a of run(p.run_id)?.assumptions;track $index){<p>Working assumption · {{a}}</p>}
+    </div>
+  }
+  <fieldset class="reviewable">
+    <legend>Supporting evidence</legend>
+    <p class="soft">Include successful runs with matching conditions. The primary projection is always included.</p>
+    @for(r of comparison().runs;track r.run_id){
+      @if(r.run_id!==primary()?.run_id){
+        <label class="check"><input type="checkbox" [checked]="form.controls.run_ids.value.includes(r.run_id)"
+          [disabled]="!supporting(r)" (change)="toggle(r.run_id)"/>
+          <span>{{r.plan_name}} · {{r.status|label}} {{r.matched?'':' · Different conditions'}}<span class="small-code">{{r.run_id}}</span></span>
+        </label>
+      }
+    }
+  </fieldset>
+  <label>Rationale<textarea placeholder="Why is this the preferred option?" formControlName="rationale" required maxlength="2000" rows="3"></textarea>
+    <app-field-error name="rationale" [control]="form.controls.rationale" [problem]="send.problem()" hint="Explain the selection and trade-offs."/>
+  </label>
+  <label>Outstanding assumptions · one per line<textarea formControlName="assumptions" rows="2"></textarea>
+    <app-field-error name="outstanding_assumptions" [control]="form.controls.assumptions" [problem]="send.problem()"
+      hint="Enter up to 100 assumptions, each no longer than 2,000 characters."/>
+  </label>
+  <label>Reconsideration condition<textarea placeholder="What would trigger another review?" formControlName="reconsider_condition" required maxlength="2000" rows="2"></textarea>
+    <app-field-error name="reconsider_condition" [control]="form.controls.reconsider_condition" [problem]="send.problem()" hint="Describe when to reconsider the decision."/>
+  </label>
+  @if(head()){
+    <label>Revision reason<textarea formControlName="revision_reason" rows="2" required maxlength="2000"></textarea>
+      @if(form.touched && !form.controls.revision_reason.value.trim()){<span class="field-error">Explain why this revision is needed.</span>}
+    </label>
+  }
+  @if(form.touched && !valid()){<p role="alert" class="field-error">Check the primary projection, selected evidence and revision details.</p>}
+  @if(send.problem()?.code==='INDEPENDENT_APPROVAL_REQUIRED'){
+    <p role="alert" class="warning">An independent decision owner must approve this plan. Your draft has been retained.</p>
+  }
+  <app-submit-problem [problem]="send.problem()"/>
+  <div><button type="submit" class="primary" [disabled]="stale() || send.busy() || !ready() || !!unavailable().length || !ws.can('dt.decision.record')">Review decision</button></div>
+</form>

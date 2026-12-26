@@ -1,0 +1,90 @@
+{
+  "data_origin": "synthetic",
+  "mode": "execution",
+  "name": "North Hall approved execution",
+  "effective_xt": "2026-12-25T09:30:00Z",
+  "reports": [
+    {
+      "data_origin": "synthetic",
+      "source": "STF-1",
+      "external_ref": "north-staff-0926",
+      "shared_ref": "TF-02",
+      "observed_xt": "2026-12-25T09:26:00Z",
+      "received_xt": "2026-12-25T09:40:00Z",
+      "values": {
+        "availability": "known_available"
+      }
+    },
+    {
+      "data_origin": "synthetic",
+      "source": "AER-1",
+      "external_ref": "north-aerial-0945",
+      "shared_ref": "TF-02",
+      "observed_xt": "2026-12-25T09:45:00Z",
+      "received_xt": "2026-12-25T09:45:00Z",
+      "values": {
+        "availability": "known_available"
+      }
+    }
+  ],
+  "branches": [
+    {
+      "name": "Fast",
+      "activities": [
+        {
+          "activity_code": "EQUIP",
+          "staff": 5,
+          "completed_min": 9,
+          "receipt_min": 9,
+          "staff_min": 45,
+          "shared_ref": "SV-08"
+        },
+        {
+          "activity_code": "INSPECT",
+          "staff": 4,
+          "completed_min": 19,
+          "receipt_min": 19,
+          "staff_min": 76,
+          "shared_ref": "TF-02"
+        },
+        {
+          "activity_code": "REPORT",
+          "staff": 3,
+          "completed_min": 24,
+          "receipt_min": 24,
+          "staff_min": 15,
+          "shared_ref": "TF-01"
+        }
+      ]
+    },
+    {
+      "name": "Lean",
+      "activities": [
+        {
+          "activity_code": "EQUIP",
+          "staff": 1,
+          "completed_min": 20,
+          "receipt_min": 20,
+          "staff_min": 20,
+          "shared_ref": "SV-08"
+        },
+        {
+          "activity_code": "INSPECT",
+          "staff": 2,
+          "completed_min": 24,
+          "receipt_min": 24,
+          "staff_min": 48,
+          "shared_ref": "TF-02"
+        },
+        {
+          "activity_code": "REPORT",
+          "staff": 3,
+          "completed_min": 29,
+          "receipt_min": 29,
+          "staff_min": 15,
+          "shared_ref": "TF-01"
+        }
+      ]
+    }
+  ]
+}
