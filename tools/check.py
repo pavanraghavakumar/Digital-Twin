@@ -52,6 +52,8 @@ if __name__ == "__main__":
     if stage in ("all", "packages"):
         run(ROOT, PY, "tools/assets.py", "check")
         run(ROOT, PY, "tools/scene_inventory.py")
+        run(ROOT, PY, "tools/verify_wave45.py")
+        run(ROOT, PY, "tools/verify_product.py")
         run(ROOT, PY, "tools/validate.py")
         run(ROOT, PY, "tools/rehearse.py")
     if stage in ("all", "frontend"):
@@ -62,11 +64,21 @@ if __name__ == "__main__":
         if not os.environ.get("AIMI_BASE_URL"):
             # A fresh server keeps the thousand added records out of the ten-record rehearsal.
             run(
-                FE, NPM, "run", "e2e", "--", "e2e/register.spec.ts",
+                FE,
+                NPM,
+                "run",
+                "e2e",
+                "--",
+                "e2e/register.spec.ts",
                 extra_env={"AIMI_E2E_REGISTER": "1", "AIMI_E2E_RETRY": "0"},
             )
             run(
-                FE, NPM, "run", "e2e", "--", "e2e/analysis-retry.spec.ts",
+                FE,
+                NPM,
+                "run",
+                "e2e",
+                "--",
+                "e2e/analysis-retry.spec.ts",
                 extra_env={"AIMI_E2E_REGISTER": "0", "AIMI_E2E_RETRY": "1"},
             )
         # Keep the authenticated race separate from the public shell and any operator home.

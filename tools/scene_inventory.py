@@ -96,9 +96,13 @@ def main():
         ],
     }
     if parser.parse_args().write:
-        REPORT.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf8", newline="\n")
+        REPORT.write_text(
+            json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf8", newline="\n"
+        )
     if json.loads(REPORT.read_bytes()) != report:
-        raise SystemExit("Scene sources differ from the stored inventory. Review the changes before updating it.")
+        raise SystemExit(
+            "Scene sources differ from the stored inventory. Review the changes before updating it."
+        )
     for scene in report["scenes"]:
         print(scene["name"], scene["placements"], "placements,", scene["approval"])
 

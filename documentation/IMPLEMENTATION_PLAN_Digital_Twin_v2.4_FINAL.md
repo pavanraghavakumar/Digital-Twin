@@ -1,5 +1,7 @@
 # AIMI Labs Digital Twin · Implementation plan
 
+**27 December 2026 · Engineering handoff.** The [36 implementation decisions](../docs/test-rounds/engineering-handoff.md) bring the delivery count to 91 closed and 25 open. Keep #107 and all seven review gates active until their acceptance requirements are met. The [current issue review](../docs/test-rounds/ticket-review.md) separates measured shortfalls, asset rights, equipment and independent approvals. Direct sensors and military protocols remain excluded.
+
 [Integrated library and service recovery](../docs/test-rounds/application-review.md#integrated-library-and-service-recovery) records Wave 6 changes and the remaining Wave 7 checks. The [scene guide](../docs/scene-guide.md) separates fictional playback from recorded evidence. All seven wave gates remain in force.
 
 **26 December integration review.** The [application review](../docs/test-rounds/application-review.md) records the served build, regression procedure and local limits. The [open-ticket audit](../docs/test-rounds/ticket-review.md) maps the outstanding requirements and sign-offs. The original phase gates remain in force.

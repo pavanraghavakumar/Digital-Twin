@@ -1,5 +1,7 @@
 # Wave 7 · independent acceptance and handover
 
+**27 December 2026 · [Engineering handoff](../test-rounds/engineering-handoff.md).** All six delivery reviews remain open. The prior engineering results are inputs to #103–106, #117 and #118. A frozen independent round remains required. The [current audit](../test-rounds/ticket-review.md) supersedes earlier ticket states on this page.
+
 **Hold.** The [Wave 6 decision](wave-6.md) remains open. This is a programme for the designated reviewers and an index to the available engineering evidence. No reviewer, acceptance date or sign-off has been supplied. Use the [current issue checklists](../measurements/issues.json) for the detailed criteria. [The product matrix](../../documentation/PRODUCT_TRACEABILITY.md) lists measurement boundaries and misses.
 
 ## Sequence

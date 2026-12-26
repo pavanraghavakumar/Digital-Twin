@@ -3,6 +3,7 @@
 import json
 import math
 import re
+import struct
 from collections import Counter
 from pathlib import Path
 from statistics import median
@@ -17,6 +18,8 @@ def load(name):
 
 def inventory():
     rows = load("issues")
+    assert all(r["state"] in {"OPEN", "CLOSED"} for r in rows)
+    assert sum(len(r["criteria"]) for r in rows) == 744
     schedule = (ROOT / "documentation/IMPLEMENTATION_WAVES.md").read_text("utf8")
     order = {}
     for line in schedule.splitlines():
@@ -44,6 +47,8 @@ def inventory():
         "docs/expanded-workflows.md",
         "docs/offline-operation.md",
         "docs/test-rounds/wave-handoff.md",
+        "docs/test-rounds/engineering-handoff.md",
+        "docs/test-rounds/scene-focus.md",
     ):
         path = ROOT / name
         for dest in re.findall(r"\]\(([^)]+)\)", path.read_text("utf8")):
@@ -52,15 +57,51 @@ def inventory():
     print(len(rows), "issues,", sum(len(row["criteria"]) for row in rows), "checklist lines, seven waves")
 
 
+def captures():
+    packet = load("automated-f04-f11")
+    assert packet["mode"] == "automated engineering only"
+    rows = packet["observations"]
+    expected = {f"DT-F{n:02}.A1" for n in range(4, 12)} | {f"DT-F{n:02}.A2" for n in range(4, 10)}
+    assert len(rows) == len(expected) and {r["criterion"] for r in rows} == expected
+    for r in rows:
+        assert r["generation"] and r["captured_at"] > 0 and r["data_origin"] == "synthetic"
+        assert re.fullmatch("[0-9a-f]{40}", r["build"]) and re.fullmatch("[0-9a-f]{64}", r["package_sha256"])
+    observed = {r["criterion"]: r["observed"] for r in rows}
+    run = observed["DT-F04.A1"]
+    assert len(run["result_sha256"]) == len(run["queue_inclusive_ms"]) == 2
+    assert len(set(run["result_sha256"])) == 1 and all(0 < t <= 120000 for t in run["queue_inclusive_ms"])
+    assert run["milestones_present"] and run["outcome_present"]
+    assert observed["DT-F04.A2"]["current"] != observed["DT-F04.A2"]["run_input"]
+    assert observed["DT-F05.A1"]["feasible_count"] == 2 and observed["DT-F05.A2"]["version"] == 2
+    assert observed["DT-F06.A1"]["minutes_gained"] == 5 and all(observed["DT-F06.A2"].values())
+    assert observed["DT-F07.A1"]["delay_min"] == 4
+    assert observed["DT-F07.A2"] == dict(visible_at_decision=False, visible_later=True, note_preserved=True)
+    assert observed["DT-F08.A1"]["completed"] == ["open", "report", "run", "decide"]
+    assert observed["DT-F08.A2"]["restarted_offline"]
+    assert observed["DT-F09.A1"] == dict(met=3, denominator=5, cases_with_outcome_and_assumptions=5)
+    assert observed["DT-F09.A2"] == dict(met=3, denominator=4, failed=1, retry_visible=True)
+    assert all(observed["DT-F10.A1"].values())
+    assert observed["DT-F11.A1"] == dict(
+        before=[400, 350, 250], after=[399, 351, 250], change_opens_source=True
+    )
+    print(len(rows), "automated engineering observations reconciled")
+
+
 def profile(name):
     d = load(name)
     assert d["sessions"] == 5
     rows = d["samples"]
     assert len(rows) == len({(row["trial"], row["session"]) for row in rows})
+    assert {row["session"] for row in rows} == set(range(d["sessions"]))
     assert all(v == d["sessions"] for v in Counter(row["trial"] for row in rows).values())
     assert d["missing"] == sum(s["total"] is None for s in rows)
     assert d["duplicates"] == sum(s["events"] > 1 for s in rows)
     assert d["breaches"] == sum(s["total"] is not None and s["total"] >= 100 for s in rows)
+    if "metLatencyTarget" in d:
+        assert d["metLatencyTarget"] == (
+            len(rows) == d["expected"]
+            and all(s["events"] == 1 and s["total"] is not None and 0 <= s["total"] < 100 for s in rows)
+        )
     for k, measured in d["summary"].items():
         values = sorted(
             row[k]
@@ -77,9 +118,44 @@ def profile(name):
     print(name, len(rows), "observations,", d["breaches"], "missed the 100 ms target")
 
 
+def scenes():
+    folder = ROOT / "docs/test-rounds/screens/focus"
+    review = (ROOT / "docs/test-rounds/scene-focus.md").read_text("utf8")
+    names = set(re.findall(r"\(screens/focus/before-([\w-]+\.png)\)", review))
+    assert len(names) == 16 and names == set(re.findall(r"\(screens/focus/after-([\w-]+\.png)\)", review))
+    for name in names:
+        for stage in ("before", "after"):
+            png = (folder / f"{stage}-{name}").read_bytes()
+            assert png.startswith(b"\x89PNG\r\n\x1a\n") and struct.unpack(">II", png[16:24]) == (774, 485)
+    data = load("scene-cycles-be3ee17")
+    cycles = data["cycles"]
+    assert not data["errors"] and len(cycles) == 4
+    counts = []
+    for i, cycle in enumerate(cycles):
+        assert cycle["cycle"] == i and cycle["warmup"] == (i == 0)
+        assert cycle["heap"] > 0
+        assert [v["area"] for v in cycle["visits"]] == ["Glass Yard", "Cloud Field", "Blue Quay"]
+        for visit in cycle["visits"]:
+            frames = visit["frames"]
+            assert len(frames) == 60 and all(math.isfinite(ms) and ms > 0 for ms in frames)
+            assert visit["interactive_ms"] > 0 and visit["feedback_ms"] > 0
+            assert visit["within_budget"] == sum(ms <= 33.3 for ms in frames)
+            counts.append(visit["within_budget"])
+    growth = 100 * (cycles[-1]["heap"] / cycles[1]["heap"] - 1)
+    print(
+        len(names),
+        "image pairs,",
+        sum(counts),
+        "of 720 intervals in budget,",
+        round(growth, 2),
+        "% heap growth after warm-up",
+    )
+
+
 def measurements():
     for name in (
         "information-scale",
+        "information-scale-c9b78cf",
         "information-load-initial",
         "information-load",
         "information-load-batched",
@@ -89,6 +165,15 @@ def measurements():
         assert burst["durable"] + burst["errors"] == burst["submitted"]
         assert burst["client_backpressure"] + burst["submitted"] == burst["scheduled"]
         assert math.isclose(burst["durable_per_second"], burst["durable"] / burst["wall_seconds"])
+        if "acknowledged_in_window" in burst:
+            assert burst["acknowledged_in_window"] + burst["acknowledged_after_window"] == burst["durable"]
+            assert burst["scheduled"] == burst["offered_seconds"] * burst["target_events_per_s"]
+            assert len(data["reads_ms"]) == len(data["samples"])
+            assert sum(s["count"] for s in data["samples"]) == data["entity_target"]
+            assert math.isclose(burst["wall_seconds"], burst["offered_seconds"] + burst["drain_seconds"])
+            assert not burst["met_offered_rate"] or (
+                burst["durable"] == burst["scheduled"] and not burst["acknowledged_after_window"]
+            )
         assert data["reopened"] == dict(
             total=data["entity_target"], matched=True, seq=data["entity_target"] + burst["durable"] + 2
         )
@@ -107,12 +192,17 @@ def measurements():
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Run without Python optimization so evidence assertions stay enabled.")
     inventory()
+    captures()
+    scenes()
     profile("information-latency-loaded")
     profile("information-latency")
     profile("information-latency-repeat")
     profile("information-latency-integrated")
     for run in ("baseline", "trial", "candidate", "repeat"):
         profile(f"information-latency-e81e2d0-{run}")
+    profile("information-latency-c9b78cf")
     measurements()
     print("Saved evidence reconciles. Human and performance gates remain open.")

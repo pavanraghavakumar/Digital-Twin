@@ -1,5 +1,7 @@
 # Digital Twin v2.4 application review
 
+The [27 December handoff](engineering-handoff.md) records subsequent tests, ticket decisions, updated measurements and [scene screenshots](scene-focus.md). The service observations below describe the earlier installation.
+
 26 December 2026 · Windows engineering trials on main · **HOLD**
 
 Use the [capability matrix](../../documentation/PRODUCT_TRACEABILITY.md), [issue-by-issue verification register](ticket-review.md), [seven-wave order](../../documentation/IMPLEMENTATION_WAVES.md) and [handoff procedure](wave-handoff.md) together. These runs used successive local builds. They cannot supply an independent release decision.

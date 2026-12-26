@@ -1,5 +1,7 @@
 # Wave 6 · integrated engineering review
 
+**27 December 2026 · [Engineering handoff](../test-rounds/engineering-handoff.md).** 18 of 29 tickets closed. #94–96, #98–99, #101–102, #109 and #114–116 retain motion, provenance, performance, offline and model requirements. The [current audit](../test-rounds/ticket-review.md) supersedes earlier ticket states on this page.
+
 **Hold.** The Wave 5 release record and independent Wave 6 approvals are outstanding. This page indexes engineering observations already available on the main workspace. Read it with the [seven-wave schedule](../../documentation/IMPLEMENTATION_WAVES.md), [exact issue checklists](../measurements/issues.json) and [product matrix](../../documentation/PRODUCT_TRACEABILITY.md). A linked test establishes only the stated behaviour. Every row still requires the named reviewer, matching build and any walkthrough listed in that issue.
 
 ## Integrate one step at a time

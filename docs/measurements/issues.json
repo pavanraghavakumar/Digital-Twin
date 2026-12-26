@@ -1085,7 +1085,7 @@
   {
     "number": 54,
     "title": "Queue, persist and repeat immutable simulation runs with timing",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "4.3",
     "dependencies": [
       52,
@@ -1126,7 +1126,7 @@
   {
     "number": 56,
     "title": "Search staffing alternatives and explain feasibility and trade-offs",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "4.3",
     "dependencies": [
       53,
@@ -1149,7 +1149,7 @@
   {
     "number": 57,
     "title": "Build baseline selection, run setup and projected result screens",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "4.4",
     "dependencies": [],
     "entry_gates": [
@@ -1167,7 +1167,7 @@
   {
     "number": 58,
     "title": "Build the option generator, explanation cards and activity editor",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "4.4",
     "dependencies": [
       55,
@@ -1188,7 +1188,7 @@
   {
     "number": 59,
     "title": "Compare saved runs under explicitly matched conditions",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "4.4",
     "dependencies": [
       52,
@@ -1210,7 +1210,7 @@
   {
     "number": 60,
     "title": "Record independent approvals and append reasoned decision revisions",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "4.5",
     "dependencies": [],
     "entry_gates": [
@@ -1229,7 +1229,7 @@
   {
     "number": 61,
     "title": "Build the comparison timeline and preserve replay context",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "4.5",
     "dependencies": [],
     "entry_gates": [
@@ -1247,7 +1247,7 @@
   {
     "number": 62,
     "title": "Implement owner-only selection and decision history screens",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "4.6",
     "dependencies": [
       60,
@@ -1286,7 +1286,7 @@
   {
     "number": 64,
     "title": "Replay saved options from results and comparison at a common cursor",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "4.6",
     "dependencies": [
       57,
@@ -1332,7 +1332,7 @@
   {
     "number": 66,
     "title": "Pin approved execution attempts and ingest their recorded outcomes",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "5.1",
     "dependencies": [],
     "entry_gates": [
@@ -1351,7 +1351,7 @@
   {
     "number": 67,
     "title": "Author Fast and Lean execution reports and the late update",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "5.2",
     "dependencies": [],
     "entry_gates": [
@@ -1369,7 +1369,7 @@
   {
     "number": 68,
     "title": "Rebuild the picture as known at any exercise instant",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "5.2",
     "dependencies": [],
     "entry_gates": [
@@ -1387,7 +1387,7 @@
   {
     "number": 69,
     "title": "Calculate execution-specific variance and preserve review notes",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "5.3",
     "dependencies": [
       66,
@@ -1410,7 +1410,7 @@
   {
     "number": 70,
     "title": "Build the decision review, evidence cursor and reviewer actions",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "5.4",
     "dependencies": [
       68,
@@ -1431,7 +1431,7 @@
   {
     "number": 71,
     "title": "Apply prepared updates in sequence and preserve offline reopening",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "5.4",
     "dependencies": [
       69
@@ -1453,7 +1453,7 @@
   {
     "number": 72,
     "title": "Prepare two saved Lantern Basin arrival schedules",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "5.1",
     "dependencies": [],
     "entry_gates": [
@@ -1471,7 +1471,7 @@
   {
     "number": 73,
     "title": "Validate story bindings and compute paired deadline frames",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "5.2",
     "dependencies": [
       72
@@ -1510,7 +1510,7 @@
   {
     "number": 75,
     "title": "Play either fictional story and unlock fair side-by-side endings",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "5.5",
     "dependencies": [
       70,
@@ -1645,7 +1645,7 @@
   {
     "number": 81,
     "title": "Create fixed case sets and freeze reproducible readiness samples",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.1",
     "dependencies": [],
     "entry_gates": [
@@ -1666,7 +1666,7 @@
   {
     "number": 82,
     "title": "Dispatch case-by-option runs and serialise retries",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.2",
     "dependencies": [
       81
@@ -1690,7 +1690,7 @@
   {
     "number": 83,
     "title": "Compute per-activity ranges and honest case frequencies",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.3",
     "dependencies": [
       82
@@ -1714,7 +1714,7 @@
   {
     "number": 84,
     "title": "Build fixed and sampled batch setup, analysis and retry screens",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.4",
     "dependencies": [
       81,
@@ -1739,7 +1739,7 @@
   {
     "number": 85,
     "title": "Explain changed inspection duration against the original projections",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.4",
     "dependencies": [
       81,
@@ -1764,7 +1764,7 @@
   {
     "number": 86,
     "title": "Apply prepared rehearsal events and trace delays through the scheduler",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.1",
     "dependencies": [],
     "entry_gates": [
@@ -1785,7 +1785,7 @@
   {
     "number": 87,
     "title": "Compare an original and revised option under one identical injection",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.2",
     "dependencies": [
       86
@@ -1809,7 +1809,7 @@
   {
     "number": 88,
     "title": "Build the event picker, three-way rehearsal and delay trace",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.3",
     "dependencies": [
       87
@@ -1832,7 +1832,7 @@
   {
     "number": 89,
     "title": "Extend the shared picture for identifier search and atomic area transfers",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.1",
     "dependencies": [],
     "entry_gates": [
@@ -1854,7 +1854,7 @@
   {
     "number": 90,
     "title": "Virtualise the record list and trace large-picture changes",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.2",
     "dependencies": [
       89
@@ -1877,7 +1877,7 @@
   {
     "number": 91,
     "title": "Validate synthetic track, annotation and status import profiles",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.1",
     "dependencies": [],
     "entry_gates": [
@@ -1899,7 +1899,7 @@
   {
     "number": 92,
     "title": "Add source-backed information layers and a fictional legend",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.2",
     "dependencies": [
       91
@@ -1922,7 +1922,7 @@
   {
     "number": 93,
     "title": "Add camera controls, time-of-day and weather presets",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.1",
     "dependencies": [],
     "entry_gates": [
@@ -2003,7 +2003,7 @@
   {
     "number": 97,
     "title": "Assemble Cloud Field and prove the delayed reporting decision",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.4",
     "dependencies": [
       94,
@@ -2066,7 +2066,7 @@
   {
     "number": 100,
     "title": "Assemble Blue Quay and verify the harbour service decision",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.3",
     "dependencies": [
       98,
@@ -2431,7 +2431,7 @@
   {
     "number": 111,
     "title": "Fuse authorised operator and business records with evidence and confidence",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.1",
     "dependencies": [
       16,
@@ -2455,7 +2455,7 @@
   {
     "number": 112,
     "title": "Synchronise live operator and business changes across sessions and views",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.2",
     "dependencies": [
       31,
@@ -2479,7 +2479,7 @@
   {
     "number": 113,
     "title": "Train and run explainable offline readiness and service recommendations",
-    "state": "OPEN",
+    "state": "CLOSED",
     "step": "6.3",
     "dependencies": [
       41,

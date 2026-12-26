@@ -1,5 +1,7 @@
 # Wave 5 · Execution, offline review and Lantern Basin
 
+**27 December 2026 · [Engineering handoff](../test-rounds/engineering-handoff.md).** 9 of 16 tickets closed. Keep #74, #76–80 and #108 open for rights, independent review, disconnected operation, the R2–R4 records and unaided demonstration. The [current audit](../test-rounds/ticket-review.md) supersedes earlier ticket states on this page.
+
 **Core preview. Release remains on hold.** This review covers #66–80 and #108, including the dependencies from [Wave 4](wave-4.md). See the [issue checklist](waves-4-5/verification.json) for the original acceptance text and verification files. Engineering runs used synthetic records in isolated on-disk stores. They did not change the operator's data or confer independent acceptance.
 
 The [engineering retest](../test-rounds/retest-4caa0e9.md) adds execution, replay, story and browser evidence to #66, #68, #72 and #73. Entry still requires #65.
