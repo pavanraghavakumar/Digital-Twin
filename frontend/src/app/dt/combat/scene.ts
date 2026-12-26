@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { craft } from '../encounters/models';
-import { separateLabels, sightlines } from './framing';
+import { separateLabels, sightlines, vehicleLabel } from './framing';
 import { renderContext } from '../render-context';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { cues, heightField, position, units, type Exchange } from './scenario';
@@ -234,7 +234,12 @@ export class CombatScene {
     this.manual=false;
     const scale=Math.min(2.28,Math.max(1,1.48/this.camera.aspect));
     this.controls.target.set(0,1,0);
-    if(mode==='Valley')this.camera.position.set(8,44,65).multiplyScalar(scale);
+    if(mode==='Valley'){
+      // Looking down a little more on a phone leaves room between rows
+      // for the labels without pushing the two teams out to the edges.
+      const narrow=T.MathUtils.clamp((500-this.canvas.clientWidth)/160,0,1);
+      this.camera.position.set(8-5*narrow,44+19*narrow,65-27*narrow).multiplyScalar(scale);
+    }
     else if(mode==='Overhead')this.camera.position.set(0,83,1).multiplyScalar(scale);
     else {
       const sign=mode==='Blue'?-1:1;
@@ -323,12 +328,11 @@ export class CombatScene {
     });
     this.renderer.render(this.world,this.camera);
     this.dirty=false;
-    const anchors=this.vehicles.map((unit,index)=>{
-      const point=unit.position.clone().add(new T.Vector3(0,4,0)).project(this.camera);
-      return {name:units[index]!.name, blue:index<3, left:50+point.x*50, top:50-point.y*50,
-        visible:Math.abs(point.z)<1 && Math.abs(point.x)<.98 && Math.abs(point.y)<.98};
-    });
-    return separateLabels(anchors,this.canvas.clientWidth,this.canvas.clientHeight,
+    const {clientWidth,clientHeight}=this.canvas;
+    const anchors=this.vehicles.map((unit,index)=>({
+      name:units[index]!.name,blue:index<3,...vehicleLabel(unit.matrixWorld,this.camera,clientHeight),
+    }));
+    return separateLabels(anchors,clientWidth,clientHeight,
       this.focused===undefined?undefined:units[this.focused]?.name);
   }
   dispose() {
