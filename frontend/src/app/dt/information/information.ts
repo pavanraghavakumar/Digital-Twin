@@ -1,6 +1,6 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
-import { Component, ViewEncapsulation, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, ElementRef, ViewEncapsulation, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -36,7 +36,7 @@ export function project(items:Entry[],area:string) {
 
 @Component({
   selector:'app-information',providers:[InformationApi],
-  imports:[FormsModule,DatePipe,RouterLink,ScrollingModule,LabelPipe,QueryStatusComponent,EvidenceComponent,IntakeComponent],
+  imports:[FormsModule,DatePipe,NgTemplateOutlet,RouterLink,ScrollingModule,LabelPipe,QueryStatusComponent,EvidenceComponent,IntakeComponent],
   templateUrl:'./information.html',styleUrls:['../planning/planning.css','./information.css'],
   encapsulation:ViewEncapsulation.None,host:{class:'planning information'},
 })
@@ -49,6 +49,9 @@ export class InformationPageComponent {
   readonly selected=signal('');
   readonly area=signal('');
   readonly viewport=viewChild(CdkVirtualScrollViewport);
+  readonly compactList=viewChild<ElementRef<HTMLElement>>('compactList');
+  readonly inlineLimit=25;
+  readonly rowHeight=72;
   readonly pages:string[]=[];
   readonly query=computed(()=>params({...this.filter(),cursor:this.cursor(),limit:200,as_of_seq:this.replay()}));
   readonly view=new View(()=>{
@@ -99,7 +102,7 @@ export class InformationPageComponent {
       const snapshot=event?.snapshot, previous=this.view.value();
       if(event && previous && !previous.replay && event.seq<previous.seq)return;
       if(snapshot && previous && !previous.replay && !this.cursor() && !Object.keys(this.filter()).length &&
-          !snapshot.next_cursor && Array.isArray(snapshot.items) && snapshot.items.length===snapshot.total && snapshot.total<=25){
+          !snapshot.next_cursor && Array.isArray(snapshot.items) && snapshot.items.length===snapshot.total && snapshot.total<=this.inlineLimit){
         try{verifiedSnapshot(snapshot,null);}catch{this.refresh();return;}
         if(snapshot.seq===previous.seq && Date.parse(snapshot.as_of_at)<Date.parse(previous.as_of_at))return;
         // A complete projection supersedes even an in-flight GET. Snapshot.load
@@ -121,11 +124,16 @@ export class InformationPageComponent {
     } else if(this.view.busy())this.pending=true;
     else this.view.refresh();
   }
-  first(){this.pages.length=0;this.cursor.set('');this.viewport()?.scrollToIndex(0);}
+  private scrollToRow(index:number){
+    const list=this.compactList();
+    if(list)list.nativeElement.scrollTop=index*this.rowHeight;
+    else this.viewport()?.scrollToIndex(index);
+  }
+  first(){this.pages.length=0;this.cursor.set('');this.scrollToRow(0);}
   page(cursor:string|null){
     if(cursor)this.pages.push(this.cursor());
     this.cursor.set(cursor || this.pages.pop() || '');
-    this.viewport()?.scrollToIndex(0);
+    this.scrollToRow(0);
   }
   apply(){
     this.first();this.notice.set('');
@@ -139,7 +147,7 @@ export class InformationPageComponent {
   choose(r:Entry,viaMap=false){
     this.selected.set(r.id);
     this.area.set('');
-    if(viaMap)this.viewport()?.scrollToIndex(this.rows().indexOf(r));
+    if(viaMap)this.scrollToRow(this.rows().indexOf(r));
   }
   review(seq:number|null){
     if(seq!==null && (!Number.isSafeInteger(seq)||seq<0||seq>(this.view.value()?.seq??-1)))return;

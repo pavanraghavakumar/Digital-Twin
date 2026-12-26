@@ -70,6 +70,8 @@ test('profile actual information intake through visible list and map on five ses
   const users=['planning-planner','north-planner','planning-viewer','planning-reviewer','planning-owner'];
   const contexts=await Promise.all(users.map(()=>browser.newContext({viewport:{width:1440,height:900}})));
   const samples:Sample[]=[];
+  const iterations=Number(process.env['AIMI_PROFILE_SAMPLES']??20);
+  expect(Number.isInteger(iterations)&&iterations>=5&&iterations<=500).toBeTruthy();
   const directory=resolve('../artifacts');
   try {
     const pages=await Promise.all(contexts.map(c=>c.newPage()));
@@ -89,8 +91,6 @@ test('profile actual information intake through visible list and map on five ses
       return {started,cuts,commit:Number(response.headers.get('X-Committed-At-Ms')),body:await response.json()};
     },{path,data,version,token});
     const source=await request('sources',{code:'PROFILE',name:'Capacity desk',adapter:'operator_v1',trust:95,interval_minutes:60});
-    const iterations=Number(process.env['AIMI_PROFILE_SAMPLES']??20);
-    expect(Number.isInteger(iterations)&&iterations>=5&&iterations<=500).toBeTruthy();
     for(let trial=0;trial<iterations;trial++){
       const status=trial%2?'limited':'available';
       const reply=await request('reports',{reports:[{source_id:source.body.id,native_id:'P-'+trial,
@@ -114,14 +114,21 @@ test('profile actual information intake through visible list and map on five ses
     const summary=Object.fromEntries(stages.map(k=>[k,stats(samples.filter(s=>s[k]!=null&&
       (!['ingestion','processing','persistence'].includes(k)||s.session===0)).map(s=>s[k]!))]));
     mkdirSync(directory,{recursive:true});
-    const report={browser:browser.version(),unit:'ms',sessions:users.length,
+    const expected=iterations*users.length;
+    const withinBudget=samples.filter(s=>s.total!=null && s.total>=0 && s.total<100 && s.events===1);
+    const report={browser:browser.version(),unit:'ms',sessions:users.length,expected,
+      metLatencyTarget:withinBudget.length===expected && samples.length===expected,
       clock:'Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.',
       missing:samples.filter(s=>s.total==null).length,duplicates:samples.filter(s=>s.events>1).length,
       breaches:samples.filter(s=>s.total!=null&&s.total>=100).length,summary,samples};
     writeFileSync(resolve(directory,'information-latency.json'),JSON.stringify(report,null,2)+'\n');
     console.log('Information latency',JSON.stringify(summary),'missing',report.missing,'over budget',report.breaches);
     await Promise.all(contexts.map(c=>c.close()));
+    expect(samples).toHaveLength(expected);
     expect(report.missing).toBe(0);
     expect(report.duplicates).toBe(0);
+    if(process.env['AIMI_ENFORCE_SYNC']==='1'){
+      expect(report.metLatencyTarget,'Every list and map update must be visible in under 100 ms').toBe(true);
+    }
   }
 });

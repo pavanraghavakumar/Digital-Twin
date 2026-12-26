@@ -145,6 +145,31 @@ def test_full_batches_have_bounded_dispatch_and_exact_canonical_receipts(journal
     assert page["items"][0]["status"] == "limited"
 
 
+def test_initial_rollup_counts_final_subjects_once_across_flushes_and_existing_rows(journal):
+    db = journal
+    _, original = submit(db, [report("base", status="available", area="East")])
+    j, result = submit(
+        db,
+        [
+            report("new", "NEW", status="available", area="East"),
+            report("amend", correction=original["items"][0]["id"], status="limited"),
+            report("second", "TWO", status="available", area="East", at=NOW - 1),
+            report("move", "TWO", area="West"),
+            report("third", "THREE", name="Unknown"),
+        ],
+    )
+    assert result["accepted"] == 5
+    assert not any("UPDATE info_record SET version=" in sql for sql in j.db.statements)
+    expected = db.execute(
+        """SELECT generation,area,status,has_conflict,coalesce(stale_at/60000,-1),count(*)
+           FROM info_record GROUP BY 1,2,3,4,5 ORDER BY 1,2,3,4,5"""
+    )
+    assert [tuple(row) for row in db.execute("SELECT * FROM info_bucket ORDER BY 1,2,3,4,5")] == [
+        tuple(row) for row in expected
+    ]
+    assert_replay(db, result["items"])
+
+
 def test_single_writer_refresh_never_decodes_the_entire_history(journal, monkeypatch):
     db = journal
     _, first = submit(db, [report(f"row-{i:03}", capacity=i) for i in range(300)])

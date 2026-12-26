@@ -125,14 +125,19 @@ class Protocol(Strict):
     episodes: list[Episode] = Field(min_length=2, max_length=5000)
 
 
-def validate_protocol(p):
-    require(p.source_sha256 == source_pin(), "SOURCE_DIGEST")
-    require(len({x.casefold() for x in (p.reviewer, p.model_author, p.custodian)}) == 3, "ROLE_CONFLICT")
+def check_authority(p):
+    """Permission to handle references can expire during replay or scoring."""
     if p.origin == "authorised_deidentified":
         require(p.authority and p.authority.authorised, "NO_AUTHORITY")
         require(instant(p.authority.expires_utc) > datetime.now(UTC).timestamp() * 1000, "EXPIRED_AUTHORITY")
     else:
         require(p.authority is None, "QA_HAS_NO_AUTHORITY")
+
+
+def validate_protocol(p):
+    require(p.source_sha256 == source_pin(), "SOURCE_DIGEST")
+    require(len({x.casefold() for x in (p.reviewer, p.model_author, p.custodian)}) == 3, "ROLE_CONFLICT")
+    check_authority(p)
     if p.model == "queue":
         require(
             p.metric == "macro_f1"
@@ -482,7 +487,10 @@ def evaluate(client, protocol_raw, protocol_sha256, read_references):
     predictions = [prediction(client, p, e) for e in held]
     require(user == check_reviewer(client, p, held), "REVIEWER_CHANGED")
     # No labels are loaded until all pinned forecasts have been verified.
-    labels = references(p, read_references(), cutoff)
+    check_authority(p)
+    raw_labels = read_references()
+    check_authority(p)
+    labels = references(p, raw_labels, cutoff)
     if p.model == "queue":
         counts = Counter(labels[e.key].outcome for e in analysis)
         comparator = max(ACTIONS, key=counts.__getitem__)
@@ -494,7 +502,7 @@ def evaluate(client, protocol_raw, protocol_sha256, read_references):
         rows.append((label.outcome, *forecast))
     domains = sorted({e.domain for e in held})
     overall = metrics(p, rows, comparator)
-    return dict(
+    report = dict(
         origin=p.origin,
         validation_status="Unvalidated",
         release="hold",
@@ -520,6 +528,8 @@ def evaluate(client, protocol_raw, protocol_sha256, read_references):
             for d in domains
         },
     )
+    check_authority(p)
+    return report
 
 
 def decode(raw):
@@ -573,7 +583,9 @@ def main():
                     "/api/v1/auth/logout", headers={"X-CSRF-Token": login.json()["csrf_token"]}
                 )
                 require(logout.status_code == 204, "LOGOUT")
-        print(json.dumps(report, sort_keys=True, indent=2, allow_nan=False))
+        output = json.dumps(report, sort_keys=True, indent=2, allow_nan=False)
+        check_authority(p)
+        print(output)
         return 0
     except Hold as exc:
         message = str(exc)

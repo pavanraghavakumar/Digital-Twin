@@ -1,7 +1,7 @@
 """Append business receipts and derive one immutable, reproducible record version per change."""
 
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from functools import lru_cache
 from itertools import batched, chain
 from uuid import uuid4
@@ -269,16 +269,19 @@ class _Batch:
             history.append(state)
             current[rid] = state, fields
 
-        # New records already carry the final indexed columns when inserted. Changing
-        # only version from 0 invokes the same info_rollup trigger as an ordinary update.
+        # Insert each new record at its final version. Only UPDATE fires info_rollup,
+        # so merge the initial counts once per bucket in this same transaction.
         initial = []
-        versions = defaultdict(list)
+        increments = Counter()
         updates = []
         winners = []
         for rid, (state, fields) in current.items():
             if rid in self.fresh:
-                initial.append((*state[:6], 0, *state[7:]))
-                versions[state[6]].append(rid)
+                initial.append(state)
+                _, _, _, _, area, status, _, _, _, expiry, conflict, _ = state
+                # SQLite integer division truncates toward zero, including pre-epoch dates.
+                minute = -1 if expiry is None else (expiry // 60000 if expiry >= 0 else -(-expiry // 60000))
+                increments[j.g, area, status, conflict, minute] += 1
             else:
                 updates.append((*state[3:], j.g, rid))
             winners.extend((j.g, rid, key, f["report_id"], f["stale_at"]) for key, f in fields.items())
@@ -293,13 +296,13 @@ class _Batch:
                 f"DELETE FROM info_winner WHERE generation=? AND record_id IN ({marks})", (j.g, *group)
             )
         _insert(j.db, "info_winner", winners)
-        for version, subjects in versions.items():
-            for group in batched(subjects, 900):
-                marks = ",".join("?" * len(group))
-                j.db.execute(
-                    f"UPDATE info_record SET version=? WHERE generation=? AND id IN ({marks})",
-                    (version, j.g, *group),
-                )
+        if increments:
+            j.db.executemany(
+                """INSERT INTO info_bucket(generation,area,status,has_conflict,minute,n)
+                   VALUES(?,?,?,?,?,?) ON CONFLICT(generation,area,status,has_conflict,minute)
+                   DO UPDATE SET n=info_bucket.n+excluded.n""",
+                ((*key, count) for key, count in increments.items()),
+            )
         if updates:
             j.db.executemany(
                 """UPDATE info_record SET name=?,area=?,status=?,version=?,seq=?,received_at=?,
@@ -450,13 +453,17 @@ def submit(j, body):
     results = []
     timestamps = {}
     scalar = lru_cache(maxsize=128, typed=True)(encoded)
-    for i, r in enumerate(body.reports):
+    # HTTP writes already serialised this validated batch for the retry ledger.
+    # Use exactly those same fields for each native receipt and its evidence.
+    payloads = (
+        j.payload["reports"] if j.payload is not None else body.model_dump(exclude_none=True)["reports"]
+    )
+    for i, (r, payload) in enumerate(zip(body.reports, payloads, strict=True)):
         if r.observed_at not in timestamps:
             timestamps[r.observed_at] = instant(r.observed_at)
         observed = timestamps[r.observed_at]
         if observed > j.now:
             raise invalid(f"reports.{i}.observed_at", "Observation must be at or before server receipt.")
-        payload = r.model_dump(exclude_none=True)
         digest = checksum(payload)
         prior = batch.prior.get(r.native_id)
         if prior:

@@ -104,6 +104,42 @@ describe('operational updates in a scoped session',()=>{
     expect(page.channel.state()).toBe('replay');
   });
 
+  it('updates the row and marker in the same render and retains keyboard focus',()=>{
+    const stream=online();
+    const root:HTMLElement=fixture.nativeElement;
+    const button=root.querySelector<HTMLButtonElement>('.record-row[data-key="first"]')!;
+    button.focus();
+    const update=snapshot(2);
+    update.items[0]={...update.items[0]!,status:'limited'};
+    update.counts={available:1,limited:1};
+    stream.receive({...change(2,['first']),snapshot:update});
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(button);
+    expect(button.dataset['status']).toBe('limited');
+    expect(root.querySelector('.map-point[data-key="first"]')?.getAttribute('data-status')).toBe('limited');
+    expect(root.querySelector('.info-summary [data-status="limited"] strong')?.textContent).toBe('1');
+    http.expectNone(r=>r.url.endsWith('/snapshot'));
+  });
+
+  it('scrolls a complete 25-row packet and switches to virtual rendering on the next larger list',()=>{
+    const stream=online();
+    const items=Array.from({length:25},(_,i)=>point(String(i),'A',2));
+    stream.receive({...change(2),snapshot:{...snapshot(2),items,total:25,counts:{available:25}}});
+    render();
+    const root:HTMLElement=fixture.nativeElement;
+    expect(root.querySelectorAll('.record-row')).toHaveLength(25);
+    page.choose(page.rows()[20]!,true);
+    expect(page.compactList()?.nativeElement.scrollTop).toBe(20*72);
+    page.first();
+    expect(page.compactList()?.nativeElement.scrollTop).toBe(0);
+    stream.receive(change(3));
+    request('snapshot').flush({...snapshot(3),items:[...items,point('26','A',3)],total:26,counts:{available:26}});
+    render();
+    expect(page.compactList()).toBeUndefined();
+    expect(page.viewport()).toBeDefined();
+    expect(page.selected()).toBe('20');
+  });
+
   it('keeps source, evidence and list invalidations from a single burst and coalesces trailing reads',()=>{
     const stream=online();
     page.choose(page.rows()[1]!);render();

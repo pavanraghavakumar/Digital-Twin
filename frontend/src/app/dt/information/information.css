@@ -5,6 +5,7 @@
 .information .info-summary {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:10px;}
 .information .info-columns {display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;}
 .information .record-window {height:504px;min-height:72px;display:block;border:1px solid var(--line);border-radius:8px;}
+.information .compact-list {overflow:auto;}
 .information .record-row {display:flex;width:100%;max-width:100%;gap:10px;height:72px;padding:10px 14px;text-align:left;
   justify-content:space-between;align-items:center;background:transparent;color:var(--ink);font-size:14px;font-weight:400;
   border:0;border-bottom:1px solid var(--line);border-radius:0;}

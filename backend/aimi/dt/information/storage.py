@@ -159,7 +159,8 @@ def authorise(main, request, xid, permission=READ, *, touch=False):
 
 
 class Journal:
-    def __init__(self, db, main, request, scope):
+    def __init__(self, db, main, request, scope, *, payload=None):
+        self.payload = payload
         self.db = db
         self.main = main
         self.request = request
@@ -274,7 +275,7 @@ def write(request, xid, permission, topic, body, callback, guard=None):
                     db.execute("PRAGMA cache_size=-16384")
                 db.execute("BEGIN IMMEDIATE")
                 try:
-                    j = Journal(db, main, request, scope)
+                    j = Journal(db, main, request, scope, payload=payload)
                     if guard:
                         guard(j)
 

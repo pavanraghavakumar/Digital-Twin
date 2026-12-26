@@ -88,6 +88,13 @@ def offered_load(actor, source, population, seconds):
     dropped = 0
     responses = []
     failures = []
+    peak_pending = 0
+
+    def send(batch):
+        result, timing = timed(actor, "reports", batch, 1, retries=3)
+        timing["acknowledged_at_s"] = time.perf_counter() - start_at
+        return result, timing
+
     with ThreadPoolExecutor(max_workers=4) as writers:
         start_at = time.perf_counter()
         for i in range(scheduled):
@@ -102,7 +109,8 @@ def offered_load(actor, source, population, seconds):
                 continue
             offset = (i % (population // 1000)) * 1000
             payload = dict(reports=rows(source, offset, 1000, f"RATE-{i}"))
-            pending.add(writers.submit(timed, actor, "reports", payload, 1, retries=3))
+            pending.add(writers.submit(send, payload))
+            peak_pending = max(peak_pending, len(pending))
         responses.extend(pending)
     duration = max(float(seconds), time.perf_counter() - start_at)
     measurements = []
@@ -115,6 +123,7 @@ def offered_load(actor, source, population, seconds):
             assert result["accepted"] == 1000 and not result["duplicated"] and not result["quarantined"]
             measurements.append(stage)
     durable = len(measurements) * 1000
+    on_time = 1000 * sum(stage["acknowledged_at_s"] <= seconds for stage in measurements)
     assert durable + dropped + 1000 * len(failures) == scheduled * 1000
     return dict(
         target_events_per_s=100000,
@@ -122,6 +131,15 @@ def offered_load(actor, source, population, seconds):
         submitted=len(responses) * 1000,
         client_backpressure=dropped,
         durable=durable,
+        acknowledged_in_window=on_time,
+        acknowledged_after_window=durable - on_time,
+        in_window_per_second=on_time / seconds,
+        peak_pending_batches=peak_pending,
+        drain_seconds=duration - seconds,
+        submitted_per_second=len(responses) * 1000 / seconds,
+        backpressure_per_second=dropped / seconds,
+        failed_per_second=len(failures) * 1000 / duration,
+        met_offered_rate=on_time == scheduled * 1000,
         errors=1000 * len(failures),
         failed_batches=failures,
         successful_batch_timings=measurements,

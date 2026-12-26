@@ -104,8 +104,8 @@ CREATE INDEX IF NOT EXISTS info_cutoff ON info_record(generation,stale_at,area,s
 INSERT OR REPLACE INTO info_bucket
  SELECT generation,area,status,has_conflict,coalesce(stale_at/60000,-1),count(*)
  FROM info_record WHERE version>0 GROUP BY generation,area,status,has_conflict,coalesce(stale_at/60000,-1);
--- New records are first registered as empty shells (version zero) and then
--- projected with the same UPDATE used for corrections and manual resolutions.
+-- Batch inserts merge initial counts directly. Updates, including projection
+-- of legacy version-zero shells, adjust the old and new buckets here.
 CREATE TRIGGER IF NOT EXISTS info_rollup AFTER UPDATE OF status,area,has_conflict,stale_at,version ON info_record
 WHEN NEW.version>0 AND (OLD.version=0 OR OLD.status!=NEW.status OR OLD.area!=NEW.area
  OR OLD.has_conflict!=NEW.has_conflict OR OLD.stale_at/60000 IS NOT NEW.stale_at/60000)

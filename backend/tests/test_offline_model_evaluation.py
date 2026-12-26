@@ -4,6 +4,7 @@ import hashlib
 import json
 import sys
 from copy import deepcopy
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -179,6 +180,54 @@ def qa():
         "qa-viewer",
         checksum("qa-exercise"),
     )
+
+
+@pytest.mark.parametrize("expire_during", ["replay", "read", "scoring", "never"])
+def test_authority_must_cover_each_private_review_stage(qa, monkeypatch, expire_during):
+    data, labels = qa
+    data.update(
+        origin="authorised_deidentified",
+        authority=dict(
+            authorised=True,
+            expires_utc=iso(100000),
+            rights_sha256=checksum("rights"),
+            provenance_sha256=checksum("origin"),
+            separation_review_sha256=checksum("separation"),
+            deidentification_sha256=checksum("redaction"),
+        ),
+    )
+    stages = []
+
+    class Clock:
+        @staticmethod
+        def now(zone):
+            return datetime.fromtimestamp(100 if expire_during in stages else 99, zone)
+
+    def replay(*args):
+        stages.append("replay")
+        return ("idle", "idle"), None
+
+    def read_labels():
+        stages.append("read")
+        return labels
+
+    def score(*args):
+        stages.append("scoring")
+        return {}
+
+    monkeypatch.setattr(ev, "datetime", Clock)
+    monkeypatch.setattr(ev, "check_reviewer", lambda *args: "qa-viewer")
+    monkeypatch.setattr(ev, "prediction", replay)
+    monkeypatch.setattr(ev, "metrics", score)
+    raw = json.dumps(data).encode()
+    if expire_during == "never":
+        report = ev.evaluate(None, raw, digest(raw), read_labels)
+        assert report["release"] == "hold" and report["validation_status"] == "Unvalidated"
+    else:
+        with pytest.raises(ev.Hold, match="EXPIRED_AUTHORITY"):
+            ev.evaluate(None, raw, digest(raw), read_labels)
+    expected = ["replay", "read", "scoring"]
+    assert stages == (expected if expire_during == "never" else expected[: expected.index(expire_during) + 1])
 
 
 @pytest.mark.parametrize(

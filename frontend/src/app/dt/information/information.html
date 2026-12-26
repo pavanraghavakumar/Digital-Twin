@@ -63,14 +63,30 @@
       @if(rows().length){
         <div class="info-columns">
           <div>
-            <cdk-virtual-scroll-viewport class="record-window" itemSize="72" [style.max-height.px]="rows().length*72+2" tabindex="0" aria-label="Matching information records" role="region">
-              <button class="record-row" type="button" *cdkVirtualFor="let row of rows(); let i=index; trackBy: track"
+            <ng-template #recordRow let-row let-i="index">
+              <button class="record-row" type="button"
                 [attr.data-key]="row.business_key" [attr.data-status]="row.status" [attr.aria-pressed]="selected()===row.id"
                 (click)="choose(row)">
                 <span><span class="sr-only">Row {{pages.length*200+i+1}} of {{data.total}} · </span><b>{{row.business_key}}</b>@if(row.name!==row.business_key){ · {{row.name}}}<small>{{row.area || 'Unassigned area'}} · {{row.freshness|label}}{{row.has_conflict?' · Conflict':''}}</small></span>
                 <span class="state">{{row.status|label}}</span>
               </button>
-            </cdk-virtual-scroll-viewport>
+            </ng-template>
+            @if(rows().length<=inlineLimit){
+              <!-- Render a complete live snapshot in the same pass as its map.
+                   Virtual scrolling schedules its row update on a later frame. -->
+              <div #compactList class="record-window compact-list" [style.max-height.px]="rows().length*rowHeight+2"
+                tabindex="0" aria-label="Matching information records" role="region">
+                @for(row of rows();track row.id;let i=$index){
+                  <ng-container [ngTemplateOutlet]="recordRow" [ngTemplateOutletContext]="{$implicit:row,index:i}"/>
+                }
+              </div>
+            } @else {
+              <cdk-virtual-scroll-viewport class="record-window" [itemSize]="rowHeight" tabindex="0"
+                aria-label="Matching information records" role="region">
+                <ng-container *cdkVirtualFor="let row of rows(); let i=index; trackBy: track"
+                  [ngTemplateOutlet]="recordRow" [ngTemplateOutletContext]="{$implicit:row,index:i}"/>
+              </cdk-virtual-scroll-viewport>
+            }
             <div class="wide-link info-pager">
               <button type="button" class="quiet" (click)="page(null)" [disabled]="!pages.length">Previous page</button>
               <span>Page {{pages.length+1}} · {{rows().length}} shown</span>
