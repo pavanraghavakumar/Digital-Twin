@@ -34,8 +34,12 @@ export class BaselineListPageComponent {
     const rows=evidence['assumptions'];
     return Array.isArray(rows)?(rows as {id:string;reason:string;adopted_by:string;value:string}[]):[];
   }
+  // The list supplies duplicate-name hints only. Capture requests a new
+  // preview and validates its committed sequence again before writing.
+  readonly canCapture=computed(()=>this.ws.can('dt.baseline.create') &&
+    (this.rows.state()==='ready' || this.rows.state()==='refreshing'));
   capture() {
-    if (!this.ws.can('dt.baseline.create') || this.rows.state()!=='ready') return;
+    if (!this.canCapture()) return;
     this.ws.dialogs.open<BaselineDialogComponent, BaselineHeader[], BaselineDetail>(BaselineDialogComponent,{
       data:this.rows.value() ?? [],width:'740px',maxWidth:'96vw',restoreFocus:true,
     }).afterClosed().pipe(takeUntilDestroyed(this.ws.destroy)).subscribe(result=>{

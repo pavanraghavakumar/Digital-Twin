@@ -1,7 +1,7 @@
 <div class="intro">
   <div><div class="eyebrow">Planning · Recorded evidence</div><h1>Baselines</h1></div>
   @if(ws.can('dt.baseline.create')){
-    <button type="button" class="primary" [disabled]="rows.state()!=='ready'" (click)="capture()">Capture baseline</button>
+    <button type="button" class="primary" [disabled]="!canCapture()" (click)="capture()">Capture baseline</button>
   }
 </div>
 @if(saved()){<p class="good" role="status">{{saved()}}</p>}
