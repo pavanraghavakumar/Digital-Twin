@@ -1,4 +1,4 @@
-"""Reuse prepared identity-store statements without retaining grants or transactions."""
+"""Lease independent identity and journal connections without retaining grants or transactions."""
 
 import sqlite3
 from contextlib import asynccontextmanager, closing, contextmanager
@@ -8,7 +8,11 @@ from threading import Lock
 from aimi.core.db import StorageError, connect
 
 
-class IdentityConnections:
+def path_for(main_path):
+    return Path(main_path).with_suffix(".information.sqlite3")
+
+
+class StoreConnections:
     """At most two idle handles per application. A lease has exactly one borrower."""
 
     def __init__(self, path: Path):
@@ -20,7 +24,7 @@ class IdentityConnections:
     def identity(self):
         info = self.path.stat(follow_symlinks=False)
         if self.path.is_symlink() or not self.path.is_file():
-            raise StorageError("The identity store must be a regular file")
+            raise StorageError("The leased store must be a regular file")
         return info.st_dev, info.st_ino
 
     @contextmanager
@@ -28,7 +32,7 @@ class IdentityConnections:
         key = self.identity()
         with self.lock:
             if self.closed:
-                raise StorageError("Identity connections are closed")
+                raise StorageError("Store connections are closed")
             cached = self.idle.pop() if self.idle else None
         if cached and cached[0] != key:
             cached[1].close()
@@ -36,7 +40,7 @@ class IdentityConnections:
         db = cached[1] if cached else connect(self.path, exclusive_lease=True)
         try:
             if not cached and self.identity() != key:
-                raise StorageError("Identity store changed during admission")
+                raise StorageError("Store changed during admission")
             yield db
             # Discard failed or unfinished work. No transaction or exceptional
             # state, including an expired session, can reach the next borrower.
@@ -64,8 +68,11 @@ async def information_lifespan(app):
     if sqlite3.threadsafety != 3:
         yield {}
         return
-    with closing(IdentityConnections(app.state.db_path)) as pool:
-        yield {"information_identity": pool}
+    with (
+        closing(StoreConnections(app.state.db_path)) as pool,
+        closing(StoreConnections(path_for(app.state.db_path))) as journal,
+    ):
+        yield {"information_identity": pool, "information_journal": journal}
 
 
 def identity_connection(request):

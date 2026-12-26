@@ -11,7 +11,7 @@ import pytest
 
 from aimi.core.db import StorageError, check_pragmas
 from aimi.dt.information import storage
-from aimi.dt.information.connections import IdentityConnections
+from aimi.dt.information.connections import StoreConnections
 from tests.information.test_information import call, receipt, register, submit
 from tests.test_wave3 import demo as demo
 
@@ -37,7 +37,7 @@ def test_background_notification_registration_delivery_timeout_and_teardown():
 def test_exclusive_leases_are_bounded_and_rollback_on_release(tmp_path):
     path = tmp_path / "temporary.sqlite"
     path.touch()
-    with closing(IdentityConnections(path)) as pool:
+    with closing(StoreConnections(path)) as pool:
         with pool.borrow() as db:
             db.execute("CREATE TABLE changes(id INTEGER)")
         with pool.borrow() as reused:
@@ -77,7 +77,7 @@ def test_shutdown_during_borrow_and_independent_store_lifetimes(tmp_path):
     a, b = tmp_path / "a.sqlite", tmp_path / "b.sqlite"
     a.touch()
     b.touch()
-    with closing(IdentityConnections(a)) as first, closing(IdentityConnections(b)) as second:
+    with closing(StoreConnections(a)) as first, closing(StoreConnections(b)) as second:
         with first.borrow() as left, second.borrow() as right:
             left.execute("PRAGMA user_version=10")
             first.close()
@@ -105,3 +105,41 @@ def test_cached_identity_handle_never_caches_role_or_retry_permission(demo):
     viewer = demo.client("viewer")
     assert call(demo, "/records", client=viewer)["total"] == 1
     submit(demo, item, client=viewer, status=403)
+
+
+@pytest.mark.skipif(sqlite3.threadsafety != 3, reason="Serialized SQLite only")
+def test_journal_lease_rechecks_schema_and_discards_a_failed_setup(tmp_path):
+    main = tmp_path / "primary.sqlite"
+    path = storage.path_for(main)
+    with closing(StoreConnections(path)) as pool:
+        with storage.opened(main, pool) as original:
+            original.execute("PRAGMA cache_size=-16384")
+        with storage.opened(main, pool) as reused:
+            assert reused is original
+            assert reused.execute("PRAGMA cache_size").fetchone()[0] == -2000
+            reused.execute("PRAGMA user_version=999")
+        with pytest.raises(storage.Problem) as failure, storage.opened(main, pool):
+            pytest.fail("A changed journal must fail closed")
+        assert failure.value.code == "INFORMATION_STORAGE"
+        assert not pool.idle
+        with pytest.raises(sqlite3.ProgrammingError):
+            original.execute("SELECT 1")
+
+
+@pytest.mark.skipif(sqlite3.threadsafety != 3, reason="Serialized SQLite only")
+def test_journal_lease_drops_failed_work_and_cannot_cross_paths(tmp_path):
+    main = tmp_path / "primary.sqlite"
+    with closing(StoreConnections(storage.path_for(main))) as pool:
+        with pytest.raises(RuntimeError, match="abort"), storage.opened(main, pool) as failed:
+            failed.execute("BEGIN IMMEDIATE")
+            failed.execute("CREATE TABLE scratch(id INTEGER)")
+            raise RuntimeError("abort")
+        assert not pool.idle
+        with storage.opened(main, pool) as retry:
+            assert retry.execute("SELECT 1 FROM sqlite_master WHERE name='scratch'").fetchone() is None
+        with storage.opened(tmp_path / "another.sqlite", pool) as other:
+            assert other is not retry
+        with storage.opened(main, pool) as same:
+            assert same is retry
+    with pytest.raises(sqlite3.ProgrammingError):
+        retry.execute("SELECT 1")

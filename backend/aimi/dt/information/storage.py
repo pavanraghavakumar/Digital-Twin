@@ -15,7 +15,7 @@ from aimi.core.http.operations import Operation, once, utc_iso
 
 from ..access import READ, bind, generation_header
 from ..picture.common import checksum, invalid, missing
-from .connections import identity_connection
+from .connections import identity_connection, path_for
 
 MANAGE = "dt.baseline.create"
 WRITE = "dt.report.ingest"
@@ -101,51 +101,56 @@ def admission(request, *, timeout=12.0):
             WRITERS.notify_all()
 
 
-def path_for(main_path):
-    return Path(main_path).with_suffix(".information.sqlite3")
-
-
-def _prepare(main_path, stack):
+def _prepare(main_path, stack, pool=None):
     path = path_for(main_path)
     if path.is_symlink() or path.resolve() == Path(main_path).resolve():
         raise Problem(503, "INFORMATION_STORAGE", "Check the independent information store.")
     if not path.exists():
         path.touch(mode=0o600, exist_ok=True)
-    db = stack.enter_context(closing(connect(path)))
+    db = stack.enter_context(
+        pool.borrow() if pool is not None and pool.path == path else closing(connect(path))
+    )
     version = db.execute("PRAGMA user_version").fetchone()[0]
     if version in (0, 1):
         db.executescript(SCHEMA.read_text(encoding="utf-8"))
     elif version != 2:
         raise Problem(503, "INFORMATION_STORAGE", "Unsupported information store revision.")
     db.execute("PRAGMA journal_size_limit=16777216")
+    if pool is not None:
+        db.execute("PRAGMA cache_size=-2000")
     return db
 
 
 @contextmanager
-def opened(main_path):
+def opened(main_path, pool=None):
     # Simultaneous first readers can race to switch an empty journal to WAL.
     # SQLite may return BUSY immediately during that transition, even with a
     # busy timeout. Discard the connection and retry setup only. Never replay
     # the caller's transaction, audit entry or notification.
     deadline = time.monotonic() + 5
     delay = 0.005
-    with ExitStack() as stack:
-        while True:
-            try:
-                db = _prepare(main_path, stack)
-                break
-            except sqlite3.OperationalError as exc:
-                stack.close()
-                if getattr(exc, "sqlite_errorcode", 0) & 0xFF != sqlite3.SQLITE_BUSY:
-                    raise
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise Problem(
-                        503, "INFORMATION_BUSY", "Information storage is busy. Retry shortly."
-                    ) from exc
-                time.sleep(min(delay, remaining))
-                delay = min(0.1, 2 * delay)
+    while True:
+        try:
+            with ExitStack() as setup:
+                db = _prepare(main_path, setup, pool)
+                lease = setup.pop_all()
+            break
+        except sqlite3.OperationalError as exc:
+            if getattr(exc, "sqlite_errorcode", 0) & 0xFF != sqlite3.SQLITE_BUSY:
+                raise
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise Problem(503, "INFORMATION_BUSY", "Information storage is busy. Retry shortly.") from exc
+            time.sleep(min(delay, remaining))
+            delay = min(0.1, 2 * delay)
+    # Failures after admission discard the lease and never replay the operation.
+    with lease:
         yield db
+
+
+def request_journal(request):
+    pool = request.scope.get("state", {}).get("information_journal")
+    return opened(request.app.state.db_path, pool)
 
 
 def authorise(main, request, xid, permission=READ, *, touch=False):
@@ -245,7 +250,8 @@ class Journal:
 def read(request, xid, callback, permission=READ):
     with identity_connection(request) as main:
         scope = authorise(main, request, xid, permission)
-        with opened(request.app.state.db_path) as db:
+        with request_journal(request) as db:
+            db.execute("PRAGMA busy_timeout=5000")
             db.execute("BEGIN")
             try:
                 j = Journal(db, main, request, scope)
@@ -267,10 +273,11 @@ def write(request, xid, permission, topic, body, callback, guard=None):
         if not key.strip() or len(key) > 128:
             raise invalid("Idempotency-Key", "Provide a unique request key.")
         try:
-            with admission(request), opened(request.app.state.db_path) as db:
+            with admission(request), request_journal(request) as db:
                 if authorise(main, request, xid, permission) != scope:
                     raise missing()
                 db.execute("PRAGMA busy_timeout=1500")
+                # A bulk upload may temporarily need a larger connection-local page cache.
                 if len(payload.get("reports", ())) >= 100:
                     db.execute("PRAGMA cache_size=-16384")
                 db.execute("BEGIN IMMEDIATE")
