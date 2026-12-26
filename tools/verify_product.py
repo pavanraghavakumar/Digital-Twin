@@ -112,5 +112,7 @@ if __name__ == "__main__":
     profile("information-latency")
     profile("information-latency-repeat")
     profile("information-latency-integrated")
+    for run in ("baseline", "trial", "candidate", "repeat"):
+        profile(f"information-latency-e81e2d0-{run}")
     measurements()
     print("Saved evidence reconciles. Human and performance gates remain open.")
