@@ -65,8 +65,16 @@ test('AI-01 • local queue, decision branch, sealed repeat and read-only replay
   await expect(page.getByText('Run '+id,{exact:true})).toBeVisible();
   await expect(heading).toContainText(/Request|Wait/,{timeout:20000});
   await expect(trace).not.toHaveText(first);
-  await page.setViewportSize({width:360,height:800});
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  for(const width of [360,320]){
+    await page.setViewportSize({width,height:800});
+    await page.evaluate(()=>document.fonts.ready.then(()=>true));
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth),{
+      message:'The entire replay must fit the mobile viewport after reflow',
+      timeout:2000,
+    }).toBeLessThanOrEqual(width);
+    await expect(heading).toBeVisible();
+    await expect(page.getByLabel('Simulation minute',{exact:true})).toBeVisible();
+  }
   expect(external).toEqual([]);
   const viewer=await browser.newPage();
   try{

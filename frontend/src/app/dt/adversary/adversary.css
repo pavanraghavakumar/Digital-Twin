@@ -3,6 +3,12 @@
 .scope strong,.warning {color:var(--amber)}
 .workspace {display:grid;gap:1rem;grid-template-columns:minmax(17rem,1fr) minmax(0,2fr);align-items:start}
 .workspace>* {min-width:0}
+.workspace :is(label,select,input,.small-code,.history-row code,.decision .actions > button) {
+  min-inline-size:0;
+  max-inline-size:100%;
+  overflow-wrap:anywhere;
+}
+.decision .actions > button {white-space:normal}
 .history-row {display:block;width:100%;text-align:left;margin-block:.55rem;white-space:normal;overflow-wrap:anywhere}
 .history-row span,.history-row code {display:block;margin-top:.25rem;font-size:.84rem;color:var(--muted)}
 .history-row[aria-pressed=true] {border-color:var(--aqua);background:#173634}
