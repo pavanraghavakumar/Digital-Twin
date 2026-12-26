@@ -8,8 +8,6 @@ test.use({trace:'off',screenshot:'off',video:'off',actionTimeout:15_000});
 const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true});
 const field=(p:Page,name:string)=>['Intake method','Authorised writer','Reporting source','Reported status','Supporting report','Match'].includes(name)
   ? p.getByRole('combobox',{name,exact:true}):p.getByLabel(name,{exact:true});
-const row=(p:Page)=>p.locator('app-information .record-row[data-key="STORE-01"]');
-const marker=(p:Page)=>p.locator('app-information .map-point[data-key="STORE-01"]');
 async function enter(page:Page,role:'planner'|'viewer'){
   await page.goto('/login');
   await field(page,'Username').fill('planning-'+role);
@@ -32,8 +30,16 @@ async function register(p:Page,code:string,enterprise=false){
   await expect(item).toBeVisible();
   return (await item.getAttribute('data-source-id'))!;
 }
-test('operational reports reconcile across sessions, replay at receipt, respect source grants and retain evidence',async({browser})=>{
+test('operational reports reconcile across sessions, replay at receipt, respect source grants and retain evidence',async({browser},testInfo)=>{
   test.setTimeout(150000);
+  // Repetitions share a journal. Keep the first run's disabled source and
+  // immutable receipts intact without inheriting them in subsequent runs.
+  const suffix=testInfo.repeatEachIndex || testInfo.retry
+    ? '-'+testInfo.repeatEachIndex+'-'+testInfo.retry : '';
+  const key='STORE-01'+suffix;
+  const partner='PARTNER'+suffix;
+  const row=(p:Page)=>p.locator(`app-information .record-row[data-key="${key}"]`);
+  const marker=(p:Page)=>p.locator(`app-information .map-point[data-key="${key}"]`);
   const a=await browser.newContext(),b=await browser.newContext({viewport:{width:390,height:844}});
   const writer=await a.newPage(),viewer=await b.newPage();
   const errors:string[]=[];
@@ -43,11 +49,11 @@ test('operational reports reconcile across sessions, replay at receipt, respect 
     await expect(viewer.getByText('Submit information',{exact:true})).toHaveCount(0);
     await expect(button(viewer,'Register source')).toHaveCount(0);
     await writer.locator('summary').filter({hasText:'Sources and report history'}).click();
-    const office=await register(writer,'OFFICE');
-    const business=await register(writer,'PARTNER',true);
+    const office=await register(writer,'OFFICE'+suffix);
+    const business=await register(writer,partner,true);
     await writer.locator('summary').filter({hasText:'Submit information'}).click();
     await field(writer,'Reporting source').selectOption(office);
-    await field(writer,'Report business key').fill('STORE-01');
+    await field(writer,'Report business key').fill(key);
     await field(writer,'Native report ID').fill('A-001');
     await field(writer,'Reported status').selectOption('available');
     await field(writer,'Reported area').fill('EAST');
@@ -65,7 +71,7 @@ test('operational reports reconcile across sessions, replay at receipt, respect 
     await field(writer,'Reporting source').selectOption(business);
     const file=field(writer,'Business JSON file');
     const load=(source_id:string)=>file.setInputFiles({name:'business.json',mimeType:'application/json',
-      buffer:Buffer.from(JSON.stringify({adapter:'business_v1',reports:[{source_id,business_key:'STORE-01',native_id:'B-002',
+      buffer:Buffer.from(JSON.stringify({adapter:'business_v1',reports:[{source_id,business_key:key,native_id:'B-002',
         observed_at:new Date().toISOString(),quality:85,values:{status:'limited'}}]}))});
     await load(office);
     await expect(writer.getByText(/Choose a local business_v1/)).toBeVisible();
@@ -90,10 +96,10 @@ test('operational reports reconcile across sessions, replay at receipt, respect 
     await row(viewer).click();await expect(viewer.locator('.info-detail')).toContainText('A-001');
     await expect(viewer.locator('.info-detail')).not.toContainText('B-002');
     await button(viewer,'Return to live').click();await expect(viewer.locator('.info-stream')).toHaveAttribute('data-live','true');
-    await button(writer,'Disable PARTNER').click();
-    await field(writer,'Reason to disable PARTNER').fill('End of import window');
+    await button(writer,'Disable '+partner).click();
+    await field(writer,'Reason to disable '+partner).fill('End of import window');
     await button(writer,'Confirm change').click();
-    await expect(writer.locator('[data-source="PARTNER"]')).toContainText('Disabled');
+    await expect(writer.locator(`[data-source="${partner}"]`)).toContainText('Disabled');
     await expect(button(writer,'Submit business file')).toHaveCount(0);
     await button(viewer,'Clear filters').click();
     await field(viewer,'Business key').fill('STORE-0');
