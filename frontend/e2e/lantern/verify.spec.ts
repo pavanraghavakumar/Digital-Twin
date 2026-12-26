@@ -19,6 +19,7 @@ test('DR-14.T2 · Director cuts and the deadline reconstruct on seek, WebGL loss
     await btn(player,'Story '+key).click();
     await expect(stage.locator('canvas')).toHaveAttribute('data-ready','true');
     await expect(player.locator('.damages span')).toHaveCount(0);
+    await expect(player.locator('.damages small')).toHaveText('None at this point in the story.');
     await expect(slider).toHaveValue('0');
     await expect(player.getByLabel('Speed')).toHaveValue('1');
     expect(await player.locator('aside svg').evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThan(120);

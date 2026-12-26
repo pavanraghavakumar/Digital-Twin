@@ -2847,6 +2847,8 @@ Every question below has an answer for the demo, so none blocks development (DR-
 
 **Additional product requirement.** AI-01 is owned by #109 in Wave 6. Record AI-01.T1–T5 in #102 and require the reviewed build in #106. The original estimate in 12.4 excludes this added work.
 
+The [3D scene guide](../docs/scene-guide.md) documents in-app instructions, playback, software rendering and recovery. The additional Valley crossing practice game has its own isolated local rules. It does not enter an exercise, produce recommendations for an operator, supply a scripted acceptance chapter or advance AI-01.
+
 DR-11, DR-12 and DR-15–19 extend geographic and evidence views. DR-13 presents saved runs and preserves F07 evidence replay. DR-14 is the only scripted combat exception. DR-20 extends F09. DR-21 measures the difference between laptop acceptance and public reference workloads.
 
 ### 15.4 Completeness check

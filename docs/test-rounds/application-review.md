@@ -4,6 +4,12 @@
 
 Use the [capability matrix](../../documentation/PRODUCT_TRACEABILITY.md), [issue-by-issue verification register](ticket-review.md), [seven-wave order](../../documentation/IMPLEMENTATION_WAVES.md) and [handoff procedure](wave-handoff.md) together. These runs used successive local builds. They cannot supply an independent release decision.
 
+## Follow-up on the scenes
+
+The [clean Windows run on 178c0f4](https://github.com/pavanraghavakumar/Digital-Twin/actions/runs/51931162581) passed 698 backend tests with one warning, 202 frontend tests, 60 standard browser cases and the five-session concurrency checks. Local Chrome and Edge each passed the 60 standard cases. This supersedes the outstanding regression note below for that revision. Six opt-in cases were excluded from the standard command.
+
+The subsequent [scene update](../scene-guide.md) integrates the local sidebar, role-filtered scene links, Valley crossing and software projection. It restores the fictional disclosures, adds instructions and corrects playback speed display, seek effects, altitude selection and narrow-screen captions. The first expanded run counted an empty damage message as a damage entry. The message now has its own element. The test requires an empty item list and the visible explanation. Use the current main Actions result for the full run. All earlier fingerprints, screenshot counts and entry hashes below apply only to the builds on which they were captured. No human sign-off was supplied.
+
 ## Coverage and acceptance
 
 The GitHub read-back covers 117 issues with 744 checklist lines. There are 116 delivery tasks and master tracker #107. PR #110 was reviewed separately. Engineering notes were added to all 65 outstanding delivery issues and the master. The 489 open checklist lines, task order and dependencies were retained. No issue was closed in this pass.

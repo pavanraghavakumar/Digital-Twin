@@ -47,6 +47,16 @@ aside.side { position:sticky; top:0; flex-shrink:0; }
 .areas > a.selected { color:var(--aqua); font-weight:600; background:#153739; border-color:#205051; }
 .areas > a.selected::after { content:''; margin-left:auto; width:6px; height:6px; border-radius:50%; background:var(--aqua); }
 .areas .shortcut { padding-left:26px; font-size:13px; }
+.areas.operations { gap:2px; scrollbar-width:thin; }
+.operations .section-label { margin:16px 12px 5px; }
+.operations > a { flex-shrink:0; min-height:40px; padding:7px 11px; gap:10px; font-size:13.5px; }
+.operations .skyline { flex-basis:0; min-height:0; background:none; }
+.operations .account-label { margin-top:12px; padding:14px 0 0; }
+.scope-picker { display:grid; gap:5px; margin:13px 3px 1px; min-width:0; color:var(--muted); font-size:12px; }
+.scope-picker select { border:1px solid var(--line); background:var(--field); color:var(--ink); font:inherit; font-size:13px; font-weight:550; min-width:0; width:100%; min-height:40px; border-radius:7px; padding:6px; text-overflow:ellipsis; }
+.scope-picker select:disabled { opacity:1; }
+.scene-tag { margin-left:auto; padding:1px 5px; background:#163b3e; border-radius:4px; font-size:11px; color:var(--aqua); }
+.compact .scope-picker { display:none; }
 .skyline { margin:auto -15px 4px; flex:0 1 210px; min-height:24px; background:url('/district.svg') center bottom / 100% auto no-repeat; }
 .account-label { margin:0 0 5px; padding:20px 13px 0; border-top:1px solid var(--line); }
 .topbar { gap:18px; min-height:var(--bar); padding:10px var(--gutter); max-width:1920px; margin:auto; }
@@ -63,7 +73,8 @@ aside.side { position:sticky; top:0; flex-shrink:0; }
   .topbar .profile div { display:none; }
   .crumbs span, .crumbs app-icon { display:none; }
 }
-.topbar app-synthetic-banner { margin-left:auto; }
+.topbar > .profile, .topbar > .icon-button:last-child { margin-left:auto; }
+.topbar > .eyebrow + .profile { margin-left:4px; }
 .profile { gap:11px; padding-left:21px; margin-left:4px; border-left:1px solid var(--line); color:var(--muted); font-size:12px; }
 .profile .avatar { background:#163b3e; color:#79f1da; border:1px solid #28605d; }
 .profile strong { display:block; font-size:13px; color:var(--ink); font-weight:600; }
@@ -97,7 +108,6 @@ dialog::backdrop { background:#030912bb; backdrop-filter:blur(3px); }
 @media(max-width:759px) {
   .crumbs, .topbar .profile { display:none; }
   .toggle { margin-left:-5px; }
-  .topbar app-synthetic-banner { margin:auto; justify-content:center; }
   .topbar { padding-block:8px; }
 }
 @media(max-height:680px) { .skyline { flex-basis:45px; background:none; } }

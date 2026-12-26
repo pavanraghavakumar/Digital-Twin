@@ -1,0 +1,37 @@
+# Using the 3D scenes
+
+Sign in with an account assigned to the exercise. Start at **Exercises**. On narrow screens, open the navigation menu. The sidebar shows only scenes available through your current exercise grants. The exercise selector changes which exercise the shortcut links open. If an exercise is missing, check its status and your assignment with the administrator.
+
+## Start here
+
+| What you want to see | How to start | What to check |
+| --- | --- | --- |
+| Glass Yard · land | Choose **Training areas**, then **Yard tour · Scripted** and **Play**. | Search Linked items for **GY-GEN-01**. At 46 seconds the generator is running. Step to the previous event, then the next one. |
+| Cloud Field · air | Choose **Cloud Field tour · Scripted**, then **Play**. | Inspect **PILOT-2** at 52 seconds. To see the landing, choose **LIFT** and enable **Include transport return**. The slider extends from 90 to 130 seconds. |
+| Blue Quay · maritime | Choose **Blue Quay tour · Scripted**. Choose **Locate submarine** and **Details**. | With **Depth cutaway** enabled, compare the depth at 44 seconds to the surface position at 56 seconds. |
+| Lantern Basin · paired fictional stories | Open **Lantern Basin** from Geography or Review. Choose either story and use **Play** or **Next event** through the final hold at 45 seconds. | Watch the other story in the same tab. **Compare endings** unlocks when both are fully covered. It compares the maps at minute 40. A jump on the slider skips viewing credit. Use **Replay** or return to the missed interval. **Back** returns to the original screen. |
+| Valley crossing · six-turn practice | Open **3D Combat** from the sidebar and expand **How to play**. In Blue command choose a move. On a phone, **Choose move** takes you straight to the controls. | Watch Red respond, inspect the turn result and choose the next move. **Skip** finishes the current animation. Use **Turn history** to replay exchanges, then **Return to current turn**. **Restart** clears the game. |
+
+## When the scene looks still
+
+- **Live** shows confirmed exercise reports. A paused feed holds its last state. Select the scripted tour for animation without changing any record. **Track replay** needs recorded time and may have nothing to show yet.
+- The **Scene guide** above the model describes the current mode and next step. Open it for the controls and an example for that area. **Reduced motion** uses still frames. Use **Next event** to step through them.
+- In a tour, pause to inspect the scene. The slider moves the clock. Speed starts at 1×. **Reset playback** rewinds, restores normal speed and fits the area. **Close playback** returns to Live. Use **Open report history** in Live to inspect evidence.
+- For the detailed area camera, focus the scene with Tab. Left and right orbit, up and down pan, and Shift with left or right pans sideways. Use + and − to zoom, F to focus and Home to fit the area. Select a visible model or use Linked items. Missing positions remain in the list.
+- If WebGL is unavailable, use the simplified view and the camera controls above the map. Select a visible item before zooming. **Reset** restores the camera. A graphics failure during playback pauses it. Retry graphics and resume when ready. If files are missing, check the installed bundle before retrying.
+
+## How Valley crossing scores a turn
+
+Both sides start with four energy. Advance costs two, Defend costs one and Regroup restores up to two, capped at four. Advance earns two points against Regroup. Defend earns one against Advance. Other pairs score zero. The score shows which side leads and by how much. The leader after six turns wins. Equal scores give a draw.
+
+Select a vehicle name to inspect it, or use the Valley, Overhead, Blue and Red cameras. Drag to rotate, pinch or scroll to zoom, or focus the scene and use the horizontal arrows, +, − and Home. **Full screen** keeps the turn controls and the synthetic notices visible. Pause, change the playback speed or scrub without applying the exchange twice. Switching tabs pauses playback. Leaving the page clears this local game.
+
+The practice game uses deterministic rules and a local map. Its suggestion compares available moves for one turn. No choice submits a report, changes the exercise, starts an AI worker or records a decision. The terrain is a static USGS base layer. The vehicles, roads, events and scores are fictional. See the [map provenance](../frontend/src/app/dt/combat/README.md). This optional practice view supplies no evidence for the Lantern Basin DR-14 checks, the model validation in #109 or a real operational outcome.
+
+## Verification
+
+The [combat browser tests](../frontend/e2e/combat.spec.ts) cover the guide, all six turns, energy exhaustion, history, reduced motion, mobile layout, hardware failure and retry, mid-turn graphics loss, fullscreen, missing terrain and denied access. [Yard](../frontend/e2e/yard.spec.ts), [air and maritime](../frontend/e2e/training.spec.ts) and [Lantern](../frontend/e2e/lantern/verify.spec.ts) check the separate documented modes. The [software projection tests](../frontend/src/app/dt/geography/relief.spec.ts) cover selection at altitude, camera changes and label placement.
+
+![Valley crossing guide](test-rounds/screens/valley-guide.png)
+
+[Mobile controls](test-rounds/screens/valley-mobile.png) · [Graphics fallback](test-rounds/screens/valley-fallback.png) · [Cloud Field guide](test-rounds/screens/cloud-guide.png) · [Blue Quay guide](test-rounds/screens/quay-guide.png)

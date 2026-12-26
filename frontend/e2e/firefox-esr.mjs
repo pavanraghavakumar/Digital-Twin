@@ -233,6 +233,21 @@ try {
       await press('\uE007');
       await waitFor("document.querySelector('input[type=range]')");
       await checkLayout();
+      assert.equal(await run("return document.querySelector('app-geography .actions select').value"), '1');
+      await openNavigation();
+      await run("document.querySelector('nav.areas a[href=\"/dt/combat\"]').focus()");
+      await press('\uE007');
+      await waitFor("document.querySelector('app-combat .choice:enabled')");
+      await checkLayout();
+      await run("document.querySelector('app-combat summary').focus()");
+      await press('\uE007');
+      await waitFor("document.querySelector('app-combat details[open] ol')");
+      await run("document.querySelector('app-combat .choice:enabled').focus()");
+      await press('\uE007');
+      await waitFor("document.querySelector('app-combat .history button')");
+      await waitFor("document.querySelector('app-combat .earned')?.textContent.includes('No points')");
+      await checkLayout();
+      console.log('PASS Firefox ESR 200% zoom, 3D Combat guide, move and first result using the keyboard.');
       await signOut();
       console.log('PASS Firefox ESR 200% zoom, exercise selection, keyboard evidence, both banners and Yard playback.');
     }

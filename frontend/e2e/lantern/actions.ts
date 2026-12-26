@@ -53,6 +53,7 @@ export async function launch(page:Page) {
   await expect(player.locator('header')).toContainText('Fictional demonstration · 100% synthetic data');
   await expect(player.locator('header')).toContainText('SYNTHETIC DATA · FICTIONAL SCENARIO');
   await expect(player.locator('header')).toContainText('SYNTHETIC DATA · DEMONSTRATION');
+  await expect(player.locator('header')).toContainText('Scenario playback');
   await expect(btn(player,'Story A')).toBeVisible();
   await expect(btn(player,'Story B')).toBeVisible();
   await expect(btn(player,'Compare endings')).toBeDisabled();

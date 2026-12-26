@@ -16,13 +16,14 @@ import { reductions, type Metrics } from './quality';
 import type { CameraAction, YardRenderer } from './renderer';
 import { initialSelection } from './selection';
 import { cameraShortcut } from './viewport';
+import { AreaReliefComponent } from './relief';
 import { IconComponent } from '../../shared/icon';
 import { DtReviewService } from '../review/service';
 import { SyntheticLayersComponent } from '../picture/synthetic-layers';
 import { FictionalEntryComponent } from '../../shared/playback/fictional/entry';
 
 interface Row {key:string;label:string;record:PictureRecord|null;visual:Visual|null;kind:string;status:string}
-const disabledGraphics='3D graphics are unavailable. The full record list, markers and playback remain available.';
+const disabledGraphics='Hardware acceleration is unavailable. Showing simplified 3D models with software rendering.';
 const menu:{command:CameraAction;label:string}[]=[
   {command:'fit',label:'Fit area'},{command:'focus',label:'Focus'},{command:'closer',label:'Zoom in'},
   {command:'farther',label:'Zoom out'},{command:'left',label:'Orbit left'},{command:'right',label:'Orbit right'},
@@ -32,7 +33,7 @@ const menu:{command:CameraAction;label:string}[]=[
 
 @Component({
   selector:'app-geography',templateUrl:'./geography.html',styleUrl:'./geography.css',
-  imports:[RouterLink,IconComponent,LabelPipe,XtPipe,DecimalPipe,EvidencePanelComponent,FictionalEntryComponent,SyntheticLayersComponent],
+  imports:[RouterLink,IconComponent,LabelPipe,XtPipe,DecimalPipe,EvidencePanelComponent,FictionalEntryComponent,SyntheticLayersComponent,AreaReliefComponent],
 })
 export class Geography {
   readonly session=inject(SessionStore);
@@ -95,6 +96,29 @@ export class Geography {
   readonly modes:{mode:Mode,label:string}[]=[{mode:'live',label:'Live · Recorded'},{mode:'track',label:'Track replay · Recorded'},{mode:'scripted',label:'Yard tour · Scripted'}];
   readonly offline=computed(()=>['retrying','resync'].includes(this.stream.connection()));
   readonly scene=computed(()=>this.index()?.scene??null);
+  readonly tourLabel=computed(()=>{
+    const scene=this.scene();
+    return !scene||scene.domain==='land'?'Yard tour · Scripted':scene.name+' tour · Scripted';
+  });
+  readonly guideHint=computed(()=>{
+    if(!this.scene()){
+      if(this.snapshot()?.scene_id==='lantern-basin')return 'For playback, open Lantern Basin below the area records.';
+      return this.error()?'Use Linked items while the scene is unavailable. Retry area to check again.':
+        'This area has no timeline. Select a model or search Linked items to inspect a record.';
+    }
+    if(this.mode()==='live'){
+      const feed=this.stream.status.value()?.feed;
+      const state=this.offline()||this.error()?'Live updates interrupted.':
+        feed?.state==='blocked'||feed?.not_responding||feed?.error?'Live feed stalled.':
+        feed?.state==='paused'?'Live feed paused.':'Live follows exercise reports.';
+      return state+' For animation, choose '+this.tourLabel()+' and press Play below the scene.';
+    }
+    if(this.end()===0)return 'No replay time yet. Return to Live for new reports or choose '+this.tourLabel()+' and press Play.';
+    if(this.motion()&&this.playing())return 'Reduced motion is on. The scene changes in steps. Pause or use Next event to inspect a cue.';
+    if(this.playing())return 'Pause to inspect a moment. Close playback returns to Live.';
+    if(this.time()>=this.end())return 'Playback finished. Reset playback to start again or close it to return to Live.';
+    return 'Paused. Press Play below the scene or use Next event to step through it.';
+  });
   readonly end=computed(()=>{
     const scene=this.scene();
     return !scene?0:this.mode()==='scripted'?scene.duration:Math.max(0,Math.min(scene.duration,
@@ -484,11 +508,9 @@ export class Geography {
     if(this.mode()!=='live')return null;
     return (axis===0?point?.x_m:point?.y_m)??null;
   }
-  marker(row:Row,axis:0|1){
-    const boundary=this.snapshot()?.boundary??[];
-    const coords=boundary.map(p=>p[axis]!).filter(Number.isFinite);
-    const value=this.coordinate(row,axis)??0,min=coords.length?Math.min(...coords):0,max=coords.length?Math.max(...coords):100;
-    const n=Math.max(0,Math.min(100,(value-min)*100/Math.max(1,max-min)));
-    return axis===0?n:100-n;
-  }
+  readonly placed=computed(()=>this.filtered().flatMap(row=>{
+    const x=this.coordinate(row,0),y=this.coordinate(row,1);
+    if(x===null||y===null||!Number.isFinite(x)||!Number.isFinite(y)||row.visual?.visible===false)return [];
+    return [{key:row.key,label:row.label,kind:row.kind,visual:row.visual,x,y}];
+  }));
 }

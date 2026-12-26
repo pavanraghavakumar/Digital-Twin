@@ -43,10 +43,11 @@ export class StoryMap {
 @Component({
   selector:'app-story-stage',
   imports:[StoryMap],
+  host:{'[class.map-only]':'failed()'},
   template:`
   @if(failed()){
     <div class="fallback">
-      <div role="alert">3D unavailable. Playback paused. Continue with the map, captions and cast list.</div>
+      <div role="alert">3D unavailable. Use Play or Next event to continue with the map, captions and cast list. Retry 3D returns to the same point in the story.</div>
       <button (click)="retry()">Retry 3D</button>
       <app-story-map [frame]="frame()"/>
     </div>
@@ -64,7 +65,8 @@ export class StoryMap {
       padding:.15rem .35rem;color:#fff;font-size:clamp(.68rem,1vw,.85rem);pointer-events:none;white-space:nowrap}
     .load{top:48%;left:50%}.name[data-kind=Dusk]{background:#43295c}.name[data-kind=Sunbird]{background:#623b13}
     .name[data-kind=Luma],.name[data-kind=Vale]{background:#064a48}
-    .fallback{padding:1rem}button{min-height:40px;margin:.6rem 0}
+    :host(.map-only){aspect-ratio:auto}
+    .fallback{padding:1rem}button{min-height:42px;margin:.6rem 0}
   `
 })
 export class StoryStage {

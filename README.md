@@ -6,6 +6,8 @@ This workspace implements the offline platform, administration, operating pictur
 
 Use the [capability and acceptance matrix](documentation/PRODUCT_TRACEABILITY.md) for the implementation state and measured limits. The [operator workflows](docs/expanded-workflows.md), [signed installation and recovery guide](docs/offline-operation.md) and [sequential review procedure](docs/test-rounds/wave-handoff.md) cover the expanded scope. The release is on hold.
 
+For animation, selection, keyboard controls, recovery and scoring, see the [3D scene guide](docs/scene-guide.md).
+
 ## Run on Windows
 
 Use a local disk and PowerShell at the repository root. The tested tools are uv 0.13.7, Python 3.14.7, Node 24.24.0 and npm 11.21.3. Check the active versions with `uv --version`, `node --version` and `npm.cmd --version`. The first install needs the locked packages and interpreter in local caches or access to the package registries. Install the browser in advance. No Node server or remote service is needed at runtime.

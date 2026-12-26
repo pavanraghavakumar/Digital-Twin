@@ -28,6 +28,14 @@ app-icon { --icon-size: 17px; color: var(--aqua); }
 }
 .eyebrow { color: var(--aqua); margin-bottom: .35rem; }
 .fiction,.warning,.caption strong { color: var(--amber); }
+.fiction {
+  padding: .35rem .6rem;
+  border: 1px solid #57496e;
+  border-radius: .45rem;
+  background: #29233b;
+  color: #d9c9ff;
+  font-size: .72rem;
+}
 .areas,.overview,.stamp,.evidence,.problem { margin: .75rem 0; }
 small,.stamp,.hint,.station span,figcaption { font-size: .88rem; color: var(--muted); line-height: 1.55; }
 .hint { margin-top: .55rem; }
@@ -89,6 +97,45 @@ input[type=checkbox] { inline-size: 1.15rem; block-size: 1.15rem; min-height: 0;
 }
 .modes { gap: .45rem; margin-bottom: .8rem; }
 .modes button:last-child { margin-inline-start: auto; }
+.scene-guide {
+  margin-block-end: .75rem;
+  border: 1px solid #30545d;
+  border-radius: .55rem;
+  background: #102632;
+  color: var(--muted);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.scene-guide summary {
+  display: grid;
+  grid-template-columns: auto 1fr .65rem;
+  gap: .25rem .9rem;
+  align-items: center;
+  padding: .65rem .95rem;
+  color: inherit;
+  font-weight: 400;
+  list-style: none;
+}
+.scene-guide summary::-webkit-details-marker { display: none; }
+.scene-guide summary strong,.scene-guide li::marker { color: var(--aqua); }
+.scene-guide summary::after {
+  content: '';
+  width: .45rem;
+  height: .45rem;
+  border: solid var(--aqua);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.scene-guide[open] summary::after { transform: rotate(225deg); }
+.scene-guide ol {
+  display: grid;
+  gap: .65rem;
+  margin: 0;
+  border-top: 1px solid #30545d;
+  padding: .8rem 1rem .9rem 2.2rem;
+}
+.scene-guide li strong { display: block; color: var(--ink); }
+.scene-guide a { color: var(--blue); }
 .scene-info {
   padding: .45rem .8rem;
   gap: .35rem .8rem;
@@ -116,27 +163,10 @@ input[type=checkbox] { inline-size: 1.15rem; block-size: 1.15rem; min-height: 0;
   border-radius: 0 0 8px 8px;
   background: #10283c;
 }
-canvas,.terrain { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 canvas { touch-action: pan-y pinch-zoom; cursor: grab; }
 canvas:active { cursor: grabbing; }
 canvas:focus-visible { outline-offset: -4px; }
-.terrain {
-  background-size: 32px 32px;
-  background-image: linear-gradient(#274156 1px,transparent 1px),linear-gradient(90deg,#274156 1px,transparent 1px);
-}
-.north { position: absolute; top: .3rem; right: .6rem; color: var(--aqua); font: 600 .9rem/1.3 var(--mono); }
-.marker-field { position: absolute; inset: 28px; }
-.marker {
-  position: absolute;
-  transform: translate(-50%,-50%);
-  padding: 0;
-  inline-size: 44px;
-  block-size: 44px;
-  border-radius: 50%;
-  background: #122d3ad6;
-  color: var(--aqua);
-}
-.marker[aria-pressed=true],.marker:focus-visible { z-index: 2; color: var(--amber); border-color: var(--amber); }
 .caption { padding: .8rem .25rem; gap: .8rem; align-items: baseline; border-bottom: 1px solid var(--line); }
 .caption span { flex: 1 1 12rem; }
 .caption strong { font-family: var(--mono); min-width: 3.4rem; }
@@ -204,6 +234,8 @@ canvas:focus-visible { outline-offset: -4px; }
   .weather span { margin-inline-start: 0; }
 }
 @container stage (max-width: 35rem) {
+  .scene-guide summary { grid-template-columns: 1fr .65rem; padding: .65rem .75rem; }
+  .scene-guide summary span { grid-column: 1 / -1; grid-row: 2; }
   .viewport { aspect-ratio: 4 / 3; }
   .modes,.player .actions,.weather { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; }
   .modes button,.player button,.weather select,.player select { width: 100%; }

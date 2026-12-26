@@ -9,6 +9,8 @@ The [application review](../docs/test-rounds/application-review.md) records the 
 
 The [issue register](../docs/measurements/issues.json) records all 117 issues, their ordered steps, task dependencies, original state at review, checklist text and body digests. Read the preceding wave’s release gates as additional prerequisites for every step. The original 106 delivery tasks, #108, #109 and #111–118 make 116 tasks. #107 tracks them. #110 is a pull request. Its documentation was reconciled into the main workspace, including the separation of the fictional scorecard from AI-01. The PR was not merged. Existing criteria and reviews remain in force. The two integration exclusions cover direct live sensors and military protocols, including bridges. Authored fictional profile names do not implement a transport.
 
+The [3D scene guide](../docs/scene-guide.md) covers the land, air and maritime tours, Lantern Basin viewing credit, camera recovery and optional Valley crossing practice. Exercise data, local game state and AI-01 retain distinct boundaries. The game has no bearing on acceptance of #75–76, #93–102, #104–105, #108 or #109.
+
 ## Wave order and outstanding reviews
 
 | Order | Issues | Verified work and outstanding evidence | Decision |

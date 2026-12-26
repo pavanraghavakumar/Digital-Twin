@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LanternStoryboard } from '../../../core/openapi';
 import type { Story } from '../story-scorecard/score';
-import { Viewed, assemble, frameAt, type Script } from './story';
+import { Viewed, assemble, frameAt, nextStep, type Script } from './story';
 import fixture from '../../../../../../fixtures/EX-LANTERN-01/scene.json';
 
 function board(story:Story,vale:number|null=story==='A'?39:null){
@@ -13,6 +13,24 @@ function board(story:Story,vale:number|null=story==='A'?39:null){
 const actor=(story:Story,time:number,id:string,still=false)=>frameAt(board(story),time,still).actors.find(a=>a.actor.actor_key===id)!;
 
 describe('Lantern viewing coverage',()=>{
+  it.each(['A','B'] as const)('guides a paused viewer through gaps, both stories and comparison starting with %s',first=>{
+    const viewed=new Viewed(),other=first==='A'?'B':'A';
+    const help=(story:Story|null,time=0,playing=false)=>nextStep(story,viewed.snapshot(),time,playing,false,false);
+    expect(help(null)).toContain('starts paused');
+    expect(help(first)).toContain('Play to start');
+    expect(help(first,3,true)).toEqual(help(first,35,true));
+    expect(help(first,12)).toContain('Play to resume');
+    viewed.credit(first,0,10);
+    viewed.credit(first,11,45);
+    expect(help(first,45)).toContain('Replay');
+    viewed.credit(first,10,11);
+    expect(help(first,45)).toContain('Choose Story '+other);
+    expect(help(first,0)).toContain('Choose Story '+other);
+    viewed.credit(other,0,45);
+    expect(help(other,45)).toContain('Compare endings');
+    expect(nextStep(other,viewed.snapshot(),45,false,true,false)).toContain('Checking');
+    expect(nextStep(null,viewed.snapshot(),45,false,false,true)).toContain('Back to return');
+  });
   it.each(['AB','BA'])('unions disjoint intervals in either order %s without inferring seeks',order=>{
     const viewed=new Viewed();
     for(const key of order as Iterable<Story>){

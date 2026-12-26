@@ -10,7 +10,7 @@ import { PlayerClock, speeds } from '../../../dt/geography/playback';
 import { formatScore, isReviewed, label, sameOpening, type Story } from '../story-scorecard/score';
 import { StoryScorecard } from '../story-scorecard/scorecard';
 import type { EntryScope } from './entry';
-import { type Board, frameAt, verifyBoard, Viewed } from './story';
+import { type Board, frameAt, nextStep, verifyBoard, Viewed } from './story';
 import { StoryStage, StoryMap } from './stage';
 
 interface CastPair {A:Board;B:Board;runs:LanternRuns}
@@ -56,10 +56,13 @@ export class FictionalPlayerComponent {
   readonly time=signal(0);
   readonly playing=signal(false);
   readonly rate=signal(1);
+  readonly guidance=computed(()=>nextStep(this.active(),this.progress(),this.time(),this.playing(),
+    this.comparing(),!!this.comparison()));
   readonly current=computed(()=>{
     const id=this.active(),stories=this.stories();
     return id&&stories?stories[id]:null;
   });
+  readonly damagedActors=computed(()=>this.frame()?.actors.filter(item=>item.damaged)??[]);
   readonly frame=computed(()=>{
     const board=this.current();return board?frameAt(board,this.time(),this.reduced(),this.fixed()):null;
   });

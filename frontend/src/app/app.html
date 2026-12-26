@@ -11,7 +11,7 @@
       </button>
     }
   </div>
-  <nav class="areas" aria-label="Workspace">
+  <nav class="areas" aria-label="Workspace" [class.operations]="operator()">
     @for (link of areas(); track link.url; let i = $index) {
       @if (link.group === 'Account') { <div class="skyline" aria-hidden="true"></div> }
       @if (link.group !== areas()[i-1]?.group) {
@@ -30,12 +30,41 @@
         [attr.aria-label]="link.label" [title]="link.label" (click)="closeMenu()">
         <app-icon [name]="link.icon"/><span>{{ link.label }}</span>
       </a>
-      @if (link.url === '/dt/exercises') {
-        @for (shortcut of auth.store.links(); track shortcut.label) {
-          <a [routerLink]="shortcut.commands" [queryParams]="shortcut.query" class="shortcut"
-            [title]="shortcut.label" [attr.aria-label]="shortcut.label" (click)="closeMenu()">
-            <app-icon name="right"/><span>{{ shortcut.label }}</span>
+      @if (link.url === '/dt/combat') {
+        @for (scene of menu.scenes(); track scene.id) {
+          <a [routerLink]="['/dt/exercises',scene.id,'geography']" [queryParams]="{generation:scene.generation}"
+            routerLinkActive="selected" [routerLinkActiveOptions]="matchPage" ariaCurrentWhenActive="page"
+            [title]="scene.name + ' · 3D scene'" [attr.aria-label]="scene.name + ' · 3D scene'" (click)="closeMenu()">
+            <app-icon name="building"/><span>{{ scene.name }}</span><span class="scene-tag">3D</span>
           </a>
+        }
+        @if (menu.current(); as current) {
+          <label class="scope-picker">
+            <span>Exercise</span>
+            <select #picker aria-label="Exercise for sidebar links" [title]="current.name"
+              (change)="switchExercise(picker.value)" [disabled]="menu.choices().length < 2">
+              @for (row of menu.choices(); track row.id) {
+                <option [value]="row.id" [selected]="row.id === current.id">{{ row.name }}</option>
+              }
+            </select>
+          </label>
+          @for (page of menu.pages(); track page.path; let j = $index) {
+            @if (page.group !== menu.pages()[j-1]?.group) { <div class="section-label">{{ page.group }}</div> }
+            <a [routerLink]="['/dt/exercises',current.id,page.path]" [queryParams]="{generation:current.generation}"
+              routerLinkActive="selected" [routerLinkActiveOptions]="matchPage" ariaCurrentWhenActive="page"
+              [title]="page.label + ' · ' + current.name" [attr.aria-label]="page.label + ' · ' + current.name"
+              (click)="closeMenu()">
+              <app-icon [name]="page.icon"/><span>{{ page.label }}</span>
+            </a>
+          }
+        }
+        @for (shortcut of auth.store.links(); track shortcut.label) {
+          @if (shortcut.label === 'Compare' || shortcut.label === 'Run replay') {
+            <a [routerLink]="shortcut.commands" [queryParams]="shortcut.query" class="shortcut"
+              [title]="shortcut.label" [attr.aria-label]="shortcut.label" (click)="closeMenu()">
+              <app-icon name="right"/><span>{{ shortcut.label }}</span>
+            </a>
+          }
         }
       }
     }
@@ -106,7 +135,7 @@
       @if (auth.store.session() || !protectedArea()) { <router-outlet /> }
     </main>
     @if (!loginPage()) {
-      <footer><span>AIMI Labs · Digital Twin v2.4</span><span><app-icon name="server"/> Local demonstration</span></footer>
+      <footer><span>AIMI Labs · Digital Twin v2.4</span><span><app-icon name="server"/> {{ informationPage() ? "Local information" : "Local simulation" }}</span></footer>
     }
   </div>
 </div>

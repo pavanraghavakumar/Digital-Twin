@@ -21,6 +21,8 @@ export const dtRoutes: Routes = [
   })),
   {path:'exercises',pathMatch:'full',...access,
     loadComponent:() => import('./exercises/list').then(m => m.ExerciseListPageComponent)},
+  {path:'combat',pathMatch:'full',...access,
+    loadComponent:() => import('./combat/combat').then(m => m.CombatComponent)},
   {path:'exercises/:xid/information',...access,
     loadComponent:()=>import('./information/information').then(m=>m.InformationPageComponent)},
   {path:'exercises/:xid',...access,

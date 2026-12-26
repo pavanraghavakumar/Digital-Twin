@@ -1,0 +1,153 @@
+<div class="combat-heading">
+  <div>
+    <p class="eyebrow">3D Combat · Simulation</p>
+    <h1>Valley crossing</h1>
+    <p class="subtitle">You play Blue. Choose a move each turn and lead on points after six turns.</p>
+  </div>
+  @if (history().length) {
+    <button type="button" class="outline" (click)="restart()"><app-icon name="refresh"/>Restart</button>
+  }
+</div>
+<details class="guide">
+  <summary>How to play <span>Scoring, energy and replay</span></summary>
+  <ol>
+    <li><strong>Choose a move.</strong> Advance costs 2 energy. Defend costs 1. Regroup restores up to 2, with a limit of 4. Both sides start with 4.</li>
+    <li><strong>Watch Red respond.</strong> Advance scores 2 against Regroup. Defend scores 1 against Advance. All other pairs score zero. A tied final score is a draw.</li>
+    <li><strong>Review the result.</strong> Pause or drag the time slider to inspect a turn. Skip shows its result immediately. Replaying a turn never spends energy or changes the score.</li>
+  </ol>
+  <p>Red follows local game rules. The suggested move maximises Blue’s score this turn, then favours remaining energy. Your choices stay in this tab and clear when you leave.</p>
+</details>
+<div class="combat-layout">
+  <section #theatre class="panel theatre" aria-label="3D battlefield">
+    @if(fullscreen()){<p class="screen-label">Valley crossing · SYNTHETIC DATA · DEMONSTRATION / SYNTHETIC DATA · FICTIONAL SCENARIO</p>}
+    <div class="camera-row" role="group" aria-label="Camera">
+      @if (simplified()) {
+        <span>Software 3D · WebGL 2 unavailable</span>
+        <button type="button" class="outline" (click)="open()">Retry 3D</button>
+      } @else { @for (viewName of views; track viewName) {
+        <button type="button" [attr.aria-pressed]="!focus() && camera()===viewName" (click)="view(viewName)" [disabled]="!ready()">{{viewName}}</button>
+      } }
+      @if(fullscreenAvailable) {
+        <button class="expand" type="button" (click)="expand()">{{fullscreen()?'Exit full screen':'Full screen'}}</button>
+      }
+    </div>
+    @if(screenProblem()){<p role="status">{{screenProblem()}}</p>}
+    <div class="stage">
+      <canvas #battle tabindex="0" (keydown)="aim($event)" aria-describedby="combat-camera-help" role="img" aria-label="3D simulation with three Blue and three Red armoured vehicles at a crossing" [hidden]="!ready() || simplified()"></canvas>
+      @if (simplified()) {
+        <app-area-relief [items]="models()" [boundary]="bounds" [selected]="focus()" [photo]="photo" (picked)="focus.set($event)"/>
+      }
+      @for (marker of markers();track marker.name) {
+        @if (marker.visible) {
+          <button type="button" class="marker" [attr.aria-label]="'Inspect '+marker.name" [attr.aria-pressed]="focus()===marker.name" (click)="inspect(marker.name)" [class.blue]="marker.blue" [style.left.%]="marker.left" [style.top.%]="marker.top">{{marker.name}}</button>
+        }
+      }
+      @if (error()) {
+        <div role="alert" class="loading">{{error()}}
+          <button class="outline" type="button" (click)="open()">Retry 3D</button>
+        </div>
+      } @else if (!ready()) {
+        <div role="status" class="loading">Loading 3D terrain…</div>
+      } @else {
+        <div class="stage-caption" [class.software]="simplified()">
+          @if (turn(); as current) {
+            <span>Turn {{current.after.turn}}</span>
+            @if (time()<1.6) { Blue · {{moves[current.action].label}} }
+            @else if (!settled()) { Red · {{moves[current.response].label}} }
+            @else { {{earlier() ? 'Replay complete' : finished() ? outcome() : 'Turn complete'}} }
+          } @else { <span>Ready</span>Choose a move in Blue command }
+        </div>
+      }
+    </div>
+    @if (turn()) {
+      <div class="timeline">
+        <button type="button" class="quiet" [disabled]="!ready()" (click)="toggle()">{{playing()?'Pause':settled()?'Replay':'Play'}}</button>
+        <input type="range" aria-label="Turn playback in seconds" [value]="time()" [max]="duration" min="0" step=".1"
+          (input)="seek($any($event.target).valueAsNumber)"/>
+        <span>{{time().toFixed(1)}} s</span>
+        <select aria-label="Turn playback speed" [value]="rate()" (change)="rate.set(+$any($event.target).value)">
+          @for(speed of [0.5,1,2]; track speed){<option [value]="speed" [selected]="speed===rate()">{{speed}}×</option>}
+        </select>
+        <button type="button" class="quiet" (click)="seek(duration)" [disabled]="settled()">Skip</button>
+      </div>
+    }
+    @if(ready()) {
+      <div class="next" aria-live="polite">
+        @if (!settled()) {
+          <span>{{playing()?'Watch the exchange or use Skip to see the result.':'Paused. Choose Play to continue or Skip to finish this turn.'}}</span>
+        } @else if (earlier()) {
+          <span>Reviewing turn {{selected()+1}}. Your current score is saved.</span>
+          <button type="button" class="quiet" (click)="latest()">Back to latest</button>
+        } @else if (finished()) {
+          <span>{{outcome()}} · {{scoreLabel(state().score)}}. Review any turn in Turn history.</span>
+          @if (fullscreen()) {<button type="button" (click)="expand()">View history</button>}
+        } @else {
+          <span>{{turn()?turnSummary(turn()!):'Start with Advance, Defend or Regroup.'}}</span>
+          <button type="button" class="quiet" (click)="choose()">Choose move {{activeTurn()}} →</button>
+        }
+      </div>
+    }
+    <p class="credit" id="combat-camera-help">
+      @if (simplified()) { Select a vehicle, then use the camera controls to rotate or zoom. }
+      @else { Select a name to inspect a vehicle. Drag to rotate and pinch or scroll to zoom. With the scene focused, use ← / → to rotate, + / − to zoom and Home to reset. }
+      <span>USGS 3DEP and NAIP · Wyoming. All vehicles, buildings, roads and events are fictional.</span>
+    </p>
+  </section>
+  <section #command tabindex="-1" class="panel command" aria-label="Turn controls">
+    <div class="line"><h2>{{earlier()?'Review':finished()?outcome():'Blue command'}}</h2>
+      <span>{{settled() && turn() && !finished() && !earlier()?'Next turn':'Turn'}} {{activeTurn()}} / {{rounds}}</span>
+    </div>
+    <div class="teams">
+      <div><strong>Blue · You</strong><span>{{state().blue}} / 4 energy</span><meter min="0" max="4" [value]="state().blue" aria-label="Blue energy"></meter></div>
+      <div><strong>Red · Opponent</strong><span>{{state().red}} / 4 energy</span><meter min="0" max="4" [value]="state().red" aria-label="Red energy"></meter></div>
+    </div>
+    <div class="line score"><span>Control</span><strong>{{scoreLabel(state().score)}}</strong></div>
+    <div class="response" aria-live="polite">
+      @if (turn(); as current) {
+        <span>Turn {{current.after.turn}} {{settled()?'result':playing()?'in progress':'paused'}}</span>
+        <strong>Blue · {{moves[current.action].label}}</strong>
+        @if (time()>=1.6) {
+          <strong>Red · {{moves[current.response].label}}</strong>
+          <p>{{current.reason}}</p>
+          @if(settled()){ <p class="earned">{{turnSummary(current)}}</p> }
+        } @else { <p>Red is responding…</p> }
+      } @else {
+        <p>Pick one move below. Red responds automatically. The numbers show the change in energy.</p>
+      }
+    </div>
+    @if (earlier()) {
+      <button type="button" class="outline" (click)="latest()">Return to current turn</button>
+    } @else if (finished()) {
+      <p role="status">All six turns are complete. Select a turn below to replay the exchange.</p>
+    } @else {
+      @if (settled()) {
+        @if (advice(); as pick) {
+          <div class="recommend"><strong>Suggested · {{moves[pick.action].label}}</strong>
+            <p>Expected score after this move · {{scoreLabel(pick.after.score)}}. Blue would have {{pick.after.blue}} energy left.</p>
+          </div>
+        }
+      }
+      @if(settled() && state().blue<2) {
+        <p class="limits">{{state().blue===0?'No energy left. Regroup to keep playing.':'Advance needs 2 energy. Defend or Regroup this turn.'}}</p>
+      }
+      @for (move of actions;track move) {
+        <button type="button" class="choice" (click)="act(move)" [class.preferred]="settled() && advice()?.action===move"
+          [disabled]="!ready() || !settled() || moves[move].cost>state().blue">
+          <span><strong>{{moves[move].label}}</strong><small>{{moves[move].hint}}</small></span>
+          <span>{{moves[move].cost<0?(state().blue===4?'Full':'+'+Math.min(2,4-state().blue)):'−'+moves[move].cost}}</span>
+        </button>
+      }
+    }
+    <small>Local game rules · No changes to exercise records. History clears when you leave.</small>
+  </section>
+</div>
+@if (history().length) {
+  <section class="panel history" aria-label="Turn history">
+    <h2>Turn history</h2>
+    @for (entry of history(); track entry.after.turn; let i = $index) {
+      <button class="outline" type="button" [attr.aria-pressed]="i===selected()" [disabled]="!ready()" (click)="replay(i)">
+        {{i+1}} · {{moves[entry.action].label}} / {{i===selected() && time()<1.6 ? '…' : moves[entry.response].label}}
+      </button>
+    }
+  </section>
+}

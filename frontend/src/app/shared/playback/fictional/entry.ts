@@ -12,7 +12,7 @@ export interface EntryScope {exercise:string;generation:string;origin:string;ori
   template:`
   @if (target()) {
     <div class="entry">
-      <button type="button" [attr.aria-disabled]="opening()" (click)="open()">Lantern Basin</button>
+      <button type="button" aria-haspopup="dialog" [attr.aria-disabled]="opening()" (click)="open()">Lantern Basin</button>
       <span>{{label}} · SYNTHETIC DATA · FICTIONAL SCENARIO</span>
     </div>
   }

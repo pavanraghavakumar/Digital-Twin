@@ -4,6 +4,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 async function verify(page: Page) {
   await page.goto('/');
   await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeVisible();
+  await expect(page.locator('footer')).toContainText('Local simulation');
   await expect(page.getByText('Contract example 001', { exact: true })).toBeVisible();
 }
 
@@ -96,6 +97,7 @@ test('protected deep links open the login screen and recover to the public shell
   await expect(page.locator('app-service-map')).toContainText('Database');
   await expect(page.getByText('Contract example 001',{exact:true})).toBeVisible();
   await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeVisible();
+  await expect(page.locator('footer')).toContainText('Local simulation');
 });
 
 test('login fits a single viewport and shows the sample inventory without a service popup', async ({page}) => {

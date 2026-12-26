@@ -1,5 +1,5 @@
 import type { LanternRuns, LanternStoryboard } from '../../../core/openapi';
-import { arrived, positionAt, reviewed, sameOpening, validEvidence, type Story, type Team } from '../story-scorecard/score';
+import { arrived, positionAt, reviewed, sameOpening, validEvidence, type Coverage, type Story, type Team } from '../story-scorecard/score';
 
 export type Vec=[number,number,number];
 export type Pose=[number,number,number,number];
@@ -57,6 +57,18 @@ export class Viewed {
   }
   snapshot(){return {A:this.complete('A'),B:this.complete('B')};}
   clear(){this.spans.A=[];this.spans.B=[];}
+}
+
+/** Announce changes of state, never each frame or second of playback. */
+export function nextStep(story:Story|null,viewed:Coverage,time:number,playing:boolean,comparing:boolean,results:boolean){
+  if(results)return 'Compare the two maps at minute 40 below. Choose Replay A or Replay B to watch again, or Back to return.';
+  if(comparing)return 'Checking both saved schedules before showing the comparison…';
+  if(!story)return 'Choose Story A or Story B to begin. Each story starts paused.';
+  if(viewed.A&&viewed.B)return 'Both stories viewed. Choose Compare endings to see which teams arrived by minute 40.';
+  if(viewed[story])return 'Story '+story+' viewed. Choose Story '+(story==='A'?'B':'A')+', then use Play or Next event until it also says Viewed.';
+  if(time>=45)return 'Some time was skipped. Choose Replay to watch from the start, or move back and use Play or Next event to cover the gap.';
+  if(playing)return 'Playing Story '+story+'. Continue through the final hold at 45 seconds. Pause to inspect an event.';
+  return 'Paused. Choose Play to '+(time>0?'resume':'start')+' or Next event to step forward. The slider skips time without viewing credit.';
 }
 
 const mix=(a:number,b:number,f:number)=>a+(b-a)*f;

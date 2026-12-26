@@ -9,7 +9,9 @@ async function yard(page:Page,account='yard-viewer',count=53) {
   await page.getByLabel('Username').fill(account);
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']??'');
   await button(page,'Sign in').click();
-  await page.getByRole('link',{name:'Training areas',exact:true}).first().click();
+  const yardRow=page.locator('.exercise-row').filter({hasText:'EX-YARD-01'});
+  await expect(yardRow).toBeVisible();
+  await yardRow.getByRole('link',{name:'Training areas',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Glass Yard',exact:true}).last()).toBeVisible();
   await expect(page.getByText(count+' of '+count+' items')).toBeVisible();
 }
@@ -31,6 +33,12 @@ test('Glass Yard uses checked local resources, linked evidence and a read-only d
   await expect(page.getByRole('img',{name:/Interactive local 3D/})).toBeVisible();
   await expect(page.getByText(/14 people · 12 vehicles/)).toBeVisible();
   await expect(page.getByRole('heading',{name:'Portable generator 01'})).toBeVisible();
+  const guide=page.locator('.scene-guide');
+  await expect(guide.locator('summary')).toContainText('Yard tour');
+  await guide.locator('summary').press('Enter');
+  await expect(guide.locator('ol')).toContainText('GY-GEN-01');
+  await captureScreen(page,'glass-yard-guide');
+  await guide.locator('summary').press('Enter');
   await captureScreen(page,'glass-yard');
   await button(page,'Open report history').click();
   await expect(page.getByRole('button',{name:/Original GY-GEN-01-/}).first()).toBeVisible();
@@ -40,6 +48,12 @@ test('Glass Yard uses checked local resources, linked evidence and a read-only d
   await button(page,'Yard tour · Scripted').click();
   const slider=page.getByRole('slider',{name:'Playback time in seconds'});
   await expect(slider).toHaveValue('0');
+  const rate=page.getByRole('combobox',{name:'Speed',exact:true});
+  await expect(rate).toHaveValue('1');
+  await rate.selectOption('2');
+  await expect(rate).toHaveValue('2');
+  await button(page,'Reset playback').click();
+  await expect(rate).toHaveValue('1');
   await seek(page,46);
   await expect(page.getByText('Generator running',{exact:true})).toBeVisible();
   await button(page,'Previous event').click();

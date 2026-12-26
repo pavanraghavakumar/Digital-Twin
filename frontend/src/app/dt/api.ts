@@ -4,6 +4,7 @@ import { EMPTY, Observable, defer, expand, filter, map, reduce, switchMap, tap, 
 import { EDIT_TAG } from '../core/api';
 import { InvalidPayload } from '../core/identity';
 import { ScopeGrant, SessionStore } from '../core/session';
+import { ExerciseMenu } from '../core/exercise-menu';
 import type {
   ListExercisesResponse, ManageExercisesResponse, GetExerciseStatusResponse, ImportPackageResponse,
   GetFeedResponse, OpenExerciseResponse, CloseExerciseResponse, ResetExerciseResponse, ResetDemoResponse,
@@ -99,6 +100,7 @@ export class ScopedApi {
 export class DtExerciseService {
   private readonly http = inject(HttpClient);
   private readonly api = inject(ScopedApi);
+  private readonly menu = inject(ExerciseMenu);
 
   list(cursor?:string) {
     return this.http.get<ListExercisesResponse>(base+'/dt/exercises',{params:cursor ? {cursor} : {}})
@@ -123,6 +125,7 @@ export class DtExerciseService {
       tap(rows => {
         if (rows.some(row => !row.id || !row.generation || !row.name || !row.code || !Number.isInteger(row.version)) ||
             new Set(rows.map(row => row.id)).size!==rows.length) throw new InvalidPayload();
+        if (!management) this.menu.directory(rows);
       }),
     );
   }
@@ -143,6 +146,7 @@ export class DtExerciseService {
       if (value.id !== this.api.current().exercise || !Number.isSafeInteger(value.seq) || value.seq < 0 ||
           !Number.isFinite(Date.parse(value.clock_xt)) || !value.feed || !Array.isArray(value.views)) throw new InvalidPayload();
       scoped(value.feed,value.generation);
+      this.menu.status(value);
       return value;
     }));
   }

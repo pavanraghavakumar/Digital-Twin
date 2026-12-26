@@ -4,10 +4,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { NgTemplateOutlet } from '@angular/common';
 import { IconComponent, initials } from './shared/icon';
-import type { Observable } from 'rxjs';
+import { timeout, type Observable, type Subscription } from 'rxjs';
 import { AuthService } from './core/session';
-import { ProblemHandler } from './core/api';
 import { SyntheticBannerComponent } from './shared/primitives';
+import { ExerciseMenu } from './core/exercise-menu';
+import { DtExerciseService } from './dt/api';
+import { ProblemHandler } from './core/api';
 
 @Component({
   selector: 'app-root', imports: [RouterOutlet, RouterLink, RouterLinkActive, SyntheticBannerComponent, IconComponent, NgTemplateOutlet],
@@ -16,7 +18,11 @@ import { SyntheticBannerComponent } from './shared/primitives';
 })
 export class AppComponent {
   readonly auth = inject(AuthService);
+  readonly menu = inject(ExerciseMenu);
+  private readonly exercises = inject(DtExerciseService);
+  private directoryRequest?: Subscription;
   readonly operator = computed(() => this.auth.allowed('dt.exercise.read'));
+  readonly matchPage = {paths:'subset', queryParams:'ignored', matrixParams:'ignored', fragment:'ignored'} as const;
   private readonly router = inject(Router);
   readonly route = signal(this.router.url);
   readonly loadFailed = signal(false);
@@ -31,6 +37,7 @@ export class AppComponent {
   readonly navigation = [
     {url:'/', label:'System overview', group:'Workspace', icon:'overview', permission:'core.config.manage'},
     {url:'/dt/exercises', label:'Exercises', group:'Workspace', icon:'layers', permission:'dt.exercise.read'},
+    {url:'/dt/combat', label:'3D Combat', group:'Workspace', icon:'package', permission:'dt.exercise.read'},
     {url:'/admin/users', label:'Users', group:'Administration', icon:'users', permission:'core.user.manage'},
     {url:'/admin/settings/demo', label:'Demo management', group:'Administration', icon:'package', permission:'core.config.manage'},
     {url:'/admin/settings', label:'Settings', group:'Administration', icon:'settings', permission:'core.config.manage'},
@@ -59,6 +66,10 @@ export class AppComponent {
   }
 
   closeMenu() { this.drawer()?.nativeElement.close(); }
+  switchExercise(id: string) {
+    const row = this.menu.choices().find(item => item.id === id);
+    if (row) void this.router.navigate(['/dt/exercises',row.id,'picture'], {queryParams:{generation:row.generation}});
+  }
   private readonly destroy = inject(DestroyRef);
   private readonly problems = inject(ProblemHandler);
   readonly pending = signal(false);
@@ -83,8 +94,8 @@ export class AppComponent {
       },
     });
   }
-  readonly informationPage = computed(() => /^\/dt\/exercises\/[^/]+\/information\/?$/.test(this.route().split(/[?#]/)[0] ?? ''));
   readonly fictional = computed(() => this.route().startsWith('/dt/') || this.auth.store.links().length > 0);
+  readonly informationPage = computed(() => /^\/dt\/exercises\/[^/]+\/information\/?$/.test(this.route().split(/[?#]/)[0] ?? ''));
 
   skipToContent(event: Event, workspace: HTMLElement) {
     // The document's base href is /, so a bare fragment would leave /login.
@@ -110,9 +121,16 @@ export class AppComponent {
         this.loadFailed.set(false);
         this.closeMenu();
         this.route.set(event.urlAfterRedirects);
+        // The exercise list already supplies the menu. Deep links need their own verified directory.
+        this.directoryRequest?.unsubscribe();
+        if (this.operator() && !this.menu.loaded() && !/^\/dt\/exercises\/?([?#]|$)/.test(event.urlAfterRedirects)) {
+          this.directoryRequest = this.exercises.directory(false).pipe(timeout(10_000), takeUntilDestroyed(this.destroy))
+            .subscribe({error:() => { /* Exercises remains available for retry. */ }});
+        }
       }
     });
     this.auth.store.accessLost.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.directoryRequest?.unsubscribe();
       this.closeMenu();
       this.compact.set(false);
       dialogs.closeAll();

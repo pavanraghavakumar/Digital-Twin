@@ -4,7 +4,7 @@
       <p class="eyebrow"><app-icon name="location"/> Training areas · {{stream.status.value()?.code}}</p>
       <h1 id="geo-title">{{snapshot()?.name || 'Training areas'}}</h1>
     </div>
-    <strong class="fiction">SYNTHETIC DATA · FICTIONAL SCENARIO</strong>
+    <span class="fiction">SYNTHETIC DATA · FICTIONAL SCENARIO</span>
   </div>
   @if (portals().length > 1) {
     <details class="overview">
@@ -28,7 +28,9 @@
     </div>
   }
   @if (loading()) { <p role="status">Checking area access and local content…</p> }
-  @if (!areas().length && !loading() && !error()) { <p>No areas have been registered in this exercise.</p> }
+  @if (!areas().length && !loading() && !error()) {
+    <p>No areas have been registered in this exercise. <a routerLink="/dt/exercises">Choose another exercise</a>.</p>
+  }
   @if(areas().length>1){
   <div class="actions areas" role="group" aria-label="Area selection">
     @for (a of areas();track a.id) {
@@ -50,7 +52,7 @@
       @if (scene()) {
         <div class="actions modes" role="group" aria-label="Viewing mode">
           @for (opt of modes;track opt.mode) {
-            <button type="button" (click)="switchMode(opt.mode)" [attr.aria-pressed]="mode()===opt.mode">{{opt.mode==='scripted'&&scene()?.domain!=='land'?scene()?.name+' tour · Scripted':opt.label}}</button>
+            <button type="button" (click)="switchMode(opt.mode)" [attr.aria-pressed]="mode()===opt.mode">{{opt.mode==='scripted'?tourLabel():opt.label}}</button>
           }
           @if(mode()==='scripted'&&scene()?.return_track?.length){
             <button type="button" (click)="returnTrack()" [attr.aria-pressed]="extended()">Include transport return</button>
@@ -59,6 +61,69 @@
         </div>
       }
 
+      @if(snapshot();as area){
+        <details class="scene-guide">
+          <summary><strong>Scene guide</strong><span>{{guideHint()}}</span></summary>
+          <ol>
+            <li>
+              <strong>Open an area</strong>
+              From Exercises, choose Training areas. For a record-only area, choose Open picture, then Geography.
+              @if(portals().length>1){ Use Assigned exercises above to switch scenes. }
+              @if(areas().length>1){ Select an area by name to load it. }
+              @if(scene()){
+                Live shows recorded updates. A paused feed holds the last report.
+                A tour plays independently and never changes the exercise.
+              }@else if(area.scene_id==='lantern-basin'){
+                Select Lantern Basin below Linked items to open the separate scenario player.
+              }@else{
+                This simplified view shows records with known positions. Unplaced items remain in the list.
+              }
+            </li>
+            @if(scene();as s){
+              <li>
+                <strong>Play or step through time</strong>
+                Choose {{tourLabel()}} for a demonstration or Track replay for confirmed history.
+                Press Play below the scene, adjust Speed or drag the timeline. Previous event and Next event pause at a cue.
+                @if(motion()){ Reduced motion is on. Expect stills at each cue. }
+                @if(mode()==='track'){ Reopen Track replay from Live to include newer reports. }
+              </li>
+              <li>
+                <strong>Try this in the tour</strong>
+                @switch(s.id){
+                  @case('cloud-field'){
+                    Find PILOT-2 in Linked items and seek to 52 seconds to check the cockpit.
+                    @if(s.return_track?.length){ Select LIFT and turn on Include transport return to see the landing. }
+                  }
+                  @case('blue-quay'){
+                    Choose Locate submarine, then Details. With Depth cutaway on, compare the depth at 44 seconds with the surface position at 56 seconds.
+                  }
+                  @case('yard-scene'){
+                    Find GY-GEN-01 in Linked items. Seek to 46 seconds to check the generator, then step back to see how it started.
+                  }
+                  @default(){
+                    Select an item in Linked items and step between events to follow its caption and position.
+                  }
+                }
+              </li>
+            }
+            <li>
+              <strong>Explore and inspect</strong>
+              Select a model or search Linked items, then choose Details. In Live, use Open report history for a linked record.
+              @if(graphics()){
+                Use Focus or Follow selection for a visible position. Drag to orbit, Shift-drag to pan or use the camera buttons below. Fit area restores the overview.
+              }@else if(!scene()||graphicsError()){
+                Use the arrows above the map to rotate, + or − to zoom around the selection and Reset to return to the overview.
+                @if(graphicsError()){ Playback still works here. Retry in Low detail to try hardware graphics again. }
+              }
+            </li>
+            <li>
+              <strong>Finish exploring</strong>
+              @if(scene()){ Reset playback rewinds to the start. Close playback returns to Live and checks for new reports. }
+              <a routerLink="/dt/exercises" (click)="pause()">Back to exercises</a>
+            </li>
+          </ol>
+        </details>
+      }
       @if (graphicsError()) {
         <div class="problem" role="alert">{{graphicsError()}}
           <div class="actions"><button type="button" (click)="retry()">Retry graphics</button>
@@ -76,31 +141,18 @@
           </button>
         }
       </div>
-      <div class="viewport" [class.flat]="!graphics()">
+      <div class="viewport">
         @for (surface of surfaces();track surface) {
         <canvas #viewport [hidden]="!graphics()" tabindex="0" role="img"
           aria-label="Interactive local 3D scene. Use the linked records or camera controls below."
           aria-describedby="geo-camera-help" (keydown)="keys($event)"></canvas>
         }
-        @if(!graphics() && snapshot()) {
-          <div class="terrain" role="group" aria-label="Area markers in the local grid">
-            <span class="north">N ↑</span>
-            <div class="marker-field">
-            @for (r of filtered(); track r.key) {
-              @if(coordinate(r,0)!==null && coordinate(r,1)!==null && r.kind!=='scenery'){
-                <button type="button" class="marker" [attr.aria-pressed]="selection()===r.key"
-                  [style.left.%]="marker(r,0)" [style.top.%]="marker(r,1)" (click)="select(r.key)"
-                  [title]="r.label" [attr.aria-label]="'Select '+r.label">
-                  <span>{{r.kind==='event'?'▲':r.kind==='site'?'■':'●'}}</span>
-                </button>
-              }
-            }
-            </div>
-          </div>
+        @if(!graphics() && snapshot() && (!scene() || graphicsError())) {
+          <app-area-relief [items]="placed()" [boundary]="snapshot()!.boundary" [selected]="selection()" (picked)="select($event)"/>
         }
       </div>
       @if(!scene() && !loading()) {
-        <p class="hint">Detailed scene unavailable. Use the map and linked records. ■ Site · ▲ Event · ● Asset</p>
+        <p class="hint">Simplified 3D view. Object shapes are illustrative. Select a model to inspect its record.</p>
       }
       @if(scene()) {
         <div class="caption" aria-label="Current activity">
@@ -120,7 +172,7 @@
               <button type="button" (click)="step(-1)" [disabled]="time()<=0">Previous event</button>
               <button type="button" (click)="step(1)" [disabled]="time()>=end()">Next event</button>
               <label>Speed <select [value]="rate()" (change)="speed(+$any($event.target).value)">
-                @for (r of rates;track r){<option [value]="r">{{r}}×</option>}
+                @for (r of rates;track r){<option [value]="r" [selected]="r===rate()">{{r}}×</option>}
               </select></label>
               <button type="button" (click)="reset()">Reset playback</button>
               <button type="button" (click)="closePlayer()">Close playback</button>
@@ -170,7 +222,7 @@
                 {{m.proxy}} selectable proxies · {{reductions[m.reduction]}}</p>
             }
             <p class="hint">Amber marks the selection. White marks the last confirmed point. Select an actor from the list or the lower-right map.</p>
-            <p id="geo-camera-help" class="hint">Drag to orbit or Shift-drag to pan. With the scene focused, use the arrow keys, Shift with left or right to pan, + or − to zoom, F to focus and Home to fit the area.</p>
+            <p id="geo-camera-help" class="hint">Tab to the scene. Left and right orbit, up and down pan north and south. Shift with left or right pans sideways. Use + or − to zoom, F to focus and Home to fit the area.</p>
             @for(log of changes();track $index){<small>{{log}}</small>}
           }
         </details>

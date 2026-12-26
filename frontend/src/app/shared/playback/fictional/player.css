@@ -12,6 +12,7 @@ header {display:flex;align-items:center;justify-content:space-between;flex-wrap:
 h1 {display:inline-block;font-size:1.45rem;margin:.18rem 1rem 0 0}
 h2,h3,p {margin:.55rem 0}
 .notice {color:var(--amber);display:inline-block}
+.mode {font-size:.84rem;color:var(--muted);margin-right:.5rem}
 .objective {margin:0 0 .7rem;font-weight:600}
 nav,.damages,.controls,.scrub {display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
 header>nav {width:auto;flex:0 0 auto;position:static;background:none;padding:0;margin:0}
@@ -28,13 +29,17 @@ button:enabled:hover,button[aria-pressed=true],.primary,.compare:not(:disabled) 
 .choice {display:block;white-space:normal;text-align:left;min-width:0;overflow-wrap:anywhere}
 .choice .progress {margin-left:1rem;color:var(--aqua)}
 .choice small {display:block;font:.8rem/1.5 var(--mono);color:var(--muted);overflow-wrap:anywhere}
-.controls {margin-top:.75rem}
+.controls {margin-top:.35rem}
+.guidance {font-size:.92rem;color:var(--aqua);margin:.55rem 0 0}
+.guidance:empty {display:none}
 label {display:inline-flex;gap:.4rem;align-items:center;padding-left:.4rem;font-size:.92rem}
 input {accent-color:var(--aqua)}
 input[type=checkbox]{width:1.25rem;height:1.25rem}
 .scrub {font:.9rem/1.5 var(--mono);gap:.8rem}
 .scrub input {flex:1;min-width:5rem}
 .theatre {align-items:start;grid-template-columns:minmax(0,3.2fr) minmax(16rem,1fr)}
+.theatre:has(aside[hidden]) {grid-template-columns:minmax(0,1fr)}
+.theatre aside[hidden] {display:none}
 .view {display:flex;flex-direction:column;min-width:0}
 app-story-stage {min-height:clamp(20rem,45dvh,36rem);flex:1}
 .caption {background:#102f3e;border-left:3px solid var(--aqua);padding:.65rem .8rem;margin:.6rem 0 0}
@@ -44,12 +49,16 @@ aside {padding:.7rem;border-radius:.55rem;border:1px solid var(--line);font-size
 .damages,.timeline {margin:.75rem 0}
 .damages span {padding:.25rem .7rem;border:1px solid #7b5740;border-radius:1rem}
 .hint,.cast,.intro,.variant {color:var(--muted)}
-.intro {display:block;margin:1.5rem auto;padding:1rem 0;max-width:47rem;line-height:1.7}
-.intro h2 {color:#edf6f7}
+.intro {display:block;margin:1rem auto;max-width:47rem;line-height:1.6}
+.intro h2,.intro strong {color:#edf6f7}
+.intro ol {padding-left:1.35rem}
+.intro li {margin-bottom:.55rem;padding-left:.25rem}
+.intro li::marker {color:var(--aqua);font-weight:600}
 .cast p {margin:0}
 summary {padding:.7rem 0}
 .variant {border-top:1px solid var(--line);margin-top:.9rem}
 [role=alert]{color:var(--amber)}
+@media(max-width:1024px){.mode{display:none}}
 @media(max-width:840px){
  .options{grid-template-columns:1fr 1fr}.compare{grid-column:1/-1}
  .theatre,.cast {grid-template-columns:minmax(0,1fr)}

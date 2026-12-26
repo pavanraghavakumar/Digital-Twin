@@ -23,6 +23,7 @@ async function login(page:Page, name:string, title:string) {
   await enter(page,name);
   await expect(heading(page,title)).toBeVisible();
   await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeVisible();
+  await expect(page.locator('footer')).toContainText('Local simulation');
 }
 
 async function narrow(page:Page) {

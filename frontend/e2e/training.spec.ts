@@ -18,7 +18,15 @@ async function enter(page:Page,exercise:'Cloud Field'|'Blue Quay'){
   await page.locator('.exercise-row').filter({hasText:exercise}).getByRole('link',{name:'Training areas'}).click();
   await expect(page.locator('#geo-title')).toHaveText(exercise);
   await expect(page.getByRole('img',{name:/Interactive local 3D/})).toBeVisible();
+  const guide=page.locator('app-geography .scene-guide');
+  await expect(guide.locator('summary')).toContainText(exercise+' tour');
+  await guide.locator('summary').click();
+  await expect(guide.locator('ol')).toContainText(exercise==='Cloud Field'?'PILOT-2':'Locate submarine');
+  await captureScreen(page,exercise==='Cloud Field'?'cloud-guide':'quay-guide');
+  await guide.locator('summary').click();
   await button(page,exercise+' tour · Scripted').press('Enter');
+  await expect(page.getByRole('combobox',{name:'Speed',exact:true})).toHaveValue('1');
+  await expect(guide.locator('summary')).toContainText('Paused');
 }
 async function select(page:Page,key:string){
   await page.locator('.list button').filter({hasText:key}).first().click();

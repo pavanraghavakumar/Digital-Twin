@@ -720,6 +720,8 @@ The linked issues contain their full acceptance checklists. **Inputs** are direc
 4. No finding of any severity remains open and a complete repeated round finds no new bug.
 5. Record the offline laptop run, restart, two walkthroughs, DR-11 through DR-21 and R1–R5 for that build. Attach quality changes, measured results and untested public comparisons separately.
 
+Use the [3D scene guide](../docs/scene-guide.md) when checking #75–76, #93–102 and #104–105. Verify mode instructions, initial playback speed, scene-specific examples, keyboard and mobile access, graphics recovery and synthetic notices. Keep the optional local Valley crossing practice separate from DR-14, recorded evidence and independent model evaluation. No gate or dependency changes.
+
 A presenter may skip Lantern Basin. The build remains **Core preview** until DR-14.T1–T4 pass. Only the full passing round qualifies as **Complete v2.4 demo**. A change to software, scenarios, assets, clips or manifests requires impact review, affected regression tests and a new full round. The decision covers the offline demo only.
 
 <details>
