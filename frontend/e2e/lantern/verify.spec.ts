@@ -60,6 +60,9 @@ test('DR-14.T2 · Director cuts and the deadline reconstruct on seek, WebGL loss
   await btn(player,'Play').click();
   await expect.poll(async()=>Number(await slider.inputValue()),{intervals:[50,70,100]}).toBeGreaterThan(25.5);
   await btn(player,'Pause').click();
+  // Pause credits the last fraction of a second. Read its position only
+  // after the completed pause has rendered the Play control.
+  await expect(btn(player,'Play')).toBeVisible();
   const paused=await slider.inputValue();
   await capture(player,'mid-effect');
   await btn(player,'Full screen').click();

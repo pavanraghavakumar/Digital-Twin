@@ -117,7 +117,13 @@ test('North Hall through 09:30, live report latency, selection, evidence and the
     });
     observer.observe(document.body,{subtree:true,childList:true,characterData:true});
   });
-  await button(page,'Start').click();
+  const start=button(page,'Start');
+  await expect(start).toBeEnabled();
+  await start.focus();
+  await expect(start).toBeFocused();
+  const started=page.waitForResponse(r=>r.request().method()==='POST' && r.url().endsWith('/feed/start'));
+  await start.press('Enter');
+  expect((await started).status()).toBe(200);
   await expect(button(page,'Pause')).toBeVisible();
   const search=page.getByLabel('Find a record');
   await search.fill('TF-02');
