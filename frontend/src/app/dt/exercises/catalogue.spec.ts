@@ -1,0 +1,195 @@
+import { provideHttpClient } from '@angular/common/http';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { ExerciseMenu } from '../../core/exercise-menu';
+import { AuthService } from '../../core/session';
+import { DtExerciseService, Exercise } from '../api';
+import { directoryEntry, domains, matches, profile, searchTerms } from './catalogue';
+import { ExerciseListPageComponent } from './list';
+
+const collection = [
+  ['TRAIL','Ridge Pass convoy','land'],
+  ['BRIDGE','River crossing','land'],
+  ['LIFT','Alpine airlift','air'],
+  ['RUNWAY','Runway recovery','air'],
+  ['REEF','Reef passage','maritime'],
+  ['DOCK','Tidal dock','maritime'],
+  ['DEPOT','Cold-chain relay','logistics'],
+  ['FLOOD','Flood evacuation','emergency'],
+  ['FIRE','Wildfire relief','emergency'],
+  ['ISLAND','Island lifeline','multi-domain'],
+] as const;
+
+const rows = collection.map(([short,name]) => ({
+  id:short, generation:short+'-one', name, code:'EX-'+short+'-01', package_version:'1.0.0',
+  status:'open', version:1, views:['picture','geography'], clock_xt:'2026-12-25T06:00:00Z',
+} as Exercise));
+
+function screen(assignments: Exercise[],permissions: string[]=[],management=false) {
+  const grants=assignments.map(e=>({exercise:e.id,generation:e.generation,permissions}));
+  const session=signal({assignments:assignments.map(e=>({scope:e.id,roles:['viewer']})),grants});
+  const directory=vi.fn(()=>of(assignments));
+  TestBed.configureTestingModule({providers:[provideHttpClient(),provideRouter([]),
+    {provide:AuthService,useValue:{allowed:(permission:string)=>permissions.includes(permission),store:{session}}},
+    {provide:ExerciseMenu,useValue:{current:signal(assignments[0]),pages:signal([])}},
+    {provide:DtExerciseService,useValue:{directory}},
+  ]});
+  const fixture=TestBed.createComponent(ExerciseListPageComponent);
+  fixture.componentRef.setInput('management',management);
+  fixture.detectChanges();
+  const host=fixture.nativeElement as HTMLElement;
+  const cards=()=>[...host.querySelectorAll<HTMLElement>('.exercise-row')];
+  function fill(selector:string,value:string) {
+    const input=host.querySelector<HTMLInputElement | HTMLSelectElement>(selector)!;
+    input.value=value;
+    input.dispatchEvent(new Event(input.tagName==='INPUT'?'input':'change',{bubbles:true}));
+    fixture.detectChanges();
+  }
+  function expand(index=0){
+    const guide=cards()[index]!.querySelector('details')!;
+    guide.open=true;
+    guide.dispatchEvent(new Event('toggle'));
+    fixture.detectChanges();
+    return guide;
+  }
+  return {host,fixture,directory,cards,fill,expand,session};
+}
+
+describe('authorised exercise catalogue',()=>{
+  it('matches the ten supplied profiles to independent objectives and event guidance',()=>{
+    const briefs=rows.map(profile);
+    expect(briefs.map(b=>b.domain)).toEqual(collection.map(([, ,domain])=>domain));
+    expect(new Set(briefs.map(b=>b.objective)).size).toBe(10);
+    expect(new Set(briefs.map(b=>b.change)).size).toBe(10);
+    expect(briefs.every(b=>b.change && b.illustration!=='other')).toBe(true);
+    for(const [i,row] of rows.entries()){
+      const entry=directoryEntry(row,'planner');
+      for(const term of [row.name, row.code, entry.brief.change!, domains[entry.brief.domain], 'PLANNER']){
+        expect(matches(entry,searchTerms(term),collection[i]![2],'open')).toBe(true);
+      }
+      expect(matches(entry,[],'','closed')).toBe(false);
+    }
+  });
+
+  it('uses a neutral illustration and no built-in events on unknown or replaced packages',()=>{
+    for(const row of [{...rows[0]!,package_version:'2.0.0'},{...rows[0]!,name:'Other'}, {...rows[0]!,code:'constructor'}]){
+      expect(profile(row).illustration).toBe('other');
+      expect(profile(row).change).toBeUndefined();
+      expect(matches(directoryEntry(row,undefined),['fog'],'','')).toBe(false);
+    }
+  });
+
+  it('preserves the five original demo previews, scene entry points and distinct instructions',()=>{
+    const originals = ([
+      ['NORTH','North Hall readiness'], ['AIR','Cloud Field'], ['PORT','Blue Quay'],
+      ['YARD','Glass Yard'], ['LANTERN','Lantern Basin'],
+    ] as const).map(([id,name])=>({...rows[0]!,id,code:'EX-'+id+'-01',name,
+      package_version:id==='NORTH' ? '1.0.1' : '1.0.0',
+      views:['AIR','PORT','YARD'].includes(id) ? ['picture','training_areas'] : ['picture','geography'],
+    } as Exercise));
+    const {cards,expand}=screen(originals);
+    for(const [i,card] of cards().entries()){
+      expect(card.querySelector('svg')?.getAttribute('data-scene')).toBe(originals[i]!.code);
+      expect(card.textContent).toContain('Open digital twin');
+      expect(card.textContent).toContain('Open picture');
+      const guide=expand(i);
+      expect(guide.textContent).not.toContain('+5 min');
+      if(i===0) expect(guide.textContent).toContain('Plan options');
+      else if(i===4) expect(guide.textContent).toContain('Compare endings');
+      else {
+        expect(card.querySelector('a[href*="/geography"]')?.textContent).toContain('Training areas');
+        expect(guide.textContent).toContain('Linked items');
+      }
+    }
+  });
+
+  it('does not link to unsupported scenario analysis on a replaced Lantern package',()=>{
+    const {expand}=screen([{...rows[0]!,code:'EX-LANTERN-01',package_version:'2.0.0'}]);
+    const guide=expand();
+    expect(guide.textContent).not.toContain('Compare endings');
+    expect(guide.querySelector('a[href*="/analysis"]')).toBeNull();
+  });
+
+  it('uses one local image per assigned exercise and scopes all card and guide links by generation',()=>{
+    const {cards,expand}=screen(rows,['dt.baseline.create','dt.run.execute','dt.feed.control']);
+    expect(cards()).toHaveLength(10);
+    for(const [i,card] of cards().entries()){
+      const row=rows[i]!;
+      const preview=card.querySelector('svg.exercise-preview[role=img]')!;
+      expect(preview.namespaceURI).toBe('http://www.w3.org/2000/svg');
+      expect(preview.getAttribute('data-scene')).toBe(row.code);
+      expect(preview.getAttribute('aria-label')).toContain(row.name);
+      expect(preview.querySelector('path')).not.toBeNull();
+      expect(preview.querySelector('[href],image,script')).toBeNull();
+      expect(card.textContent).toContain('Explore in 3D');
+      expect(card.querySelector('details a')).toBeNull();
+      const guide=expand(i);
+      expect(guide.textContent).toContain(profile(row).change);
+      for(const step of ['4×','+5 min','+10 min','60-minute','Monte Carlo','local AI','independent','Play in 3D']){
+        expect(guide.textContent).toContain(step);
+      }
+      const links=[...card.querySelectorAll('a')].map(a=>new URL(a.href));
+      expect(links.every(l=>l.pathname.startsWith('/dt/exercises/'+row.id+'/') &&
+        l.searchParams.get('generation')===row.generation)).toBe(true);
+      expect(links.map(l=>l.pathname.split('/').at(-1))).toEqual(expect.arrayContaining([
+        'twin','picture','geography','baselines','options','runs','analysis','comparisons','decisions','review',
+      ]));
+    }
+  });
+
+  it('filters in memory without changing selection, exposing another scope or reloading the directory',()=>{
+    const {host,directory,cards,fill,fixture}=screen([rows[0]!,rows[1]!,rows[6]!,{...rows[9]!,status:'closed'}]);
+    expect(host.textContent).not.toContain('Alpine airlift');
+    fill('input[type=search]','  cOLD chain  ');
+    expect(cards().map(el=>el.dataset['exercise'])).toEqual(['EX-DEPOT-01']);
+    fill('input[type=search]','');
+    fill('select:first-of-type', 'land');
+    expect(cards()).toHaveLength(2);
+    fill('input[type=search]',' EX   bridge ');
+    expect(cards()[0]!.textContent).toContain('River crossing');
+    fill('input[type=search]','upper lay');
+    expect(cards()[0]!.classList.contains('current-exercise')).toBe(true);
+    fill('input[type=search]','Alpine');
+    expect(cards()).toHaveLength(0);
+    expect(host.textContent).toContain('No matching exercises');
+    host.querySelector<HTMLButtonElement>('.catalogue-filters button')!.click();
+    fixture.detectChanges();
+    expect(cards()).toHaveLength(4);
+    fill('.catalogue-filters label:nth-of-type(3) select','closed');
+    expect(cards()).toHaveLength(1);
+    expect(cards()[0]!.querySelector('a')).toBeNull();
+    expect(directory).toHaveBeenCalledTimes(1);
+  });
+
+  it('limits guide instructions to the correct authorisation and generation',()=>{
+    const {cards,expand,session,fixture}=screen([rows[0]!],['dt.decision.record']);
+    const guide=expand();
+    expect(guide.textContent).toContain('confirm the decision');
+    expect(guide.textContent).not.toContain('4×');
+    expect(cards()[0]!.querySelector('.exercise-admin')).toBeNull();
+    session.update(s=>({...s,grants:s.grants.map(g=>({...g,generation:'old',permissions:['dt.exercise.manage','dt.feed.control']}))}));
+    fixture.detectChanges();
+    expect(guide.textContent).not.toContain('confirm the decision');
+    expect(guide.textContent).not.toContain('4×');
+    expect(cards()[0]!.querySelector('.exercise-admin')).toBeNull();
+  });
+
+  it('keeps management actions separate from the exercise directory',()=>{
+    const {host,cards}=screen([rows[0]!],['dt.exercise.manage','dt.feed.control'],true);
+    expect(host.textContent).toContain('Demo management');
+    expect(cards()[0]!.textContent).toContain('Replace package');
+    expect(cards()[0]!.textContent).toContain('Feed controls');
+    expect(cards()[0]!.querySelector('a')).toBeNull();
+    expect(host.querySelector('app-exercise-guide')).toBeNull();
+  });
+
+  it('shows only the unassigned state when the authorised response is empty',()=>{
+    const {host,cards}=screen([]);
+    expect(host.textContent).toContain('No exercises are available');
+    expect(host.querySelector('input[type=search]')).toBeNull();
+    expect(cards()).toHaveLength(0);
+  });
+});

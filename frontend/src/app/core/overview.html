@@ -5,7 +5,7 @@
   </div>
   <div class="refresh">
     @if (health.checked(); as checked) {
-      <span>Last checked <time>{{ checked | date:'HH:mm:ss' }}</time></span>
+      <span>Last checked <time [attr.datetime]="checked | date:'yyyy-MM-ddTHH:mm:ssZZZZZ':'UTC'">{{ checked | date:'HH:mm:ss':'UTC' }} UTC</time></span>
     }
     <button class="primary" type="button" (click)="refresh()" [disabled]="busy()">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M4 19v-6h6M19.5 10a8 8 0 0 0-14-3M4.5 14a8 8 0 0 0 14 3"/></svg>

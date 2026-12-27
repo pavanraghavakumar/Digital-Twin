@@ -1,0 +1,8 @@
+[
+  {"exercise_ref":"DEPOT-01","name":"Cooling bay","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"DEPOT","location":"DEPOT-L1","position":{"x_m":170,"y_m":460,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"DEPOT-02","name":"Dispatch office","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"DEPOT","location":"DEPOT-L2","position":{"x_m":335,"y_m":170,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"DEPOT-03","name":"Insulated transfer bay","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"DEPOT","location":"DEPOT-L3","position":{"x_m":645,"y_m":435,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"DEPOT-04","name":"Cold room","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"DEPOT","location":"DEPOT-L4","position":{"x_m":890,"y_m":235,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"DEPOT-05","name":"Refrigerated van","record_type":"transport","kind":"asset","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"DEPOT","location":"DEPOT-L5","position":{"x_m":80,"y_m":310,"z_m":0},"source":"FIELD"},
+  {"exercise_ref":"DEPOT-06","name":"Backup chiller","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"DEPOT","location":"DEPOT-L6","position":{"x_m":485,"y_m":540,"z_m":0},"source":"FIELD"}
+]

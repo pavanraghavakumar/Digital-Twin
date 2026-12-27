@@ -1,0 +1,1 @@
+{"code":"EX-LIFT-01","name":"Alpine airlift","version":"1.0.0","context":"air_defence","data_origin":"synthetic","clock_xt":"2026-12-25T08:00:00Z","scenario_seed":79517,"horizon_min":60,"pause_points":["2026-12-25T08:05:00Z","2026-12-25T08:10:00Z"]}

@@ -1,0 +1,6 @@
+[
+  {"code":"REGISTER","name":"Register residents for transport","modes":[{"staff":2,"duration_min":15},{"staff":4,"duration_min":10}],"predecessors":[],"required_refs":["FLOOD-01"],"accepts_limited":false,"binding":"FLOOD-L1"},
+  {"code":"STAGE","name":"Stage accessible vehicles","modes":[{"staff":3,"duration_min":14},{"staff":5,"duration_min":10}],"predecessors":[],"required_refs":["FLOOD-02"],"accepts_limited":false,"binding":"FLOOD-L2"},
+  {"code":"EVACUATE","name":"Transfer residents to high ground","modes":[{"staff":3,"duration_min":17},{"staff":5,"duration_min":11}],"predecessors":["REGISTER","STAGE"],"required_refs":["FLOOD-03"],"accepts_limited":false,"binding":"FLOOD-L3"},
+  {"code":"REUNITE","name":"Reconcile the shelter register","modes":[{"staff":1,"duration_min":8},{"staff":2,"duration_min":6}],"predecessors":["EVACUATE"],"required_refs":["FLOOD-04"],"accepts_limited":false,"binding":"FLOOD-L4"}
+]

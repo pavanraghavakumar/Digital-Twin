@@ -1,6 +1,8 @@
 # Digital Twin v2.4 · capability and acceptance record
 
-**27 December 2026 ? Software MVP.** The [software evidence and measured limits](../docs/test-rounds/software-mvp.md) cover #101, #103?107, #109 and #111?118. The 100,100-record trial, five-session timings, schedule-logit-2 evaluation, signed restore and browser results are engineering observations. Strict latency, throughput and independent approvals stay open.
+**Guided exercise collection.** [Scenario coverage](../docs/exercise-collection.md) and [verification by workflow](../docs/test-rounds/exercise-collection.md) extend exercise setup, operating picture, local 3D, options, Monte Carlo, recommendations, approvals and review. Wave 6 implements the collection and Wave 7 verifies it. See #107, #113 and #114. Synthetic workflows do not establish model validity, security approval or throughput.
+
+**27 December 2026 · Software MVP.** The [software evidence and measured limits](../docs/test-rounds/software-mvp.md) cover #101, #103–107, #109 and #111–118. The 100,100-record trial, five-session timings, schedule-logit-2 evaluation, signed restore and browser results are engineering observations. Strict latency, throughput and independent approvals stay open.
 
 **27 December 2026 · Integrated build, release on hold.** The [latest capability matrix, browser captures and raw measurements](../docs/test-rounds/integrated-verification.md) cover the combined navigation, scene playback, recommendations, subscriber delivery and signed recovery changes. Use this round for current measurements and retain the earlier rounds below for comparison. Neither model has independent approval.
 

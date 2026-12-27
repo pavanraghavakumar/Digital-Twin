@@ -13,14 +13,19 @@ import { ProblemPanelComponent } from '../../shared/primitives';
 import { FeedControlComponent } from '../../shared/feed-control';
 import { DtExerciseService, Exercise, Management, Target, XtPipe, LabelPipe } from '../api';
 import { PackageImportDialogComponent } from './import-dialog';
+import { directoryEntry, domains, matches, searchTerms } from './catalogue';
+import { ExercisePreview } from './preview';
+import { ExerciseGuide } from './guide';
 import type { ImportPackageResponse } from '../../core/openapi';
 
 type Row = Exercise | Management;
 
 @Component({
   selector:'app-exercises',
-  imports:[IconComponent, RouterLink, LoadStatusComponent, ProblemPanelComponent, XtPipe, LabelPipe, FeedControlComponent],
+  imports:[IconComponent, RouterLink, LoadStatusComponent, ProblemPanelComponent, XtPipe, LabelPipe, FeedControlComponent,
+    ExercisePreview, ExerciseGuide],
   templateUrl:'./list.html',
+  styleUrl:'./list.css',
 })
 export class ExerciseListPageComponent implements OnInit {
   readonly management = input(false);
@@ -39,6 +44,26 @@ export class ExerciseListPageComponent implements OnInit {
   readonly pending = signal('');
   readonly focused = signal('');
   readonly canImport = computed(() => this.auth.allowed('dt.exercise.manage'));
+  readonly domains = domains;
+  readonly filters = Object.entries(domains);
+  readonly search = signal('');
+  readonly domain = signal('');
+  readonly status = signal('');
+  readonly filtered = computed(() => !!(this.search() || this.domain() || this.status()));
+  // Derive everything from the complete authorised directory, never from
+  // a search API or a second list of names that could expose other scopes.
+  private readonly entries = computed(() => (this.records.value() ?? []).map(row =>
+    directoryEntry(row, this.management() ? undefined : this.roles(row.id))));
+  readonly visible = computed(() => {
+    const terms = searchTerms(this.search());
+    return this.entries().filter(entry => matches(entry, terms, this.domain(), this.status()));
+  });
+
+  clearFilters() {
+    this.search.set('');
+    this.domain.set('');
+    this.status.set('');
+  }
 
   ngOnInit() {
     this.refresh();

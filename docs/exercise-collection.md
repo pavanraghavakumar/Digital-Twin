@@ -1,0 +1,63 @@
+# Ten guided exercises
+
+Use [Exercises](http://127.0.0.1:8765/dt/exercises) after signing in to the [local demo](http://127.0.0.1:8765/login). Search by code, place in the exercise name, objective, domain or role. Domain and status combine with the search. **Clear filters** restores all authorised rows. Each built-in card has an illustrated preview. **How to run** gives steps for the current role. **Open digital twin** opens the workspace, **Open picture** shows evidence and **Explore in 3D** opens the map. An imported package with an unfamiliar identity has a neutral preview.
+
+The ten scenarios are synthetic civilian exercises. Data, decision history, trial inputs and runs stay scoped to the selected exercise and its current generation. The illustrations, terrain and models are local. They use no sensor, network map, hardware device or military protocol.
+
+## Scenario selection
+
+Times are 25 December 2026 UTC on the exercise clock. The staffing column gives concurrent people and total staff-minutes. Every plan must finish all four activities within the specified limits. The last column identifies the second option to compare against **Current plan**.
+
+| Code and name | Domain and area | Objective | Start / deadline | Staffing limits | Alternative |
+|---|---|---|---|---|---|
+| EX-TRAIL-01 **Ridge Pass convoy** | Land, Pine Ridge road | Clear Ridge Pass and release the supply convoy | 06:00 / 06:46 | 7 / 106 | Two road crews |
+| EX-BRIDGE-01 **River crossing** | Land, Willow River banks | Reopen both banks for the relief shuttle | 07:00 / 07:48 | 8 / 121 | Parallel bank teams |
+| EX-LIFT-01 **Alpine airlift** | Air, Snowcap valley | Deliver clinic kits to the alpine landing pad | 08:00 / 08:49 | 6 / 115 | Clinic priority lift |
+| EX-RUNWAY-01 **Runway recovery** | Air, Eastfield airport | Return the east runway to service | 09:00 / 09:47 | 9 / 130 | Split inspection shifts |
+| EX-REEF-01 **Reef passage** | Maritime, Azure channel | Guide the supply launch through the reef | 10:00 / 10:50 | 7 / 125 | Joint channel check |
+| EX-DOCK-01 **Tidal dock** | Maritime, Bellwater freight terminal | Unload the ferry before the tide turns | 11:00 / 11:51 | 8 / 154 | Separate quay gangs |
+| EX-DEPOT-01 **Cold-chain relay** | Logistics, Cedar distribution park | Keep vaccines cold through the depot handover | 12:00 / 12:45 | 6 / 100 | Two-stage packing line |
+| EX-FLOOD-01 **Flood evacuation** | Emergency response, Maple floodplain | Move riverside residents to high ground | 13:00 / 13:52 | 9 / 162 | Parallel shelter checks |
+| EX-FIRE-01 **Wildfire relief** | Emergency response, Juniper foothills | Open a smoke-safe relief corridor | 14:00 / 14:53 | 8 / 144 | Concurrent relief teams |
+| EX-ISLAND-01 **Island lifeline** | Multi-domain, Coral Strait transfer | Transfer relief cargo from airstrip to island clinic | 15:00 / 15:55 | 10 / 163 | Shared transfer crew |
+
+The following table identifies the moving record, feed change and an additional fixed stress case for each exercise. The last time is when the prepared observations are received. A prepared case describes a hypothetical input and stays separate from staff reports.
+
+| Code | Moving asset | Change at +3 minutes | Fixed stress case | Observations available at |
+|---|---|---|---|---|
+| TRAIL | Hill supply truck | Fog closes the upper lay-by. | Fog delays the road check (+15 min) | 06:43 |
+| BRIDGE | Relief shuttle | Rising water covers the lower ramp. | High water slows the pier check (+17 min) | 07:45 |
+| LIFT | Clinic helicopter | Cloud shrouds the spare pad. | Low cloud delays dispatch (+16 min) | 08:49 |
+| RUNWAY | Airfield survey plane | Debris blocks a service lane. | A second sweep is required (+18 min) | 09:47 |
+| REEF | Reef supply launch | High surf closes the outer berth. | A tide review delays clearance (+19 min) | 10:49 |
+| DOCK | Tidal freight ferry | A fender check restricts the auxiliary berth. | Berth clearance takes longer (+21 min) | 11:53 |
+| DEPOT | Refrigerated van | The backup chiller trips. | Cooling bay needs another cycle (+14 min) | 12:48 |
+| FLOOD | Evacuation utility vehicle | A riverside footpath floods. | Late household registrations (+20 min) | 13:54 |
+| FIRE | Relief water carrier | Smoke closes the secondary shelter. | A wind shift triggers a new check (+23 min) | 14:54 |
+| ISLAND | Island cargo skiff | A squall delays the reserve ferry. | Arrival paperwork delays the flight (+22 min) | 15:55 |
+
+## Run an exercise
+
+1. **Start with the planner.** Use the existing `demo-planner` account. Select a card, expand **How to run** and follow **Site picture**. For a new exercise set speed to 4x, keep pause points enabled, then select **Start**. If a team already has an active session, check its clock and decisions before advancing it. Reloading the page does not restart an exercise.
+2. **Inspect the first pause.** The service imports positions at +1, +3 and +5 minutes. At +5, site 6 should be unavailable. On the area map choose pin 5 or the matching linked item. Check its position and report history. Use arrow keys to rotate, + and - to zoom, F to focus, T for overhead and Home to fit the scene. If graphics fail, inspect the grid and linked evidence and use **Retry 3D**. The information layer can separately display authorised imported reports. It can be empty while the built-in exercise feed is populated.
+3. **Freeze the evidence.** At +5 open **Baselines** and capture the current situation under a recognisable name. In **Plan options**, inspect the two supplied versions and their staffing trade-off. Additional options can be generated from the selected objective, baseline and horizon. Simulate both supplied options against the same baseline, objective, deadline, staffing limits and 60-minute horizon. Wait for both worker jobs to succeed.
+4. **Check projections.** Open a completed result and choose **Play in 3D**. The exercise area uses the locations frozen with that baseline. Playback shows task status and progress at the four associated stations. Use Play, Pause, Next event, Previous event, the time slider, speed and reset. The saved vehicle location remains part of the baseline. A projected cart illustrates task progress. A missing location is never replaced by a later live report. The station diagram and projected activity list are available for inspection.
+5. **Explore uncertainty.** In **Scenario analysis**, choose the same baseline and both plans with the reference first. Use the five supplied cases for a fixed comparison. For Monte Carlo expand the case-set editor, choose the sampling method, enter a name, select an activity and a duration change, then enter a whole seed and 1 to 2,000 cases. For a short run try 100 cases with a uniform 0 to 8 minute delay. Save, verify the selected set and choose **Run paired cases**. Inspect the attainment counts, intervals, differences and individual cases. The alternatives share the same realised inputs. To study a single disruption choose one option and a prepared event, then rehearse the original and its revision.
+6. **Ask for advice.** Choose **New study** and reuse the same baseline, versions and saved case set. Select **Get local AI recommendation**. Check the service schedules, constraints, evidence, feature contributions, model version and validation state. The local model estimates readiness across the selected cases. Its synthetic evaluation does not establish field accuracy. It has no approval authority.
+7. **Hand off a decision.** Under **Compare results**, save the two matching completed projections with the reference identified. In another browser profile sign in as `demo-owner`, open the same comparison, choose a plan, enter a rationale, list outstanding assumptions and give a condition for reconsideration. Use **Review decision** and **Record decision**. Verify the chosen version and evidence under **Decisions**. A planner cannot approve the choice.
+8. **Execute and debrief.** The planner resumes the feed after approval. This starts execution against the selected projection. At +10 the vehicle has moved again and site 6 has reopened. Open the prepared update in **Site picture**, check the exercise code, reports and active execution, then apply it once. It imports five reports including four completion receipts and advances the clock to the final receipt. These observations are authored independently of the plans. A deadline or staffing miss is a valid result. Sign in as `reviewer` for **Decision review** and compare actual completion, effort, objective, timeline and source receipts. Reopen the saved projection to check that it remains unchanged.
+
+Use `viewer` for read-only inspection. Administrators and auditors retain their platform roles. They receive no implicit exercise access. The unattended ingest identity is exclusively for the feed. Use existing passwords and separate authenticated sessions. If a run or approval is already present, inspect its history before changing anything. A reset creates a new generation and must be an intentional authorised action.
+
+## Installation and preservation
+
+Fresh **demo start** installs all five earlier examples and the ten new packages before initial account setup. On a previously provisioned demo with the original disabled package installer, startup publishes only absent collection codes. It preserves existing examples, package versions, grants, credentials, history, running state and closed exercises. It never fills an already present code by replacement. Package publication, grants, audit and session invalidation commit together. A failed transaction can be retried on startup.
+
+Automatic grants apply only to active, originally provisioned demo identities with their original names and role on every initial exercise. A revoked grant, restricted initial assignment, global role or later-created identity does not qualify. The first extension signs affected identities out and increments their account versions. Subsequent restarts leave existing assignments alone. On a restricted installation an administrator can review and assign the intended scopes through **Users**. Keep personal and service credentials private. See the [administration guide](administration.md).
+
+## Verification and maintenance
+
+- The checked-in JSON under `fixtures/EX-*` is the package input. Run `backend/.venv/Scripts/python.exe tools/exercise_collection.py` to compare the ten definitions and files. Use `--write` only to deliberately regenerate these built-ins. Version new package content before deployment.
+- From `backend`, run `.venv/Scripts/python.exe -m pytest -q tests/test_collection_plans.py tests/test_collection_workflow.py`. The checks cover deterministic generation, changed positions and availability, simulated alternatives, paired Monte Carlo, model evidence, worker results, role separation, cross-exercise denial, activation, observations, review, immutable replay, rollback and restricted setup.
+- Build the production Angular app first. From `frontend`, run `$env:AIMI_E2E_COLLECTION='1'`, then `npm.cmd run e2e -- e2e/collection.spec.ts` and clear the variable with `Remove-Item Env:AIMI_E2E_COLLECTION`. The normal smoke driver also runs this suite on a separate disposable server. It refuses an externally supplied runtime. The tests use independent browser contexts, real authenticated requests, application controls and the local feed and worker.
+- See the [collection verification record](test-rounds/exercise-collection.md) for evidence and limitations. The larger performance and independent release gates remain in the [product matrix](../documentation/PRODUCT_TRACEABILITY.md).

@@ -1,0 +1,8 @@
+[
+  {"exercise_ref":"BRIDGE-01","name":"West pier","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"BRIDGE","location":"BRIDGE-L1","position":{"x_m":355,"y_m":240,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"BRIDGE-02","name":"Deck control","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"BRIDGE","location":"BRIDGE-L2","position":{"x_m":495,"y_m":430,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"BRIDGE-03","name":"East approach","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"BRIDGE","location":"BRIDGE-L3","position":{"x_m":695,"y_m":270,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"BRIDGE-04","name":"Shuttle interchange","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"BRIDGE","location":"BRIDGE-L4","position":{"x_m":895,"y_m":490,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"BRIDGE-05","name":"Relief shuttle","record_type":"transport","kind":"asset","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"BRIDGE","location":"BRIDGE-L5","position":{"x_m":75,"y_m":325,"z_m":0},"source":"FIELD"},
+  {"exercise_ref":"BRIDGE-06","name":"Lower ramp","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"BRIDGE","location":"BRIDGE-L6","position":{"x_m":300,"y_m":565,"z_m":0},"source":"FIELD"}
+]

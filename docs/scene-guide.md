@@ -1,5 +1,7 @@
 # Using the 3D scenes
 
+**Guided exercise collection.** For the [ten guided exercises](exercise-collection.md), choose **Explore in 3D** for the latest reports and **Play in 3D** on a saved run for a baseline-bound task timeline. Numbered sites, the linked list and the camera controls refer to the selected area. A grid and the projected activity list preserve access if graphics are unavailable.
+
 Sign in with an account assigned to the exercise. Choose or switch exercises on **Exercises**. On narrow screens, open the navigation menu. If an exercise is missing, check its status and your assignment with the administrator.
 
 ## Replay a simulation result in 3D

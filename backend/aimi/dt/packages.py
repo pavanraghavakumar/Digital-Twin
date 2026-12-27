@@ -635,7 +635,7 @@ def upload(request: Request, raw: bytes = Body(media_type="application/zip")) ->
             raise error from None
 
 
-def seed_examples(path: Path, *, include_lantern=False, include_training=False):
+def seed_examples(path: Path, *, include_lantern=False, include_training=False, include_collection=False):
     """Explicit offline setup, before the one-time identity seed assigns the initial scopes."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -644,7 +644,12 @@ def seed_examples(path: Path, *, include_lantern=False, include_training=False):
         names.append("EX-LANTERN-01")
     if include_training:
         names.extend(["EX-AIR-01", "EX-PORT-01"])
+    if include_collection:
+        from .collection import CODES
+
+        names.extend(CODES)
     packages = [unpack(build_package(ROOT / name)) for name in names]
+    check([package.code for package in packages] == names, "exercise.json")
     with closing(initialize(path)) as db, PUBLISH_LOCK:
         for package in packages:
             staged(path, package)

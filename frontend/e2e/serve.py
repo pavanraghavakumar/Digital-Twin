@@ -54,6 +54,13 @@ def seed_access(db, secret: str) -> None:
         "recipient": [],
         "ingest": [("INGEST_SERVICE", north), ("INGEST_SERVICE", yard)],
     }
+    if os.environ.get("AIMI_E2E_COLLECTION") == "1":
+        from aimi.dt.collection import CODES
+
+        identities["collection-planner"] = [("DT_PLANNER", scopes[code]) for code in CODES]
+        identities["collection-owner"] = [("DT_DECISION_OWNER", scopes[code]) for code in CODES]
+        identities["collection-reviewer"] = [("DT_REVIEWER", scopes[code]) for code in CODES]
+        identities["ingest"].extend(("INGEST_SERVICE", scopes[code]) for code in CODES)
     for username, grants in identities.items():
         user_id = SERVICE_ID if username == "ingest" else username
         db.execute(
@@ -123,7 +130,12 @@ def main():
         port = int(os.environ.get("AIMI_E2E_PORT", "18873"))
         token = secrets.token_urlsafe(32)
         if secret:
-            seed_examples(path, include_lantern=True, include_training=True)
+            seed_examples(
+                path,
+                include_lantern=True,
+                include_training=True,
+                include_collection=os.environ.get("AIMI_E2E_COLLECTION") == "1",
+            )
         with closing(initialize(path)) as db:
             if secret:
                 seed_access(db, secret)

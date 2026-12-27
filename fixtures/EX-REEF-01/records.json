@@ -1,0 +1,8 @@
+[
+  {"exercise_ref":"REEF-01","name":"Channel office","record_type":"facility","kind":"site","domain":"maritime","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"REEF","location":"REEF-L1","position":{"x_m":145,"y_m":160,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"REEF-02","name":"Marker post","record_type":"facility","kind":"site","domain":"maritime","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"REEF","location":"REEF-L2","position":{"x_m":360,"y_m":485,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"REEF-03","name":"Sheltered inlet","record_type":"facility","kind":"site","domain":"maritime","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"REEF","location":"REEF-L3","position":{"x_m":635,"y_m":305,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"REEF-04","name":"Inner pier","record_type":"facility","kind":"site","domain":"maritime","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"REEF","location":"REEF-L4","position":{"x_m":880,"y_m":545,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"REEF-05","name":"Reef supply launch","record_type":"transport","kind":"asset","domain":"maritime","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"REEF","location":"REEF-L5","position":{"x_m":65,"y_m":295,"z_m":0},"source":"FIELD"},
+  {"exercise_ref":"REEF-06","name":"Outer berth","record_type":"facility","kind":"site","domain":"maritime","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"REEF","location":"REEF-L6","position":{"x_m":600,"y_m":560,"z_m":0},"source":"FIELD"}
+]

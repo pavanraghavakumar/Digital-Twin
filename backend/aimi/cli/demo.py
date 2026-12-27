@@ -172,7 +172,7 @@ def start(home: Path, web: Path, port: int, timeout: float):
         recover_pending(db)
         collect_orphans(db)
         if fresh:
-            seed_examples(db, include_lantern=True, include_training=True)
+            seed_examples(db, include_lantern=True, include_training=True, include_collection=True)
             provision(home)
         credentials = home / "service-credentials.json"
         if not credentials.is_file() or credentials.is_symlink():
@@ -182,6 +182,10 @@ def start(home: Path, web: Path, port: int, timeout: float):
                     "file from your secure backup. Repeat setup cannot recover a service password."
                 )
             raise RuntimeError("Missing service credentials. Run aimi seed for an unprovisioned store.")
+        if provisioned:
+            from .collection import extend_demo
+
+            extend_demo(db)
         seed(db)
         run = uuid4().hex
         heartbeat = home / ("worker-" + run + ".json")

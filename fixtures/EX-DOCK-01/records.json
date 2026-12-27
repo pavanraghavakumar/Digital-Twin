@@ -1,0 +1,8 @@
+[
+  {"exercise_ref":"DOCK-01","name":"Berth inspection","record_type":"facility","kind":"site","domain":"maritime","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"DOCK","location":"DOCK-L1","position":{"x_m":180,"y_m":500,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"DOCK-02","name":"Rigging shed","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"DOCK","location":"DOCK-L2","position":{"x_m":380,"y_m":570,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"DOCK-03","name":"Freight quay","record_type":"facility","kind":"site","domain":"maritime","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"DOCK","location":"DOCK-L3","position":{"x_m":675,"y_m":495,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"DOCK-04","name":"Transit warehouse","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"DOCK","location":"DOCK-L4","position":{"x_m":890,"y_m":595,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"DOCK-05","name":"Tidal freight ferry","record_type":"transport","kind":"asset","domain":"maritime","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"DOCK","location":"DOCK-L5","position":{"x_m":75,"y_m":105,"z_m":0},"source":"FIELD"},
+  {"exercise_ref":"DOCK-06","name":"Auxiliary berth","record_type":"facility","kind":"site","domain":"maritime","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"DOCK","location":"DOCK-L6","position":{"x_m":365,"y_m":350,"z_m":0},"source":"FIELD"}
+]

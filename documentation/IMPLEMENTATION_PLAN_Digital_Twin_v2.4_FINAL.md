@@ -1,6 +1,8 @@
 # AIMI Labs Digital Twin · Implementation plan
 
-**27 December 2026 ? Software MVP.** Use the [software MVP report](../docs/test-rounds/software-mvp.md) for live projection, journal performance, model versioning, browser tests, disconnected recovery and current limitations. Keep SQLite FULL commits and per-session checks. Leave #115, #116 and external review steps open. No direct device, live sensor or military protocol integration is planned.
+**Guided exercise collection.** The [ten guided exercises](../docs/exercise-collection.md) extend the existing package, permission, live feed, scenario analysis, decision and review paths. Each adds a scoped terrain, movement and availability reports, staffing limits, fixed cases and two authored options. Projected replay resolves saved positions against the exact baseline. Preserve the five earlier examples and independent decision ownership.
+
+**27 December 2026 · Software MVP.** Use the [software MVP report](../docs/test-rounds/software-mvp.md) for live projection, journal performance, model versioning, browser tests, disconnected recovery and current limitations. Keep SQLite FULL commits and per-session checks. Leave #115, #116 and external review steps open. No direct device, live sensor or military protocol integration is planned.
 
 **27 December 2026 · Integrated retest.** The [combined build report](../docs/test-rounds/integrated-verification.md) records current evidence for #109 and #111–118, including failed measurements. Preserve the journal durability boundary, independent per-reader authorisation, separate model decisions, saved-run provenance and offline recovery checks. Approval remains with the independent reviewers named by the release process.
 

@@ -31,7 +31,7 @@
     }
     <div class="verification">
       @if (records.busy()) { <span role="status">{{ records.checked() ? 'Refreshing…' : 'Loading…' }}</span> }
-      @else if (records.checked(); as checked) { <span>Last verified <time>{{ checked | date:'HH:mm:ss' }}</time></span> }
+      @else if (records.checked(); as checked) { <span>Last verified <time [attr.datetime]="checked | date:'yyyy-MM-ddTHH:mm:ssZZZZZ':'UTC'">{{ checked | date:'HH:mm:ss':'UTC' }} UTC</time></span> }
       <button class="outline" type="button" [disabled]="records.busy()" (click)="records.problem() ? directory.retry() : directory.refresh()">
         <app-icon name="refresh"/>{{ records.problem() ? 'Retry' : 'Refresh' }}
       </button>

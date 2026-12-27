@@ -1,0 +1,8 @@
+[
+  {"exercise_ref":"TRAIL-01","name":"West lookout","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"TRAIL","location":"TRAIL-L1","position":{"x_m":150,"y_m":165,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"TRAIL-02","name":"Relief warehouse","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"TRAIL","location":"TRAIL-L2","position":{"x_m":255,"y_m":465,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"TRAIL-03","name":"Pass checkpoint","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"TRAIL","location":"TRAIL-L3","position":{"x_m":610,"y_m":380,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"TRAIL-04","name":"Valley depot","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"TRAIL","location":"TRAIL-L4","position":{"x_m":870,"y_m":570,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"TRAIL-05","name":"Hill supply truck","record_type":"transport","kind":"asset","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"TRAIL","location":"TRAIL-L5","position":{"x_m":80,"y_m":270,"z_m":0},"source":"FIELD"},
+  {"exercise_ref":"TRAIL-06","name":"Upper lay-by","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"TRAIL","location":"TRAIL-L6","position":{"x_m":455,"y_m":580,"z_m":0},"source":"FIELD"}
+]

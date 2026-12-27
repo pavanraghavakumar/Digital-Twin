@@ -1,0 +1,8 @@
+[
+  {"exercise_ref":"RUNWAY-01","name":"Sweep station","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"RUNWAY","location":"RUNWAY-L1","position":{"x_m":165,"y_m":220,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"RUNWAY-02","name":"Lighting cabinet","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"RUNWAY","location":"RUNWAY-L2","position":{"x_m":350,"y_m":470,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"RUNWAY-03","name":"Inspection apron","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"RUNWAY","location":"RUNWAY-L3","position":{"x_m":655,"y_m":210,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"RUNWAY-04","name":"Tower desk","record_type":"facility","kind":"site","domain":"air","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"RUNWAY","location":"RUNWAY-L4","position":{"x_m":865,"y_m":495,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"RUNWAY-05","name":"Airfield survey plane","record_type":"transport","kind":"asset","domain":"air","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"RUNWAY","location":"RUNWAY-L5","position":{"x_m":90,"y_m":350,"z_m":0},"source":"FIELD"},
+  {"exercise_ref":"RUNWAY-06","name":"Service lane","record_type":"facility","kind":"site","domain":"air","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"RUNWAY","location":"RUNWAY-L6","position":{"x_m":440,"y_m":100,"z_m":0},"source":"FIELD"}
+]

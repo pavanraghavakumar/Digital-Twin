@@ -1,0 +1,3 @@
+[
+  {"name":"Maple floodplain contingencies","cases":[{"name":"No disruption","changes":[{"kind":"duration","code":"REGISTER","minutes":0}]},{"name":"Late shift handover","changes":[{"kind":"duration","code":"REGISTER","minutes":6}]},{"name":"Late household registrations","changes":[{"kind":"duration","code":"REGISTER","minutes":20}]},{"name":"Reduced crew","changes":[{"kind":"headcount","people":6}]},{"name":"Delay with reduced crew","changes":[{"kind":"duration","code":"REGISTER","minutes":25},{"kind":"headcount","people":6}]}]}
+]

@@ -40,12 +40,19 @@ test('operational reports reconcile across sessions, replay at receipt, respect 
   const partner='PARTNER'+suffix;
   const row=(p:Page)=>p.locator(`app-information .record-row[data-key="${key}"]`);
   const marker=(p:Page)=>p.locator(`app-information .map-point[data-key="${key}"]`);
-  const a=await browser.newContext(),b=await browser.newContext({viewport:{width:390,height:844}});
+  const a=await browser.newContext(),b=await browser.newContext({viewport:{width:390,height:844},timezoneId:'Asia/Kolkata'});
   const writer=await a.newPage(),viewer=await b.newPage();
   const errors:string[]=[];
   try{
     for(const page of [writer,viewer])page.on('pageerror',e=>errors.push(e.name+': '+e.message.slice(0,180)));
     await enter(writer,'planner');await enter(viewer,'viewer');
+    const verified = viewer.locator('app-information app-load-status time').first();
+    await expect(verified).toHaveAttribute('datetime',/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+    expect(await verified.evaluate(el => {
+      const stamp = new Date(el.getAttribute('datetime')!);
+      return stamp.toISOString().slice(11,19)+' UTC' === el.textContent?.trim() &&
+        Math.abs(stamp.getTime()-Date.now()) < 60000;
+    })).toBe(true);
     await expect(viewer.getByText('Submit information',{exact:true})).toHaveCount(0);
     await expect(button(viewer,'Register source')).toHaveCount(0);
     await writer.locator('summary').filter({hasText:'Sources and report history'}).click();

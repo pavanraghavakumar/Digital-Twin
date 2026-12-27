@@ -1,0 +1,3 @@
+[
+  {"name":"Pine Ridge road contingencies","cases":[{"name":"No disruption","changes":[{"kind":"duration","code":"SURVEY","minutes":0}]},{"name":"Late shift handover","changes":[{"kind":"duration","code":"SURVEY","minutes":5}]},{"name":"Fog delays the road check","changes":[{"kind":"duration","code":"SURVEY","minutes":15}]},{"name":"Reduced crew","changes":[{"kind":"headcount","people":4}]},{"name":"Delay with reduced crew","changes":[{"kind":"duration","code":"SURVEY","minutes":20},{"kind":"headcount","people":4}]}]}
+]

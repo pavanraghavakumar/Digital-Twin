@@ -1,0 +1,6 @@
+[
+  {"code":"LAND","name":"Receive the relief flight","modes":[{"staff":3,"duration_min":12},{"staff":5,"duration_min":9}],"predecessors":[],"required_refs":["ISLAND-01"],"accepts_limited":false,"binding":"ISLAND-L1"},
+  {"code":"SORT","name":"Sort cartons for boat transfer","modes":[{"staff":2,"duration_min":11},{"staff":4,"duration_min":7}],"predecessors":["LAND"],"required_refs":["ISLAND-02"],"accepts_limited":false,"binding":"ISLAND-L2"},
+  {"code":"SAIL","name":"Ferry the delivery across the strait","modes":[{"staff":3,"duration_min":13},{"staff":5,"duration_min":10}],"predecessors":["SORT"],"required_refs":["ISLAND-03"],"accepts_limited":false,"binding":"ISLAND-L3"},
+  {"code":"CLINIC","name":"Count and release medical supplies","modes":[{"staff":2,"duration_min":8},{"staff":3,"duration_min":6}],"predecessors":["SAIL"],"required_refs":["ISLAND-04"],"accepts_limited":false,"binding":"ISLAND-L4"}
+]

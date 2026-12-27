@@ -331,11 +331,9 @@ def prepare(db, g, body, *, changes=None):
             db, g, body.get("case_id"), body.get("injection_id"), changes, library, refs, start, horizon
         ),
     )
-    bindings = (
-        {"INSPECT": "HALL", "EQUIP": "EQUIPMENT", "REPORT": "COORDINATION"}
-        if package["code"] == "EX-NORTH-01"
-        else {}
-    )
+    from ..collection import activity_bindings
+
+    bindings = activity_bindings(db, g, package["code"], library)
     return dict(
         conditions=conditions,
         baseline=snap,

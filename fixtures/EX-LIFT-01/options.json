@@ -1,0 +1,4 @@
+[
+  {"name":"Current plan","is_reference":true,"plan":[{"code":"TRIAGE","staff":1,"predecessors":[]},{"code":"PACK","staff":2,"predecessors":[]},{"code":"FLY","staff":3,"predecessors":["TRIAGE","PACK"]},{"code":"HANDOVER","staff":2,"predecessors":["FLY"]}]},
+  {"name":"Clinic priority lift","is_reference":false,"plan":[{"code":"TRIAGE","staff":2,"predecessors":[]},{"code":"PACK","staff":4,"predecessors":[]},{"code":"FLY","staff":4,"predecessors":["TRIAGE","PACK"]},{"code":"HANDOVER","staff":3,"predecessors":["FLY"]}]}
+]

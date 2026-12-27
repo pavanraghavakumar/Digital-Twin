@@ -1,0 +1,56 @@
+<div class="controls" role="group" aria-label="Exercise camera">
+  @if(state()==='fallback'){
+    <span role="status">3D is unavailable. Showing the local grid.</span>
+    <button type="button" (click)="retry()">Retry 3D</button>
+  } @else {
+    @for(item of controls;track item.name){
+      <button type="button" (click)="move(item.name)" [attr.aria-label]="item.label"
+        [disabled]="state()!=='ready'||(item.name==='focus'&&!choice())" [title]="item.label+' ('+item.shortcut+')'">
+        @if(item.shortcut && ['left','right','closer','farther'].includes(item.name)){
+          <span aria-hidden="true" class="symbol">{{item.shortcut}}</span>
+        }@else{ {{item.label}} }
+      </button>
+    }
+  }
+</div>
+<div class="view">
+  @for(key of [surface()];track key){
+    <canvas #screen [hidden]="state()==='fallback'" role="img" tabindex="0"
+      [attr.aria-label]="profile().title+' 3D area. Left and right rotate, plus and minus zoom, F focuses, T looks down and Home fits the area.'"
+      (keydown)="shortcut($event)"></canvas>
+  }
+  @if(state()==='fallback'){
+    <app-area-relief [items]="fallbackItems()" [area]="area()" [total]="sites().length" [boundary]="bounds"
+      [records]="true" [selected]="selected()" (picked)="picked.emit($event)"/>
+  }@else if(state()==='loading'){
+    <span role="status" class="notice">Opening {{profile().title}}…</span>
+  }@else{
+    @for(tag of tags();track tag.key){
+      @if(byKey().get(tag.key);as p){
+        <button type="button" class="pin" [attr.data-tone]="p.tone" [attr.data-key]="tag.key"
+          [attr.aria-pressed]="selected()===tag.key" (click)="picked.emit(tag.key)"
+          [style.left.px]="tag.x+tag.dx" [style.top.px]="tag.y+tag.dy"
+          [title]="p.label+' · '+p.status" [attr.aria-label]="p.key+' '+p.label+' · '+p.status">
+          <span aria-hidden="true">{{p.index}}</span>
+        </button>
+      }
+    }
+    @if(!sites().length){<span class="notice" role="status">No matching positions in this area.</span>}
+  }
+</div>
+<div class="caption">
+  @if(choice();as site){
+    <span class="number" [attr.data-tone]="site.tone">{{site.index}}</span>
+    <span><strong>{{site.label}}</strong> · {{site.status}}
+      @if(site.activity && site.percent!==undefined){ · {{site.activity}} · {{site.percent}}% }
+    </span>
+    <span class="position">E {{site.x}} · N {{site.y}} · Z {{site.height}} m</span>
+  }@else{<span>{{profile().feature}} · Choose a numbered site to inspect it.</span>}
+</div>
+<p class="guide">
+  @if(projected()){
+    Site locations come from the saved baseline. Carts show projected task progress. Use Play or step between events above.
+  }@else{
+    Positions and status follow confirmed reports. Terrain and model sizes are illustrative. Select a number or a linked item to inspect it.
+  }
+</p>

@@ -13,6 +13,8 @@ import type { ProjectedStage } from './stage';
 import { battles } from '../encounters/battles';
 import { CombatReplayComponent } from './combat-scene';
 import { defaultScene } from './scene';
+import { landscapes, runLandscape } from '../exercise-scene/locations';
+import { ExerciseReplay } from '../exercise-scene/replay';
 
 /** Use only changes frozen with the projection, never the current event catalogue. */
 export function replayConditions(run:Pick<Run,'conditions'|'case_id'>){
@@ -40,7 +42,7 @@ export function replayConditions(run:Pick<Run,'conditions'|'case_id'>){
 
 @Component({
   selector:'app-run-playback',host:{class:'planning'},
-  imports:[MatDialogModule,XtPipe,EffortPipe,SyntheticBannerComponent,BasisLabelComponent,QueryStatusComponent,CombatReplayComponent],
+  imports:[MatDialogModule,XtPipe,EffortPipe,SyntheticBannerComponent,BasisLabelComponent,QueryStatusComponent,CombatReplayComponent,ExerciseReplay],
   templateUrl:'./player.html',
   styles:`
     :host {display:flex;flex-direction:column;height:100%;max-height:98dvh;min-height:0}
@@ -127,9 +129,12 @@ export class RunPlaybackComponent {
   readonly run=computed(()=>this.options.value()?.find(r=>r.id===this.selected()));
   readonly scenes=['Land','Sea','Air'].map(domain=>({domain,items:battles.filter(b=>b.domain===domain)}));
   readonly setting=signal<string|undefined>(this.data.scene);
+  readonly terrain=landscapes;
+  readonly area=computed(()=>runLandscape(this.run()));
+  readonly areaView=computed(()=>!this.setting()||this.setting()==='area'?this.area():null);
   readonly scene=computed(()=>{
     const run=this.run(),setting=this.setting();
-    if(!run || !run.activities.length || setting==='stations')return undefined;
+    if(!run || !run.activities.length || setting==='stations'||this.areaView())return undefined;
     if(setting)return battles.find(b=>b.id===setting);
     if(!run.artwork_available)return undefined;
     return defaultScene(run.scene_id);

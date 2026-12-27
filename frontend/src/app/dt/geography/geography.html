@@ -2,7 +2,7 @@
   <div class="heading">
     <div>
       <p class="eyebrow"><app-icon name="location"/> Situation · {{stream.status.value()?.code}}</p>
-      <h1 id="geo-view-title">{{stream.status.value()?.views?.includes('training_areas') ? '3D scene' : 'Area map'}}</h1>
+      <h1 id="geo-view-title">{{landscape() || stream.status.value()?.views?.includes('training_areas') ? '3D scene' : 'Area map'}}</h1>
       <h2 id="geo-title">{{snapshot()?.name || 'Training areas'}}</h2>
     </div>
     <span class="fiction">SYNTHETIC DATA · FICTIONAL SCENARIO</span>
@@ -74,6 +74,9 @@
               @if(scene()){
                 Live shows recorded updates. A paused feed holds the last report.
                 A tour plays independently and never changes the exercise.
+              }@else if(landscape()){
+                Numbers 1–4 mark work sites, 5 tracks the vehicle and 6 marks the reserve site.
+                New reports update this view. A paused feed holds the last confirmed positions.
               }@else if(area.scene_id==='lantern-basin'){
                 Select Lantern Basin below Linked items to open the separate scenario player.
               }@else{
@@ -112,6 +115,9 @@
               Select a model or search Linked items, then choose Details. In Live, use Open report history for a linked record.
               @if(graphics()){
                 Use Focus or Follow selection for a visible position. Drag to orbit, Shift-drag to pan or use the camera buttons below. Fit area restores the overview.
+              }@else if(landscape()){
+                Drag to orbit or Shift-drag to pan. Choose Focus to zoom to a site and Fit area to return.
+                With the scene focused, press F for Focus, T for Overhead or Home to fit the area.
               }@else if(!scene()||graphicsError()){
                 Use the arrows above the map to rotate, + or − to zoom around the selection and Reset to return to the overview.
                 @if(graphicsError()){ Playback still works here. Retry in Low detail to try hardware graphics again. }
@@ -142,6 +148,9 @@
           </button>
         }
       </div>
+      @if(landscape();as areaCode){
+        <app-exercise-scene [area]="areaCode" [sites]="fieldSites()" [selected]="selection()" (picked)="select($event)"/>
+      }@else{
       <div class="viewport" [style.min-height]="scene()?null:'clamp(23rem,48vh,32rem)'">
         @for (surface of surfaces();track surface) {
         <canvas #viewport [hidden]="!graphics()" tabindex="0" role="img"
@@ -155,6 +164,7 @@
       </div>
       @if(!scene() && !loading()) {
         <p class="hint">Recorded positions use the exercise’s local grid in metres. Models are illustrations. Records at one position share a marker. Records without coordinates stay in Linked items.</p>
+      }
       }
       @if(scene()) {
         <div class="caption" aria-label="Current activity">

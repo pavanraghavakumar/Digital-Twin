@@ -1,0 +1,8 @@
+[
+  {"exercise_ref":"LIFT-01","name":"Clinic liaison","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"LIFT","location":"LIFT-L1","position":{"x_m":125,"y_m":240,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"LIFT-02","name":"Packing shelter","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"LIFT","location":"LIFT-L2","position":{"x_m":270,"y_m":500,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"LIFT-03","name":"Alpine landing pad","record_type":"facility","kind":"site","domain":"air","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"LIFT","location":"LIFT-L3","position":{"x_m":700,"y_m":445,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"LIFT-04","name":"Mountain clinic","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"LIFT","location":"LIFT-L4","position":{"x_m":888,"y_m":530,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"LIFT-05","name":"Clinic helicopter","record_type":"transport","kind":"asset","domain":"air","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"LIFT","location":"LIFT-L5","position":{"x_m":115,"y_m":370,"z_m":0},"source":"FIELD"},
+  {"exercise_ref":"LIFT-06","name":"Spare landing pad","record_type":"facility","kind":"site","domain":"air","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"LIFT","location":"LIFT-L6","position":{"x_m":520,"y_m":140,"z_m":0},"source":"FIELD"}
+]

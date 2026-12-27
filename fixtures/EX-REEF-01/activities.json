@@ -1,0 +1,6 @@
+[
+  {"code":"SOUNDING","name":"Review the tide ledger","modes":[{"staff":1,"duration_min":12},{"staff":2,"duration_min":8}],"predecessors":[],"required_refs":["REEF-01"],"accepts_limited":false,"binding":"REEF-L1"},
+  {"code":"CHECK_BUOYS","name":"Confirm channel markers","modes":[{"staff":2,"duration_min":14},{"staff":4,"duration_min":9}],"predecessors":[],"required_refs":["REEF-02"],"accepts_limited":false,"binding":"REEF-L2"},
+  {"code":"TRANSIT","name":"Bring the launch through the channel","modes":[{"staff":3,"duration_min":14},{"staff":4,"duration_min":11}],"predecessors":["SOUNDING","CHECK_BUOYS"],"required_refs":["REEF-03"],"accepts_limited":false,"binding":"REEF-L3"},
+  {"code":"MOOR","name":"Secure the launch at the pier","modes":[{"staff":2,"duration_min":9},{"staff":3,"duration_min":7}],"predecessors":["TRANSIT"],"required_refs":["REEF-04"],"accepts_limited":false,"binding":"REEF-L4"}
+]

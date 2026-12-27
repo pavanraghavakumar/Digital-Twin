@@ -1,0 +1,4 @@
+[
+  {"name":"Current plan","is_reference":true,"plan":[{"code":"PRECOOL","staff":2,"predecessors":[]},{"code":"VERIFY","staff":1,"predecessors":[]},{"code":"TRANSFER","staff":2,"predecessors":["PRECOOL","VERIFY"]},{"code":"STORE","staff":1,"predecessors":["TRANSFER"]}]},
+  {"name":"Two-stage packing line","is_reference":false,"plan":[{"code":"PRECOOL","staff":3,"predecessors":[]},{"code":"VERIFY","staff":3,"predecessors":[]},{"code":"TRANSFER","staff":4,"predecessors":["PRECOOL","VERIFY"]},{"code":"STORE","staff":2,"predecessors":["TRANSFER"]}]}
+]

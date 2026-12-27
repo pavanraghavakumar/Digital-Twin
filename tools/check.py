@@ -81,6 +81,15 @@ if __name__ == "__main__":
                 "e2e/analysis-retry.spec.ts",
                 extra_env={"AIMI_E2E_REGISTER": "0", "AIMI_E2E_RETRY": "1"},
             )
+            run(
+                FE,
+                NPM,
+                "run",
+                "e2e",
+                "--",
+                "e2e/collection.spec.ts",
+                extra_env={"AIMI_E2E_REGISTER": "0", "AIMI_E2E_RETRY": "0", "AIMI_E2E_COLLECTION": "1"},
+            )
         # Keep the authenticated race separate from the public shell and any operator home.
         chrome = Path("C:/Program Files/Google/Chrome/Application/chrome.exe")
         channel = os.getenv("AIMI_BROWSER") or ("chrome" if chrome.is_file() else "chromium")

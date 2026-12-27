@@ -1,0 +1,85 @@
+:host { container-type:inline-size; }
+.catalogue-filters {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(190px,22%) minmax(142px,17%) auto;
+  gap:12px;
+  padding:0;
+}
+.catalogue-filters label { gap:5px; font-size:13px; font-weight:600; }
+.catalogue-filters :is(input,select) { background:var(--surface); }
+.catalogue-search span { position:relative; }
+.catalogue-search app-icon {
+  position:absolute; top:50%; left:13px; transform:translateY(-50%);
+  color:var(--muted); pointer-events:none;
+}
+.catalogue-filters .catalogue-search input { padding-left:42px; }
+.catalogue-filters button { padding-inline:10px; }
+.catalogue-summary {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  gap:4px 16px; margin:14px 0 12px; color:var(--muted); font-size:13px;
+}
+.catalogue-summary [role=status] { font-weight:550; }
+.empty-result { text-align:center; grid-column:1/-1; }
+.records.exercise-list.directory-cards {
+  display:grid; gap:18px; grid-template-columns:repeat(auto-fill,minmax(min(100%,322px),1fr));
+}
+.records.exercise-list.directory-cards > .exercise-row {
+  --inset:17px;
+  display:flex; flex-direction:column; align-items:stretch; min-width:0; padding:0;
+  background:var(--surface);
+}
+.records.exercise-list.directory-cards > .current-exercise {
+  box-shadow:0 0 0 1px var(--selected-line), 0 5px 16px #075c9d12;
+}
+.directory-cards .exercise-identity { display:block; color:var(--ink); padding:0; }
+.preview-frame { position:relative; isolation:isolate; background:#b7dee8; }
+.preview-frame :is(.domain-tag,.selected-exercise) {
+  position:absolute; top:12px; padding:4px 9px; margin:0; border-radius:6px;
+  font-size:12px; font-weight:600; line-height:18px;
+}
+.domain-tag { left:12px; color:white; background:#08253bec; }
+.preview-frame .selected-exercise { right:12px; color:#004675; background:#ebfbff; border:1px solid #90c6dd; }
+.directory-cards .exercise-code { margin:14px var(--inset) 0; justify-content:space-between; }
+.exercise-code .eyebrow { color:var(--blue); }
+.directory-cards .exercise-identity h2 { margin:5px var(--inset) 0; font-size:21px; color:var(--ink); }
+.directory-cards .exercise-row .brief {
+  display:flex; flex-direction:column; flex:1; margin:0;
+  padding:6px var(--inset) 14px; gap:14px; color:var(--muted); font-size:14px;
+}
+.brief p { margin:0; line-height:1.48; }
+.directory-cards .exercise-facts { margin:auto 0 0; display:flex; align-items:center; gap:6px 14px; }
+.directory-cards .exercise-facts > span + span { border:none; padding:0; }
+.directory-cards .exercise-facts .assignment { display:inline-flex; font-size:13px; padding:0; }
+.directory-cards .exercise-facts .directory-time { font-size:13px; gap:4px; }
+.exercise-facts time { font-weight:600; color:var(--ink); }
+.directory-cards .exercise-row dd.card-controls { margin:0; }
+.directory-cards .card-controls .actions:not(:empty) {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch;
+  gap:8px; padding:12px var(--inset); background:var(--field); box-shadow:none;
+}
+.directory-cards .card-controls .actions .cta,
+.directory-cards .card-controls .actions a.minor:only-of-type,
+.directory-cards .card-controls .actions .minor:nth-of-type(2):last-of-type,
+.directory-cards .card-controls .exercise-admin { grid-column:1/-1; }
+.directory-cards .card-controls .actions a { text-align:center; padding:8px 6px; }
+.directory-cards .card-controls .exercise-admin { margin:0; justify-content:space-between; }
+.directory-cards .card-controls .exercise-admin .quiet { padding-inline:6px; }
+@container (max-width:725px) {
+  .catalogue-filters { grid-template-columns:minmax(0,1fr) minmax(142px,.75fr) auto; gap:10px; }
+  .catalogue-search { grid-column:1/-1; }
+}
+@container (max-width:480px) {
+  .catalogue-filters { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); }
+  .catalogue-filters button { grid-column:1/-1; justify-self:start; min-height:36px; padding:4px 0; }
+  .catalogue-filters select { padding-inline:8px; }
+  .catalogue-summary { margin-top:8px; }
+}
+@container (max-width:340px) {
+  .catalogue-filters { grid-template-columns:minmax(0,1fr); }
+  .records.exercise-list.directory-cards > .exercise-row { --inset:13px; }
+  .directory-cards .card-controls .actions .minor { grid-column:1/-1; }
+  .preview-frame :is(.domain-tag,.selected-exercise) { padding:3px 6px; top:8px; }
+}
+@container (max-width:245px) {
+  .preview-frame .selected-exercise { top:auto; bottom:8px; }
+}

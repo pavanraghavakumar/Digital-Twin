@@ -17,6 +17,8 @@ import type { CameraAction, YardRenderer } from './renderer';
 import { initialSelection } from './selection';
 import { cameraShortcut } from './viewport';
 import { AreaReliefComponent } from './relief';
+import { areaLandscape, recordedSites } from '../exercise-scene/locations';
+import { ExerciseScene } from '../exercise-scene/view';
 import { IconComponent } from '../../shared/icon';
 import { DtReviewService } from '../review/service';
 import { SyntheticLayersComponent } from '../picture/synthetic-layers';
@@ -33,7 +35,7 @@ const menu:{command:CameraAction;label:string}[]=[
 
 @Component({
   selector:'app-geography',templateUrl:'./geography.html',styleUrl:'./geography.css',
-  imports:[RouterLink,IconComponent,LabelPipe,XtPipe,DecimalPipe,EvidencePanelComponent,FictionalEntryComponent,SyntheticLayersComponent,AreaReliefComponent],
+  imports:[RouterLink,IconComponent,LabelPipe,XtPipe,DecimalPipe,EvidencePanelComponent,FictionalEntryComponent,SyntheticLayersComponent,AreaReliefComponent,ExerciseScene],
 })
 export class Geography {
   readonly session=inject(SessionStore);
@@ -96,11 +98,22 @@ export class Geography {
   readonly modes:{mode:Mode,label:string}[]=[{mode:'live',label:'Live · Recorded'},{mode:'track',label:'Track replay · Recorded'},{mode:'scripted',label:'Yard tour · Scripted'}];
   readonly offline=computed(()=>['retrying','resync'].includes(this.stream.connection()));
   readonly scene=computed(()=>this.index()?.scene??null);
+  readonly landscape=computed(()=>{
+    const area=this.snapshot();
+    if(!area || area.generation!==this.session.scope()?.generation || area.scene_id)return null;
+    return areaLandscape(this.stream.status.value()?.code,area.code);
+  });
+  readonly fieldSites=computed(()=>{
+    const area=this.landscape();
+    return area?recordedSites(area,this.filtered().flatMap(row=>row.record?[row.record]:[])):[];
+  });
   readonly tourLabel=computed(()=>{
     const scene=this.scene();
     return !scene||scene.domain==='land'?'Yard tour · Scripted':scene.name+' tour · Scripted';
   });
   readonly guideHint=computed(()=>{
+    if(this.landscape())return this.offline()||this.error()?'Updates interrupted. Showing the last confirmed positions.':
+      'Choose a number to inspect its latest report. Use Play in 3D on a saved projection to replay a plan.';
     if(!this.scene()){
       if(this.snapshot()?.scene_id==='lantern-basin')return 'For playback, open Lantern Basin below the area records.';
       return this.error()?'Use Linked items while the scene is unavailable. Retry area to check again.':

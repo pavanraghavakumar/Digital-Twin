@@ -1,6 +1,8 @@
 # Digital Twin v2.4 implementation waves
 
-**27 December 2026 ? Software MVP.** [Wave 6 implementation and Wave 7 retests](../docs/test-rounds/software-mvp.md) retain the seven-wave order, dependencies and all release checks. The MVP requires no device integration. Use the offline review worksheet for the 129 open delivery checks. The worksheet cannot approve a build.
+**Guided exercise collection.** Wave 6 adds the [ten exercise packages](../docs/exercise-collection.md), then scoped setup, scenario-specific maps, frozen replay and the directory. Wave 7 runs [package, role, browser and recovery checks](../docs/test-rounds/exercise-collection.md). Package generation and the read-only directory can proceed in parallel against the same codes. Merge bindings before replay and setup before browser tests. Existing dependencies and release gates remain in force.
+
+**27 December 2026 · Software MVP.** [Wave 6 implementation and Wave 7 retests](../docs/test-rounds/software-mvp.md) retain the seven-wave order, dependencies and all release checks. The MVP requires no device integration. Use the offline review worksheet for the 129 open delivery checks. The worksheet cannot approve a build.
 
 **27 December 2026 · Integrated retest.** See the [evidence and remaining decisions](../docs/test-rounds/integrated-verification.md). Wave 6 delivers reader-specific updates, recorded and projected playback, model safeguards and offline recovery tooling. The #115 and #116 targets remain unmet. Wave 7 retains independent per-model validation, qualified hardware, offline security and operator acceptance. No step, dependency or release gate moves.
 

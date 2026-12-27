@@ -1,0 +1,6 @@
+[
+  {"code":"FENDERS","name":"Review the main berth fenders","modes":[{"staff":2,"duration_min":13},{"staff":4,"duration_min":8}],"predecessors":[],"required_refs":["DOCK-01"],"accepts_limited":false,"binding":"DOCK-L1"},
+  {"code":"SLINGS","name":"Prepare certified lifting slings","modes":[{"staff":2,"duration_min":15},{"staff":4,"duration_min":10}],"predecessors":[],"required_refs":["DOCK-02"],"accepts_limited":false,"binding":"DOCK-L2"},
+  {"code":"UNLOAD","name":"Unload the ferry pallets","modes":[{"staff":3,"duration_min":16},{"staff":5,"duration_min":11}],"predecessors":["FENDERS","SLINGS"],"required_refs":["DOCK-03"],"accepts_limited":false,"binding":"DOCK-L3"},
+  {"code":"RECEIVE","name":"Reconcile incoming pallets","modes":[{"staff":2,"duration_min":8},{"staff":3,"duration_min":6}],"predecessors":["UNLOAD"],"required_refs":["DOCK-04"],"accepts_limited":false,"binding":"DOCK-L4"}
+]

@@ -1,0 +1,6 @@
+[
+  {"code":"SWEEP","name":"Clear surface debris","modes":[{"staff":3,"duration_min":16},{"staff":5,"duration_min":11}],"predecessors":[],"required_refs":["RUNWAY-01"],"accepts_limited":false,"binding":"RUNWAY-L1"},
+  {"code":"LIGHTS","name":"Test the runway lights","modes":[{"staff":2,"duration_min":13},{"staff":4,"duration_min":9}],"predecessors":[],"required_refs":["RUNWAY-02"],"accepts_limited":false,"binding":"RUNWAY-L2"},
+  {"code":"INSPECT_STRIP","name":"Verify the cleared strip","modes":[{"staff":2,"duration_min":12},{"staff":3,"duration_min":9}],"predecessors":["SWEEP","LIGHTS"],"required_refs":["RUNWAY-03"],"accepts_limited":false,"binding":"RUNWAY-L3"},
+  {"code":"RETURN","name":"Release the runway for arrivals","modes":[{"staff":1,"duration_min":6},{"staff":2,"duration_min":4}],"predecessors":["INSPECT_STRIP"],"required_refs":["RUNWAY-04"],"accepts_limited":false,"binding":"RUNWAY-L4"}
+]

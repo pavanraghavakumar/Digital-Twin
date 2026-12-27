@@ -1,0 +1,3 @@
+[
+  {"name":"Cedar distribution park contingencies","cases":[{"name":"No disruption","changes":[{"kind":"duration","code":"PRECOOL","minutes":0}]},{"name":"Late shift handover","changes":[{"kind":"duration","code":"PRECOOL","minutes":4}]},{"name":"Cooling bay needs another cycle","changes":[{"kind":"duration","code":"PRECOOL","minutes":14}]},{"name":"Reduced crew","changes":[{"kind":"headcount","people":3}]},{"name":"Delay with reduced crew","changes":[{"kind":"duration","code":"PRECOOL","minutes":19},{"kind":"headcount","people":3}]}]}
+]

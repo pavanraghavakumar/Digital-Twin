@@ -1,0 +1,6 @@
+[
+  {"code":"SURVEY","name":"Check the switchbacks","modes":[{"staff":2,"duration_min":14},{"staff":4,"duration_min":9}],"predecessors":[],"required_refs":["TRAIL-01"],"accepts_limited":false,"binding":"TRAIL-L1"},
+  {"code":"LOAD","name":"Secure the supply crates","modes":[{"staff":2,"duration_min":12},{"staff":3,"duration_min":9}],"predecessors":[],"required_refs":["TRAIL-02"],"accepts_limited":false,"binding":"TRAIL-L2"},
+  {"code":"ESCORT","name":"Guide the convoy over the pass","modes":[{"staff":2,"duration_min":12},{"staff":3,"duration_min":9}],"predecessors":["SURVEY","LOAD"],"required_refs":["TRAIL-03"],"accepts_limited":false,"binding":"TRAIL-L3"},
+  {"code":"RELEASE","name":"Sign off the delivery","modes":[{"staff":1,"duration_min":6},{"staff":2,"duration_min":4}],"predecessors":["ESCORT"],"required_refs":["TRAIL-04"],"accepts_limited":false,"binding":"TRAIL-L4"}
+]

@@ -25,24 +25,58 @@
 @if (problem(); as p) { <app-problem-panel [problem]="p"/> }
 @if (!inlineStatus) { <app-load-status [state]="records"/> }
 @if (records.value(); as rows) {
-  <dl class="records exercise-list" [class.directory-cards]="directory">
-    @for (row of rows; track row.id) {
+  @if (rows.length) {
+    <div class="toolbar catalogue-filters" role="search" aria-label="Exercise filters">
+      <label class="catalogue-search">Search exercises
+        <span><app-icon name="search"/>
+          <input type="search" autocomplete="off" placeholder="Name, code or objective" aria-controls="exercise-results"
+            [value]="search()" #query (input)="search.set(query.value)" maxlength="160">
+        </span>
+      </label>
+      <label>Domain
+        <select #domainFilter [value]="domain()" (change)="domain.set(domainFilter.value)" aria-controls="exercise-results">
+          <option value="">All domains</option>
+          @for (item of filters; track item[0]) { <option [value]="item[0]">{{item[1]}}</option> }
+        </select>
+      </label>
+      <label>Status
+        <select #statusFilter [value]="status()" (change)="status.set(statusFilter.value)" aria-controls="exercise-results">
+          <option value="">All statuses</option>
+          <option value="open">Open</option>
+          <option value="closed">Closed</option>
+        </select>
+      </label>
+      <button type="button" class="quiet" [disabled]="!filtered()" (click)="clearFilters(); query.focus()">Clear filters</button>
+    </div>
+    <div class="catalogue-summary">
+      <span role="status" aria-atomic="true">Showing {{ visible().length }} of {{rows.length}} {{rows.length === 1 ? 'exercise' : 'exercises'}}</span>
+      @if(directory){<span>Illustrated previews · Exercise times in UTC</span>}
+    </div>
+  }
+  <dl id="exercise-results" class="records exercise-list" [class.directory-cards]="directory">
+    @for (entry of visible(); track entry.row.id) {
+      @let row = entry.row;
       @let active = !management() && row.id===selected()?.id && row.generation===selected()?.generation;
-      <div class="panel exercise-row" [class.current-exercise]="active">
+      <div class="panel exercise-row" [class.current-exercise]="active" [attr.data-exercise]="row.code">
         @if (directory) {
           <dt class="exercise-identity">
-            <span class="exercise-symbol"><app-icon name="layers"/></span>
-            <div>
-              <div class="exercise-code">
-                <span class="eyebrow">{{row.code}}</span>
-                @if (active) { <span class="selected-exercise">Selected</span> }
-              </div>
-              <h2>{{row.name}}</h2>
+            <div class="preview-frame">
+              <app-exercise-preview [scene]="entry.brief.illustration" [name]="row.name"/>
+              <span class="domain-tag">{{domains[entry.brief.domain]}}</span>
+              @if(active){<span class="selected-exercise">Selected</span>}
             </div>
+            <div class="exercise-code">
+              <span class="eyebrow">{{row.code}}</span>
+              <span class="status" [class.warning]="row.status !== 'open'">{{row.status | label}}</span>
+            </div>
+            <h2>{{row.name}}</h2>
           </dt>
-          <dd class="exercise-meta">
-            <span class="status" [class.warning]="row.status !== 'open'">{{row.status | label}}</span>
-            <span class="directory-time"><app-icon name="clock"/>Exercise time <time>{{row.clock_xt | xt}}</time></span>
+          <dd class="brief">
+            <p>{{entry.brief.objective}}</p>
+            <div class="exercise-facts">
+              <span class="directory-time"><app-icon name="clock"/>Exercise time <time>{{row.clock_xt | xt}}</time></span>
+              @if(entry.role){<span class="assignment"><app-icon name="user"/>{{entry.role}}</span>}
+            </div>
           </dd>
         } @else {
           <dt>
@@ -51,16 +85,11 @@
             <span class="secondary package-version">Package {{row.package_version}} · Generation {{row.generation}}</span>
           </dt>
         }
-        <dd>
-          @if (directory) {
-            <div class="exercise-facts">
-              @if (roles(row.id); as role) { <span class="assignment"><app-icon name="user"/>{{role}}</span> }
-              <span class="package-version"><app-icon name="package"/>Package {{row.package_version}}</span>
-              <span class="generation">Generation <span>{{row.generation}}</span></span>
-            </div>
-          } @else {
+        <dd class="card-controls">
+          @if (!directory) {
             <div class="exercise-meta">
               <span class="status" [class.warning]="row.status !== 'open'">{{row.status | label}}</span>
+              <span>{{domains[entry.brief.domain]}}</span>
               <span>Exercise time <time>{{row.clock_xt | xt}}</time></span>
             </div>
           }
@@ -70,6 +99,8 @@
               <a class="minor" [routerLink]="['/dt/exercises',row.id,'picture']" [queryParams]="{generation:row.generation}">Open picture</a>
               @if (has(row,'training_areas')) {
                 <a class="minor" [routerLink]="['/dt/exercises',row.id,'geography']" [queryParams]="{generation:row.generation}">Training areas</a>
+              } @else if(entry.brief.change && has(row,'geography')) {
+                <a class="minor" [routerLink]="['/dt/exercises',row.id,'geography']" [queryParams]="{generation:row.generation}">Explore in 3D</a>
               }
             }
             @if (can(row,'dt.exercise.manage')) {
@@ -86,13 +117,23 @@
               <button type="button" class="quiet" [attr.aria-expanded]="focused()===row.id" (click)="focused.set(focused()===row.id ? '' : row.id)">Feed controls</button>
             }
           </div>
+          @if(directory){
+            <app-exercise-guide [row]="row" [profile]="entry.brief"
+              [canPlan]="!!can(row,'dt.baseline.create')" [canRun]="!!can(row,'dt.run.execute')"
+              [canDecide]="!!can(row,'dt.decision.record')" [canFeed]="!!can(row,'dt.feed.control')"/>
+          }
         </dd>
         @if (management() && focused()===row.id) {
           <dd class="wide"><app-feed-control [target]="row" [management]="true" (updated)="refresh()"/></dd>
         }
       </div>
     } @empty {
-      <div class="panel"><dt class="empty">No exercises are available.</dt><dd>Ask an administrator to assign an exercise.</dd></div>
+      @if (rows.length) {
+        <div class="panel empty-result"><dt class="empty">No matching exercises</dt>
+          <dd>Try another search term or clear the filters to see all {{rows.length}}.</dd></div>
+      } @else {
+        <div class="panel"><dt class="empty">No exercises are available.</dt><dd>Ask an administrator to assign an exercise.</dd></div>
+      }
     }
   </dl>
 }

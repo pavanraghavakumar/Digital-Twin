@@ -1,0 +1,8 @@
+[
+  {"exercise_ref":"FIRE-01","name":"Air quality desk","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"FIRE","location":"FIRE-L1","position":{"x_m":120,"y_m":155,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"FIRE-02","name":"Water depot","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"FIRE","location":"FIRE-L2","position":{"x_m":370,"y_m":485,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"FIRE-03","name":"Route checkpoint","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"FIRE","location":"FIRE-L3","position":{"x_m":560,"y_m":180,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"FIRE-04","name":"Primary shelter","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"FIRE","location":"FIRE-L4","position":{"x_m":875,"y_m":510,"z_m":0},"source":"DESK"},
+  {"exercise_ref":"FIRE-05","name":"Relief water carrier","record_type":"transport","kind":"asset","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"FIRE","location":"FIRE-L5","position":{"x_m":80,"y_m":315,"z_m":0},"source":"FIELD"},
+  {"exercise_ref":"FIRE-06","name":"Secondary shelter","record_type":"facility","kind":"site","domain":"land","tracks_availability":true,"reporting_interval_min":90,"in_scope":true,"area":"FIRE","location":"FIRE-L6","position":{"x_m":645,"y_m":580,"z_m":0},"source":"FIELD"}
+]

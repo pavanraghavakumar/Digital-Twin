@@ -10,7 +10,8 @@
         <p>{{r.baseline_name}} · {{conditions(r)}} · {{r.package_version}}</p></div>
       @if(r.activities.length && r.status==='succeeded'){
         <label class="scene-select">3D scene
-          <select #settingChoice [value]="scene()?.id??'stations'" (change)="setting.set(settingChoice.value)">
+          <select #settingChoice [value]="areaView()?'area':(scene()?.id??'stations')" (change)="setting.set(settingChoice.value)">
+            @if(area();as a){<option value="area" [selected]="!!areaView()">Exercise area · {{terrain[a].title}}</option>}
             <option value="stations">Station diagram</option>
             @for(group of scenes;track group.domain){
               <optgroup [label]="group.domain">
@@ -59,7 +60,9 @@
         <div class="viewer">
           <div>
             @if(!r.artwork_available){<p class="soft">No pinned artwork. Local illustrations are available.</p>}
-            @if(scene();as battle){
+            @if(areaView();as activeArea){
+              <app-exercise-replay [area]="activeArea" [run]="r" [rows]="rows()" (suspended)="pause()"/>
+            }@else if(scene();as battle){
               <app-combat-replay [run]="r" [battle]="battle" [rows]="rows()" [at]="now()" (suspended)="pause()"/>
             } @else {
             <p>Illustrative paths · generic station models. Activity timing comes from the saved projection.</p>

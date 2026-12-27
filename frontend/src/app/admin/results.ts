@@ -51,7 +51,7 @@ export class Results<T extends Page> {
       <app-problem-panel [problem]="problem" [stale]="state().state() === 'stale'" />
     }
     @if (state().checked(); as checked) {
-      <p class="stamp">Last verified <time>{{ checked | date:'HH:mm:ss' }}</time>@if(label()){ · {{label()}}}</p>
+      <p class="stamp">Last verified <time [attr.datetime]="checked | date:'yyyy-MM-ddTHH:mm:ssZZZZZ':'UTC'">{{ checked | date:'HH:mm:ss':'UTC' }} UTC</time>@if(label()){ · {{label()}}}</p>
     }`,
 })
 export class LoadStatusComponent {

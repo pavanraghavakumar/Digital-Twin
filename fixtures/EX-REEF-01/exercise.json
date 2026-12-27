@@ -1,0 +1,1 @@
+{"code":"EX-REEF-01","name":"Reef passage","version":"1.0.0","context":"fleet_maritime","data_origin":"synthetic","clock_xt":"2026-12-25T10:00:00Z","scenario_seed":83153,"horizon_min":60,"pause_points":["2026-12-25T10:05:00Z","2026-12-25T10:10:00Z"]}
