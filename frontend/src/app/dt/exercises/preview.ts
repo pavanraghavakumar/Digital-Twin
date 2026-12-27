@@ -1,20 +1,21 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal } from '@angular/core';
 import type { Illustration } from './catalogue';
 
 // Only catalogue profiles can select a local photo. A replacement package
-// gets the neutral illustration, even when it reuses a supplied code.
+// gets a generic landscape, even when it reuses a supplied code.
 @Component({
   selector: 'app-exercise-preview',
   templateUrl: './preview.html',
   styles: `
     :host { display:block; container-type:inline-size; }
-    .photo { display:block; width:100%; height:clamp(134px,40cqi,188px); object-fit:cover; }
+    .photo { display:block; width:100%; height:clamp(118px,34cqi,162px); object-fit:cover; }
     .photo[data-scene="EX-LIFT-01"] { object-position:50% 28%; }
     .photo[data-scene="EX-RUNWAY-01"] { object-position:50% 38%; }
     svg {
       display:block; width:100%; height:auto; aspect-ratio:12/5; stroke:none;
       background:linear-gradient(168deg,#4193c9,#bce4ef 43%,#f2f3df 68%);
     }
+    @container (max-width:100px) { .photo,svg { height:46px; } }
     .dawn { background:linear-gradient(165deg,#375781,#96bdd1 34%,#ffd4a2 60%,#ffe7c7); }
     .dusk { background:linear-gradient(157deg,#12365b,#3c719e 42%,#ffb371 70%); }
     .smoke { background:linear-gradient(164deg,#897785,#e8a877 48%,#ffe3b8); }
@@ -25,7 +26,13 @@ import type { Illustration } from './catalogue';
 export class ExercisePreview {
   readonly scene = input.required<Illustration>();
   readonly name = input.required<string>();
-  readonly failed = signal<Illustration|null>(null);
+  readonly landscape = '/exercise-photos/reference.jpg';
+  readonly photo = linkedSignal<string|null>(() =>
+    this.scene()==='other' ? this.landscape : '/exercise-photos/'+this.scene()+'.jpg');
+  recover() {
+    // Stop after one generic fallback. The inline graphic works even if the asset folder is missing.
+    this.photo.update(src => src && src!==this.landscape ? this.landscape : null);
+  }
   readonly coastal = computed(() =>
     ['EX-PORT-01','EX-REEF-01','EX-DOCK-01','EX-ISLAND-01','EX-LANTERN-01'].includes(this.scene()));
   readonly warehouses = computed(() => ['EX-NORTH-01','EX-YARD-01','EX-DEPOT-01'].includes(this.scene()));

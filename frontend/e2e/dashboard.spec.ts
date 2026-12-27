@@ -1,0 +1,56 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { ListExercisesResponse } from '../src/app/core/openapi';
+
+test.skip(!!process.env['AIMI_BASE_URL'], 'Only use the disposable Playwright accounts.');
+test.use({trace:'off', screenshot:'off', video:'off', reducedMotion:'reduce'});
+
+async function signIn(page:Page, user:string) {
+  await page.goto('/login');
+  await page.getByLabel('Username').fill(user);
+  await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
+  await page.getByLabel('Password').press('Enter');
+  await expect(page).not.toHaveURL(/\/login/);
+}
+
+test('Dashboard shows the assigned directory and keeps links within the current generation', async ({page}) => {
+  await signIn(page,'planner-a');
+  await expect(page.locator('.exercise-row')).toHaveCount(2);
+  const nav = page.locator('nav.areas');
+  const dashboard = nav.getByRole('link',{name:'Dashboard',exact:true});
+  await expect(nav.getByRole('link').first()).toHaveAccessibleName('Dashboard');
+  const response = page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/dt/exercises' && r.ok());
+  await dashboard.click();
+  const directory:ListExercisesResponse = await (await response).json();
+  const root = page.locator('app-exercise-dashboard');
+  await expect(dashboard).toHaveAttribute('aria-current','page');
+  await expect(root.locator('.metrics .all strong')).toHaveText(String(directory.total));
+  const open = directory.items.filter(row=>row.status==='open');
+  await expect(root.locator('.metrics .open strong')).toHaveText(String(open.length));
+  await root.locator('.metrics .open').click();
+  const rows = root.locator('li.activity-row');
+  await expect(rows).toHaveCount(open.length);
+  for (const item of open) {
+    const row = rows.filter({hasText:item.code});
+    for (const [selector,path] of [['.identity','twin'],['.reports','picture']]) {
+      await expect(row.locator(selector+' a')).toHaveAttribute('href',
+        '/dt/exercises/'+item.id+'/'+path+'?generation='+item.generation);
+    }
+  }
+  await root.getByRole('button',{name:'Clear filter'}).click();
+  await root.getByRole('link',{name:'View exercises'}).click();
+  await expect(page.locator('.exercise-row')).toHaveCount(directory.total);
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole('button',{name:'Open navigation'}).click();
+  await dashboard.click();
+  await expect(root.locator('.metrics .all strong')).toHaveText(String(directory.total));
+  await expect(page.getByRole('button',{name:'Close navigation'})).toBeHidden();
+});
+
+test('Management access alone does not grant permission to open the Dashboard', async ({page}) => {
+  await signIn(page,'manager');
+  await expect(page.getByRole('heading',{name:'Users',exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'Dashboard',exact:true})).toHaveCount(0);
+  await page.goto('/dt/dashboard');
+  await expect(page).toHaveURL(/\/denied$/);
+  await expect(page.locator('app-exercise-dashboard')).toHaveCount(0);
+});

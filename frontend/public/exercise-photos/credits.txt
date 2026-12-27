@@ -79,3 +79,8 @@ EX-YARD-01.jpg  |  APM Terminals WJ Grimes.JPG
 William Grimes
 https://commons.wikimedia.org/wiki/File:APM_Terminals_WJ_Grimes.JPG
 Public domain
+
+reference.jpg  |  Sani Pass heading into Lesotho.jpg
+Vaiz Ha
+https://commons.wikimedia.org/wiki/File:Sani_Pass_heading_into_Lesotho.jpg
+CC BY 2.0  https://creativecommons.org/licenses/by/2.0

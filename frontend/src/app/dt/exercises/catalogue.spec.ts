@@ -126,6 +126,10 @@ describe('authorised exercise catalogue',()=>{
       expect(photo.getAttribute('data-scene')).toBe(row.code);
       photo.dispatchEvent(new Event('error'));
       fixture.detectChanges();
+      const fallback=card.querySelector<HTMLImageElement>('img.exercise-preview')!;
+      expect(fallback.getAttribute('src')).toBe('/exercise-photos/reference.jpg');
+      fallback.dispatchEvent(new Event('error'));
+      fixture.detectChanges();
       expect(card.querySelector('img.exercise-preview')).toBeNull();
       const preview=card.querySelector('svg.exercise-preview[role=img]')!;
       expect(preview.namespaceURI).toBe('http://www.w3.org/2000/svg');
@@ -154,8 +158,10 @@ describe('authorised exercise catalogue',()=>{
       {...rows[2]!,package_version:'3.0.0'}]);
     expect(cards()).toHaveLength(3);
     for(const card of cards()){
-      expect(card.querySelector('img')).toBeNull();
-      expect(card.querySelector('svg.exercise-preview')?.getAttribute('data-scene')).toBe('other');
+      const photo=card.querySelector('img.exercise-preview')!;
+      expect(photo.getAttribute('src')).toBe('/exercise-photos/reference.jpg');
+      expect(photo.getAttribute('data-scene')).toBe('other');
+      expect(card.querySelector('svg.exercise-preview')).toBeNull();
     }
   });
 

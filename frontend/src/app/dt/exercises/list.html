@@ -2,14 +2,20 @@
 @let inlineStatus = directory && (records.state()==='ready' || records.state()==='refreshing');
 <div class="intro" [class.directory-heading]="directory">
   @if (directory) {
-    <span class="directory-mark" aria-hidden="true"><app-icon name="layers"/></span>
     <div class="directory-title">
       <h1>Exercises</h1>
       @if (records.value(); as exercises) {
         <span class="exercise-count"><span class="sr-only">Assigned exercises </span>{{exercises.length}}</span>
       }
     </div>
-    <p class="subtitle">Open a digital twin to review reports, run simulations and compare plans.</p>
+    @if (records.value()?.length) {
+      @let stats = summary();
+      <div class="assignment-summary">
+        <span>{{stats.open}} open</span>
+        <span>{{stats.running}} {{stats.running===1?'feed':'feeds'}} running</span>
+        <span>{{stats.review}} {{stats.review===1?'needs':'need'}} review</span>
+      </div>
+    }
     @if (inlineStatus) { <app-load-status [state]="records"/> }
   } @else {
     <div>
@@ -28,19 +34,19 @@
 @if (records.value(); as rows) {
   @if (rows.length) {
     <div class="toolbar catalogue-filters" [class.directory-tools]="directory" role="search" aria-label="Exercise filters">
-      <label class="catalogue-search">Search exercises
-        <span><app-icon name="search"/>
+      <label class="catalogue-search"><span class="field-label">Search exercises</span>
+        <span class="search-control"><app-icon name="search"/>
           <input type="search" autocomplete="off" placeholder="Name, code or objective" aria-controls="exercise-results"
             [value]="search()" #query (input)="search.set(query.value)" maxlength="160">
         </span>
       </label>
-      <label>Domain
+      <label><span class="field-label">Domain</span>
         <select #domainFilter [value]="domain()" (change)="domain.set(domainFilter.value)" aria-controls="exercise-results">
           <option value="">All domains</option>
           @for (item of filters; track item[0]) { <option [value]="item[0]">{{item[1]}}</option> }
         </select>
       </label>
-      <label>Status
+      <label><span class="field-label">Status</span>
         <select #statusFilter [value]="status()" (change)="status.set(statusFilter.value)" aria-controls="exercise-results">
           <option value="">All statuses</option>
           <option value="open">Open</option>
@@ -79,7 +85,9 @@
             <p>{{entry.brief.objective}}</p>
             <div class="exercise-facts">
               <span class="directory-time"><app-icon name="clock"/>Exercise time <time>{{row.clock_xt | xt}}</time></span>
-              @if(entry.role){<span class="assignment"><app-icon name="user"/>{{entry.role}}</span>}
+              @if(entry.role){
+                <span class="assignment" [title]="entry.role"><app-icon name="user"/>{{entry.role.replaceAll('DT_', '').toLowerCase() | label}}</span>
+              }
             </div>
           </dd>
         } @else {

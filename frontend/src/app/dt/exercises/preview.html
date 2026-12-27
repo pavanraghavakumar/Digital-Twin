@@ -1,8 +1,8 @@
 @let code = scene();
-@if (code !== 'other' && failed() !== code) {
+@if (photo(); as src) {
   <img class="exercise-preview photo" [attr.data-scene]="code"
-    [src]="'/exercise-photos/' + code + '.jpg'" [alt]="'Reference photo for ' + name()"
-    loading="lazy" decoding="async" (error)="failed.set(code)">
+    [src]="src" [alt]="(src===landscape ? 'Reference landscape for ' : 'Reference photo for ') + name()"
+    loading="lazy" decoding="async" (error)="recover()">
 } @else {
 <svg class="exercise-preview" [class]="light()" role="img" [attr.aria-label]="'Illustration of ' + name()"
   [attr.data-scene]="code" viewBox="0 0 480 200" focusable="false">

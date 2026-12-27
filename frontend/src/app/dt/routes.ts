@@ -19,6 +19,8 @@ export const dtRoutes: Routes = [
   ...['options','decisions'].map(kind => ({
     path:kind+'/:id',component:ExerciseOutletComponent,data:{kind},canActivate:[legacyRedirect],
   })),
+  {path:'dashboard',pathMatch:'full',...access,
+    loadComponent:() => import('./exercises/dashboard').then(m => m.ExerciseDashboardComponent)},
   {path:'exercises',pathMatch:'full',...access,
     loadComponent:() => import('./exercises/list').then(m => m.ExerciseListPageComponent)},
   {path:'combat',pathMatch:'full',...access,

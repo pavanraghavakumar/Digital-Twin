@@ -14,6 +14,7 @@ import { FeedControlComponent } from '../../shared/feed-control';
 import { DtExerciseService, Exercise, Management, Target, XtPipe, LabelPipe } from '../api';
 import { PackageImportDialogComponent } from './import-dialog';
 import { directoryEntry, domains, matches, searchTerms } from './catalogue';
+import { overview } from './activity';
 import { ExercisePreview } from './preview';
 import { ExerciseGuide } from './guide';
 import type { ImportPackageResponse } from '../../core/openapi';
@@ -50,6 +51,7 @@ export class ExerciseListPageComponent implements OnInit {
   readonly domain = signal('');
   readonly status = signal('');
   readonly filtered = computed(() => !!(this.search() || this.domain() || this.status()));
+  readonly summary = computed(() => overview(this.records.value() ?? []));
   // Derive everything from the complete authorised directory, never from
   // a search API or a second list of names that could expose other scopes.
   private readonly entries = computed(() => (this.records.value() ?? []).map(row =>

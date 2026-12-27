@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { button, link } from './planning-driver';
+import { captureScreen } from './screen-capture';
 
 test.skip(!!process.env['AIMI_BASE_URL'] || process.env['AIMI_E2E_COLLECTION']!=='1',
   'Use the isolated collection and its read-only account.');
@@ -107,4 +108,74 @@ test('Directory, open instructions and all ten areas reflow and support keyboard
     await inspect(code);
   }
   expect(errors).toEqual([]);
+});
+
+test('All ten dashboard assignments, pages, filters and report links',async({page})=>{
+  test.setTimeout(90000);
+  const failures:string[]=[];
+  page.on('pageerror',e=>failures.push(e.message));
+  page.on('response',r=>{if(r.status()>=400)failures.push(r.status()+' '+new URL(r.url()).pathname)});
+  await page.goto('/login');
+  await page.getByLabel('Username').fill('collection-planner');
+  await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  const entries=page.locator('.exercise-row');
+  await expect(entries).toHaveCount(10);
+  const directory=await entries.evaluateAll(nodes=>nodes.map(node=>({
+    code:node.getAttribute('data-exercise'),
+    domain:node.querySelector('.domain-tag')?.textContent?.trim(),
+    href:(node.querySelector('a[href*="/twin?"]') as HTMLAnchorElement).href,
+    picture:(node.querySelector('a[href*="/picture?"]') as HTMLAnchorElement).href
+  })));
+  await page.getByRole('link',{name:'Dashboard',exact:true}).click();
+  const dash=page.locator('app-exercise-dashboard');
+  const rows=dash.locator('li.activity-row');
+  await expect(dash.locator('.metrics .all strong')).toHaveText('10');
+  await expect(rows).toHaveCount(5);
+  const seen=new Set<string>();
+  for(let i=0;i<2;i++){
+    await expect(dash.locator('.paging span')).toHaveText(i===0?/^1\u20135 of 10$/:/^6\u201310 of 10$/);
+    await expect(rows).toHaveCount(5);
+    for(const row of await rows.all()){
+      const dest=await row.locator('.identity a').evaluate((el:HTMLAnchorElement)=>el.href);
+      const entry=directory.find(d=>d.href===dest)!;
+      expect(entry).toBeDefined();
+      expect(seen.has(dest)).toBe(false);
+      seen.add(dest);
+      await expect(row).toContainText(entry.code!);
+      expect(await row.locator('.reports a').evaluate((el:HTMLAnchorElement)=>el.href)).toBe(entry.picture);
+      await row.locator('img').scrollIntoViewIfNeeded();
+      await row.locator('img').evaluate((el:HTMLImageElement)=>el.decode());
+    }
+    if(i===0)await dash.getByRole('button',{name:'Next',exact:true}).click();
+  }
+  expect(seen.size).toBe(10);
+  await expect(dash.getByRole('button',{name:'Next',exact:true})).toBeDisabled();
+  await dash.getByRole('button',{name:'Previous',exact:true}).click();
+  await expect(dash.locator('.paging span')).toHaveText(/^1\u20135 of 10$/);
+  for(const group of new Set(directory.map(d=>d.domain))){
+    const button=dash.locator('button.domain').filter({hasText:group!});
+    await button.press('Enter');
+    const filtered=directory.filter(d=>d.domain===group);
+    await expect(rows).toHaveCount(filtered.length);
+    for(const item of filtered)await expect(rows.filter({hasText:item.code!})).toHaveCount(1);
+    await button.press('Enter');
+    await expect(rows).toHaveCount(5);
+  }
+  await expect(rows).toHaveCount(5);
+  await dash.locator('.metrics .running').click();
+  await expect(rows).toHaveCount(0);
+  await dash.locator('.metrics .all').click();
+  await expect(rows).toHaveCount(5);
+  for (const [width,height] of [[1440,900],[1280,720],[768,1024],[640,360],[390,844],[320,684]]){
+    await page.setViewportSize({width,height});
+    await expect(dash.locator('h1')).toBeVisible();
+    expect.soft(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),'Overflow at '+width).toEqual(0);
+    if(width===1440||width===390){
+      await captureScreen(page,'ten-exercise-dashboard');
+      const report=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+      expect.soft(report.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
+    }
+  }
+  expect(failures).toEqual([]);
 });

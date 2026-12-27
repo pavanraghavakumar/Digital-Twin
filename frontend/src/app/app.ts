@@ -34,9 +34,11 @@ export class AppComponent {
   readonly loginPage = computed(() => /^\/login\/?(?:[?#]|$)/.test(this.route()) && !this.auth.store.session());
   readonly protectedArea = computed(() => /^\/(dt|admin|account)(\/|$)/.test(this.route()));
   readonly exerciseLibrary = computed(() => /^\/dt\/exercises\/?(?:[?#]|$)/.test(this.route()));
+  readonly dashboard = computed(() => /^\/dt\/dashboard\/?(?:[?#]|$)/.test(this.route()));
   readonly workspaceExercise = computed(() =>
     !this.exerciseLibrary() && this.route().startsWith('/dt/exercises/') ? this.menu.current() : undefined);
   readonly workspaceTitle = computed(() =>
+    this.dashboard() ? 'Workspace overview' :
     this.exerciseLibrary() ? 'Exercise library' : this.workspaceExercise()?.name || 'Tactical Digital Twin');
   readonly initials = initials;
   readonly compact = signal(false);
@@ -45,6 +47,7 @@ export class AppComponent {
   readonly drawer = viewChild<ElementRef<HTMLDialogElement>>('drawer');
   readonly navigation = [
     {url:'/', label:'System overview', group:'Workspace', icon:'overview', permission:'core.config.manage'},
+    {url:'/dt/dashboard', label:'Dashboard', group:'Workspace', icon:'overview', permission:'dt.exercise.read'},
     {url:'/dt/exercises', label:'Exercises', group:'Workspace', icon:'layers', permission:'dt.exercise.read'},
     {url:'/dt/combat', label:'3D Combat', group:'Workspace', icon:'package', permission:'dt.exercise.read'},
     {url:'/admin/users', label:'Users', group:'Administration', icon:'users', permission:'core.user.manage'},
@@ -122,9 +125,9 @@ export class AppComponent {
         }
         this.route.set(event.urlAfterRedirects);
         this.menu.rememberSelection();
-        // The exercise list already supplies the menu. Deep links need their own verified directory.
+        // The dashboard and exercise list both load the full authorised directory.
         this.directoryRequest?.unsubscribe();
-        if (this.operator() && !this.menu.loaded() && !this.exerciseLibrary()) {
+        if (this.operator() && !this.menu.loaded() && !this.exerciseLibrary() && !this.dashboard()) {
           this.directoryRequest = this.exercises.directory(false).pipe(timeout(10_000), takeUntilDestroyed(this.destroy))
             .subscribe({error:() => { /* Exercises remains available for retry. */ }});
         }

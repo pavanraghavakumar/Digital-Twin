@@ -382,16 +382,24 @@ test('a different administrator or a changed grant cannot recover a prior settin
   await expect(page.getByText(/Unsaved entry recovered/)).toHaveCount(0);
 });
 
-for (const [username,role] of [
-  ['planner-a','DT_PLANNER'],['decision-owner','DT_DECISION_OWNER'],['reviewer','DT_REVIEWER'],['viewer','DT_VIEWER'],
+async function expectAssignment(page:Page,code:string,label:string) {
+  const badge=page.locator('.exercise-row .assignment[title="'+code+'"]');
+  await expect(badge).toHaveCount(1);
+  await expect(badge).toBeVisible();
+  await expect(badge).toHaveText(label);
+}
+
+for (const [username,role,label] of [
+  ['planner-a','DT_PLANNER','Planner'],['decision-owner','DT_DECISION_OWNER','Decision Owner'],
+  ['reviewer','DT_REVIEWER','Reviewer'],['viewer','DT_VIEWER','Viewer'],
 ]) {
   test(username + ' has only its allowed assignments and no administrative data', async ({page}) => {
     const calls: string[] = [];
     page.on('request',req => {if (req.url().includes('/api/v1/admin/')) calls.push(req.url());});
     await login(page,username,'Exercises');
-    await expect(page.getByText(role,{exact:true})).toBeVisible();
+    await expectAssignment(page,role,label);
     await expect(page.locator('main .records > div')).toHaveCount(username === 'planner-a' ? 2 : 1);
-    if (username === 'planner-a') await expect(page.getByText('DT_VIEWER',{exact:true})).toBeVisible();
+    if (username === 'planner-a') await expectAssignment(page,'DT_VIEWER','Viewer');
     for (const name of ['Users','Audit history','Settings']) await expect(link(page,name)).toHaveCount(0);
     await page.goto('/admin/users');
     await expect(heading(page,'Access unavailable')).toBeVisible();
@@ -481,7 +489,7 @@ test('grant and revoke affect live sessions and produce searchable immutable evi
   await recipient.reload();
   await expect(heading(recipient,'Sign in')).toBeVisible();
   await enter(recipient,'recipient');
-  await expect(recipient.getByText('DT_PLANNER')).toBeVisible();
+  await expectAssignment(recipient,'DT_PLANNER','Planner');
   await revoke.click();
   await button(page,'Revoke role').click();
   await expect(dialog.getByText(/Enter a reason/)).toBeVisible();
@@ -491,6 +499,7 @@ test('grant and revoke affect live sessions and produce searchable immutable evi
   await recipient.reload();
   await expect(heading(recipient,'Sign in')).toBeVisible();
   await expect(recipient.locator('body')).not.toContainText('DT_PLANNER');
+  await expect(recipient.locator('.assignment, [title=DT_PLANNER]')).toHaveCount(0);
   await other.close();
   await button(page,'Sign out').click();
   await enter(page,'auditor');
