@@ -4,16 +4,89 @@ import asyncio
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
-from threading import Barrier
+from threading import Barrier, Event
 from uuid import uuid4
 
 import pytest
 
 from aimi.core.db import StorageError, check_pragmas
 from aimi.dt.information import storage
-from aimi.dt.information.connections import StoreConnections
+from aimi.dt.information.connections import JournalConnections, StoreConnections
 from tests.information.test_information import call, receipt, register, submit
 from tests.test_wave3 import demo as demo
+
+
+@pytest.mark.skipif(sqlite3.threadsafety != 3, reason="Serialized SQLite only")
+def test_passive_copy_keeps_full_commits_and_pinned_snapshots(tmp_path):
+    main = tmp_path / "primary.sqlite"
+    with closing(JournalConnections(storage.path_for(main))) as journal:
+        with storage.opened(main, journal) as writer, storage.opened(main) as reader:
+            check_pragmas(writer)
+            writer.execute("CREATE TABLE probe (id INTEGER)")
+            writer.commit()
+            reader.execute("BEGIN")
+            assert not reader.execute("SELECT * FROM probe").fetchall()
+            writer.execute("INSERT INTO probe VALUES (1)")
+            writer.commit()
+            journal.after_commit(15)
+            assert journal.pending is None
+            journal.after_commit(1)
+            _, frames, copied = journal.pending.result(timeout=5)
+            assert frames > copied >= 0
+            assert not reader.execute("SELECT * FROM probe").fetchall()
+            reader.rollback()
+            assert reader.execute("SELECT id FROM probe").fetchone()[0] == 1
+            journal.after_commit(1000)
+            busy, frames, copied = journal.pending.result(timeout=5)
+            assert not busy and frames == copied
+            check_pragmas(writer)
+    with storage.opened(main) as reopened:
+        assert reopened.execute("SELECT id FROM probe").fetchone()[0] == 1
+
+
+def test_checkpoint_work_is_bounded_and_unavailable_worker_cannot_fail_commit(tmp_path, monkeypatch, caplog):
+    proceed = Event()
+    with closing(JournalConnections(tmp_path / "missing.sqlite3")) as journal:
+        with monkeypatch.context() as scoped:
+            scoped.setattr(journal, "_checkpoint", lambda: proceed.wait(5))
+            try:
+                journal.after_commit(16)
+                first = journal.pending
+                for _ in range(200):
+                    journal.after_commit(1000)
+                assert journal.pending is first and journal.work == 16
+            finally:
+                proceed.set()
+            assert first.result(timeout=5)
+        journal.after_commit(1)
+        assert journal.pending.result(timeout=5) is None
+        assert "checkpoint deferred" in caplog.text
+        assert not journal.path.exists()
+        journal.executor.shutdown()
+        journal.after_commit(1000)
+        assert "worker unavailable" in caplog.text
+    journal.after_commit(1000)
+    assert journal.closed and not journal.idle
+
+
+def test_one_cross_thread_notification_per_loop_preserves_individual_events(monkeypatch):
+    class Loop:
+        def __init__(self):
+            self.pending = []
+
+        def call_soon_threadsafe(self, callback, *args):
+            self.pending.append((callback, args))
+
+    readers = [(Loop(), [asyncio.Event() for _ in range(n)]) for n in (2, 5)]
+    waiting = {(loop, event) for loop, events in readers for event in events}
+    monkeypatch.setattr(storage, "_WAITERS", waiting)
+    storage.signal_change()
+    assert not waiting
+    for loop, events in readers:
+        assert not any(e.is_set() for e in events)
+        [(callback, args)] = loop.pending
+        callback(*args)
+        assert all(e.is_set() for e in events)
 
 
 def test_background_notification_registration_delivery_timeout_and_teardown():

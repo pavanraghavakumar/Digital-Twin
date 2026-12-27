@@ -37,6 +37,18 @@ describe('operational information boundaries',()=>{
     expect(project(entries,'A')).toEqual([{row:entries[0],left:50,top:50}]);
     expect(project(entries,'B')[0]?.row.id).toBe('two');
   });
+  it('uses the available extent for sub-metre positions along a single axis',()=>{
+    const point=(x_m:number,y_m:number)=>({area:'A',x_m,y_m}) as InfoRecord;
+    const origin=point(0,0);
+    const horizontal=project([origin,point(.01,0)],'A');
+    expect(horizontal.map(p=>p.top)).toEqual([50,50]);
+    expect(horizontal[0]?.left).toBeCloseTo(6);
+    expect(horizontal[1]?.left).toBeCloseTo(94);
+    const vertical=project([origin,point(0,-.01)],'A');
+    expect(vertical.map(p=>p.left)).toEqual([50,50]);
+    expect(vertical[0]?.top).toBeCloseTo(12);
+    expect(vertical[1]?.top).toBeCloseTo(88);
+  });
 });
 describe('authored synthetic layers',()=>{
   it('retains exact and prefix identifiers through URL filtering',()=>{

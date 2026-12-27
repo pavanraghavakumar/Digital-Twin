@@ -272,6 +272,56 @@ def prepare(path, role):
     return user, foreign, generation
 
 
+def test_scoped_lookups_match_full_matrix_and_observe_revocation(tmp_path):
+    from aimi.core.http import Problem
+    from aimi.core.permissions import MATRIX, access_scope, authorize
+
+    path = tmp_path / "scoped.sqlite"
+    user, foreign, _ = prepare(path, MIXED)
+    with closing(initialize(path)) as db:
+        db.execute(
+            """INSERT INTO core_role_assignment(id,user_id,role_code,scope_id,granted_at)
+               VALUES('also-viewer',?,'DT_VIEWER','scope',0)""",
+            (user,),
+        )
+
+        def lookup(scope, permission, role=None):
+            return access_scope(
+                db,
+                user_id=user,
+                permission=permission,
+                scope_id=scope,
+                correlation_id="check",
+                operation_id="check",
+                role=role,
+            )
+
+        for scope in ("scope", foreign, "unknown"):
+            for permission in MATRIX:
+                if not permission.startswith("dt."):
+                    continue
+                try:
+                    expected = authorize(db, user, permission, scope_id=scope)
+                except Problem as denial:
+                    with pytest.raises(Problem) as rejected:
+                        lookup(scope, permission)
+                    assert rejected.value.status == denial.status
+                else:
+                    grant = lookup(scope, permission)
+                    assert (grant.role, grant.scope_id) == (expected.role, scope)
+        assert lookup("scope", "dt.exercise.read", "DT_PLANNER").role == "DT_PLANNER"
+        assert lookup("scope", "dt.report.ingest").role == "DT_PLANNER"
+        db.execute(
+            """UPDATE core_role_assignment SET revoked_at=1,revoked_by=?,revoke_reason='End assignment'
+               WHERE user_id=? AND role_code='DT_PLANNER'""",
+            (user, user),
+        )
+        with pytest.raises(Problem) as revoked:
+            lookup("scope", "dt.report.ingest")
+        assert revoked.value.status == 403
+        assert lookup("scope", "dt.exercise.read").role == "DT_VIEWER"
+
+
 def footprint(db):
     # Authentication timestamps and rejection history may change. Domain state and stream positions may not.
     return tuple(

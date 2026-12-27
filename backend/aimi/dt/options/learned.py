@@ -12,7 +12,7 @@ from statistics import fmean, stdev
 from ..picture.common import checksum
 from ..simulation.engine import MINUTE, _nominal, simulate
 
-VERSION = "schedule-logit-1"
+VERSION = "schedule-logit-2"
 SEED = 693310
 METRIC = "Held-out Brier loss, lower is better"
 CRITERION = "Accept for synthetic ranking only when held-out Brier loss is below the training-rate baseline."
@@ -26,6 +26,7 @@ FEATURES = (
     "unavailable",
     "horizon_slack",
     "sequential_share",
+    "tightest_margin",
 )
 
 
@@ -63,6 +64,26 @@ def features(plan, conditions, available, changes=()):
     for _, delta in sorted(events):
         now += delta
         peak = max(peak, now)
+    # A generous time limit cannot compensate for missing staff-minutes.
+    # Use both critical-path time and the work that must fit by each cutoff.
+    # Count a shared predecessor once even when it feeds several objectives.
+    required = set(conditions["completion"])
+    pending = list(required)
+    while pending:
+        for parent in steps[pending.pop()]["predecessors"]:
+            if parent not in required:
+                required.add(parent)
+                pending.append(parent)
+    needed_effort = sum(steps[k]["duration_min"] * steps[k]["staff"] for k in required)
+    deadline = conditions["deadline_xt"] - start
+    horizon = conditions["horizon_xt"] - start
+    margin = min(
+        deadline / (needed - start),
+        horizon / (finish - start),
+        budget / effort,
+        deadline * limit / (MINUTE * needed_effort),
+        horizon * limit / (MINUTE * effort),
+    ) - 1.0
     return [
         1.0,
         _normal((conditions["deadline_xt"] - needed) / (needed - start)),
@@ -71,11 +92,12 @@ def features(plan, conditions, available, changes=()):
         float(bool(blocked)),
         _normal((conditions["horizon_xt"] - finish) / (finish - start)),
         sum(bool(a["predecessors"]) for a in plan) / len(plan),
+        _normal(margin),
     ]
 
 
-def _scenarios():
-    rng = Random(SEED)
+def _scenarios(seed=SEED):
+    rng = Random(seed)
     for group in range(GROUPS):
         domain = DOMAINS[group % 3]
         n = rng.randint(3, 6)
@@ -178,7 +200,7 @@ def fitted():
         seed=SEED,
         data_sha256=checksum(rows),
         target="Meeting the objective under unobserved synthetic task delays of 0 to 4 minutes.",
-        preprocessing="Input-only dependency schedule. Divide time, effort and staffing slack by nominal need and clip to ±2. Binary unavailable flag and share with predecessors. Average per-case logits and scores separately.",
+        preprocessing="Input-only dependency schedule. Scale each margin by nominal need and clip to ±2. Tightest margin uses required activities and their ancestors by the deadline, all activities by the horizon, available staff-minutes at both cutoffs and the total effort budget. Binary unavailable flag and share with predecessors. Average per-case logits and scores separately.",
         training_groups=train_ids,
         held_out_groups=held_ids,
         coefficients=dict(zip(FEATURES, weights, strict=True)),

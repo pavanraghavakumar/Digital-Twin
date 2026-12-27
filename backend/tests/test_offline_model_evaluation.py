@@ -6,6 +6,7 @@ import sys
 from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from adversary.test_contention import complete, queue
@@ -121,6 +122,8 @@ def test_reviewer_replays_original_queue_through_auth_api_without_writes(trial, 
     x.client.cookies.set("aimi_session", "model-viewer")
     monkeypatch.setattr(ev.tree, "ACTIVE_VERSION", "1.0.0")
     assert row["model_version"] != ev.tree.ACTIVE_VERSION
+    saved = x.url + "/runs/" + row["id"] + "/result"
+    before_view = x.client.get(saved).json()
 
     def count():
         return x.db.execute("SELECT count(*) FROM dt_adversary_run").fetchone()[0]
@@ -129,7 +132,11 @@ def test_reviewer_replays_original_queue_through_auth_api_without_writes(trial, 
     report = run(x.client, p, labels)
     assert run(x.client, p, labels) == report
     assert count() == before
+    assert x.client.get(saved).json() == before_view
+    assert before_view["model"] == row["model"] and before_view["trace"] == row["trace"]
     assert report["overall"]["n"] == 1 and not report["overall"]["sufficient_support"]
+    assert report["overall"]["score_95"] is None and report["overall"]["improvement_95"] is None
+    assert not report["all_reported_slices_supported"] and report["missing_domains"] == []
     assert report["strata"] == {"1": report["overall"]}
     assert report["provenance"]["inventory_checked"]
     assert report["provenance"]["population_count"] == 2
@@ -157,13 +164,20 @@ def test_scoped_schedule_baseline_and_training_rate(planning):
     row = x.request("/recommendations", candidates(x))
     p, labels = protocol(row, x.ready["baseline_xt"], x.xid, "owner")
     x.client.cookies.set("aimi_session", "owner")
+    path = "/recommendations/" + row["id"]
+    before = x.request(path)
     report = run(x.client, p, labels)
+    assert x.request(path) == before
+    assert before["model"] == row["model"] and checksum(before["model"]) == row["model_sha256"]
+    assert before["approval_required"] and before["validation_state"] == ev.advice.LIMIT
     assert report["overall"]["score"] == pytest.approx(row["candidates"][0]["score"] ** 2)
     assert report["overall"]["training_rate"] == pytest.approx(
         float(row["model"]["validation"]["baseline"].split()[-1]), abs=1e-6
     )
     assert report["overall"]["calibration"][0]["observed_rate"] == 0
     assert report["slices"]["readiness"] == report["overall"]
+    assert report["missing_domains"] == ["allocation", "service"]
+    assert report["overall"]["accuracy"]["n"] == 1 and report["overall"]["bootstrap_replicates"] == 0
     assert not report["overall"]["statistical_thresholds_met"]
     with pytest.raises(ev.Hold, match="TRAINING_PIN"):
         run(x.client, dict(p, training_sha256="3" * 64), labels)
@@ -178,6 +192,24 @@ def test_scoped_schedule_baseline_and_training_rate(planning):
     grant(x.db, "owner", "DT_PLANNER", x.xid)
     with pytest.raises(ev.Hold, match="READ_ONLY_REVIEWER"):
         run(x.client, p, labels)
+
+
+def test_unsupported_schedule_never_opens_references_or_changes_saved_public_view(planning):
+    x = planning
+    body = candidates(x)
+    # A valid saved study with a horizon outside the fitted schedule model's range.
+    body["horizon_xt"] = iso(instant(x.ready["baseline_xt"]) + 106 * 60_000)
+    row = x.request("/recommendations", body)
+    assert row["recommended_option_version_id"] is None
+    assert all(item["support"] == "insufficient_support" for item in row["candidates"])
+    p, _ = protocol(row, x.ready["baseline_xt"], x.xid, "owner")
+    x.client.cookies.set("aimi_session", "owner")
+    path = "/recommendations/" + row["id"]
+    original = x.request(path)
+    raw = json.dumps(p).encode()
+    with pytest.raises(ev.Hold, match="OUT_OF_SUPPORT"):
+        ev.evaluate(x.client, raw, digest(raw), lambda: pytest.fail("unsupported case opened labels"))
+    assert x.request(path) == original
 
 
 @pytest.fixture
@@ -432,9 +464,84 @@ def test_paired_metrics_keep_failures_and_zero_support_visible(qa):
     assert report == ev.metrics(p, rows, "idle")
     assert report["failures"] == 2 and report["classes"]["submit_one"]["recall"] == 0
     assert report["score"] == pytest.approx((2 / 3 + 1) / 4)
+    assert report["accuracy"]["correct"] == 2 and report["accuracy"]["n"] == 4
+    assert report["accuracy"]["fraction"] == 0.5
+    assert report["accuracy"]["wilson_95"] == pytest.approx([0.15003899, 0.84996101])
+    assert report["accuracy"]["comparators"]["single"]["correct"] == 3
+    assert report["classes"]["submit_one"]["precision"] is None
+    assert report["classes"]["submit_one"]["precision_95"] is None
+    assert report["classes"]["submit_one"]["predicted"] == 0
+    assert report["classes"]["idle"]["true_positives"] == 1
+    assert report["classes"]["idle"]["predicted"] == 2
     assert report["single"] > report["majority"] and report["improvement"] < 0
     assert not report["sufficient_support"] and not report["statistical_thresholds_met"]
     assert report["improvement_95"][0] <= report["improvement"] <= report["improvement_95"][1]
+
+
+def test_missing_class_remains_unmeasured_and_perfect_accuracy_cannot_substitute_for_support(qa):
+    p = ev.Protocol.model_validate(qa[0])
+    rows = [(action, action, "idle") for action in ev.ACTIONS for _ in range(p.minimum_per_outcome)]
+    complete = ev.metrics(p, rows, "idle")
+    assert complete["statistical_thresholds_met"] and complete["accuracy"]["fraction"] == 1
+    assert complete["accuracy"]["wilson_95"][0] < 1 == complete["accuracy"]["wilson_95"][1]
+    assert complete["majority_95"] == complete["single_95"]
+    short = ev.metrics(p, rows[:-1], "idle")
+    assert short["accuracy"]["fraction"] == 1 and short["outcomes_below_minimum"] == ["submit_pair"]
+    assert not short["sufficient_support"] and not short["statistical_thresholds_met"]
+    one = ev.metrics(p, rows[:1], "idle")
+    assert one["classes"]["wait"]["recall"] is None and one["classes"]["wait"]["recall_95"] is None
+    assert one["classes"]["wait"]["f1"] == 0
+    assert one["score_95"] is one["majority_95"] is one["single_95"] is one["improvement_95"] is None
+    assert one["bootstrap_replicates"] == 0
+    assert one["accuracy"]["wilson_95"] == pytest.approx([0.2065493144, 1])
+
+
+def test_paired_brier_draws_keep_identical_forecasts_paired_even_when_losses_vary():
+    p = SimpleNamespace(model="schedule", minimum_per_outcome=2, minimum_improvement=0)
+    rows = [("met", 0.3, None), ("missed", 0.3, None)] * 5
+    stats = ev.metrics(p, rows, 0.3)
+    assert stats == ev.metrics(p, rows, 0.3)
+    assert stats["bootstrap_replicates"] == 1000
+    assert stats["constant_95"] == stats["score_95"]
+    assert stats["score_95"][0] < stats["score_95"][1]
+    assert stats["improvement_95"] == [0, 0]
+    assert stats["sufficient_support"] and not stats["statistical_thresholds_met"]
+
+
+def test_schedule_accuracy_ties_extreme_calibration_and_missing_outcome():
+    p = SimpleNamespace(model="schedule", minimum_per_outcome=2, minimum_improvement=0)
+    rows = [("met", 0.5, None), ("missed", 0.5, None), ("met", 1, None), ("missed", 0, None)]
+    stats = ev.metrics(p, rows, 0.5)
+    assert stats["accuracy"]["correct"] == 3 and stats["accuracy"]["fraction"] == 0.75
+    assert stats["accuracy"]["comparators"]["constant"]["fraction"] == 0.5
+    assert stats["score"] == 0.125 and stats["constant"] == 0.25 and stats["improvement"] == 0.125
+    low, middle, high = stats["calibration"]
+    assert [(v["n"], v["met"]) for v in (low, middle, high)] == [(1, 0), (2, 1), (1, 1)]
+    assert low["observed_rate_95"] == pytest.approx([0, 0.7934506856])
+    assert high["observed_rate_95"] == pytest.approx([0.2065493144, 1])
+    assert high["upper"] == 1 and middle["observed_rate"] == 0.5
+    missing = ev.metrics(p, [("met", 1, None)] * 10, 0.2)
+    assert missing["improvement_95"][0] > 0 and missing["accuracy"]["fraction"] == 1
+    assert missing["outcomes_below_minimum"] == ["missed"] and not missing["statistical_thresholds_met"]
+
+
+@pytest.mark.parametrize("value", [True, -0.1, 1.01, float("inf"), float("nan")])
+def test_invalid_forecast_or_comparator_cannot_produce_an_accuracy_report(value):
+    p = SimpleNamespace(model="schedule", minimum_per_outcome=1, minimum_improvement=0)
+    with pytest.raises(ev.Hold, match="SCHEDULE_PREDICTION"):
+        ev.metrics(p, [("met", value, None)], 0.5)
+    with pytest.raises(ev.Hold, match="SCHEDULE_PREDICTION"):
+        ev.metrics(p, [("met", 0.5, None)], value)
+
+
+def test_empty_and_wrong_target_samples_have_no_statistical_report(qa):
+    p = ev.Protocol.model_validate(qa[0])
+    with pytest.raises(ev.Hold, match="EMPTY_EVALUATION"):
+        ev.metrics(p, [], "idle")
+    with pytest.raises(ev.Hold, match="WRONG_TARGET"):
+        ev.metrics(p, [("met", "idle", "wait")], "idle")
+    with pytest.raises(ev.Hold, match="QUEUE_PREDICTION"):
+        ev.metrics(p, [("idle", "unknown", "wait")], "idle")
 
 
 def test_future_receipt_or_modified_replay_blocks_labels(trial, monkeypatch):
@@ -448,7 +555,7 @@ def test_future_receipt_or_modified_replay_blocks_labels(trial, monkeypatch):
     x.client.cookies.set("aimi_session", "model-viewer")
     verified_read = ev.read
     raw = json.dumps(p).encode()
-    for fault in ("field", "record", "support", "binding", "replay"):
+    for fault in ("field", "record", "support", "binding", "replay", "sequence", "package"):
 
         def corrupt(*args, **kwargs):
             data = verified_read(*args, **kwargs)
@@ -465,10 +572,18 @@ def test_future_receipt_or_modified_replay_blocks_labels(trial, monkeypatch):
                     field["evidence"]["reports"][0]["entity_id"] = "other"
             if fault == "replay" and args[1].endswith("replay"):
                 data["trace"][0]["reason"] = "Changed"
+            if fault == "sequence" and args[1].endswith("replay"):
+                data["seq"] -= 1
+            if fault == "package" and args[1].endswith(("result", "replay")):
+                # Consistent transport reads cannot substitute a different embedded package.
+                other = next(v for v in ev.tree.PINS if v != row["model_version"])
+                data["model"] = ev.tree.load(other).metadata()
             return data
 
         monkeypatch.setattr(ev, "read", corrupt)
-        error = "REPLAY_CHANGED" if fault == "replay" else "FUTURE_OR_UNBOUND_EVIDENCE"
+        error = {"replay": "REPLAY_CHANGED", "sequence": "REPLAY_CHANGED", "package": "QUEUE_PIN"}.get(
+            fault, "FUTURE_OR_UNBOUND_EVIDENCE"
+        )
         with pytest.raises(ev.Hold, match=error):
             ev.evaluate(x.client, raw, digest(raw), lambda: pytest.fail("labels opened before verification"))
 

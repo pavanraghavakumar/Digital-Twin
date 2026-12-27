@@ -5,6 +5,8 @@ import type { GetInformationSnapshotResponse, ListInformationSourcesResponse } f
 import { InvalidPayload } from '../../core/identity';
 import { exerciseUrl, Query, writeOptions } from '../api';
 import { View, Workspace } from '../planning/state';
+import { verifiedSnapshot } from './projection';
+export { statuses } from './projection';
 
 export interface Stamp {generation:string;seq:number;data_origin?:string;server_at:string}
 type Page<T> = Stamp & {items:T[];next_cursor:string|null};
@@ -16,7 +18,6 @@ export function operational<T extends Stamp>(payload:T,generation:string) {
   return payload;
 }
 
-export const statuses=['available','limited','unavailable','unknown'] as const;
 export function params(input:Record<string,string|number|null|undefined>):Query {
   return Object.fromEntries(Object.entries(input).filter(([,v])=>v!=null && v!=='').map(([k,v])=>[k,String(v)]));
 }
@@ -193,9 +194,10 @@ export class InformationChannel {
         }
         if(change.snapshot){
           const snapshot=operational(change.snapshot,scope.generation);
-          if(snapshot.seq!==change.seq || snapshot.as_of_seq!==change.seq || snapshot.replay){
-            recover();return;
-          }
+          if(snapshot.seq!==change.seq){recover();return;}
+          // Never advance the cursor or notify sibling views on a malformed
+          // projection. Recovery reauthorises and reads a consistent picture.
+          verifiedSnapshot(snapshot,null);
         }
         this.cursor=change.seq;
         this.refresh(change);

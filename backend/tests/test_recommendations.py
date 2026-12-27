@@ -16,6 +16,35 @@ from aimi.dt.options.advice import model
 from aimi.dt.options.advice_models import ModelEvidence
 
 
+def test_cutoff_margin_counts_shared_required_work_once_and_reacts_to_shortages():
+    from aimi.dt.simulation.engine import MINUTE
+
+    # A precedes B and C, but D only needs to fit the overall horizon.
+    steps = [
+        dict(code=code, duration_min=10, staff=2, predecessors=prior)
+        for code, prior in [("A", []), ("B", ["A"]), ("C", ["A"]), ("D", [])]
+    ]
+    constraints = dict(
+        baseline_xt=3 * MINUTE,
+        horizon_xt=83 * MINUTE,
+        deadline_xt=33 * MINUTE,
+        completion=["B", "C"],
+        max_concurrent_staff=2,
+        max_staff_min=160,
+    )
+
+    def margin(changes=()):
+        row = learned.features(steps, constraints, {}, changes)
+        return dict(zip(learned.FEATURES, row, strict=True))["tightest_margin"]
+
+    assert margin() == 0  # all 60 available staff-minutes needed before the deadline
+    assert margin([dict(kind="headcount", people=1)]) == -0.5
+    assert margin([dict(kind="duration", code="D", minutes=20)]) == 0
+    assert margin([dict(kind="duration", code="A", minutes=10)]) == -0.25
+    assert margin() == 0
+    assert all(step["duration_min"] == 10 for step in steps)
+
+
 def test_advice_lineage_and_support(planning, monkeypatch):
     x = planning
     body = candidates(x)

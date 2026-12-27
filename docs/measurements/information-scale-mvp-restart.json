@@ -1,0 +1,1395 @@
+{
+  "start": "2026-12-27T15:21:22.031737+00:00",
+  "host": "Windows-11-10.0.26300-SP0",
+  "cores": 2,
+  "ram_bytes": 8379490304,
+  "entity_target": 100100,
+  "synthetic_test_inputs": true,
+  "transport": "loopback HTTP, two independently authenticated sessions",
+  "checkpoints": [
+    {
+      "total": 1000,
+      "page_ms": 34.7601,
+      "storage": 10874472,
+      "process_rss": 229498880
+    },
+    {
+      "total": 10000,
+      "page_ms": 11.5458,
+      "storage": 57530816,
+      "process_rss": 235683840
+    },
+    {
+      "total": 50050,
+      "page_ms": 12.8447,
+      "storage": 264523576,
+      "process_rss": 226705408
+    },
+    {
+      "total": 100000,
+      "page_ms": 10.4636,
+      "storage": 521952928,
+      "process_rss": 236781568
+    },
+    {
+      "total": 100100,
+      "page_ms": 16.652,
+      "storage": 522469024,
+      "process_rss": 232206336
+    }
+  ],
+  "samples": [
+    {
+      "entities": 1000,
+      "count": 1000,
+      "intake": 103.226,
+      "processing": 152.7523,
+      "persistence": 20.1369,
+      "http": 289.0246,
+      "retries": 0
+    },
+    {
+      "entities": 2000,
+      "count": 1000,
+      "intake": 35.9898,
+      "processing": 140.1085,
+      "persistence": 20.1308,
+      "http": 206.5659,
+      "retries": 0
+    },
+    {
+      "entities": 3000,
+      "count": 1000,
+      "intake": 31.2094,
+      "processing": 144.9939,
+      "persistence": 15.5582,
+      "http": 201.7135,
+      "retries": 0
+    },
+    {
+      "entities": 4000,
+      "count": 1000,
+      "intake": 33.9084,
+      "processing": 128.3818,
+      "persistence": 21.8801,
+      "http": 196.7841,
+      "retries": 0
+    },
+    {
+      "entities": 5000,
+      "count": 1000,
+      "intake": 30.8772,
+      "processing": 149.1229,
+      "persistence": 26.3438,
+      "http": 220.6836,
+      "retries": 0
+    },
+    {
+      "entities": 6000,
+      "count": 1000,
+      "intake": 34.7493,
+      "processing": 186.8929,
+      "persistence": 15.6976,
+      "http": 248.4373,
+      "retries": 0
+    },
+    {
+      "entities": 7000,
+      "count": 1000,
+      "intake": 38.2909,
+      "processing": 145.3645,
+      "persistence": 16.9565,
+      "http": 209.9555,
+      "retries": 0
+    },
+    {
+      "entities": 8000,
+      "count": 1000,
+      "intake": 40.6412,
+      "processing": 149.7363,
+      "persistence": 20.948,
+      "http": 222.3664,
+      "retries": 0
+    },
+    {
+      "entities": 9000,
+      "count": 1000,
+      "intake": 35.8574,
+      "processing": 190.804,
+      "persistence": 17.99,
+      "http": 254.6958,
+      "retries": 0
+    },
+    {
+      "entities": 10000,
+      "count": 1000,
+      "intake": 40.676,
+      "processing": 140.6859,
+      "persistence": 17.5604,
+      "http": 208.7789,
+      "retries": 0
+    },
+    {
+      "entities": 11000,
+      "count": 1000,
+      "intake": 27.4562,
+      "processing": 130.3247,
+      "persistence": 22.999,
+      "http": 190.2312,
+      "retries": 0
+    },
+    {
+      "entities": 12000,
+      "count": 1000,
+      "intake": 34.8585,
+      "processing": 128.4305,
+      "persistence": 17.9937,
+      "http": 190.8635,
+      "retries": 0
+    },
+    {
+      "entities": 13000,
+      "count": 1000,
+      "intake": 30.9056,
+      "processing": 161.1823,
+      "persistence": 18.858,
+      "http": 223.0594,
+      "retries": 0
+    },
+    {
+      "entities": 14000,
+      "count": 1000,
+      "intake": 36.5705,
+      "processing": 161.1049,
+      "persistence": 26.8123,
+      "http": 235.6689,
+      "retries": 0
+    },
+    {
+      "entities": 15000,
+      "count": 1000,
+      "intake": 39.7568,
+      "processing": 188.6824,
+      "persistence": 20.6217,
+      "http": 259.3538,
+      "retries": 0
+    },
+    {
+      "entities": 16000,
+      "count": 1000,
+      "intake": 36.1141,
+      "processing": 169.8858,
+      "persistence": 18.8311,
+      "http": 241.1837,
+      "retries": 0
+    },
+    {
+      "entities": 17000,
+      "count": 1000,
+      "intake": 38.1564,
+      "processing": 129.9152,
+      "persistence": 19.4343,
+      "http": 197.5395,
+      "retries": 0
+    },
+    {
+      "entities": 18000,
+      "count": 1000,
+      "intake": 39.5594,
+      "processing": 243.6453,
+      "persistence": 23.354,
+      "http": 318.8595,
+      "retries": 0
+    },
+    {
+      "entities": 19000,
+      "count": 1000,
+      "intake": 43.6007,
+      "processing": 156.551,
+      "persistence": 17.2472,
+      "http": 227.9345,
+      "retries": 0
+    },
+    {
+      "entities": 20000,
+      "count": 1000,
+      "intake": 41.7803,
+      "processing": 146.368,
+      "persistence": 19.6603,
+      "http": 218.8135,
+      "retries": 0
+    },
+    {
+      "entities": 21000,
+      "count": 1000,
+      "intake": 40.0899,
+      "processing": 164.7591,
+      "persistence": 20.7636,
+      "http": 237.7526,
+      "retries": 0
+    },
+    {
+      "entities": 22000,
+      "count": 1000,
+      "intake": 47.8551,
+      "processing": 196.9118,
+      "persistence": 20.6705,
+      "http": 277.6029,
+      "retries": 0
+    },
+    {
+      "entities": 23000,
+      "count": 1000,
+      "intake": 58.6973,
+      "processing": 149.3562,
+      "persistence": 17.5845,
+      "http": 237.821,
+      "retries": 0
+    },
+    {
+      "entities": 24000,
+      "count": 1000,
+      "intake": 40.8092,
+      "processing": 159.1052,
+      "persistence": 20.269,
+      "http": 235.595,
+      "retries": 0
+    },
+    {
+      "entities": 25000,
+      "count": 1000,
+      "intake": 43.0699,
+      "processing": 169.664,
+      "persistence": 23.4598,
+      "http": 249.9466,
+      "retries": 0
+    },
+    {
+      "entities": 26000,
+      "count": 1000,
+      "intake": 52.2002,
+      "processing": 241.4688,
+      "persistence": 22.1045,
+      "http": 331.0434,
+      "retries": 0
+    },
+    {
+      "entities": 27000,
+      "count": 1000,
+      "intake": 137.6298,
+      "processing": 269.0114,
+      "persistence": 16.6691,
+      "http": 440.9553,
+      "retries": 0
+    },
+    {
+      "entities": 28000,
+      "count": 1000,
+      "intake": 37.7528,
+      "processing": 149.5907,
+      "persistence": 16.0564,
+      "http": 218.93,
+      "retries": 0
+    },
+    {
+      "entities": 29000,
+      "count": 1000,
+      "intake": 37.5699,
+      "processing": 170.6486,
+      "persistence": 19.8879,
+      "http": 243.4118,
+      "retries": 0
+    },
+    {
+      "entities": 30000,
+      "count": 1000,
+      "intake": 66.391,
+      "processing": 200.7706,
+      "persistence": 16.4912,
+      "http": 295.0368,
+      "retries": 0
+    },
+    {
+      "entities": 31000,
+      "count": 1000,
+      "intake": 37.6894,
+      "processing": 155.095,
+      "persistence": 20.0152,
+      "http": 224.0364,
+      "retries": 0
+    },
+    {
+      "entities": 32000,
+      "count": 1000,
+      "intake": 49.2899,
+      "processing": 168.7251,
+      "persistence": 20.78,
+      "http": 253.2143,
+      "retries": 0
+    },
+    {
+      "entities": 33000,
+      "count": 1000,
+      "intake": 43.8312,
+      "processing": 158.4548,
+      "persistence": 17.1527,
+      "http": 231.2832,
+      "retries": 0
+    },
+    {
+      "entities": 34000,
+      "count": 1000,
+      "intake": 76.4995,
+      "processing": 164.9517,
+      "persistence": 16.9041,
+      "http": 272.1436,
+      "retries": 0
+    },
+    {
+      "entities": 35000,
+      "count": 1000,
+      "intake": 47.0515,
+      "processing": 229.2524,
+      "persistence": 19.8592,
+      "http": 308.6737,
+      "retries": 0
+    },
+    {
+      "entities": 36000,
+      "count": 1000,
+      "intake": 95.6472,
+      "processing": 186.3688,
+      "persistence": 26.1396,
+      "http": 323.44,
+      "retries": 0
+    },
+    {
+      "entities": 37000,
+      "count": 1000,
+      "intake": 45.4439,
+      "processing": 226.4851,
+      "persistence": 16.8905,
+      "http": 300.8074,
+      "retries": 0
+    },
+    {
+      "entities": 38000,
+      "count": 1000,
+      "intake": 52.8198,
+      "processing": 160.7366,
+      "persistence": 20.9779,
+      "http": 245.8135,
+      "retries": 0
+    },
+    {
+      "entities": 39000,
+      "count": 1000,
+      "intake": 39.2593,
+      "processing": 139.2129,
+      "persistence": 17.2467,
+      "http": 206.8874,
+      "retries": 0
+    },
+    {
+      "entities": 40000,
+      "count": 1000,
+      "intake": 38.9697,
+      "processing": 191.8379,
+      "persistence": 26.3521,
+      "http": 270.8156,
+      "retries": 0
+    },
+    {
+      "entities": 41000,
+      "count": 1000,
+      "intake": 70.4454,
+      "processing": 204.4557,
+      "persistence": 24.1061,
+      "http": 312.0255,
+      "retries": 0
+    },
+    {
+      "entities": 42000,
+      "count": 1000,
+      "intake": 48.9545,
+      "processing": 184.7843,
+      "persistence": 19.801,
+      "http": 266.0516,
+      "retries": 0
+    },
+    {
+      "entities": 43000,
+      "count": 1000,
+      "intake": 50.5216,
+      "processing": 177.566,
+      "persistence": 19.1748,
+      "http": 262.9296,
+      "retries": 0
+    },
+    {
+      "entities": 44000,
+      "count": 1000,
+      "intake": 46.2957,
+      "processing": 242.7077,
+      "persistence": 21.521,
+      "http": 324.3848,
+      "retries": 0
+    },
+    {
+      "entities": 45000,
+      "count": 1000,
+      "intake": 52.1862,
+      "processing": 197.0753,
+      "persistence": 21.4939,
+      "http": 285.9288,
+      "retries": 0
+    },
+    {
+      "entities": 46000,
+      "count": 1000,
+      "intake": 56.5197,
+      "processing": 205.3277,
+      "persistence": 31.9707,
+      "http": 312.1951,
+      "retries": 0
+    },
+    {
+      "entities": 47000,
+      "count": 1000,
+      "intake": 52.3297,
+      "processing": 243.148,
+      "persistence": 28.4787,
+      "http": 334.0378,
+      "retries": 0
+    },
+    {
+      "entities": 48000,
+      "count": 1000,
+      "intake": 49.6643,
+      "processing": 190.1038,
+      "persistence": 26.0412,
+      "http": 277.183,
+      "retries": 0
+    },
+    {
+      "entities": 49000,
+      "count": 1000,
+      "intake": 36.2589,
+      "processing": 166.7937,
+      "persistence": 24.4078,
+      "http": 240.7047,
+      "retries": 0
+    },
+    {
+      "entities": 50000,
+      "count": 1000,
+      "intake": 40.5159,
+      "processing": 181.6541,
+      "persistence": 19.2481,
+      "http": 256.0811,
+      "retries": 0
+    },
+    {
+      "entities": 50050,
+      "count": 50,
+      "intake": 19.7691,
+      "processing": 14.8076,
+      "persistence": 5.8973,
+      "http": 47.154,
+      "retries": 0
+    },
+    {
+      "entities": 51050,
+      "count": 1000,
+      "intake": 110.5095,
+      "processing": 145.4734,
+      "persistence": 33.5117,
+      "http": 303.0022,
+      "retries": 0
+    },
+    {
+      "entities": 52050,
+      "count": 1000,
+      "intake": 47.7031,
+      "processing": 181.5905,
+      "persistence": 27.7707,
+      "http": 268.363,
+      "retries": 0
+    },
+    {
+      "entities": 53050,
+      "count": 1000,
+      "intake": 49.8829,
+      "processing": 216.3035,
+      "persistence": 21.8681,
+      "http": 301.8904,
+      "retries": 0
+    },
+    {
+      "entities": 54050,
+      "count": 1000,
+      "intake": 58.2564,
+      "processing": 188.4421,
+      "persistence": 23.5093,
+      "http": 286.8942,
+      "retries": 0
+    },
+    {
+      "entities": 55050,
+      "count": 1000,
+      "intake": 76.9325,
+      "processing": 179.3555,
+      "persistence": 21.8509,
+      "http": 291.3316,
+      "retries": 0
+    },
+    {
+      "entities": 56050,
+      "count": 1000,
+      "intake": 45.1786,
+      "processing": 180.6619,
+      "persistence": 19.0483,
+      "http": 256.9252,
+      "retries": 0
+    },
+    {
+      "entities": 57050,
+      "count": 1000,
+      "intake": 45.0315,
+      "processing": 172.8174,
+      "persistence": 18.7192,
+      "http": 249.5347,
+      "retries": 0
+    },
+    {
+      "entities": 58050,
+      "count": 1000,
+      "intake": 30.7229,
+      "processing": 152.7303,
+      "persistence": 20.1008,
+      "http": 217.7832,
+      "retries": 0
+    },
+    {
+      "entities": 59050,
+      "count": 1000,
+      "intake": 48.7911,
+      "processing": 221.1745,
+      "persistence": 25.3166,
+      "http": 308.0235,
+      "retries": 0
+    },
+    {
+      "entities": 60050,
+      "count": 1000,
+      "intake": 37.4612,
+      "processing": 195.152,
+      "persistence": 23.2427,
+      "http": 267.5169,
+      "retries": 0
+    },
+    {
+      "entities": 61050,
+      "count": 1000,
+      "intake": 43.9725,
+      "processing": 172.6656,
+      "persistence": 17.7821,
+      "http": 249.8223,
+      "retries": 0
+    },
+    {
+      "entities": 62050,
+      "count": 1000,
+      "intake": 39.2185,
+      "processing": 168.3706,
+      "persistence": 21.6137,
+      "http": 239.1719,
+      "retries": 0
+    },
+    {
+      "entities": 63050,
+      "count": 1000,
+      "intake": 49.3712,
+      "processing": 159.7003,
+      "persistence": 21.2216,
+      "http": 241.3124,
+      "retries": 0
+    },
+    {
+      "entities": 64050,
+      "count": 1000,
+      "intake": 51.3112,
+      "processing": 193.0817,
+      "persistence": 21.5816,
+      "http": 280.4579,
+      "retries": 0
+    },
+    {
+      "entities": 65050,
+      "count": 1000,
+      "intake": 46.1173,
+      "processing": 200.503,
+      "persistence": 26.6765,
+      "http": 286.4523,
+      "retries": 0
+    },
+    {
+      "entities": 66050,
+      "count": 1000,
+      "intake": 40.7694,
+      "processing": 158.4708,
+      "persistence": 25.4047,
+      "http": 236.2057,
+      "retries": 0
+    },
+    {
+      "entities": 67050,
+      "count": 1000,
+      "intake": 43.7984,
+      "processing": 161.381,
+      "persistence": 23.0956,
+      "http": 240.5575,
+      "retries": 0
+    },
+    {
+      "entities": 68050,
+      "count": 1000,
+      "intake": 36.057,
+      "processing": 209.2558,
+      "persistence": 23.7964,
+      "http": 279.669,
+      "retries": 0
+    },
+    {
+      "entities": 69050,
+      "count": 1000,
+      "intake": 32.8144,
+      "processing": 142.0517,
+      "persistence": 18.9519,
+      "http": 202.6096,
+      "retries": 0
+    },
+    {
+      "entities": 70050,
+      "count": 1000,
+      "intake": 37.4978,
+      "processing": 165.1993,
+      "persistence": 20.1777,
+      "http": 232.4727,
+      "retries": 0
+    },
+    {
+      "entities": 71050,
+      "count": 1000,
+      "intake": 46.9415,
+      "processing": 143.2459,
+      "persistence": 19.9181,
+      "http": 220.4375,
+      "retries": 0
+    },
+    {
+      "entities": 72050,
+      "count": 1000,
+      "intake": 39.6389,
+      "processing": 132.7561,
+      "persistence": 17.7054,
+      "http": 200.1086,
+      "retries": 0
+    },
+    {
+      "entities": 73050,
+      "count": 1000,
+      "intake": 43.0028,
+      "processing": 206.3491,
+      "persistence": 28.3506,
+      "http": 293.5144,
+      "retries": 0
+    },
+    {
+      "entities": 74050,
+      "count": 1000,
+      "intake": 38.8203,
+      "processing": 205.8738,
+      "persistence": 21.3765,
+      "http": 279.6956,
+      "retries": 0
+    },
+    {
+      "entities": 75050,
+      "count": 1000,
+      "intake": 49.7822,
+      "processing": 207.0079,
+      "persistence": 20.2837,
+      "http": 292.3473,
+      "retries": 0
+    },
+    {
+      "entities": 76050,
+      "count": 1000,
+      "intake": 39.4484,
+      "processing": 229.1056,
+      "persistence": 20.96,
+      "http": 304.305,
+      "retries": 0
+    },
+    {
+      "entities": 77050,
+      "count": 1000,
+      "intake": 126.6817,
+      "processing": 231.2286,
+      "persistence": 16.3899,
+      "http": 383.6444,
+      "retries": 0
+    },
+    {
+      "entities": 78050,
+      "count": 1000,
+      "intake": 32.9242,
+      "processing": 150.9352,
+      "persistence": 29.2364,
+      "http": 226.4209,
+      "retries": 0
+    },
+    {
+      "entities": 79050,
+      "count": 1000,
+      "intake": 30.895,
+      "processing": 151.7128,
+      "persistence": 19.174,
+      "http": 214.1961,
+      "retries": 0
+    },
+    {
+      "entities": 80050,
+      "count": 1000,
+      "intake": 40.8091,
+      "processing": 134.512,
+      "persistence": 19.8507,
+      "http": 204.6311,
+      "retries": 0
+    },
+    {
+      "entities": 81050,
+      "count": 1000,
+      "intake": 31.1806,
+      "processing": 148.8781,
+      "persistence": 17.1367,
+      "http": 209.7135,
+      "retries": 0
+    },
+    {
+      "entities": 82050,
+      "count": 1000,
+      "intake": 35.9072,
+      "processing": 140.6347,
+      "persistence": 24.9404,
+      "http": 214.2575,
+      "retries": 0
+    },
+    {
+      "entities": 83050,
+      "count": 1000,
+      "intake": 33.5545,
+      "processing": 141.8322,
+      "persistence": 17.3303,
+      "http": 204.8258,
+      "retries": 0
+    },
+    {
+      "entities": 84050,
+      "count": 1000,
+      "intake": 30.8059,
+      "processing": 136.8792,
+      "persistence": 19.3898,
+      "http": 196.5559,
+      "retries": 0
+    },
+    {
+      "entities": 85050,
+      "count": 1000,
+      "intake": 31.111,
+      "processing": 135.8861,
+      "persistence": 22.3764,
+      "http": 265.4293,
+      "retries": 0
+    },
+    {
+      "entities": 86050,
+      "count": 1000,
+      "intake": 33.0015,
+      "processing": 146.2758,
+      "persistence": 30.543,
+      "http": 222.4163,
+      "retries": 0
+    },
+    {
+      "entities": 87050,
+      "count": 1000,
+      "intake": 32.9064,
+      "processing": 150.2736,
+      "persistence": 22.1213,
+      "http": 213.1881,
+      "retries": 0
+    },
+    {
+      "entities": 88050,
+      "count": 1000,
+      "intake": 35.3846,
+      "processing": 131.2573,
+      "persistence": 21.3113,
+      "http": 202.3452,
+      "retries": 0
+    },
+    {
+      "entities": 89050,
+      "count": 1000,
+      "intake": 42.1606,
+      "processing": 180.1116,
+      "persistence": 23.2411,
+      "http": 259.8252,
+      "retries": 0
+    },
+    {
+      "entities": 90050,
+      "count": 1000,
+      "intake": 46.6634,
+      "processing": 157.3167,
+      "persistence": 18.324,
+      "http": 236.0217,
+      "retries": 0
+    },
+    {
+      "entities": 91050,
+      "count": 1000,
+      "intake": 44.4068,
+      "processing": 152.8859,
+      "persistence": 20.1235,
+      "http": 229.249,
+      "retries": 0
+    },
+    {
+      "entities": 92050,
+      "count": 1000,
+      "intake": 41.4688,
+      "processing": 142.0803,
+      "persistence": 19.1585,
+      "http": 217.7524,
+      "retries": 0
+    },
+    {
+      "entities": 93050,
+      "count": 1000,
+      "intake": 37.2841,
+      "processing": 163.6504,
+      "persistence": 20.2757,
+      "http": 234.3652,
+      "retries": 0
+    },
+    {
+      "entities": 94050,
+      "count": 1000,
+      "intake": 38.9036,
+      "processing": 203.056,
+      "persistence": 23.4471,
+      "http": 279.9363,
+      "retries": 0
+    },
+    {
+      "entities": 95050,
+      "count": 1000,
+      "intake": 38.9522,
+      "processing": 128.8766,
+      "persistence": 21.4359,
+      "http": 201.0039,
+      "retries": 0
+    },
+    {
+      "entities": 96050,
+      "count": 1000,
+      "intake": 49.489,
+      "processing": 192.6986,
+      "persistence": 18.3372,
+      "http": 273.1454,
+      "retries": 0
+    },
+    {
+      "entities": 97050,
+      "count": 1000,
+      "intake": 51.9408,
+      "processing": 188.1849,
+      "persistence": 25.6927,
+      "http": 279.6831,
+      "retries": 0
+    },
+    {
+      "entities": 98050,
+      "count": 1000,
+      "intake": 30.1057,
+      "processing": 140.2823,
+      "persistence": 25.7596,
+      "http": 209.362,
+      "retries": 0
+    },
+    {
+      "entities": 99050,
+      "count": 1000,
+      "intake": 51.3638,
+      "processing": 199.6896,
+      "persistence": 16.2861,
+      "http": 281.185,
+      "retries": 0
+    },
+    {
+      "entities": 100000,
+      "count": 950,
+      "intake": 41.8986,
+      "processing": 146.5923,
+      "persistence": 19.615,
+      "http": 220.1428,
+      "retries": 0
+    },
+    {
+      "entities": 100100,
+      "count": 100,
+      "intake": 12.3807,
+      "processing": 26.276,
+      "persistence": 5.8558,
+      "http": 49.9414,
+      "retries": 0
+    }
+  ],
+  "reads_ms": [
+    94.9118,
+    40.0593,
+    38.8495,
+    88.2928,
+    37.4847,
+    53.1051,
+    43.1102,
+    45.6909,
+    75.6374,
+    44.413,
+    62.1414,
+    94.9474,
+    82.8198,
+    73.5303,
+    98.1531,
+    41.3439,
+    107.4938,
+    55.032,
+    124.0134,
+    98.204,
+    73.1051,
+    52.1681,
+    93.1147,
+    116.1855,
+    49.2073,
+    102.9338,
+    100.3231,
+    43.334,
+    45.0735,
+    73.7231,
+    98.2055,
+    40.4454,
+    46.8415,
+    76.8995,
+    136.5611,
+    139.9987,
+    53.5348,
+    105.1496,
+    75.9716,
+    69.527,
+    149.1981,
+    56.1083,
+    58.8372,
+    101.9351,
+    81.6406,
+    99.6872,
+    64.5527,
+    55.5923,
+    41.9775,
+    46.6072,
+    14.1802,
+    104.6233,
+    148.8614,
+    54.8037,
+    89.5033,
+    112.1804,
+    53.0024,
+    55.2064,
+    36.7359,
+    79.1221,
+    108.2591,
+    83.2013,
+    94.8595,
+    87.3484,
+    103.3802,
+    53.0867,
+    48.071,
+    60.7574,
+    66.8332,
+    62.4127,
+    42.7524,
+    51.6104,
+    43.864,
+    81.656,
+    80.3458,
+    57.4214,
+    44.9994,
+    132.5867,
+    40.415,
+    50.6699,
+    44.8885,
+    35.8432,
+    83.2488,
+    96.3998,
+    72.4968,
+    34.6289,
+    41.7968,
+    38.4639,
+    40.6911,
+    47.3058,
+    54.3739,
+    75.7579,
+    64.1726,
+    60.0196,
+    134.7427,
+    46.1479,
+    153.8298,
+    65.8923,
+    36.4364,
+    117.7896,
+    60.2372,
+    26.7238
+  ],
+  "source_sha256": {
+    "backend/aimi/dt/information/__init__.py": "20dbfad936dd21e7989eb475ed2950e70ef09cf0c6959bb840a75b7fa16f0cb5",
+    "backend/aimi/dt/information/connections.py": "64c453c9e08fd425415fed08d5ddf050a64c567ce2ebd1c833931e445f28cf67",
+    "backend/aimi/dt/information/fusion.py": "3f585324ff8e9bbe4a02719194b70478d8e28e461659d2e8a0fb7e2ec0640be3",
+    "backend/aimi/dt/information/models.py": "f612ed7393a411975ad16a1b8665e7e54786bd3aecefea835d7c691a62ada0d9",
+    "backend/aimi/dt/information/queries.py": "f3c452824652a8290cd408d69161efa8217a555869772ba7aa75015baf17e90e",
+    "backend/aimi/dt/information/routes.py": "8aba0268f755031f0baef3bff768880be9b52d737b5fb1c4bc403996385a6573",
+    "backend/aimi/dt/information/storage.py": "c677164f9ddf73328eb86aeac02bfc96a2cb82ae1594991427a3f7bbd3615642",
+    "backend/aimi/dt/information/stream.py": "6d64dc17eb784cc864d4cb81a83ba167db852de6033f8f60489ff2c87fcde33f",
+    "backend/aimi/dt/information/schema.sql": "3d4d00a1f7795794826eb6cc4b4f8887d2425a1677603dbbbca5c2b34f759b76",
+    "tools/scale_information.py": "29bdbb41b1ab0ef78ee2f37f1c1359b6d5e32203c4517942340239aca5884faa"
+  },
+  "move_counts": [
+    399,
+    351,
+    250
+  ],
+  "duplicate_move": 1,
+  "midway": {
+    "receipts": 50051,
+    "batches": 52,
+    "entities": 50050,
+    "integrity": true,
+    "seconds_including_checks": 7.957855999993626
+  },
+  "population_load_seconds": 34.1590744999703,
+  "burst": {
+    "target_events_per_s": 100000,
+    "scheduled": 1000000,
+    "submitted": 29000,
+    "client_backpressure": 971000,
+    "durable": 29000,
+    "acknowledged_in_window": 25000,
+    "acknowledged_after_window": 4000,
+    "in_window_per_second": 2500.0,
+    "peak_pending_batches": 4,
+    "drain_seconds": 0.9658408999675885,
+    "submitted_per_second": 2900.0,
+    "backpressure_per_second": 97100.0,
+    "failed_per_second": 0.0,
+    "met_offered_rate": false,
+    "errors": 0,
+    "failed_batches": [],
+    "successful_batch_timings": [
+      {
+        "intake": 63.7057,
+        "processing": 452.6215,
+        "persistence": 18.5163,
+        "http": 550.5836,
+        "retries": 0,
+        "acknowledged_at_s": 0.5558870999957435
+      },
+      {
+        "intake": 506.2173,
+        "processing": 479.9833,
+        "persistence": 33.6779,
+        "http": 1074.228,
+        "retries": 0,
+        "acknowledged_at_s": 1.0888947999919765
+      },
+      {
+        "intake": 1034.7371,
+        "processing": 324.8864,
+        "persistence": 28.7801,
+        "http": 1429.5372,
+        "retries": 0,
+        "acknowledged_at_s": 1.4540481999865733
+      },
+      {
+        "intake": 1387.7318,
+        "processing": 369.3118,
+        "persistence": 86.2369,
+        "http": 1891.2547,
+        "retries": 0,
+        "acknowledged_at_s": 1.925133199954871
+      },
+      {
+        "intake": 1367.6318,
+        "processing": 379.2966,
+        "persistence": 27.2415,
+        "http": 1788.5701,
+        "retries": 0,
+        "acknowledged_at_s": 2.3531928999582306
+      },
+      {
+        "intake": 1267.7046,
+        "processing": 350.6598,
+        "persistence": 15.8815,
+        "http": 1647.033,
+        "retries": 0,
+        "acknowledged_at_s": 2.7422348999534734
+      },
+      {
+        "intake": 1279.6411,
+        "processing": 339.5897,
+        "persistence": 18.3991,
+        "http": 1651.9057,
+        "retries": 0,
+        "acknowledged_at_s": 3.118333399994299
+      },
+      {
+        "intake": 1191.4733,
+        "processing": 296.3538,
+        "persistence": 54.9389,
+        "http": 1554.7952,
+        "retries": 0,
+        "acknowledged_at_s": 3.4880308999563567
+      },
+      {
+        "intake": 1127.3123,
+        "processing": 240.5674,
+        "persistence": 16.6747,
+        "http": 1397.0386,
+        "retries": 0,
+        "acknowledged_at_s": 3.7595898999716155
+      },
+      {
+        "intake": 1007.2832,
+        "processing": 341.8591,
+        "persistence": 15.578,
+        "http": 1377.612,
+        "retries": 0,
+        "acknowledged_at_s": 4.132093699998222
+      },
+      {
+        "intake": 1009.6868,
+        "processing": 357.5483,
+        "persistence": 18.0401,
+        "http": 1401.4744,
+        "retries": 0,
+        "acknowledged_at_s": 4.5276594999595545
+      },
+      {
+        "intake": 1041.9078,
+        "processing": 362.57,
+        "persistence": 63.5138,
+        "http": 1477.9618,
+        "retries": 0,
+        "acknowledged_at_s": 4.971076199959498
+      },
+      {
+        "intake": 1204.5694,
+        "processing": 307.5273,
+        "persistence": 19.6153,
+        "http": 1545.665,
+        "retries": 0,
+        "acknowledged_at_s": 5.311871399986558
+      },
+      {
+        "intake": 1169.7911,
+        "processing": 426.5334,
+        "persistence": 21.924,
+        "http": 1631.2882,
+        "retries": 0,
+        "acknowledged_at_s": 5.774883799953386
+      },
+      {
+        "intake": 1242.5283,
+        "processing": 339.5675,
+        "persistence": 21.3254,
+        "http": 1618.6526,
+        "retries": 0,
+        "acknowledged_at_s": 6.154340699955355
+      },
+      {
+        "intake": 1141.5188,
+        "processing": 300.849,
+        "persistence": 57.4112,
+        "http": 1541.2187,
+        "retries": 0,
+        "acknowledged_at_s": 6.524871499976143
+      },
+      {
+        "intake": 1200.9037,
+        "processing": 311.4447,
+        "persistence": 20.4429,
+        "http": 1545.5685,
+        "retries": 0,
+        "acknowledged_at_s": 6.8695164999808185
+      },
+      {
+        "intake": 1089.1387,
+        "processing": 337.2175,
+        "persistence": 20.7376,
+        "http": 1458.7498,
+        "retries": 0,
+        "acknowledged_at_s": 7.243799899995793
+      },
+      {
+        "intake": 1080.4242,
+        "processing": 268.3716,
+        "persistence": 16.1543,
+        "http": 1442.5123,
+        "retries": 0,
+        "acknowledged_at_s": 7.60980340000242
+      },
+      {
+        "intake": 1007.9698,
+        "processing": 270.4908,
+        "persistence": 66.6193,
+        "http": 1373.988,
+        "retries": 0,
+        "acknowledged_at_s": 7.969885599974077
+      },
+      {
+        "intake": 1087.5208,
+        "processing": 264.0313,
+        "persistence": 18.6499,
+        "http": 1381.3279,
+        "retries": 0,
+        "acknowledged_at_s": 8.264905799995176
+      },
+      {
+        "intake": 1011.2999,
+        "processing": 290.0922,
+        "persistence": 18.3382,
+        "http": 1334.2925,
+        "retries": 0,
+        "acknowledged_at_s": 8.58829240000341
+      },
+      {
+        "intake": 971.086,
+        "processing": 330.2035,
+        "persistence": 14.681,
+        "http": 1328.3715,
+        "retries": 0,
+        "acknowledged_at_s": 8.95177349995356
+      },
+      {
+        "intake": 964.771,
+        "processing": 386.1907,
+        "persistence": 51.9492,
+        "http": 1417.9674,
+        "retries": 0,
+        "acknowledged_at_s": 9.401620999968145
+      },
+      {
+        "intake": 1128.7221,
+        "processing": 330.635,
+        "persistence": 19.1189,
+        "http": 1488.5491,
+        "retries": 0,
+        "acknowledged_at_s": 9.762657499988563
+      },
+      {
+        "intake": 1069.9484,
+        "processing": 200.4829,
+        "persistence": 21.1231,
+        "http": 1342.1327,
+        "retries": 0,
+        "acknowledged_at_s": 10.306764299981296
+      },
+      {
+        "intake": 868.889,
+        "processing": 279.5704,
+        "persistence": 27.3367,
+        "http": 1190.8247,
+        "retries": 0,
+        "acknowledged_at_s": 10.964704199985135
+      },
+      {
+        "intake": 870.3113,
+        "processing": 247.5338,
+        "persistence": 75.1904,
+        "http": 1227.627,
+        "retries": 0,
+        "acknowledged_at_s": 10.642079899960663
+      },
+      {
+        "intake": 1170.8875,
+        "processing": 265.0319,
+        "persistence": 24.6758,
+        "http": 1476.9657,
+        "retries": 0,
+        "acknowledged_at_s": 10.069701300002635
+      }
+    ],
+    "offered_seconds": 10,
+    "wall_seconds": 10.965840899967588,
+    "durable_per_second": 2644.576030652215,
+    "scope": "Four concurrent batches at most, three retries on HTTP 429, rate includes drain time."
+  },
+  "reconciled": {
+    "receipts": 129101,
+    "batches": 132,
+    "entities": 100100,
+    "integrity": true
+  },
+  "reopened": {
+    "total": 100100,
+    "seq": 129102,
+    "matched": true
+  },
+  "statistics_ms": {
+    "http": {
+      "samples": 102,
+      "median": 242.3621,
+      "p95": 323.44,
+      "p99": 383.6444,
+      "maximum": 440.9553
+    },
+    "intake": {
+      "samples": 102,
+      "median": 40.789249999999996,
+      "p95": 76.9325,
+      "p99": 126.6817,
+      "maximum": 137.6298
+    },
+    "processing": {
+      "samples": 102,
+      "median": 164.85539999999997,
+      "p95": 231.2286,
+      "p99": 243.6453,
+      "maximum": 269.0114
+    },
+    "persistence": {
+      "samples": 102,
+      "median": 20.2797,
+      "p95": 28.3506,
+      "p99": 31.9707,
+      "maximum": 33.5117
+    },
+    "filtered_read": {
+      "samples": 102,
+      "median": 63.29265,
+      "p95": 134.7427,
+      "p99": 149.1981,
+      "maximum": 153.8298
+    }
+  }
+}

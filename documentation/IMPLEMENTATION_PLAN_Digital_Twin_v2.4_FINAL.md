@@ -1,5 +1,7 @@
 # AIMI Labs Digital Twin · Implementation plan
 
+**27 December 2026 ? Software MVP.** Use the [software MVP report](../docs/test-rounds/software-mvp.md) for live projection, journal performance, model versioning, browser tests, disconnected recovery and current limitations. Keep SQLite FULL commits and per-session checks. Leave #115, #116 and external review steps open. No direct device, live sensor or military protocol integration is planned.
+
 **27 December 2026 · Integrated retest.** The [combined build report](../docs/test-rounds/integrated-verification.md) records current evidence for #109 and #111–118, including failed measurements. Preserve the journal durability boundary, independent per-reader authorisation, separate model decisions, saved-run provenance and offline recovery checks. Approval remains with the independent reviewers named by the release process.
 
 **27 December 2026 · Engineering handoff.** The [36 implementation decisions](../docs/test-rounds/engineering-handoff.md) bring the delivery count to 91 closed and 25 open. Keep #107 and all seven review gates active until their acceptance requirements are met. The [current issue review](../docs/test-rounds/ticket-review.md) separates measured shortfalls, asset rights, equipment and independent approvals. Direct sensors and military protocols remain excluded.

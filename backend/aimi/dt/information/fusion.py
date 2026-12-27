@@ -4,7 +4,7 @@ import json
 from collections import Counter, defaultdict
 from functools import lru_cache
 from itertools import batched, chain
-from uuid import uuid4
+from uuid import uuid4, uuid7
 
 from aimi.core.http import Problem
 from aimi.core.http.operations import match_version, utc_iso
@@ -22,15 +22,24 @@ def source(j, sid):
     return row
 
 
-def source_public(j, row):
+def source_public(j, row, *, actor_can_write=None):
     value = dict(row)
     value.pop("generation")
+    own = row["enabled"] and row["actor_id"] == j.actor
     value.update(
         enabled=bool(row["enabled"]),
         created_at=utc_iso(row["created_at"]),
-        writable=bool(row["enabled"] and row["actor_id"] == j.actor and can_write(j, j.actor)),
+        writable=bool(own and (can_write(j, j.actor) if actor_can_write is None else actor_can_write)),
     )
     return value
+
+
+def source_directory(j, rows):
+    # Read permissions at most once per page and subscriber. This flag
+    # describes controls only. Mutations independently recheck the writer.
+    own = any(row["enabled"] and row["actor_id"] == j.actor for row in rows)
+    allowed = own and can_write(j, j.actor)
+    return [source_public(j, row, actor_can_write=allowed) for row in rows]
 
 
 def can_write(j, actor):
@@ -38,7 +47,7 @@ def can_write(j, actor):
         g["scope_id"] == j.scope.scope_id
         and g["generation"] == j.g
         and {READ, WRITE} <= set(g["permissions"])
-        for g in grants(j.main, actor)
+        for g in grants(j.main, actor, scope_id=j.scope.scope_id)
     )
 
 
@@ -157,7 +166,10 @@ class _Batch:
         if matches:
             rid = matches.pop()
         else:
-            rid = str(uuid4())
+            # Record and receipt IDs are public locators, never credentials.
+            # Keep adjacent inserts close in the journal's composite indexes.
+            # Only the journal sequence orders changes, including legacy IDs.
+            rid = str(uuid7())
             self.fresh[rid] = (key, 0)
         for alias in keys:
             if (alias, rid) not in self.links:
@@ -552,7 +564,7 @@ def submit(j, body):
                 raise invalid(
                     f"reports.{i}.corrects_id", "Correct a current receipt of this source and record."
                 )
-        report_id = str(uuid4())
+        report_id = str(uuid7())
         values = payload["values"]
         seq = j.advance(rid)
         batch.reports.append(

@@ -19,13 +19,103 @@ from essential_rehearsal import Actor
 from scale_information import rows, timed
 from verify_runtime import compare
 
+from aimi.cli.demo import MODULES, owned, validate_state
 from aimi.core.db import REVISION
 from aimi.core.offline import STORES
+
+PACKAGE_CACHES = ("UV_CACHE_DIR", "PIP_CACHE_DIR", "NPM_CONFIG_CACHE", "XDG_CACHE_HOME")
+PROOF = "AIMI_REHEARSAL_PROOF"
+TOOLS = Path(__file__).resolve().parent
+BOOTSTRAP = "import sys; sys.path.insert(0,sys.argv.pop(1)); from rehearsal_guard import enable; enable(); "
 
 
 def require(ok, message):
     if not ok:
         raise RuntimeError(message)
+
+
+def client_environment(root):
+    """Separate client configuration from the already provisioned build machine."""
+    env = {
+        key: os.environ[key]
+        for key in ("SYSTEMROOT", "WINDIR", "SYSTEMDRIVE", "COMSPEC", "PATHEXT", "LANG", "LC_ALL")
+        if key in os.environ
+    }
+    env.update(
+        PATH=str(Path(env["SYSTEMROOT"]) / "System32") if os.name == "nt" else os.defpath,
+        PYTHONNOUSERSITE="1",
+        PYTHONSAFEPATH="1",
+        PYTHONDONTWRITEBYTECODE="1",
+        PYTHONUTF8="1",
+        PIP_NO_INDEX="1",
+        UV_OFFLINE="1",
+        NPM_CONFIG_OFFLINE="true",
+        NO_PROXY="127.0.0.1,::1",
+    )
+    for name in (*PACKAGE_CACHES, "HOME", "LOCALAPPDATA", "APPDATA", "PYTHONUSERBASE", "TEMP"):
+        directory = root / name
+        directory.mkdir()
+        env[name] = str(directory)
+    env.update(USERPROFILE=env["HOME"], TMP=env["TEMP"], TMPDIR=env["TEMP"])
+    return env
+
+
+def empty_caches(env):
+    for name in PACKAGE_CACHES:
+        directory = Path(env[name])
+        require(
+            directory.is_dir()
+            and not directory.is_symlink()
+            and not directory.is_junction()
+            and not any(directory.iterdir()),
+            f"Expected an empty client {name}",
+        )
+
+
+def guard_results(root):
+    proof = root / "proof"
+    denials = len(list(proof.rglob("denied-*")))
+    require(denials == 0, "Unexpected network request during the client trial")
+    return {
+        "guarded_python_processes": len(list(proof.rglob("ready-*"))),
+        "unexpected_socket_denials": denials,
+    }
+
+
+def guarded(root, stage, command, *, cwd, env=None, capture=False, kind="verifier"):
+    proof = root / "proof" / stage
+    proof.mkdir(parents=True)
+    result = subprocess.run(
+        command,
+        check=True,
+        cwd=cwd,
+        stdout=subprocess.PIPE if capture else subprocess.DEVNULL,
+        env={**(os.environ if env is None else env), PROOF: str(proof)},
+    )
+    require(
+        any(marker.read_text("ascii") == kind for marker in proof.glob("ready-*")),
+        f"No Python socket check for {stage}",
+    )
+    return result.stdout
+
+
+def verifier(statement, *args):
+    # Use the independently provisioned, locked verifier environment. Only
+    # the verifier needs this environment, never the signed application.
+    return [sys.executable, "-I", "-B", "-c", BOOTSTRAP + statement, TOOLS, *args]
+
+
+def check_children(home):
+    state = json.loads((home / "processes.json").read_bytes())
+    validate_state(home, state)
+    require(state.keys() == MODULES.keys(), "Incomplete launcher process registry")
+    proof = home.parent / "proof" / f"{home.name}-start"
+    for role, info in state.items():
+        marker = proof / f"ready-{info['pid']}"
+        require(
+            owned(info) is not None and marker.is_file() and marker.read_text("ascii") == "service",
+            f"Missing Python socket check for {role}",
+        )
 
 
 def store_content(home):
@@ -43,7 +133,7 @@ def store_content(home):
     return result
 
 
-def offline_command(*args):
+def prepare_command(*args):
     subprocess.run(
         [sys.executable, offline.__file__, *args],
         check=True,
@@ -52,19 +142,43 @@ def offline_command(*args):
     )
 
 
-def operate(runtime, home, credential=None):
+def offline_command(root, task, *args):
+    guarded(root, task, verifier("import offline; offline.main()", task, *args), cwd=root)
+
+
+def check_planner_access(web):
+    response = web.get("admin/users")
+    require(
+        response.status_code == 403 and response.json().get("code") == "PERMISSION_DENIED",
+        "Planner did not receive the expected administration denial",
+    )
+
+
+def check_retry(result, receipts):
+    require(
+        result["accepted"] == result["quarantined"] == 0
+        and result["duplicated"] == len(receipts) == 12
+        and result["items"] == [dict(receipt, result="duplicate") for receipt in receipts],
+        "Restored duplicate receipts changed or were accepted a second time",
+    )
+
+
+def operate(runtime, home, credential=None, retry=None):
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
 
     def demo(action):
-        subprocess.run(
+        guarded(
+            home.parent,
+            f"{home.name}-{action}",
             [
-                sys.executable,
+                sys._base_executable,
                 "-I",
                 "-S",
                 "-B",
                 runtime / "launch.py",
+                "--rehearse-loopback",
                 "demo",
                 action,
                 "--home",
@@ -74,13 +188,13 @@ def operate(runtime, home, credential=None):
                 "--timeout",
                 "160",
             ],
-            check=True,
-            stdout=subprocess.DEVNULL,
             cwd=runtime,
+            kind="launcher",
         )
 
-    demo("start")
     try:
+        demo("start")
+        check_children(home)
         base = f"http://127.0.0.1:{port}"
         with ExitStack() as stack:
             web = stack.enter_context(httpx.Client(base_url=base, trust_env=False, timeout=15))
@@ -102,6 +216,7 @@ def operate(runtime, home, credential=None):
             if initial:
                 credential = json.loads((home / "credentials.json").read_bytes())[planner]
             actor = Actor(stack, base + "/api/v1/", planner, credential, initial)
+            check_planner_access(actor.web)
             if initial:
                 source = timed(
                     actor,
@@ -114,18 +229,25 @@ def operate(runtime, home, credential=None):
                         interval_minutes=60,
                     ),
                 )[0]
-                submitted = timed(
-                    actor, "reports", {"reports": rows(source["id"], 0, 12)}, source["version"]
-                )[0]
+                batch = {"reports": rows(source["id"], 0, 12)}
+                submitted = timed(actor, "reports", batch, source["version"])[0]
                 require(submitted["accepted"] == 12, "Exercise was not committed")
+                retry = (batch, source["version"], submitted["items"])
+            else:
+                # Reissue the exact source inputs under a new request key.
+                # Deduplication must retain every receipt ID and sequence.
+                batch, version, receipts = retry
+                check_retry(timed(actor, "reports", batch, version)[0], receipts)
             snapshot = timed(actor, "snapshot?limit=25")[0]
             require(snapshot["total"] == len(snapshot["items"]) == 12, "Missing records")
             projection = {
                 key: snapshot[key] for key in ("generation", "seq", "total", "areas", "counts", "items")
             }
-            return projection, actor.password, served
+            return projection, actor.password, served, retry
     finally:
-        demo("stop")
+        if (home / "processes.json").exists():
+            demo("stop")
+            require(not (home / "processes.json").exists(), "Launcher registry survived shutdown")
 
 
 def trial(root):
@@ -135,39 +257,79 @@ def trial(root):
         return path
 
     start = datetime.now(UTC)
-    keys, scratch = folder("test-keys"), folder("scratch")
-    secret, trust, key = (keys / name for name in ("sign", "verify", "recover"))
-    media, runtime = root / "media", root / "runtime"
-    home, restored, backup = root / "original", root / "recovered", folder("backups") / "copy.enc"
-    offline_command("signing-key", secret, trust)
-    offline_command("recovery-key", key)
-    offline_command("prepare", media, secret)
-    count = offline.verify(media, trust)
-    offline_command("install", media, runtime, trust)
-    require(offline.verify(runtime, trust) == count, "Runtime verification failed")
-    before, credential, served = operate(runtime, home)
-    state = store_content(home)
-    offline_command("protect", home, backup, key)
-    offline_command("verify-backup", backup, scratch, key)
-    require(not any(scratch.iterdir()) and not restored.exists(), "Preflight published or retained data")
-    offline_command("restore", backup, restored, key)
-    require(store_content(restored) == state == store_content(home), "Restored contents or original changed")
-    after, _, replayed = operate(runtime, restored, credential)
-    require(after == before, "Restart changed the authenticated projection")
-    require(served == replayed, "Restart changed the verified service or assets")
-    require(offline.verify(runtime, trust) == count, "Runtime changed during rehearsal")
+    keys = folder("test-keys")
+    secret, trust = keys / "sign", keys / "verify"
+    prepare_command("signing-key", secret, trust)
+    prepare_command("prepare", root / "media", secret)
+    # No preparer's private signing material is needed by the client.
+    secret.unlink()
+    env = client_environment(folder("client-environment"))
+    empty_caches(env)
+    data = guarded(
+        root,
+        "client",
+        verifier(
+            "import json; from pathlib import Path; from rehearse_disconnected import client; "
+            "print(json.dumps(client(Path(sys.argv[1]))))",
+            root,
+        ),
+        cwd=root,
+        env=env,
+        capture=True,
+    )
+    empty_caches(env)
     return {
         "started_utc": start.isoformat(),
         "finished_utc": datetime.now(UTC).isoformat(),
-        "release_manifest_sha256": hashlib.sha256((runtime / offline.MANIFEST).read_bytes()).hexdigest(),
+        **json.loads(data),
+        "empty_client_caches_before_and_after": list(PACKAGE_CACHES),
+        **guard_results(root),
+        "limits": (
+            "One host, local build cache, temporary keys and synthetic records. Python socket checks "
+            "do not attest native code, OS network isolation, hardware, key custody or independent review."
+        ),
+    }
+
+
+def client(root):
+    empty_caches(os.environ)
+    media, runtime = root / "media", root / "runtime"
+    scratch = root / "scratch"
+    scratch.mkdir()
+    trust, key = root / "test-keys/verify", root / "test-keys/recover"
+    backup = root / "backups/copy.enc"
+    backup.parent.mkdir()
+    home, restored = root / "original", root / "recovered"
+    count, approved = offline._verified_release(media, trust)
+    offline_command(root, "install", media, runtime, trust)
+    require(offline._verified_release(runtime, trust) == (count, approved), "Runtime verification failed")
+    offline_command(root, "recovery-key", key)
+    before, credential, served, retry = operate(runtime, home)
+    state = store_content(home)
+    offline_command(root, "protect", home, backup, key)
+    offline_command(root, "verify-backup", backup, scratch, key)
+    require(not any(scratch.iterdir()) and not restored.exists(), "Preflight published or retained data")
+    offline_command(root, "restore", backup, restored, key)
+    require(store_content(restored) == state == store_content(home), "Restored contents or original changed")
+    after, _, replayed, _ = operate(runtime, restored, credential, retry)
+    require(after == before, "Restart changed the authenticated projection")
+    require(served == replayed, "Restart changed the verified service or assets")
+    require(
+        offline._verified_release(runtime, trust) == (count, approved), "Runtime changed during rehearsal"
+    )
+    return {
+        "release_manifest_sha256": hashlib.sha256(approved).hexdigest(),
         "signed_files": count,
         "schema": REVISION,
         "verified_stores": len(state),
         "served": served,
         "records": after["total"],
+        "duplicate_receipts_after_restore": len(retry[2]),
         "sequence": after["seq"],
         "counts": after["counts"],
         "verified": [
+            "empty client package caches",
+            "Python loopback checks on client, installer, recovery, launchers, API, worker and feed",
             "installation",
             "login and password rotation",
             "worker and feed",
@@ -176,9 +338,10 @@ def trial(root):
             "original unchanged",
             "both logical database contents",
             "restored login and projection",
+            "planner denied administration before and after recovery",
+            "duplicate submission retained every original receipt and sequence",
             "installed release after restart",
         ],
-        "limits": "Temporary keys and synthetic records on one host. No independent assessment, network isolation, clean-cache or key custody attestation.",
     }
 
 

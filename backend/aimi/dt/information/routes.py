@@ -47,11 +47,7 @@ def list_actors(request: Request, xid: str, page: Page) -> m.ListPage[m.Actor]:
 
 @router.get("/sources", operation_id="listInformationSources")
 def list_sources(request: Request, xid: str, page: Page) -> m.ListPage[m.Source]:
-    def items(j):
-        rows = j.db.execute("SELECT * FROM info_source WHERE generation=? ORDER BY code,id", (j.g,))
-        return queries.small_page(j, [fusion.source_public(j, row) for row in rows], page)
-
-    return read(request, xid, items)
+    return read(request, xid, lambda j: queries.sources(j, page))
 
 
 @router.post("/sources", operation_id="registerInformationSource")

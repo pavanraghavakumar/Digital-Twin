@@ -1,6 +1,7 @@
 <div class="plan-stack">
-  <details class="panel">
+  <details class="panel" #directory (toggle)="directory.open && visitedDirectory.set(true)">
     <summary>Sources and report history · {{sources.value()?.length??0}} registered</summary>
+    @if(visitedDirectory()){
     <div class="plan-stack">
       <app-query-status [view]="sources" label="sources"/>
       @if(api.canManage()){
@@ -57,10 +58,12 @@
         }
       }
     </div>
+    }
   </details>
   @if(api.canWrite()){
-    <details class="panel">
+    <details class="panel" #intake (toggle)="intake.open && visitedIntake.set(true)">
       <summary>Submit information</summary>
+      @if(visitedIntake() || author() || receipt()){
       <form class="plan-form" (ngSubmit)="source() && submit(source()!)" #reportForm="ngForm">
         <label>Reporting source<select name="source" [ngModel]="author()" (ngModelChange)="choose($event)" required [disabled]="receive.busy()">
           <option value="">Choose an authorised source</option>
@@ -108,6 +111,7 @@
           </div>
         }
       </form>
+      }
     </details>
   }
 </div>

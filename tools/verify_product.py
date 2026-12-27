@@ -1,5 +1,6 @@
 """Check saved observations and task coverage. No network, mutation or release approval."""
 
+import hashlib
 import json
 import math
 import re
@@ -50,6 +51,7 @@ def inventory():
         "docs/test-rounds/engineering-handoff.md",
         "docs/test-rounds/scene-focus.md",
         "docs/test-rounds/integrated-verification.md",
+        "docs/test-rounds/software-mvp.md",
     ):
         path = ROOT / name
         for dest in re.findall(r"\]\(([^)]+)\)", path.read_text("utf8")):
@@ -211,11 +213,102 @@ def integrated():
     print("Integrated simulation, signed recovery rehearsal and seven screenshots reconcile.")
 
 
+def software_mvp():
+    for label, trials in (
+        ("mixed", 100), ("scoped", 100), ("repeat", 250), ("directory", 250), ("grouped", 250),
+        ("pre", 250), ("pre-edge", 100), ("wal", 250), ("wal-edge", 250),
+        ("retest", 250), ("retest-edge", 250),
+    ):
+        name = f"information-latency-mvp-{label}"
+        profile(name)
+        test = load(name)
+        assert test["unit"] == "ms" and test["expected"] == len(test["samples"]) == trials * 5
+        assert {s["trial"] for s in test["samples"]} == set(range(trials))
+        assert test["browser"] and set(test["summary"]) == {
+            "ingestion", "processing", "persistence", "delivery", "visible", "total"
+        }
+
+    for suffix, seconds in (("", 1800), ("-wal", 120)):
+        soak = load("information-soak-mvp" + suffix)
+        assert soak["completed_seconds"] == soak["seconds"] == seconds
+        assert soak["offered_per_second"] == 50 and 0 <= soak["late_cycles"] <= seconds
+        assert soak["verified_batches"] == 2 * seconds
+        assert soak["verified_receipts"] == soak["acknowledgements"] == seconds * 50
+        assert soak["records"] == min(seconds * 25, 10000)
+        assert soak["conflicts"] == min(seconds, 400) * 13
+        assert soak["seq"] == 2 + soak["verified_receipts"] == soak["resumed_seq"] - 1
+        assert soak["reopened"] and soak["replayed"] == 25
+        assert math.isclose(soak["durable_per_s"], soak["verified_receipts"] / soak["elapsed_s"])
+        assert len(soak["resources"]) == seconds // 30 + 1
+        assert all(s["rss"] > 0 and s["store"] > 0 for s in soak["resources"])
+        assert soak["read_ms"]["samples"] == soak["cycle_s"]["samples"] == seconds
+        assert all(t["samples"] == seconds * 2 for t in soak["write_ms"].values())
+
+        burst = load("information-scale-mvp" + suffix)["burst"]
+        assert burst["target_events_per_s"] == 100000 and burst["offered_seconds"] == 10
+        batches = burst["successful_batch_timings"]
+        assert burst["durable"] == 1000 * len(batches)
+        in_time = sum(b["acknowledged_at_s"] <= burst["offered_seconds"] for b in batches)
+        assert burst["acknowledged_in_window"] == 1000 * in_time
+        assert burst["met_offered_rate"] == (burst["acknowledged_in_window"] == burst["scheduled"])
+
+    for name in ("disconnected-mvp-pre", "disconnected-mvp"):
+        ev = load(name)
+        assert ev["verified_stores"] == 2 and ev["guarded_python_processes"] >= 7
+        assert ev["unexpected_socket_denials"] == 0 and ev["served"]["schema"] == ev["schema"]
+        assert ev["records"] == ev["duplicate_receipts_after_restore"] == sum(ev["counts"].values()) == 12
+        assert ev["sequence"] == 13 and ev["signed_files"] > ev["served"]["assets"] > 0
+        assert ev["served"]["worker"] == "running" and ev["limits"]
+        assert set(ev["empty_client_caches_before_and_after"]) == {
+            "UV_CACHE_DIR", "PIP_CACHE_DIR", "NPM_CONFIG_CACHE", "XDG_CACHE_HOME"
+        }
+        assert {
+            "original unchanged", "both logical database contents", "restored login and projection",
+            "planner denied administration before and after recovery", "installed release after restart",
+        } <= set(ev["verified"])
+
+    resumed = load("information-scale-mvp-restart")
+    assert resumed["midway"]["integrity"] and resumed["midway"]["entities"] == 50050
+    assert resumed["midway"]["receipts"] == 50051 and resumed["midway"]["seconds_including_checks"] > 0
+    assert resumed["move_counts"] == [399, 351, 250] and resumed["duplicate_move"] == 1
+    assert resumed["reconciled"]["integrity"] and resumed["reconciled"]["entities"] == 100100
+    assert resumed["reconciled"]["receipts"] + 1 == resumed["reopened"]["seq"]
+    assert resumed["reconciled"]["batches"] == (
+        len(resumed["samples"]) + 1 + len(resumed["burst"]["successful_batch_timings"])
+    )
+
+    study = load("schedule-v2-mvp")
+    assert study["synthetic_only"] and not study["independent_validation"]
+    assert study["model"]["version"] == "schedule-logit-2"
+    for model, key in ((study["model"], "model_sha256"), (load("schedule-model")["model"], "predecessor_sha256")):
+        raw = json.dumps(model, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+        assert hashlib.sha256(raw).hexdigest() == study[key]
+    scores = study["results"]
+    overall = scores["all"]
+    assert overall["cases"] == 2160 and overall["groups"] == 1080
+    assert len(study["case_digests"]) == 3 and str(study["model"]["seed"]) not in study["case_digests"]
+    for cohort in scores.values():
+        for model in ("v1", "v2"):
+            assert math.isclose(cohort[model]["accuracy"], cohort[model]["correct"] / cohort["cases"])
+        assert math.isclose(cohort["brier_improvement"], cohort["v1"]["brier"] - cohort["v2"]["brier"])
+        assert cohort["paired_group_95"][0] <= cohort["brier_improvement"] <= cohort["paired_group_95"][1]
+    for groups in (study["case_digests"], ("service", "readiness", "allocation")):
+        assert sum(scores[g]["cases"] for g in groups) == overall["cases"]
+        for model in ("v1", "v2"):
+            assert sum(scores[g][model]["correct"] for g in groups) == overall[model]["correct"]
+            weighted = sum(scores[g][model]["brier"] * scores[g]["cases"] for g in groups)
+            assert math.isclose(weighted / overall["cases"], overall[model]["brier"])
+    print("Software MVP load, recovery, replay and paired synthetic model observations reconcile.")
+
+
 def measurements():
     for name in (
         "information-scale",
         "information-scale-c9b78cf",
         "information-scale-flow",
+        "information-scale-mvp",
+        "information-scale-mvp-wal",
+        "information-scale-mvp-restart",
         "information-load-initial",
         "information-load",
         "information-load-batched",
@@ -265,5 +358,6 @@ if __name__ == "__main__":
         profile(f"information-latency-e81e2d0-{run}")
     profile("information-latency-c9b78cf")
     integrated()
+    software_mvp()
     measurements()
     print("Saved evidence reconciles. Human and performance gates remain open.")

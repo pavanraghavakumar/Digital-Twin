@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Digital Twin · Acceptance review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6fb;color:#112943;font:16px/1.5 system-ui,sans-serif}
+main,header>div{max-width:1100px;margin:auto;padding:1.4rem}
+header{background:#08253e;color:white;border-bottom:4px solid #13cbdf}
+header b{color:#57efed;letter-spacing:.08em;font-size:.82rem}
+h1,h2,p{margin:.35rem 0}h1{font-size:clamp(1.5rem,4vw,2.1rem)}h2{font-size:1.1rem}
+label{display:grid;gap:.3rem;font-size:.9rem;font-weight:600}
+input,select,button{min-width:0;width:100%;padding:.6rem;border:1px solid #8096ad;border-radius:.4rem;background:white;color:inherit;font:inherit}
+button{width:auto;background:#074875;border-color:#074875;color:white;cursor:pointer}
+button:hover{background:#08648a}
+:focus-visible{outline:3px solid #0098ad;outline-offset:3px}
+.toolbar,.fields{display:grid;gap:1rem;grid-template-columns:1fr 1fr;align-items:end}
+.toolbar{grid-template-columns:2fr 1fr auto auto}
+.meta,.count{color:#456179;margin:.55rem 0;font-size:.91rem}
+#message{font-weight:bold;margin:.5rem 0;color:#734700}
+article{background:#fff;border:1px solid #cbd8e8;border-radius:.6rem;padding:1rem;margin:1rem 0;overflow-wrap:anywhere}
+section{padding:1rem 0;border-top:1px solid #dae4ef}
+.fields{grid-template-columns:minmax(10em,1fr) 3fr;margin-top:.65rem}
+section[data-value="Blocked"],section[data-value="Failed"]{border-left:4px solid #ba5110;padding-left:.7rem}
+section[data-value="Observed"]{border-left:4px solid #08776b;padding-left:.7rem}
+@media(max-width:670px){.fields,.toolbar{grid-template-columns:1fr}main,header>div{padding:1rem}}
+@media print{.toolbar,button,#message{display:none}body,header{background:white;color:black}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div><b>AIMI LABS · DIGITAL TWIN</b><h1>Software MVP acceptance review</h1>
+<p>Check the build offline. Keep a separate draft per reviewer and build. This worksheet cannot approve a release or change GitHub.</p></div></header>
+<main>
+<p>Record each result and a redacted evidence reference. Keep names, secrets and private records out of the draft. Save before closing this page.</p>
+<p class="meta">The list includes every open delivery check. Master tracker #107 is separate. The MVP uses software only. Independent reviews stay open until verified.</p>
+<div class="toolbar">
+<label>Find an issue or requirement<input id="query" type="search" placeholder="Try #116 or recovery"></label>
+<label>Result<select id="filter"><option>All results</option></select></label>
+<button id="load">Open draft</button><input type="file" id="file" accept=".json" hidden>
+<button id="save">Save draft</button>
+</div>
+<p id="message" role="alert"></p>
+<div class="count" id="count" aria-live="polite"></div>
+<div id="tasks"></div>
+</main>
+<script>
+'use strict';
+const revision='__REVISION__';
+const tasks=__ISSUES__;
+const byId=id=>document.getElementById(id);
+const choices=['Not run','Observed','Failed','Blocked'];
+const fields=new Map();
+function node(parent,tag,text){
+  const element=document.createElement(tag);
+  if(text!==undefined)element.textContent=text;
+  parent.append(element);
+  return element;
+}
+function options(select){for(const choice of choices)node(select,'option',choice)}
+options(byId('filter'));
+for(const task of tasks){
+  const article=node(byId('tasks'),'article');
+  const title='#'+task.number+' · '+task.title;
+  node(article,'h2',title);
+  const links=list=>list.map(id=>'#'+id).join(', ')||'None';
+  node(article,'div','Step '+task.step+' · Dependencies '+links(task.dependencies)+' · Entry gates '+links(task.entry_gates)).className='meta';
+  task.criteria.forEach((text,i)=>{
+    const id=task.number+'.'+(i+1);
+    const row=node(article,'section');
+    node(row,'p',(i+1)+'. '+text);
+    const controls=node(row,'div');controls.className='fields';
+    const select=node(node(controls,'label','Result · '+id),'select');
+    options(select);
+    const ref=node(node(controls,'label','Evidence reference or reason · '+id),'input');
+    ref.maxLength=250;
+    fields.set(id,{row,select,ref,issue:'#'+task.number,search:(title+' '+text).toLowerCase()});
+  });
+}
+function refresh(){
+  const query=byId('query').value.trim().toLowerCase();
+  const filter=byId('filter');
+  let visible=0,recorded=0,missing=0;
+  for(const {row,select,ref,issue,search} of fields.values()){
+    row.dataset.value=select.value;
+    const match=/^#\d+$/.test(query)?issue===query:search.includes(query);
+    row.hidden=!match||(filter.selectedIndex>0&&filter.value!==select.value);
+    if(!row.hidden)visible++;
+    if(select.selectedIndex>0){if(ref.value.trim())recorded++;else missing++}
+  }
+  for(const article of document.querySelectorAll('article'))article.hidden=!article.querySelector('section:not([hidden])');
+  byId('count').textContent=tasks.length+' issues · '+visible+' of '+fields.size+' checks shown · '+recorded+' with results and references · '+missing+' missing references';
+}
+let dirty=false;
+byId('tasks').oninput=()=>{dirty=true;byId('message').textContent='';refresh()};
+byId('query').oninput=refresh;byId('filter').onchange=refresh;
+byId('save').onclick=()=>{
+  const results=Object.fromEntries(Array.from(fields,([id,v])=>[id,[v.select.value,v.ref.value]]));
+  const file=new Blob([JSON.stringify({revision,results},null,2)],{type:'application/json'});
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(file);link.download='digital-twin-review.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+  byId('message').textContent='Draft export requested. Check the downloaded file before leaving.';
+  dirty=false;
+};
+byId('load').onclick=()=>{
+  if(!dirty||confirm('Replace the current unsaved notes with a saved draft?'))byId('file').click();
+};
+byId('file').onchange=async event=>{
+  const file=event.target.files[0];event.target.value='';
+  if(!file)return;
+  try{
+    if(file.size>1000000)throw Error();
+    const draft=JSON.parse(await file.text());
+    if(draft.revision!==revision||Object.keys(draft.results).length!==fields.size)throw Error();
+    for(const id of fields.keys()){
+      const pair=draft.results[id];
+      if(!Array.isArray(pair)||pair.length!==2||!choices.includes(pair[0])||typeof pair[1]!=='string'||pair[1].length>250)throw Error();
+    }
+    for(const [id,v] of fields)[v.select.value,v.ref.value]=draft.results[id];
+    dirty=false;byId('message').textContent='Draft restored.';refresh();
+  }catch{byId('message').textContent='Cannot open that draft. Check the file and issue revision. Existing notes are unchanged.'}
+};
+window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=true}});
+refresh();
+</script>
+</body>
+</html>

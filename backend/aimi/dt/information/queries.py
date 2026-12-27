@@ -8,7 +8,7 @@ from aimi.core.http.operations import decode_cursor, encode_cursor
 from aimi.core.http.operations import utc_iso as format_time
 
 from ..picture.common import checksum, invalid, missing
-from .fusion import source
+from .fusion import source, source_directory
 from .storage import MAX_BACKLOG
 
 
@@ -52,6 +52,28 @@ def small_page(j, rows, paging):
         items=items,
         total=len(rows),
         next_cursor=token(items[-1]["id"]) if len(rows) > start + len(items) else None,
+    )
+
+
+def sources(j, paging):
+    # Preserve the original ID cursor format. Codes are unique per generation.
+    last, token = cursor(j, paging, j.seq)
+    code = ""
+    if last:
+        anchor = j.db.execute(
+            "SELECT code FROM info_source WHERE generation=? AND id=?", (j.g, last)
+        ).fetchone()
+        if not anchor:
+            raise invalid("cursor", "Refresh this list.")
+        code = anchor[0]
+    rows = j.db.execute(
+        "SELECT * FROM info_source WHERE generation=? AND code>? ORDER BY code LIMIT ?",
+        (j.g, code, paging[0] + 1),
+    ).fetchall()
+    items = source_directory(j, rows[: paging[0]])
+    total = j.db.execute("SELECT count(*) FROM info_source WHERE generation=?", (j.g,)).fetchone()[0]
+    return dict(
+        items=items, total=total, next_cursor=token(items[-1]["id"]) if len(rows) > paging[0] else None
     )
 
 

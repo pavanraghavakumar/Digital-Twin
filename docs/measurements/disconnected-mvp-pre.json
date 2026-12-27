@@ -1,0 +1,50 @@
+{
+  "started_utc": "2026-12-27T15:03:36.274163+00:00",
+  "finished_utc": "2026-12-27T15:06:10.357132+00:00",
+  "release_manifest_sha256": "06a1af3c9575c6cae905a66cb45ba6f24e0bc641a270fb7ece31fc086c8b991c",
+  "signed_files": 1681,
+  "schema": "v24_analysis",
+  "verified_stores": 2,
+  "served": {
+    "schema": "v24_analysis",
+    "worker": "running",
+    "feed": "paused",
+    "routes": 120,
+    "assets": 113,
+    "entry_sha256": "b24741ace7014a4077e036d2bf9d8cdbf8abfbca3f5149a3344e5a8592766c79",
+    "assets_sha256": "4bfa5704f31a009a5c454582818cd7d1cb7438418bf37c3e89bd41893dd3a12e"
+  },
+  "records": 12,
+  "duplicate_receipts_after_restore": 12,
+  "sequence": 13,
+  "counts": {
+    "available": 4,
+    "limited": 4,
+    "unavailable": 4,
+    "unknown": 0
+  },
+  "verified": [
+    "empty client package caches",
+    "Python loopback checks on client, installer, recovery, launchers, API, worker and feed",
+    "installation",
+    "login and password rotation",
+    "worker and feed",
+    "encrypted backup rehearsal",
+    "empty scratch after rehearsal",
+    "original unchanged",
+    "both logical database contents",
+    "restored login and projection",
+    "planner denied administration before and after recovery",
+    "duplicate submission retained every original receipt and sequence",
+    "installed release after restart"
+  ],
+  "empty_client_caches_before_and_after": [
+    "UV_CACHE_DIR",
+    "PIP_CACHE_DIR",
+    "NPM_CONFIG_CACHE",
+    "XDG_CACHE_HOME"
+  ],
+  "guarded_python_processes": 16,
+  "unexpected_socket_denials": 0,
+  "limits": "One host, local build cache, temporary keys and synthetic records. Python socket checks do not attest native code, OS network isolation, hardware, key custody or independent review."
+}

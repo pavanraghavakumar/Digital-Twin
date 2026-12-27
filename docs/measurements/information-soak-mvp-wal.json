@@ -1,0 +1,107 @@
+{
+  "started": "2026-12-27T15:17:33.009346+00:00",
+  "host": "Windows-11-10.0.26300-SP0",
+  "cores": 2,
+  "ram_bytes": 8379490304,
+  "workload": "Loopback HTTP, one planner in two sessions, one reviewer, synthetic records only",
+  "seconds": 120,
+  "offered_per_second": 50,
+  "resources": [
+    {
+      "second": 0,
+      "rss": 211271680,
+      "store": 3624528
+    },
+    {
+      "second": 30,
+      "rss": 217518080,
+      "store": 10914536
+    },
+    {
+      "second": 60,
+      "rss": 218460160,
+      "store": 17294744
+    },
+    {
+      "second": 90,
+      "rss": 198918144,
+      "store": 23662784
+    },
+    {
+      "second": 120,
+      "rss": 187310080,
+      "store": 29920088
+    }
+  ],
+  "target": "Paced endurance and recovery. This does not measure maximum capacity.",
+  "code": {
+    "tools/soak_information.py": "38668260c60e3e94439350fcc7d519202d19af25d3f7f69dda035a642550d144",
+    "tools/scale_information.py": "46c69679a8ff666fa19e538db2375020d16867093aee5ecffc0a86cbd745f311",
+    "backend/aimi/dt/information/__init__.py": "20dbfad936dd21e7989eb475ed2950e70ef09cf0c6959bb840a75b7fa16f0cb5",
+    "backend/aimi/dt/information/connections.py": "64c453c9e08fd425415fed08d5ddf050a64c567ce2ebd1c833931e445f28cf67",
+    "backend/aimi/dt/information/fusion.py": "3f585324ff8e9bbe4a02719194b70478d8e28e461659d2e8a0fb7e2ec0640be3",
+    "backend/aimi/dt/information/models.py": "f612ed7393a411975ad16a1b8665e7e54786bd3aecefea835d7c691a62ada0d9",
+    "backend/aimi/dt/information/queries.py": "f3c452824652a8290cd408d69161efa8217a555869772ba7aa75015baf17e90e",
+    "backend/aimi/dt/information/routes.py": "8aba0268f755031f0baef3bff768880be9b52d737b5fb1c4bc403996385a6573",
+    "backend/aimi/dt/information/storage.py": "c677164f9ddf73328eb86aeac02bfc96a2cb82ae1594991427a3f7bbd3615642",
+    "backend/aimi/dt/information/stream.py": "6d64dc17eb784cc864d4cb81a83ba167db852de6033f8f60489ff2c87fcde33f"
+  },
+  "completed_seconds": 120,
+  "acknowledgements": 6000,
+  "elapsed_s": 120.0005410000449,
+  "late_cycles": 0,
+  "cycle_s": {
+    "samples": 120,
+    "median": 0.05602720001479611,
+    "p95": 0.12684140005148947,
+    "p99": 0.3431564000202343,
+    "maximum": 0.6743815000518225
+  },
+  "retries": 0,
+  "read_ms": {
+    "samples": 120,
+    "median": 38.3146,
+    "p95": 69.2247,
+    "p99": 187.9043,
+    "maximum": 192.5055
+  },
+  "write_ms": {
+    "intake": {
+      "samples": 240,
+      "median": 20.19045,
+      "p95": 45.8719,
+      "p99": 104.4325,
+      "maximum": 255.5927
+    },
+    "processing": {
+      "samples": 240,
+      "median": 10.61025,
+      "p95": 26.4986,
+      "p99": 104.8808,
+      "maximum": 180.1825
+    },
+    "persistence": {
+      "samples": 240,
+      "median": 2.87645,
+      "p95": 8.3066,
+      "p99": 64.3531,
+      "maximum": 159.4227
+    },
+    "http": {
+      "samples": 240,
+      "median": 42.036500000000004,
+      "p95": 99.6324,
+      "p99": 293.0947,
+      "maximum": 637.1044
+    }
+  },
+  "records": 3000,
+  "conflicts": 1560,
+  "seq": 6002,
+  "verified_receipts": 6000,
+  "verified_batches": 240,
+  "replayed": 25,
+  "reopened": true,
+  "resumed_seq": 6003,
+  "durable_per_s": 49.99977458433087
+}

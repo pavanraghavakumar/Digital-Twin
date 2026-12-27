@@ -1,5 +1,7 @@
 # Offline schedule and paired-case measurements
 
+**27 December 2026 ? Software MVP.** The schedule model below is the historical v1 baseline. See [v2 measurements](schedule-v2-mvp.json) and the [paired comparison](../test-rounds/software-mvp.md#models) for current synthetic evidence.
+
 These synthetic engineering runs were measured on 26 December 2026 IST. Use [raw stage timings](simulation.csv), [workload summaries and hashes](simulation.json) and [held-out predictions](schedule-model.json) to inspect the observations. The files contain no credentials, operator identities or private observations.
 
 ## Measured boundaries

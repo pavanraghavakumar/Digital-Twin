@@ -79,6 +79,28 @@ describe('operational updates in a scoped session',()=>{
     http.verify({ignoreCancelled:true});
   });
 
+  it('keeps a closed directory lightweight but preserves the open form and selected source across toggles',async()=>{
+    online();
+    const root:HTMLElement=fixture.nativeElement;
+    const [directory,intake]=Array.from(root.querySelectorAll<HTMLDetailsElement>('app-info-intake details'));
+    const toggle=(panel:HTMLDetailsElement,open:boolean)=>{
+      panel.open=open;panel.dispatchEvent(new Event('toggle'));render();
+    };
+    expect(directory!.querySelector('[data-source]')).toBeNull();
+    expect(intake!.querySelector('form')).toBeNull();
+    toggle(directory!,true);
+    expect(directory!.querySelector('[data-source]')).not.toBeNull();
+    toggle(intake!,true);
+    // NgForm registers a newly mounted NgModel in the next microtask.
+    await fixture.whenStable();
+    const select=intake!.querySelector<HTMLSelectElement>('select[name=source]')!;
+    expect(select.options).toHaveLength(2);
+    select.value=source.id;select.dispatchEvent(new Event('change'));render();
+    toggle(intake!,false);toggle(intake!,true);
+    expect(intake!.querySelector('select[name=source]')).toBe(select);
+    expect(fixture.debugElement.query(By.directive(IntakeComponent)).componentInstance.author()).toBe(source.id);
+  });
+
   it('applies an authorised directory without a second fetch and never rolls back a newer source',()=>{
     const stream=online();
     const intake:IntakeComponent=fixture.debugElement.query(By.directive(IntakeComponent)).componentInstance;
@@ -108,6 +130,47 @@ describe('operational updates in a scoped session',()=>{
     request('sources').flush(sources);
     request('snapshot').flush(snapshot(2));render();
     expect(Transport.current).not.toBe(stream);
+  });
+
+  it('resynchronises every view before applying a packet with contradictory row and summary states',()=>{
+    const stream=online();
+    const root:HTMLElement=fixture.nativeElement;
+    const row=root.querySelector<HTMLButtonElement>('.record-row[data-key="first"]')!;
+    row.focus();
+    const bad=snapshot(2);
+    bad.items[0]={...bad.items[0]!,status:'unavailable'};
+    stream.receive({...change(2,['first']),snapshot:bad});
+    expect(stream.closed).toBe(true);
+    expect(page.channel.state()).toBe('resync');
+    expect(page.view.value()?.seq).toBe(1);
+    expect(row.dataset['status']).toBe('available');
+    expect(root.querySelector('.map-point[data-key="first"]')?.getAttribute('data-status')).toBe('available');
+    request('sources').flush({...sources,seq:2});
+    request('snapshot').flush({...bad,counts:{available:1,unavailable:1}});render();
+    expect(Transport.current.url).toContain('after=2');
+    expect(row.dataset['status']).toBe('unavailable');
+    expect(document.activeElement).toBe(row);
+  });
+
+  it('keeps a newer receipt and its freshness state when a refresh returns older information',()=>{
+    const fresh={...snapshot(3),as_of_at:'2026-12-26T08:00:02Z',server_at:'2026-12-26T08:00:02Z',stale:1};
+    fresh.items[0]={...fresh.items[0]!,freshness:'stale'};
+    begin().flush(fresh);render();
+    for(const older of [snapshot(2),snapshot(3)]){
+      const stream=Transport.current;
+      stream.onopen?.();
+      page.refresh();
+      request('snapshot').flush(older);render();
+      expect(stream.closed).toBe(true);
+      expect(page.view.state()).toBe('stale');
+      expect(page.view.value()).toEqual(fresh);
+      expect(page.view.problem()?.code).toBe('INVALID_RESPONSE');
+      vi.advanceTimersByTime(500);
+      request('sources').flush({...sources,seq:3});
+      request('snapshot').flush(fresh);render();
+      expect(Transport.current.url).toContain('after=3');
+      expect(page.view.state()).toBe('ready');
+    }
   });
 
   it('renders a complete packet immediately, cancels older reads and follows a transferred selection',()=>{
@@ -425,5 +488,20 @@ describe('operational updates in a scoped session',()=>{
     expect(()=>verifiedSnapshot({...good,items:[good.items[0]!,good.items[0]!]},null)).toThrow();
     expect(()=>verifiedSnapshot({...good,items:[point('future','C',3)]},null)).toThrow();
     expect(()=>verifiedSnapshot({...good,replay:true},null)).toThrow();
+  });
+
+  it('checks unique business keys, local coordinates and the bounds of paginated totals',()=>{
+    const good=snapshot(2), first=good.items[0]!, second=good.items[1]!;
+    for(const row of [
+      {...second,business_key:first.business_key}, {...second,x_m:null}, {...second,y_m:Infinity},
+      {...second,x_m:1_000_001}, {...second,version:-1}, {...second,area:''},
+    ])expect(()=>verifiedSnapshot({...good,items:[first,row]},null)).toThrow();
+    expect(()=>verifiedSnapshot({...good,stale:1},null)).toThrow();
+    expect(()=>verifiedSnapshot({...good,conflicts:1},null)).toThrow();
+    const page={...good,total:5,counts:{available:2,unknown:3},stale:3,conflicts:2,next_cursor:'next'};
+    expect(verifiedSnapshot(page,null)).toBe(page);
+    expect(()=>verifiedSnapshot({...page,stale:4},null)).toThrow();
+    expect(()=>verifiedSnapshot({...page,counts:{available:1,unknown:4}},null)).toThrow();
+    expect(()=>verifiedSnapshot({...page,counts:{available:2,unknown:2}},null)).toThrow();
   });
 });

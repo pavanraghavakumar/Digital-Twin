@@ -11,28 +11,9 @@ import { LabelPipe, Query } from '../api';
 import { QueryStatusComponent, View } from '../planning/state';
 import { EvidenceComponent } from './evidence';
 import { IntakeComponent } from './intake';
+import { olderThan, project, verifiedSnapshot } from './projection';
 import { InformationApi, InformationChannel, params, statuses } from './service';
-
-export function verifiedSnapshot(data:GetInformationSnapshotResponse,replay:number|null){
-  if(data.replay!==(replay!==null) || data.as_of_seq!==(replay??data.seq) || data.as_of_seq>data.seq ||
-    !Number.isFinite(Date.parse(data.as_of_at)) || !Array.isArray(data.items) || !Array.isArray(data.areas) ||
-    !Number.isSafeInteger(data.total) || data.total<data.items.length || !data.counts ||
-    (data.next_transition_at!=null && !Number.isFinite(Date.parse(data.next_transition_at))) ||
-    data.items.some(r=>!r?.id || !r.business_key || !statuses.includes(r.status) ||
-      !Number.isSafeInteger(r.seq) || r.seq<0 || r.seq>data.as_of_seq) ||
-    new Set(data.items.map(r=>r.id)).size!==data.items.length)throw new InvalidPayload();
-  return data;
-}
-
-export function project(items:Entry[],area:string) {
-  const located=items.filter(r=>r.x_m!=null && r.y_m!=null && r.area===area);
-  if (!located.length)return [];
-  const xs=located.map(r=>r.x_m!), ys=located.map(r=>r.y_m!);
-  const x=Math.min(...xs),y=Math.min(...ys);
-  const w=Math.max(...xs)-x,h=Math.max(...ys)-y;
-  const scale=Math.min(88/(w||1),76/(h||1));
-  return located.map(row=>({row,left:50+(row.x_m!-x-w/2)*scale,top:50-(row.y_m!-y-h/2)*scale}));
-}
+export { project, verifiedSnapshot } from './projection';
 
 @Component({
   selector:'app-information',providers:[InformationApi],
@@ -55,9 +36,13 @@ export class InformationPageComponent {
   readonly rowHeight=72;
   readonly pages:string[]=[];
   readonly query=computed(()=>params({...this.filter(),cursor:this.cursor(),limit:200,as_of_seq:this.replay()}));
-  readonly view=new View(()=>{
+  readonly view:View<GetInformationSnapshotResponse>=new View(()=>{
     const replay=this.replay();
-    return this.api.read<GetInformationSnapshotResponse>('/snapshot',this.query()).pipe(map(data=>verifiedSnapshot(data,replay)));
+    return this.api.read<GetInformationSnapshotResponse>('/snapshot',this.query()).pipe(map(data=>{
+      verifiedSnapshot(data,replay);
+      if(olderThan(data,this.view.value()))throw new InvalidPayload();
+      return data;
+    }));
   },
     ()=>JSON.stringify(this.query()));
   readonly channel=new InformationChannel(this.api,()=>this.replay()===null ? this.view.value()?.seq??null : null,event=>{
@@ -111,9 +96,8 @@ export class InformationPageComponent {
       const snapshot=event?.snapshot, previous=this.view.value();
       if(event && previous && !previous.replay && event.seq<previous.seq)return;
       if(snapshot && previous && !previous.replay && !this.cursor() && !Object.keys(this.filter()).length &&
-          !snapshot.next_cursor && Array.isArray(snapshot.items) && snapshot.items.length===snapshot.total && snapshot.total<=this.inlineLimit){
-        try{verifiedSnapshot(snapshot,null);}catch{this.refresh();return;}
-        if(snapshot.seq===previous.seq && Date.parse(snapshot.as_of_at)<Date.parse(previous.as_of_at))return;
+          snapshot.next_cursor===null && snapshot.items.length===snapshot.total && snapshot.total<=this.inlineLimit){
+        if(olderThan(snapshot,previous))return;
         // A complete projection supersedes even an in-flight GET. Snapshot.load
         // cancels the older subscription so its late response cannot roll us back.
         this.pending=false;

@@ -32,9 +32,15 @@ LAUNCHER = """import os,sys
 from pathlib import Path
 base=Path(__file__).resolve().parent
 paths=[str(base/'backend'),str(base/'lib')]
+rehearse=sys.argv[1:2]==['--rehearse-loopback']
+if rehearse:
+    del sys.argv[1]
+    paths.insert(0,str(base/'rehearsal'))
 sys.path[:0]=paths
 sys.dont_write_bytecode=True
 os.environ.update(PYTHONPATH=os.pathsep.join(paths),PYTHONNOUSERSITE='1',PYTHONDONTWRITEBYTECODE='1',PYTHONSAFEPATH='1')
+if rehearse:
+    import sitecustomize
 from aimi.cli import main
 if __name__=='__main__':
     raise SystemExit(main())
@@ -153,6 +159,10 @@ def prepare(destination, secret, *, allow_download=False):
             if directory.is_dir() and directory.resolve().is_relative_to(base.resolve()):
                 shutil.rmtree(directory)
         (base / "launch.py").write_text(LAUNCHER, "utf8")
+        # The isolated entry point imports this explicitly only during a drill.
+        # Its Python service children then load the same signed startup hook.
+        (base / "rehearsal").mkdir()
+        shutil.copyfile(Path(__file__).with_name("rehearsal_guard.py"), base / "rehearsal/sitecustomize.py")
         sign(base, secret)
         base.rename(destination)
 

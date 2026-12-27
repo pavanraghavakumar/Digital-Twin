@@ -11,9 +11,10 @@ import json
 import sys
 from collections import Counter
 from datetime import UTC, datetime
+from math import sqrt
 from pathlib import Path
 from random import Random
-from statistics import fmean
+from statistics import NormalDist, fmean
 from typing import Annotated, Literal
 
 import httpx
@@ -37,6 +38,7 @@ Time = Annotated[str, Field(max_length=32)]
 ACTIONS = ("idle", "wait", "submit_one", "submit_pair")
 SAMPLES = 1000
 SEED = 118109
+Z95 = NormalDist().inv_cdf(0.975)
 DEMOS = {"EX-NORTH-01", "EX-YARD-01", "EX-AIR-01", "EX-PORT-01", "EX-LANTERN-01"}
 
 
@@ -298,8 +300,9 @@ def queue_prediction(p, b, data, at):
     row = AdversaryResult.model_validate(data)
     require(
         row.status == "succeeded"
-        and row.model_version == p.model_version
-        and row.engine_version == p.engine
+        and row.model_version == row.model.model_version == p.model_version
+        and row.model_sha256 == row.model.model_sha256 == p.model_sha256
+        and row.engine_version == row.model.engine_version == p.engine
         and instant(row.baseline_xt) == at,
         "QUEUE_PIN",
     )
@@ -530,7 +533,12 @@ def prediction(client, p, episode):
     check_baseline(baseline, at)
     replay = get(path + "replay" if is_queue else path)
     # Only the transport sequence may advance between two independent reads.
-    require(row == {**replay, "seq": row["seq"]}, "REPLAY_CHANGED")
+    require(
+        type(replay.get("seq")) is int
+        and replay["seq"] >= row["seq"]
+        and row == {**replay, "seq": row["seq"]},
+        "REPLAY_CHANGED",
+    )
     result = (queue_prediction if is_queue else schedule_prediction)(p, b, row, at)
     return result, None if is_queue else instant(row["deadline_xt"])
 
@@ -544,7 +552,14 @@ def queue_scores(rows, majority):
             n = sum(counts[action, cls] for cls in ACTIONS)
             calls = sum(counts[cls, action] for cls in ACTIONS)
             table[action] = dict(
-                n=n, precision=tp / max(calls, 1), recall=tp / max(n, 1), f1=2 * tp / max(n + calls, 1)
+                n=n,
+                predicted=calls,
+                true_positives=tp,
+                precision=tp / calls if calls else None,
+                recall=tp / n if n else None,
+                # Preserve the locked four-class macro average even in draws
+                # where a class has neither an observation nor a prediction.
+                f1=2 * tp / max(n + calls, 1),
             )
         return fmean(row["f1"] for row in table.values()), table, counts
 
@@ -575,42 +590,128 @@ def schedule_scores(rows, rate):
     )
 
 
+def wilson_95(successes, n):
+    """Pointwise interval on a proportion of independent episodes, including 0/n and n/n."""
+    if not n:
+        return None
+    centre = successes + Z95**2 / 2
+    half = Z95 * sqrt(successes * (n - successes) / n + Z95**2 / 4)
+    denominator = n + Z95**2
+    return [
+        (centre - half) / denominator if successes else 0.0,
+        (centre + half) / denominator if successes != n else 1.0,
+    ]
+
+
+def descriptive_accuracy(rows, comparator, queue):
+    """Classify only for reporting. Never feed an accuracy cutoff into ranking or acceptance."""
+    n = len(rows)
+
+    def summary(correct):
+        return dict(correct=correct, n=n, fraction=correct / n, wilson_95=wilson_95(correct, n))
+
+    if queue:
+        hits = sum(truth == guess for truth, guess, _ in rows)
+        baselines = dict(
+            majority=summary(sum(truth == comparator for truth, _, _ in rows)),
+            single=summary(sum(truth == simple for truth, _, simple in rows)),
+        )
+    else:
+        hits = sum((truth == "met") == (guess >= 0.5) for truth, guess, _ in rows)
+        baselines = dict(
+            constant=summary(sum((truth == "met") == (comparator >= 0.5) for truth, _, _ in rows))
+        )
+    return dict(
+        rule="exact_first_action" if queue else "met_if_score_at_least_0.5",
+        **summary(hits),
+        comparators=baselines,
+    )
+
+
+def paired_intervals(score, rows, comparator, fields):
+    # Draw a complete episode once, then compute the forecast and both
+    # comparators on exactly those indices. Retain only scalar statistics.
+    if len(rows) < 2:
+        return {field + "_95": None for field in fields}
+    rng = Random(SEED)
+    draws = {field: [] for field in fields}
+    for _ in range(SAMPLES):
+        sampled = score(rng.choices(rows, k=len(rows)), comparator)
+        for field, values in draws.items():
+            values.append(sampled[field])
+    for values in draws.values():
+        values.sort()
+    return {field + "_95": [values[24], values[974]] for field, values in draws.items()}
+
+
 def metrics(p, rows, comparator):
-    score = queue_scores if p.model == "queue" else schedule_scores
+    require(rows, "EMPTY_EVALUATION")
+    queue = p.model == "queue"
+    actions = ACTIONS if queue else ("met", "missed")
+    require(all(truth in actions for truth, _, _ in rows), "WRONG_TARGET")
+    if queue:
+        require(
+            comparator in ACTIONS
+            and all(guess in ACTIONS and simple in ACTIONS for _, guess, simple in rows),
+            "QUEUE_PREDICTION",
+        )
+    else:
+
+        def probability(value):
+            return type(value) in (int, float) and 0 <= value <= 1
+
+        require(
+            probability(comparator)
+            and all(probability(guess) and simple is None for _, guess, simple in rows),
+            "SCHEDULE_PREDICTION",
+        )
+    score = queue_scores if queue else schedule_scores
     stats = score(rows, comparator)
     counts = Counter(row[0] for row in rows)
-    actions = ACTIONS if p.model == "queue" else ("met", "missed")
-    supported = min(counts[key] for key in actions) >= p.minimum_per_outcome
-    rng = Random(SEED)
-    distribution = [score(rng.choices(rows, k=len(rows)), comparator) for _ in range(SAMPLES)]
-    for field in ("score", "improvement"):
-        ordered = sorted(v[field] for v in distribution)
-        stats[field + "_95"] = [ordered[24], ordered[974]]
-    meets = supported and stats["improvement"] >= p.minimum_improvement and stats["improvement_95"][0] > 0
-    if p.model == "queue":
+    underpowered = [key for key in actions if counts[key] < p.minimum_per_outcome]
+    fields = ("score", "improvement", "majority", "single") if queue else ("score", "improvement", "constant")
+    stats.update(paired_intervals(score, rows, comparator, fields))
+    meets = (
+        not underpowered
+        and stats["improvement"] >= p.minimum_improvement
+        and stats["improvement_95"] is not None
+        and stats["improvement_95"][0] > 0
+    )
+    if queue:
+        for item in stats["classes"].values():
+            item["precision_95"] = wilson_95(item["true_positives"], item["predicted"])
+            item["recall_95"] = wilson_95(item["true_positives"], item["n"])
         meets = (
             meets
             and stats["score"] >= p.minimum_macro_f1
-            and min(v["recall"] for v in stats["classes"].values()) >= p.minimum_recall
+            and all(
+                v["recall"] is not None and v["recall"] >= p.minimum_recall for v in stats["classes"].values()
+            )
         )
     else:
         stats["calibration"] = []
         for i in range(5):
             batch = [(v, t == "met") for t, v, _ in rows if min(int(v * 5), 4) == i]
             if batch:
+                met = sum(x[1] for x in batch)
                 stats["calibration"].append(
                     dict(
                         lower=i / 5,
                         upper=(i + 1) / 5,
                         n=len(batch),
                         mean_score=fmean(x[0] for x in batch),
-                        observed_rate=fmean(x[1] for x in batch),
+                        met=met,
+                        observed_rate=met / len(batch),
+                        observed_rate_95=wilson_95(met, len(batch)),
                     )
                 )
     return dict(
         n=len(rows),
         counts={key: counts[key] for key in actions},
-        sufficient_support=supported,
+        accuracy=descriptive_accuracy(rows, comparator, queue),
+        outcomes_below_minimum=underpowered,
+        sufficient_support=not underpowered,
+        bootstrap_replicates=SAMPLES if len(rows) >= 2 else 0,
         statistical_thresholds_met=meets,
         **stats,
     )
@@ -681,7 +782,7 @@ def evaluate(client, protocol_raw, protocol_sha256, read_references):
         metric=p.metric,
         analysis_count=len(analysis),
         excluded_count=p.excluded_count,
-        bootstrap=dict(seed=SEED, replicates=SAMPLES, unit="independent episode"),
+        bootstrap=dict(seed=SEED, replicates=SAMPLES, unit="independent episode", method="paired percentile"),
         overall=overall,
         slices={
             d: overall
@@ -695,6 +796,15 @@ def evaluate(client, protocol_raw, protocol_sha256, read_references):
             else metrics(p, [r for e, r in zip(held, rows, strict=True) if e.stratum == s], comparator)
             for s in strata
         },
+    )
+    # Keep separate slice results visible. A good overall score cannot establish
+    # support for a domain with no observations or an underpowered subgroup.
+    report["missing_domains"] = sorted(
+        set(("queue",) if p.model == "queue" else learned.DOMAINS) - set(domains)
+    )
+    report["all_reported_slices_supported"] = all(
+        item.get("sufficient_support") is True
+        for item in [overall, *report["slices"].values(), *report["strata"].values()]
     )
     check_authority(p)
     require(p.source_sha256 == source_pin(), "SOURCE_DIGEST")

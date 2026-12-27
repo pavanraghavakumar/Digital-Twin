@@ -1,0 +1,387 @@
+{
+  "started": "2026-12-27T14:39:09.860978+00:00",
+  "host": "Windows-11-10.0.26300-SP0",
+  "cores": 2,
+  "ram_bytes": 8379490304,
+  "workload": "Loopback HTTP, one planner in two sessions, one reviewer, synthetic records only",
+  "seconds": 1800,
+  "offered_per_second": 50,
+  "resources": [
+    {
+      "second": 0,
+      "rss": 210599936,
+      "store": 3640912
+    },
+    {
+      "second": 30,
+      "rss": 216334336,
+      "store": 13638104
+    },
+    {
+      "second": 60,
+      "rss": 154640384,
+      "store": 20653768
+    },
+    {
+      "second": 90,
+      "rss": 151154688,
+      "store": 26714968
+    },
+    {
+      "second": 120,
+      "rss": 119508992,
+      "store": 33468056
+    },
+    {
+      "second": 150,
+      "rss": 111415296,
+      "store": 39446760
+    },
+    {
+      "second": 180,
+      "rss": 111456256,
+      "store": 46183224
+    },
+    {
+      "second": 210,
+      "rss": 111841280,
+      "store": 52100488
+    },
+    {
+      "second": 240,
+      "rss": 111869952,
+      "store": 58820568
+    },
+    {
+      "second": 270,
+      "rss": 77864960,
+      "store": 64470176
+    },
+    {
+      "second": 300,
+      "rss": 84283392,
+      "store": 70782112
+    },
+    {
+      "second": 330,
+      "rss": 86908928,
+      "store": 76192928
+    },
+    {
+      "second": 360,
+      "rss": 84291584,
+      "store": 82570976
+    },
+    {
+      "second": 390,
+      "rss": 82587648,
+      "store": 88137680
+    },
+    {
+      "second": 420,
+      "rss": 86999040,
+      "store": 92798928
+    },
+    {
+      "second": 450,
+      "rss": 87429120,
+      "store": 96849872
+    },
+    {
+      "second": 480,
+      "rss": 88047616,
+      "store": 100589520
+    },
+    {
+      "second": 510,
+      "rss": 83054592,
+      "store": 104566736
+    },
+    {
+      "second": 540,
+      "rss": 71028736,
+      "store": 108437456
+    },
+    {
+      "second": 570,
+      "rss": 72314880,
+      "store": 112414672
+    },
+    {
+      "second": 600,
+      "rss": 76828672,
+      "store": 115855312
+    },
+    {
+      "second": 630,
+      "rss": 76959744,
+      "store": 119898064
+    },
+    {
+      "second": 660,
+      "rss": 76001280,
+      "store": 123826128
+    },
+    {
+      "second": 690,
+      "rss": 71827456,
+      "store": 127881168
+    },
+    {
+      "second": 720,
+      "rss": 73838592,
+      "store": 131289040
+    },
+    {
+      "second": 750,
+      "rss": 74342400,
+      "store": 135274448
+    },
+    {
+      "second": 780,
+      "rss": 76472320,
+      "store": 139198416
+    },
+    {
+      "second": 810,
+      "rss": 76677120,
+      "store": 143151056
+    },
+    {
+      "second": 840,
+      "rss": 72564736,
+      "store": 147132368
+    },
+    {
+      "second": 870,
+      "rss": 75169792,
+      "store": 151019472
+    },
+    {
+      "second": 900,
+      "rss": 76140544,
+      "store": 154841040
+    },
+    {
+      "second": 930,
+      "rss": 74555392,
+      "store": 158617552
+    },
+    {
+      "second": 960,
+      "rss": 134082560,
+      "store": 162602960
+    },
+    {
+      "second": 990,
+      "rss": 59494400,
+      "store": 166440912
+    },
+    {
+      "second": 1020,
+      "rss": 60055552,
+      "store": 169865168
+    },
+    {
+      "second": 1050,
+      "rss": 57614336,
+      "store": 174145488
+    },
+    {
+      "second": 1080,
+      "rss": 53440512,
+      "store": 177811408
+    },
+    {
+      "second": 1110,
+      "rss": 52350976,
+      "store": 181448656
+    },
+    {
+      "second": 1140,
+      "rss": 53198848,
+      "store": 185069520
+    },
+    {
+      "second": 1170,
+      "rss": 47906816,
+      "store": 189284304
+    },
+    {
+      "second": 1200,
+      "rss": 46399488,
+      "store": 192958416
+    },
+    {
+      "second": 1230,
+      "rss": 41402368,
+      "store": 196562896
+    },
+    {
+      "second": 1260,
+      "rss": 46624768,
+      "store": 200675280
+    },
+    {
+      "second": 1290,
+      "rss": 45916160,
+      "store": 204357584
+    },
+    {
+      "second": 1320,
+      "rss": 47398912,
+      "store": 207982544
+    },
+    {
+      "second": 1350,
+      "rss": 45608960,
+      "store": 212045776
+    },
+    {
+      "second": 1380,
+      "rss": 48320512,
+      "store": 215609296
+    },
+    {
+      "second": 1410,
+      "rss": 48840704,
+      "store": 219729872
+    },
+    {
+      "second": 1440,
+      "rss": 45592576,
+      "store": 223309776
+    },
+    {
+      "second": 1470,
+      "rss": 48427008,
+      "store": 227360720
+    },
+    {
+      "second": 1500,
+      "rss": 45559808,
+      "store": 230952912
+    },
+    {
+      "second": 1530,
+      "rss": 46575616,
+      "store": 234557392
+    },
+    {
+      "second": 1560,
+      "rss": 46493696,
+      "store": 238821328
+    },
+    {
+      "second": 1590,
+      "rss": 105680896,
+      "store": 242417616
+    },
+    {
+      "second": 1620,
+      "rss": 106328064,
+      "store": 246005712
+    },
+    {
+      "second": 1650,
+      "rss": 105762816,
+      "store": 250032080
+    },
+    {
+      "second": 1680,
+      "rss": 49594368,
+      "store": 253624272
+    },
+    {
+      "second": 1710,
+      "rss": 44982272,
+      "store": 257761232
+    },
+    {
+      "second": 1740,
+      "rss": 46186496,
+      "store": 261427152
+    },
+    {
+      "second": 1770,
+      "rss": 46706688,
+      "store": 265482192
+    },
+    {
+      "second": 1800,
+      "rss": 47529984,
+      "store": 269066192
+    }
+  ],
+  "target": "Paced endurance and recovery. This does not measure maximum capacity.",
+  "code": {
+    "tools/soak_information.py": "38668260c60e3e94439350fcc7d519202d19af25d3f7f69dda035a642550d144",
+    "tools/scale_information.py": "46c69679a8ff666fa19e538db2375020d16867093aee5ecffc0a86cbd745f311",
+    "backend/aimi/dt/information/__init__.py": "20dbfad936dd21e7989eb475ed2950e70ef09cf0c6959bb840a75b7fa16f0cb5",
+    "backend/aimi/dt/information/connections.py": "64e3d828219bc370351aa59bf3ecd3da6e6c64545cc15b7c6858f00819d26cda",
+    "backend/aimi/dt/information/fusion.py": "dde8a0e2270874e1f09082285d1fd04fdce9510e63b99ef088a4d9f20eee8991",
+    "backend/aimi/dt/information/models.py": "f612ed7393a411975ad16a1b8665e7e54786bd3aecefea835d7c691a62ada0d9",
+    "backend/aimi/dt/information/queries.py": "176a8fd0fb12deb43096599f340176050fc8cd99aecc092611047cd834e8d002",
+    "backend/aimi/dt/information/routes.py": "6ebd68aa9ec1ed955a287f3bbd80d0f0e044c97f5a1360fb29717491ad5e049d",
+    "backend/aimi/dt/information/storage.py": "031e3b09f5f07bb2125cb5364e1188ec83e3c183da1b7b555917433cf19303f0",
+    "backend/aimi/dt/information/stream.py": "0532f2af760b5e2a3564e98574c5ba9c2823948360fb4eb8712f8d5bee74c538"
+  },
+  "completed_seconds": 1800,
+  "acknowledgements": 90000,
+  "elapsed_s": 1805.5255102000083,
+  "late_cycles": 45,
+  "cycle_s": {
+    "samples": 1800,
+    "median": 0.10636005000560544,
+    "p95": 0.5986012000357732,
+    "p99": 1.6045397000270896,
+    "maximum": 6.458199899992906
+  },
+  "retries": 0,
+  "read_ms": {
+    "samples": 1800,
+    "median": 45.02705,
+    "p95": 155.0884,
+    "p99": 457.8468,
+    "maximum": 1776.4821
+  },
+  "write_ms": {
+    "intake": {
+      "samples": 3600,
+      "median": 31.561999999999998,
+      "p95": 227.5051,
+      "p99": 562.9571,
+      "maximum": 6235.5727
+    },
+    "processing": {
+      "samples": 3600,
+      "median": 24.943649999999998,
+      "p95": 157.1822,
+      "p99": 410.2107,
+      "maximum": 6006.1496
+    },
+    "persistence": {
+      "samples": 3600,
+      "median": 4.6835,
+      "p95": 46.2438,
+      "p99": 155.1663,
+      "maximum": 2128.5088
+    },
+    "http": {
+      "samples": 3600,
+      "median": 80.10925,
+      "p95": 425.6515,
+      "p99": 1055.059,
+      "maximum": 6451.964
+    }
+  },
+  "records": 10000,
+  "conflicts": 5200,
+  "seq": 90002,
+  "verified_receipts": 90000,
+  "verified_batches": 3600,
+  "replayed": 25,
+  "reopened": true,
+  "resumed_seq": 90003,
+  "durable_per_s": 49.846983325109704
+}

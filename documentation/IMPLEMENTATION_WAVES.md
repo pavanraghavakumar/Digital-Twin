@@ -1,5 +1,7 @@
 # Digital Twin v2.4 implementation waves
 
+**27 December 2026 ? Software MVP.** [Wave 6 implementation and Wave 7 retests](../docs/test-rounds/software-mvp.md) retain the seven-wave order, dependencies and all release checks. The MVP requires no device integration. Use the offline review worksheet for the 129 open delivery checks. The worksheet cannot approve a build.
+
 **27 December 2026 · Integrated retest.** See the [evidence and remaining decisions](../docs/test-rounds/integrated-verification.md). Wave 6 delivers reader-specific updates, recorded and projected playback, model safeguards and offline recovery tooling. The #115 and #116 targets remain unmet. Wave 7 retains independent per-model validation, qualified hardware, offline security and operator acceptance. No step, dependency or release gate moves.
 
 **27 December 2026 · Execution status.** The [wave totals and 36 new engineering closures](../docs/test-rounds/engineering-handoff.md) reconcile with the [open ticket register](../docs/test-rounds/ticket-review.md). Keep the original order and ownership below. The 25 remaining delivery tickets cover release checks, approval evidence and two missed product targets. #107 remains separate. No entry gate has been waived.

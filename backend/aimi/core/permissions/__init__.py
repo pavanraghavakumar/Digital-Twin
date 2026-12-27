@@ -34,6 +34,11 @@ __all__ = [
 
 def grants(db: sqlite3.Connection, user_id: str, *, scope_id: str | None = None) -> list[dict]:
     """Never transfer a permission from one role to the scope of another."""
+    return _grants(db, user_id, scope_id)
+
+
+def _grants(db, user_id, scope_id, action=None):
+    """Optionally materialise only one action. Always read the live assignment."""
     rows = db.execute(
         """
       SELECT a.role_code,r.scope_kind,a.scope_id,e.id,e.package_id,p.permission_code
@@ -43,13 +48,14 @@ def grants(db: sqlite3.Connection, user_id: str, *, scope_id: str | None = None)
         LEFT JOIN dt_exercise_scope s ON s.id=a.scope_id
         LEFT JOIN dt_exercise e ON e.id=s.active_id AND e.scope_id=s.id
        WHERE u.id=? AND u.status='active' AND (? IS NULL OR a.scope_id=?)
+         AND (? IS NULL OR p.permission_code=?)
          AND NOT (p.permission_code='dt.decision.record' AND EXISTS (
            SELECT 1 FROM core_role_assignment admin WHERE admin.user_id=u.id
            AND admin.role_code='PLATFORM_ADMIN' AND admin.scope_id IS NULL AND admin.revoked_at IS NULL))
          AND ((r.scope_kind='global' AND a.scope_id IS NULL)
            OR (r.scope_kind='exercise' AND a.scope_id IS NOT NULL AND e.id IS NOT NULL))
        ORDER BY a.role_code,a.scope_id,p.permission_code""",
-        (user_id, scope_id, scope_id),
+        (user_id, scope_id, scope_id, action, action),
     )
     by_scope = {}
     for role, kind, scope, generation, package, permission in rows:
@@ -149,11 +155,19 @@ def access_scope(
     generation: str | None = None,
 ) -> AccessScope:
     """Resolve an operational grant in the transaction that will read or publish."""
-    actor = authorize(db, user_id, permission, scope_id=scope_id, role=role)
+    # Streaming consumers recheck access twice per delivery. Avoid fetching
+    # unrelated permissions on every poll. Never cache a principal or role.
+    # Keep full authorization for denial semantics (hidden scope vs. wrong
+    # action), global calls and explicit role selection.
+    matches = _grants(db, user_id, scope_id, permission) if scope_id and role is None and permission else []
+    if matches:
+        effective = min((g["role_code"] for g in matches), key=MATRIX[permission].index)
+    else:
+        effective = authorize(db, user_id, permission, scope_id=scope_id, role=role).role
     scope = resolve(
         db,
         actor=user_id,
-        role=actor.role,
+        role=effective,
         permission=permission,
         scope_id=scope_id,
         correlation_id=correlation_id,

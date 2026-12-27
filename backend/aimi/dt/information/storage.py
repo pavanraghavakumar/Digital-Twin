@@ -15,7 +15,7 @@ from aimi.core.http.operations import Operation, once, utc_iso
 
 from ..access import READ, bind, generation_header
 from ..picture.common import checksum, invalid, missing
-from .connections import identity_connection, path_for
+from .connections import JournalConnections, identity_connection, path_for
 
 MANAGE = "dt.baseline.create"
 WRITE = "dt.report.ingest"
@@ -32,6 +32,11 @@ def change_version():
         return _CHANGE_VERSION
 
 
+def _wake_readers(events):
+    for event in events:
+        event.set()
+
+
 def signal_change():
     global _CHANGE_VERSION
     with CHANGES:
@@ -41,9 +46,15 @@ def signal_change():
         _WAITERS.clear()
     # A successful commit must never be reported as failed when an SSE client
     # disconnects (or its event loop terminates) during notification.
+    # A cross-thread wakeup writes to the event loop's socket. Post once
+    # per loop even when several windows share it. Only the wakeup is
+    # shared, each reader still checks its own scope, cursor and projection.
+    by_loop = {}
     for loop, event in waiting:
+        by_loop.setdefault(loop, []).append(event)
+    for loop, events in by_loop.items():
         with suppress(RuntimeError):
-            loop.call_soon_threadsafe(event.set)
+            loop.call_soon_threadsafe(_wake_readers, events)
 
 
 async def next_change(version, timeout=0.75):
@@ -277,6 +288,14 @@ def write(request, xid, permission, topic, body, callback, guard=None):
                 if authorise(main, request, xid, permission) != scope:
                     raise missing()
                 db.execute("PRAGMA busy_timeout=1500")
+                maintenance = request.scope.get("state", {}).get("information_journal")
+                managed = isinstance(maintenance, JournalConnections) and maintenance.path == path_for(
+                    request.app.state.db_path
+                )
+                if managed:
+                    # Keep a foreground fallback close to the existing 16 MiB
+                    # journal reuse limit. This never changes synchronous=FULL.
+                    db.execute("PRAGMA wal_autocheckpoint=4000")
                 # A bulk upload may temporarily need a larger connection-local page cache.
                 if len(payload.get("reports", ())) >= 100:
                     db.execute("PRAGMA cache_size=-16384")
@@ -315,6 +334,8 @@ def write(request, xid, permission, topic, body, callback, guard=None):
                     db.rollback()
                     main.rollback()
                     raise
+                if managed and j.seq != j.before:
+                    maintenance.after_commit(j.seq - j.before)
                 return result
         except sqlite3.OperationalError as exc:
             if (getattr(exc, "sqlite_errorcode", 0) & 255) == sqlite3.SQLITE_BUSY:

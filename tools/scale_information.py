@@ -6,14 +6,16 @@ import math
 import platform
 import shutil
 import socket
+import sqlite3
 import statistics
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Lock
 from uuid import uuid4
 
 import psutil
@@ -21,6 +23,7 @@ from essential_rehearsal import Actor
 
 from aimi.app import DEFAULT_WEB, ROOT
 from aimi.cli.demo import start, stop
+from aimi.dt.information.connections import path_for
 
 
 def percentiles(data):
@@ -36,8 +39,8 @@ def percentiles(data):
     }
 
 
-def timed(actor, route, body=None, version=None, *, retries=0):
-    headers = {"X-Generation": actor.north["generation"], "Idempotency-Key": str(uuid4())}
+def timed(actor, route, body=None, version=None, *, retries=0, retry_key=None):
+    headers = {"X-Generation": actor.north["generation"], "Idempotency-Key": retry_key or str(uuid4())}
     if version is not None:
         headers["If-Match"] = f'"{version}"'
     path = "dt/exercises/" + actor.north["id"] + "/information/" + route
@@ -81,7 +84,59 @@ def rows(source, start_at, count, prefix="E"):
     ]
 
 
-def offered_load(actor, source, population, seconds):
+def _receipt_digest(items):
+    return sha256(json.dumps([
+        (i["seq"], i["native_id"], i["id"], i["record_id"]) for i in items
+    ], separators=(",", ":")).encode()).digest()
+
+
+class Receipts:
+    """One digest per accepted batch, including out-of-order HTTP completions."""
+
+    def __init__(self):
+        self.lock = Lock()
+        self.batches = []
+
+    def remember(self, result):
+        items = result["items"]
+        assert len(items) == result["accepted"] > 0
+        entry = result["seq"], len(items), _receipt_digest(items)
+        with self.lock:
+            self.batches.append(entry)
+
+    def verify(self, home, generation, source, entities):
+        path = path_for(home / "aimi.sqlite")
+        with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+            db.row_factory = sqlite3.Row
+            assert [r[0] for r in db.execute("PRAGMA integrity_check")] == ["ok"]
+            assert not db.execute("PRAGMA foreign_key_check").fetchone()
+            stream = db.execute(
+                """SELECT seq,native_id,id,record_id,source_id FROM info_report
+                   WHERE generation=? ORDER BY seq""", (generation,)
+            )
+            last = 1  # The first operation registers the sole source.
+            for end, size, digest in sorted(self.batches):
+                batch = stream.fetchmany(size)
+                assert end == last + size and len(batch) == size
+                assert [r["seq"] for r in batch] == list(range(last + 1, end + 1))
+                assert all(r["source_id"] == source for r in batch) and _receipt_digest(batch) == digest
+                last = end
+            assert stream.fetchone() is None
+            assert db.execute(
+                "SELECT count(*) FROM info_record WHERE generation=?", (generation,)
+            ).fetchone()[0] == entities
+            assert db.execute(
+                "SELECT count(DISTINCT record_id) FROM info_report WHERE generation=?", (generation,)
+            ).fetchone()[0] == entities
+            return dict(receipts=last - 1, batches=len(self.batches), entities=entities, integrity=True)
+
+
+def check_headroom(home):
+    if shutil.disk_usage(home).free < 1024**3 or psutil.virtual_memory().available < 220 * 1024**2:
+        raise RuntimeError("Storage or memory headroom reached")
+
+
+def offered_load(actor, source, population, seconds, *, ledger=None, home=None):
     """Bound the generator as well as the service. Account for unsent batches explicitly."""
     pending = set()
     scheduled = 100 * seconds
@@ -93,7 +148,12 @@ def offered_load(actor, source, population, seconds):
     def send(batch):
         result, timing = timed(actor, "reports", batch, 1, retries=3)
         timing["acknowledged_at_s"] = time.perf_counter() - start_at
-        return result, timing
+        assert result["accepted"] == 1000 and not result["duplicated"] and not result["quarantined"]
+        if ledger is not None:
+            ledger.remember(result)
+        # Discard the 1,000 individual receipts here, not at the end of a
+        # potentially hour-long trial. Only one small timing per batch survives.
+        return timing
 
     with ThreadPoolExecutor(max_workers=4) as writers:
         start_at = time.perf_counter()
@@ -101,6 +161,8 @@ def offered_load(actor, source, population, seconds):
             target = start_at + i / 100
             if (delay := target - time.perf_counter()) > 0:
                 time.sleep(delay)
+            if home is not None and i % 100 == 0:
+                check_headroom(home)
             if len(pending) == 4:
                 done, pending = wait(pending, timeout=0, return_when=FIRST_COMPLETED)
                 responses.extend(done)
@@ -116,11 +178,10 @@ def offered_load(actor, source, population, seconds):
     measurements = []
     for future in responses:
         try:
-            result, stage = future.result()
+            stage = future.result()
         except RuntimeError as exc:
             failures.append(str(exc))
         else:
-            assert result["accepted"] == 1000 and not result["duplicated"] and not result["quarantined"]
             measurements.append(stage)
     durable = len(measurements) * 1000
     on_time = 1000 * sum(stage["acknowledged_at_s"] <= seconds for stage in measurements)
@@ -150,7 +211,7 @@ def offered_load(actor, source, population, seconds):
     )
 
 
-def trial(home, out, limit, burst, duration=1):
+def trial(home, out, limit, burst, duration=1, *, restart_midway=False):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
@@ -171,6 +232,7 @@ def trial(home, out, limit, burst, duration=1):
         Path(__file__),
     ]
     data["source_sha256"] = {f.relative_to(ROOT).as_posix(): sha256(f.read_bytes()).hexdigest() for f in code}
+    ledger = Receipts()
 
     def save():
         out.write_text(json.dumps(data, indent=2) + "\n", "utf8")
@@ -189,17 +251,19 @@ def trial(home, out, limit, burst, duration=1):
             sid = source["id"]
 
             def push(items):
-                return timed(operator, "reports", dict(reports=items), 1)
+                response, timing = timed(operator, "reports", dict(reports=items), 1)
+                if response["accepted"]:
+                    ledger.remember(response)
+                return response, timing
 
             current = 0
             load_start = time.monotonic()
-            for size in sorted({x for x in (1000, 10000, 100000, limit) if x <= limit}):
+            sizes = {x for x in (1000, 10000, 100000, limit) if x <= limit}
+            if restart_midway:
+                sizes.add(limit // 2)
+            for size in sorted(sizes):
                 while current < size:
-                    if (
-                        shutil.disk_usage(home).free < 1024**3
-                        or psutil.virtual_memory().available < 220 * 1024**2
-                    ):
-                        raise RuntimeError("Storage or memory headroom reached")
+                    check_headroom(home)
                     count = min(1000, size - current)
                     body = rows(sid, current, count)
                     future = pool.submit(timed, reader, "snapshot?area=A&limit=25")
@@ -225,11 +289,9 @@ def trial(home, out, limit, burst, duration=1):
                     move[0]["values"]["area"] = "B"
                     assert push(move)[0]["accepted"] == 1
                     assert push(move)[0]["duplicated"] == 1
-                    assert [timed(reader, "snapshot?area=" + key)[0]["total"] for key in "ABC"] == [
-                        399,
-                        351,
-                        250,
-                    ]
+                    data["move_counts"] = [timed(reader, "snapshot?area=" + key)[0]["total"] for key in "ABC"]
+                    assert data["move_counts"] == [399, 351, 250]
+                    data["duplicate_move"] = 1
                 data["checkpoints"].append(
                     dict(
                         total=overview["total"],
@@ -243,14 +305,31 @@ def trial(home, out, limit, burst, duration=1):
                     )
                 )
                 save()
+                if restart_midway and current == limit // 2:
+                    before = timed(reader, "snapshot?limit=25")[0]
+                    began = time.monotonic()
+                    operator.web.close()
+                    reader.web.close()
+                    stop(home)
+                    data["midway"] = ledger.verify(home, before["generation"], sid, current)
+                    base = start(home, DEFAULT_WEB, port, 180) + "/api/v1/"
+                    operator = Actor(stack, base, "demo-planner", operator.password, False)
+                    reader = Actor(stack, base, "reviewer", reader.password, False)
+                    reopened = timed(reader, "snapshot?limit=25")[0]
+                    assert all(before[k] == reopened[k] for k in ("seq", "total", "generation", "counts", "areas"))
+                    assert [r["id"] for r in reopened["items"]] == [r["id"] for r in before["items"]]
+                    data["midway"]["seconds_including_checks"] = time.monotonic() - began
+                    save()
             data["population_load_seconds"] = time.monotonic() - load_start
             if burst:
-                data["burst"] = offered_load(operator, sid, current, duration)
+                data["burst"] = offered_load(operator, sid, current, duration, ledger=ledger, home=home)
                 accepted = data["burst"]["durable"]
             before = timed(reader, "snapshot?limit=1")[0]
             assert before["seq"] == 1 + current + (1 if limit >= 1000 else 0) + (accepted if burst else 0)
             password = operator.password
         stop(home)
+        data["reconciled"] = ledger.verify(home, before["generation"], sid, current)
+        assert data["reconciled"]["receipts"] + 1 == before["seq"]
         base = start(home, DEFAULT_WEB, port, 180) + "/api/v1/"
         with ExitStack() as stack:
             operator = Actor(stack, base, "demo-planner", password, False)
@@ -274,15 +353,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--entities", type=int, default=100100)
     parser.add_argument("--burst", action="store_true")
+    parser.add_argument("--restart-midway", action="store_true", help="Restart after half the entity load")
     parser.add_argument(
         "--seconds", type=int, default=1, help="Offer 100,000 events/s for this many seconds under --burst"
     )
     parser.add_argument("--out", type=Path, default=ROOT / "artifacts/information-scale.json")
     args = parser.parse_args()
-    if args.entities < 1000:
-        parser.error("Use at least 1,000 entities")
+    if args.entities < 1000 or not __debug__:
+        parser.error("Use at least 1,000 entities with Python assertions enabled")
     args.out.parent.mkdir(exist_ok=True, parents=True)
     with TemporaryDirectory() as temp:
         if args.seconds < 1 or args.seconds > 3600:
             parser.error("Use 1 to 3,600 seconds per trial")
-        trial(Path(temp), args.out, args.entities, args.burst, args.seconds)
+        trial(Path(temp), args.out, args.entities, args.burst, args.seconds, restart_midway=args.restart_midway)

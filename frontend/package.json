@@ -15,7 +15,7 @@
     "build": "ng build",
     "test": "ng test --watch=false",
     "lint": "node tools/lint.mjs && ngc -p tsconfig.app.json --noEmit",
-    "e2e": "playwright test"
+    "e2e": "node tools/e2e.mjs"
   },
   "dependencies": {
     "@angular/common": "22.3.4",

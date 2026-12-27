@@ -1,5 +1,7 @@
 # Integrated application verification
 
+**27 December 2026 ? Software MVP.** The [subsequent software MVP report](software-mvp.md) adds tests for the updated journal, schedule model, UI and restore path. The figures below describe the earlier candidate.
+
 **27 December 2026 IST · Local engineering build · Release on hold**
 
 The [product crosswalk](../../documentation/PRODUCT_TRACEABILITY.md) and [seven-wave order](../../documentation/IMPLEMENTATION_WAVES.md) still apply. This follow-up covers the combined application on main, including the login, navigation and saved-playback changes. The [ticket audit](ticket-review.md) lists the outstanding evidence for individual reviews. The GitHub count is 91 closed of 116 delivery tasks (78.45%), with 25 open delivery tasks and [tracker #107](https://github.com/pavanraghavakumar/Digital-Twin/issues/107) separate. This is an issue count. The requirements differ in size and the independent checks have no signed completion denominator. No implementation or release percentage can be inferred.

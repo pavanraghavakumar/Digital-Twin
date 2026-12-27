@@ -31,6 +31,10 @@ export function localBatch(text:string,source:Source):BusinessBatch {
 })
 export class IntakeComponent {
   readonly api=inject(InformationApi);
+  // Closed panels should not rebuild a hidden form and source list on
+  // every live event. Keep both mounted after first use to preserve drafts.
+  readonly visitedDirectory=signal(false);
+  readonly visitedIntake=signal(false);
   readonly statuses=statuses;
   readonly sources=new LiveView(()=>this.api.pages<Source>('/sources'));
   readonly actors=new View(()=>this.api.canManage() ? this.api.pages<Actor>('/actors') : of([]));

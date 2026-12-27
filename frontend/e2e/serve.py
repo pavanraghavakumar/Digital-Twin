@@ -115,7 +115,9 @@ def main():
 
     if not (ROOT / "frontend/dist/aimi/browser/index.html").is_file():
         raise RuntimeError("Build the Angular bundle with npm run build before running Playwright.")
-    with TemporaryDirectory(prefix="aimi-e2e-") as work:
+    # The npm launcher also cleans this private parent if Playwright kills
+    # the server. Direct launches keep Python's ordinary temporary directory.
+    with TemporaryDirectory(prefix="aimi-e2e-", dir=os.environ.get("AIMI_E2E_RUN_DIR") or None) as work:
         path = Path(work) / "test.db"
         secret = os.environ.get("AIMI_E2E_SECRET")
         port = int(os.environ.get("AIMI_E2E_PORT", "18873"))

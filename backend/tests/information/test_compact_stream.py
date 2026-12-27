@@ -123,6 +123,30 @@ def test_historical_field_timestamps_and_unreported_status_match_current_read(de
     assert streamed["items"][0]["fields"][0]["confidence"] == 0
 
 
+def test_source_windows_and_stream_resolve_write_access_once_per_reader(demo, monkeypatch):
+    from aimi.dt.information import fusion
+
+    for code in ("ZZ", "AA", "CC", "DD", "BB"):
+        register(demo, code)
+    reads = []
+    original = fusion.can_write
+
+    def checked(j, actor):
+        reads.append(j.g)
+        return original(j, actor)
+
+    monkeypatch.setattr(fusion, "can_write", checked)
+    first = call(demo, "/sources?limit=2")
+    assert first["total"] == 5 and [s["code"] for s in first["items"]] == ["AA", "BB"]
+    second = call(demo, "/sources?limit=3&cursor=" + first["next_cursor"])
+    assert second["total"] == 5 and second["next_cursor"] is None
+    assert [s["code"] for s in second["items"]] == ["CC", "DD", "ZZ"]
+    assert events(demo)[-1]["sources"]["items"] == first["items"] + second["items"]
+    assert reads == [demo.north["generation"]] * 3
+    register(demo, "AB")
+    call(demo, "/sources?limit=3&cursor=" + first["next_cursor"], status=422)
+
+
 def test_permission_loss_after_the_read_withholds_the_entire_event(demo, monkeypatch):
     d = demo
     source = register(d, "SHIFT")

@@ -3,7 +3,7 @@
 import json
 import sqlite3
 from types import SimpleNamespace
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from starlette.datastructures import QueryParams
@@ -92,6 +92,32 @@ def assert_replay(db, receipts):
         assert state["state_json"] == encoded(list(fields.values()))
         assert state["has_conflict"] == any(f["conflict"] for f in fields.values())
         assert state["stale_at"] == fields.get("status", {}).get("stale_at")
+
+
+def test_legacy_record_receipts_stay_addressable_after_ordered_inserts(journal, monkeypatch):
+    db = journal
+    with monkeypatch.context() as old:
+        old.setattr(fusion, "uuid7", uuid4)
+        prior = report("legacy", "Case1", aliases=["alias"], at=NOW - 20, status="limited")
+        _, seeded = submit(db, [prior])
+    original = seeded["items"][0]
+    assert all(UUID(original[field]).version == 4 for field in ("id", "record_id"))
+    _, revised = submit(
+        db,
+        [
+            prior,
+            report("revision", "alias", correction=original["id"], status="available"),
+            report("new", "Case2", area="Office"),
+        ],
+    )
+    duplicate, revision, created = revised["items"]
+    assert duplicate == dict(original, result="duplicate")
+    assert revision["record_id"] == original["record_id"]
+    assert UUID(revision["id"]).version == 7
+    assert all(UUID(created[field]).version == 7 for field in ("id", "record_id"))
+    assert [row["seq"] for row in revised["items"]] == [1, 2, 3]
+    assert_replay(db, [original, revision, created])
+    assert not db.execute("PRAGMA foreign_key_check").fetchall()
 
 
 def test_full_batches_have_bounded_dispatch_and_exact_canonical_receipts(journal, monkeypatch):
