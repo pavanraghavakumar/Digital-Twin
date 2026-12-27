@@ -133,9 +133,13 @@ test('All ten dashboard assignments, pages, filters and report links',async({pag
   await expect(dash.locator('.metrics .all strong')).toHaveText('10');
   await expect(rows).toHaveCount(5);
   const seen=new Set<string>();
+  const readClocks=()=>rows.locator('time').evaluateAll(times=>
+    times.map(t=>Date.parse(t.getAttribute('datetime')!)));
+  const clocks:number[]=[];
   for(let i=0;i<2;i++){
     await expect(dash.locator('.paging span')).toHaveText(i===0?/^1\u20135 of 10$/:/^6\u201310 of 10$/);
     await expect(rows).toHaveCount(5);
+    clocks.push(...await readClocks());
     for(const row of await rows.all()){
       const dest=await row.locator('.identity a').evaluate((el:HTMLAnchorElement)=>el.href);
       const entry=directory.find(d=>d.href===dest)!;
@@ -150,6 +154,8 @@ test('All ten dashboard assignments, pages, filters and report links',async({pag
     if(i===0)await dash.getByRole('button',{name:'Next',exact:true}).click();
   }
   expect(seen.size).toBe(10);
+  expect(clocks).toHaveLength(10);
+  expect(clocks.every(Number.isFinite)).toBe(true);
   await expect(dash.getByRole('button',{name:'Next',exact:true})).toBeDisabled();
   await dash.getByRole('button',{name:'Previous',exact:true}).click();
   await expect(dash.locator('.paging span')).toHaveText(/^1\u20135 of 10$/);
@@ -174,11 +180,18 @@ test('All ten dashboard assignments, pages, filters and report links',async({pag
   await expect(dash.locator('.ring')).toHaveCSS('background-image',/conic-gradient/);
   await expect(dash.locator('.health')).toContainText('10 of 10');
   await dash.getByRole('button',{name:'Next',exact:true}).click();
+  // The first page's label can still be visible until the Next click renders.
+  // Confirm the transition, then check both pages against all ten exercise times.
+  await expect(dash.locator('.paging span')).toHaveText(/^6\u201310 of 10$/);
   await sort.selectOption('clock');
   await expect(dash.locator('.paging span')).toHaveText(/^1\u20135 of 10$/);
-  const clocks=await rows.locator('time').evaluateAll(times=>times.map(t=>Date.parse(t.getAttribute('datetime')!)));
-  expect(clocks).toEqual([...clocks].sort((a,b)=>b-a));
+  const latest=[...clocks].sort((a,b)=>b-a);
+  await expect.poll(readClocks).toEqual(latest.slice(0,5));
+  await dash.getByRole('button',{name:'Next',exact:true}).click();
+  await expect(dash.locator('.paging span')).toHaveText(/^6\u201310 of 10$/);
+  await expect.poll(readClocks).toEqual(latest.slice(5));
   await sort.selectOption('name');
+  await expect(dash.locator('.paging span')).toHaveText(/^1\u20135 of 10$/);
   await expect(rows.first()).toContainText('Alpine airlift');
   await domain.selectOption('air');
   const air=dash.locator('button.domain').filter({hasText:'Air'});
