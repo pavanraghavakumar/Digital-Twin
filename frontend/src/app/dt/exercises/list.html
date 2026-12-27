@@ -2,13 +2,14 @@
 @let inlineStatus = directory && (records.state()==='ready' || records.state()==='refreshing');
 <div class="intro" [class.directory-heading]="directory">
   @if (directory) {
+    <span class="directory-mark" aria-hidden="true"><app-icon name="layers"/></span>
     <div class="directory-title">
       <h1>Exercises</h1>
       @if (records.value(); as exercises) {
         <span class="exercise-count"><span class="sr-only">Assigned exercises </span>{{exercises.length}}</span>
       }
     </div>
-    <p class="subtitle">Choose an exercise to review reports, simulate plans and follow decisions.</p>
+    <p class="subtitle">Open a digital twin to review reports, run simulations and compare plans.</p>
     @if (inlineStatus) { <app-load-status [state]="records"/> }
   } @else {
     <div>
@@ -26,7 +27,7 @@
 @if (!inlineStatus) { <app-load-status [state]="records"/> }
 @if (records.value(); as rows) {
   @if (rows.length) {
-    <div class="toolbar catalogue-filters" role="search" aria-label="Exercise filters">
+    <div class="toolbar catalogue-filters" [class.directory-tools]="directory" role="search" aria-label="Exercise filters">
       <label class="catalogue-search">Search exercises
         <span><app-icon name="search"/>
           <input type="search" autocomplete="off" placeholder="Name, code or objective" aria-controls="exercise-results"
@@ -49,8 +50,11 @@
       <button type="button" class="quiet" [disabled]="!filtered()" (click)="clearFilters(); query.focus()">Clear filters</button>
     </div>
     <div class="catalogue-summary">
-      <span role="status" aria-atomic="true">Showing {{ visible().length }} of {{rows.length}} {{rows.length === 1 ? 'exercise' : 'exercises'}}</span>
-      @if(directory){<span>Illustrated previews · Exercise times in UTC</span>}
+      <span role="status" aria-atomic="true">
+        @if(directory && !filtered()){Assigned exercises}
+        @else {Showing {{ visible().length }} of {{rows.length}} {{rows.length === 1 ? 'exercise' : 'exercises'}}}
+      </span>
+      @if(directory){<span>Reference photos · Times in UTC</span>}
     </div>
   }
   <dl id="exercise-results" class="records exercise-list" [class.directory-cards]="directory">
@@ -136,4 +140,9 @@
       }
     }
   </dl>
+  @if (directory && rows.length) {
+    <p class="photo-note">Photos illustrate fictional exercises.
+      <a href="/exercise-photos/credits.txt" target="_blank" rel="noopener">Photo credits<span class="sr-only"> (opens in a new tab)</span></a>
+    </p>
+  }
 }

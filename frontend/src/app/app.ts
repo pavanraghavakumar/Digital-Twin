@@ -33,9 +33,11 @@ export class AppComponent {
   reload() { window.location.reload(); }
   readonly loginPage = computed(() => /^\/login\/?(?:[?#]|$)/.test(this.route()) && !this.auth.store.session());
   readonly protectedArea = computed(() => /^\/(dt|admin|account)(\/|$)/.test(this.route()));
+  readonly exerciseLibrary = computed(() => /^\/dt\/exercises\/?(?:[?#]|$)/.test(this.route()));
   readonly workspaceExercise = computed(() =>
-    this.route().startsWith('/dt/exercises') ? this.menu.current() : undefined);
-  readonly workspaceTitle = computed(() => this.workspaceExercise()?.name || 'Tactical Digital Twin');
+    !this.exerciseLibrary() && this.route().startsWith('/dt/exercises/') ? this.menu.current() : undefined);
+  readonly workspaceTitle = computed(() =>
+    this.exerciseLibrary() ? 'Exercise library' : this.workspaceExercise()?.name || 'Tactical Digital Twin');
   readonly initials = initials;
   readonly compact = signal(false);
   private readonly narrow = window.matchMedia('(max-width: 960px)');
@@ -122,7 +124,7 @@ export class AppComponent {
         this.menu.rememberSelection();
         // The exercise list already supplies the menu. Deep links need their own verified directory.
         this.directoryRequest?.unsubscribe();
-        if (this.operator() && !this.menu.loaded() && !/^\/dt\/exercises\/?([?#]|$)/.test(event.urlAfterRedirects)) {
+        if (this.operator() && !this.menu.loaded() && !this.exerciseLibrary()) {
           this.directoryRequest = this.exercises.directory(false).pipe(timeout(10_000), takeUntilDestroyed(this.destroy))
             .subscribe({error:() => { /* Exercises remains available for retry. */ }});
         }

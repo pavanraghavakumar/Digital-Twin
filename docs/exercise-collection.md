@@ -1,8 +1,8 @@
 # Ten guided exercises
 
-Use [Exercises](http://127.0.0.1:8765/dt/exercises) after signing in to the [local demo](http://127.0.0.1:8765/login). Search by code, place in the exercise name, objective, domain or role. Domain and status combine with the search. **Clear filters** restores all authorised rows. Each built-in card has an illustrated preview. **How to run** gives steps for the current role. **Open digital twin** opens the workspace, **Open picture** shows evidence and **Explore in 3D** opens the map. An imported package with an unfamiliar identity has a neutral preview.
+Use [Exercises](http://127.0.0.1:8765/dt/exercises) after signing in to the [local demo](http://127.0.0.1:8765/login). Search by code, place in the exercise name, objective, domain or role. Domain and status combine with the search. **Clear filters** restores all authorised rows. The selected card has a check mark. Each built-in card shows a locally stored reference photo and falls back to a drawing if the photo cannot load. **How to run** gives steps for the current role. **Open digital twin** opens the workspace, **Open picture** shows evidence and **Explore in 3D** opens the map. An imported package with an unfamiliar identity has a neutral preview.
 
-The ten scenarios are synthetic civilian exercises. Data, decision history, trial inputs and runs stay scoped to the selected exercise and its current generation. The illustrations, terrain and models are local. They use no sensor, network map, hardware device or military protocol.
+The ten scenarios are synthetic civilian exercises. Data, decision history, trial inputs and runs stay scoped to the selected exercise and its current generation. The photos show similar real settings. They provide visual context only. The exercise data, 3D terrain and local models describe fictional scenarios. See **Photo credits** below the cards for the [authors, sources and licences](../frontend/public/exercise-photos/credits.txt). The exercises use no sensor, network map, hardware device or military protocol.
 
 ## Scenario selection
 

@@ -32,17 +32,34 @@ for(const [index,[slug,domain]] of scenarios.entries()){
     await button(page,'Sign in').click();
     const rows=page.locator('.exercise-row');
     await expect(rows).toHaveCount(10);
-    await expect(rows.locator('svg.exercise-preview[role=img]')).toHaveCount(10);
+    await expect(rows.locator('img.exercise-preview[alt]')).toHaveCount(10);
     const search=page.getByRole('searchbox',{name:'Search exercises'});
     if(!index){
-      await captureScreen(page,'exercise-directory');
+      // Scroll like a reader. A full-page capture alone never requests off-screen lazy images.
+      const inspectDirectory=async()=>{
+        const photos=rows.locator('img.exercise-preview');
+        await expect(photos).toHaveCount(scenarios.length);
+        for(const photo of await photos.all()){
+          await photo.scrollIntoViewIfNeeded();
+          await photo.evaluate((image:HTMLImageElement)=>image.decode());
+        }
+        await page.evaluate(()=>window.scrollTo(0,0));
+        await captureScreen(page,'exercise-directory');
+      };
+      const credits=page.getByRole('link',{name:/^Photo credits/});
+      await expect(credits).toHaveAttribute('href','/exercise-photos/credits.txt');
+      const sources=await page.request.get('/exercise-photos/credits.txt');
+      expect(sources.ok()).toBe(true);
+      const attribution=await sources.text();
+      for(const [key] of scenarios)expect(attribution).toContain('EX-'+key+'-01.jpg');
+      await inspectDirectory();
       await page.setViewportSize({width:375,height:820});
       await search.fill('no matching scenario');
       await expect(page.getByText('No matching exercises')).toBeVisible();
       await button(page,'Clear filters').click();
       await expect(rows).toHaveCount(10);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-      await captureScreen(page,'exercise-directory');
+      await inspectDirectory();
       await page.setViewportSize({width:1440,height:900});
     }
     await page.getByRole('combobox',{name:'Domain',exact:true}).selectOption(domain);
@@ -50,7 +67,10 @@ for(const [index,[slug,domain]] of scenarios.entries()){
     await page.getByRole('combobox',{name:'Status',exact:true}).selectOption('open');
     await search.fill(code.toLowerCase());
     await expect(rows).toHaveCount(1);
-    await expect(rows.locator('svg.exercise-preview')).toHaveAttribute('data-scene',code);
+    const photo=rows.locator('img.exercise-preview');
+    await expect(photo).toHaveAttribute('data-scene',code);
+    await expect(photo).toHaveAttribute('src','/exercise-photos/'+code+'.jpg');
+    await expect.poll(()=>photo.evaluate((el:HTMLImageElement)=>el.naturalWidth)).toBeGreaterThan(0);
     await rows.locator('summary').filter({hasText:'How to run'}).click();
     await expect(rows).toContainText('Monte Carlo');
     await expect(rows).toContainText('After approval');

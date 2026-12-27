@@ -92,7 +92,9 @@ describe('authorised exercise catalogue',()=>{
     } as Exercise));
     const {cards,expand}=screen(originals);
     for(const [i,card] of cards().entries()){
-      expect(card.querySelector('svg')?.getAttribute('data-scene')).toBe(originals[i]!.code);
+      const photo=card.querySelector<HTMLImageElement>('img.exercise-preview')!;
+      expect(photo.getAttribute('data-scene')).toBe(originals[i]!.code);
+      expect(photo.getAttribute('src')).toBe('/exercise-photos/'+originals[i]!.code+'.jpg');
       expect(card.textContent).toContain('Open digital twin');
       expect(card.textContent).toContain('Open picture');
       const guide=expand(i);
@@ -114,10 +116,17 @@ describe('authorised exercise catalogue',()=>{
   });
 
   it('uses one local image per assigned exercise and scopes all card and guide links by generation',()=>{
-    const {cards,expand}=screen(rows,['dt.baseline.create','dt.run.execute','dt.feed.control']);
+    const {cards,expand,fixture}=screen(rows,['dt.baseline.create','dt.run.execute','dt.feed.control']);
     expect(cards()).toHaveLength(10);
     for(const [i,card] of cards().entries()){
       const row=rows[i]!;
+      const photo=card.querySelector<HTMLImageElement>('img.exercise-preview')!;
+      expect(photo.getAttribute('src')).toBe('/exercise-photos/'+row.code+'.jpg');
+      expect(photo.alt).toContain(row.name);
+      expect(photo.getAttribute('data-scene')).toBe(row.code);
+      photo.dispatchEvent(new Event('error'));
+      fixture.detectChanges();
+      expect(card.querySelector('img.exercise-preview')).toBeNull();
       const preview=card.querySelector('svg.exercise-preview[role=img]')!;
       expect(preview.namespaceURI).toBe('http://www.w3.org/2000/svg');
       expect(preview.getAttribute('data-scene')).toBe(row.code);
@@ -137,6 +146,16 @@ describe('authorised exercise catalogue',()=>{
       expect(links.map(l=>l.pathname.split('/').at(-1))).toEqual(expect.arrayContaining([
         'twin','picture','geography','baselines','options','runs','analysis','comparisons','decisions','review',
       ]));
+    }
+  });
+
+  it('never derives an image URL from a custom, renamed or replaced exercise',()=>{
+    const {cards}=screen([{...rows[0]!,code:'../image.jpg'},{...rows[1]!,name:'Replacement'},
+      {...rows[2]!,package_version:'3.0.0'}]);
+    expect(cards()).toHaveLength(3);
+    for(const card of cards()){
+      expect(card.querySelector('img')).toBeNull();
+      expect(card.querySelector('svg.exercise-preview')?.getAttribute('data-scene')).toBe('other');
     }
   });
 

@@ -53,8 +53,12 @@ async function inspect(page:Page, name:string) {
   if(name!=='sign-in') {
     await expect(page.locator('.topbar .crumbs, nav.areas select')).toHaveCount(0);
     await expect(page.locator('.topbar .profile-trigger')).toBeVisible();
-    if(name==='exercises') await expect(page.locator('.workspace-title')).toHaveText('North Hall readiness');
-    await expect(page.locator('.page')).toHaveCSS('background-color','rgb(255, 255, 255)');
+    if(name==='exercises') {
+      await expect(page.locator('.workspace-title')).toHaveText('Exercise library');
+      await expect(page.locator('.current-exercise')).toContainText('North Hall readiness');
+    }
+    await expect(page.locator('.page')).toHaveCSS('background-color',
+      name==='exercises' ? 'rgb(247, 248, 250)' : 'rgb(255, 255, 255)');
     await expect(page.locator('.page > header')).toHaveCSS('background-color','rgb(255, 255, 255)');
     await expect(page.locator('aside.side')).toHaveCSS('background-color','rgb(0, 24, 49)');
     await expect(page.locator('nav.areas a[href="/account/password"]')).toHaveCount(0);

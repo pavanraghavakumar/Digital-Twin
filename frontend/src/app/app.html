@@ -90,6 +90,9 @@
                 <app-icon name="layers"/>
                 <span>Exercise</span>
                 <span class="workspace-code" [title]="exercise.code">{{ exercise.code }}</span>
+              } @else if (exerciseLibrary()) {
+                <app-icon name="overview"/>
+                <span>Digital Twin</span>
               } @else {
                 <app-icon name="overview"/>
                 <span>{{ route().startsWith('/admin/') ? 'Administration' : route().startsWith('/account/') ? 'Account' : 'Workspace' }}</span>

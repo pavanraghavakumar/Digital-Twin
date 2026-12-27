@@ -1,13 +1,16 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
 import type { Illustration } from './catalogue';
 
-// Self-contained vector illustrations. No URL, record coordinates, remote
-// image service, credentials or extra exercise requests are needed.
+// Only catalogue profiles can select a local photo. A replacement package
+// gets the neutral illustration, even when it reuses a supplied code.
 @Component({
   selector: 'app-exercise-preview',
   templateUrl: './preview.html',
   styles: `
-    :host { display:block; }
+    :host { display:block; container-type:inline-size; }
+    .photo { display:block; width:100%; height:clamp(134px,40cqi,188px); object-fit:cover; }
+    .photo[data-scene="EX-LIFT-01"] { object-position:50% 28%; }
+    .photo[data-scene="EX-RUNWAY-01"] { object-position:50% 38%; }
     svg {
       display:block; width:100%; height:auto; aspect-ratio:12/5; stroke:none;
       background:linear-gradient(168deg,#4193c9,#bce4ef 43%,#f2f3df 68%);
@@ -22,6 +25,7 @@ import type { Illustration } from './catalogue';
 export class ExercisePreview {
   readonly scene = input.required<Illustration>();
   readonly name = input.required<string>();
+  readonly failed = signal<Illustration|null>(null);
   readonly coastal = computed(() =>
     ['EX-PORT-01','EX-REEF-01','EX-DOCK-01','EX-ISLAND-01','EX-LANTERN-01'].includes(this.scene()));
   readonly warehouses = computed(() => ['EX-NORTH-01','EX-YARD-01','EX-DEPOT-01'].includes(this.scene()));

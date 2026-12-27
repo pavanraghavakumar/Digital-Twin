@@ -23,10 +23,10 @@ Each row passed the same acceptance path. The first column covers package instal
 
 - **25 backend tests passed.** The [package tests](../../backend/tests/test_collection_plans.py) compare repeatable fixture bytes, check every observation against the activity order, and evaluate both plans at three snapshots per exercise. They run five fixed cases per plan and snapshot plus 100 sampled cases per plan at the first pause. This gives 300 fixed and 2,000 sampled plan-case evaluations. Both objective hits and misses are required. The model must return feasible candidates, score ranges, explanations and an explicit independent approval requirement.
 - The [workflow tests](../../backend/tests/test_collection_workflow.py) use actual role-checked HTTP endpoints and the task claim, evaluation and completion code. A further ten paired worker jobs per exercise check persistence and statistics. The tests reject viewer writes, planner approval and playback in a different scope. They verify 50 imported reports including 40 activity outcomes across the ten execution reviews. Setup tests check idempotence, revocation, restricted initial scopes, a missing provisioning receipt, session invalidation and rollback on the final package.
-- **354 Angular tests passed**, along with lint, template checking and a production build. Tests cover filters, the five existing previews, unknown package fallback, scoped links, matching baseline metadata, stale records, location collisions and activity states.
+- **355 Angular tests passed**, along with lint, template checking and a production build. Tests cover filters, the 15 local reference photos, image failure and unknown package fallback, scoped links, matching baseline metadata, stale records, location collisions and activity states.
 - **10 of 10 Chrome workflows passed** in the [production-bundle Playwright suite](../../frontend/e2e/collection.spec.ts) with separate planner, owner and reviewer contexts. Search, filtering, six placed records, selection, camera controls, replay, paired Monte Carlo, recommendations, approval, applying the prepared update and debrief all use the local application. Setup of the baseline, runs, comparison and feed controls uses authenticated browser requests to the same API. A real local worker and feed process the inputs. The suite runs in its own database and never uses an externally supplied server. A further Ridge Pass rerun checked WebGL context loss, retry, selection retention and the live change after the first feed pause.
 - **25 additional Chrome tests passed** for access control, authenticated live information across sessions, reset, settings, administrator and auditor workflows, responsive layout and accessibility. The mobile reader check runs with the Asia/Kolkata time zone and validates UTC timestamps. Independent accessibility acceptance remains separate.
-- The [disconnected rehearsal](../measurements/disconnected-collection.json) verified a signed install, both stores, encrypted backup and restore, login and a restored projection, permission denial, 12 duplicate submissions and restart. It compared 116 assets and 120 API routes. The 16 guarded Python processes had zero unexpected socket denials. This is one-host evidence with temporary keys.
+- The [disconnected rehearsal](../measurements/disconnected-collection.json) verified a signed install, both stores, encrypted backup and restore, login and a restored projection, permission denial, 12 duplicate submissions and restart. It compared 132 assets and 120 API routes. The 16 guarded Python processes had zero unexpected socket denials. This is one-host evidence with temporary keys.
 - The rendered Chrome captures below come from disposable data. The 3D overview sheets show all ten live views and all ten saved projections. The live vehicle changes with reports. Replay follows the saved activity times and frozen locations. The local schedule model is still independently unvalidated. No automated decision, device integration, real-world forecasting claim or new release acceptance is implied.
 
 ## Additional checks on the collection
@@ -50,6 +50,16 @@ Each row passed the same acceptance path. The first column covers package instal
 
 To reproduce a changed event, use the first pause and the supplied **Current plan**. Select **Seven-minute handover** in **Scenario analysis** and enter the corresponding offset in **Minutes from baseline**. Rehearse one option, then compare its revision. Recheck the target start after editing the plan.
 
+## Reproduce the browser checks
+
+Run `tools/check.py` with the project Python environment to build and run all suites. For the guided exercises alone, build the production frontend and run the following in PowerShell from `frontend` with the locked test dependencies installed. Use a fresh shell without an external server URL. The launcher provisions a disposable database with distinct planner, decision owner, reviewer and viewer accounts.
+
+```powershell
+$env:AIMI_E2E_COLLECTION = "1"
+$env:AIMI_BROWSER = "chrome"
+npm.cmd run e2e -- e2e/collection-accessibility.spec.ts e2e/collection.spec.ts
+```
+
 ## Browser captures
 
 [Exercises directory](screens/collection/exercise-directory-1440.png) | [Role-specific instructions](screens/collection/exercise-directions-1440.png) | [Monte Carlo](screens/collection/collection-monte-carlo-1440.png) | [Advice](screens/collection/collection-advice-1440.png) | [Approval](screens/collection/collection-approval-1440.png) | [Review](screens/collection/collection-review-1440.png)
@@ -61,3 +71,7 @@ To reproduce a changed event, use the first pause and the supplied **Current pla
 A session refresh was repeatedly restarting a saved-baseline request. The replay now tracks the selected run and explicit retries only. The browser test verifies one initial fetch even while playing and stepping. The Monte Carlo test waits for the chosen case set to appear after the directory refresh. The setup path preserves existing generations, never restores revoked grants and invalidates pre-upgrade sessions when new access is assigned. The original five packages retain their existing workflows.
 
 The repository-wide run found that a separate, single-package execution verification store also used a disabled installer and demo identities. Startup now requires pre-provisioning installation receipts for both original bundled examples. The unchanged execution capture and all 25 collection tests passed together after this fix.
+
+The first [accessibility pass](../../frontend/e2e/collection-accessibility.spec.ts) reported a mismatch between the printed pin numbers and their accessible names on all ten maps. Each button now announces the visible number first, followed by the record code, name and status. Hovering keeps the selected pin highlighted. A read-only user selected the hill supply truck by keyboard and saw its matching record. The directory, expanded instructions and ten maps passed reflow checks at 11 viewport sizes, from 320 to 1920 CSS pixels (132 observations). At 1366 by 768, axe reported zero violations for the selected WCAG 2.0 and 2.1 A and AA rules on these 12 views. These checks cannot establish full accessibility conformance.
+
+Chrome also scrolled through the directory at 1440 and 375 pixels, decoded every new photo and checked the local [credits](../../frontend/public/exercise-photos/credits.txt). The illustrations remain available as a fallback if a photo fails. The library header stays independent of the selected exercise until the user opens an exercise page.

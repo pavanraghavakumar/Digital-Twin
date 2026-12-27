@@ -30,7 +30,7 @@
         <button type="button" class="pin" [attr.data-tone]="p.tone" [attr.data-key]="tag.key"
           [attr.aria-pressed]="selected()===tag.key" (click)="picked.emit(tag.key)"
           [style.left.px]="tag.x+tag.dx" [style.top.px]="tag.y+tag.dy"
-          [title]="p.label+' · '+p.status" [attr.aria-label]="p.key+' '+p.label+' · '+p.status">
+          [title]="p.label+' · '+p.status" [attr.aria-label]="p.index+' · '+p.key+' '+p.label+' · '+p.status">
           <span aria-hidden="true">{{p.index}}</span>
         </button>
       }

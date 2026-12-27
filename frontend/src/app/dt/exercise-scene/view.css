@@ -8,7 +8,7 @@
 button {cursor:pointer;color:#effaff;background:#16415d;border:1px solid #5c849a;
   border-radius:7px;line-height:1.15;font:inherit;font-size:.86rem;min-height:40px;min-width:40px;padding:.4rem .66rem}
 button:disabled{opacity:.55;cursor:default}
-button:hover:enabled{background:#215475;border-color:#a4ede9}
+button:not(.pin):hover:enabled{background:#215475;border-color:#a4ede9}
 .symbol{font-size:1.16rem;font-weight:700;line-height:1}
 button:focus-visible,canvas:focus-visible{outline:3px solid #ffe58f;outline-offset:1px}
 .view{position:relative;isolation:isolate;height:clamp(320px,55cqi,590px);background:#18354b;overflow:hidden}
@@ -26,7 +26,7 @@ canvas:active{cursor:grabbing}
 .pin:before{content:"";position:absolute;inset:-3px;border-radius:50%}
 .pin[aria-pressed=true]{border-color:#0d2b40;background:#ffdb71;color:#0d2b40;outline:2px solid #fff;z-index:2}
 .pin:focus-visible{outline:3px solid #0c263b;box-shadow:0 0 0 6px #fff;z-index:3}
-.pin:hover{color:#fff}
+.pin[aria-pressed=false]:hover{color:#fff;border-color:#fff}
 [data-tone=working]{border-color:#59dcff}
 [data-tone=ready]{border-color:#4fe3bc}
 [data-tone=warning]{border-color:#ffab38}

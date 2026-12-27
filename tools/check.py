@@ -88,6 +88,7 @@ if __name__ == "__main__":
                 "e2e",
                 "--",
                 "e2e/collection.spec.ts",
+                "e2e/collection-accessibility.spec.ts",
                 extra_env={"AIMI_E2E_REGISTER": "0", "AIMI_E2E_RETRY": "0", "AIMI_E2E_COLLECTION": "1"},
             )
         # Keep the authenticated race separate from the public shell and any operator home.

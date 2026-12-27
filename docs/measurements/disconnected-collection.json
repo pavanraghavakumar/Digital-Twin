@@ -1,8 +1,8 @@
 {
-  "started_utc": "2026-12-27T16:18:29.850980+00:00",
-  "finished_utc": "2026-12-27T16:21:27.685704+00:00",
-  "release_manifest_sha256": "baef35da749915e15a271c5c348655eeb54d7be7ab898683be17fa124d8399aa",
-  "signed_files": 1796,
+  "started_utc": "2026-12-27T17:04:50.243340+00:00",
+  "finished_utc": "2026-12-27T17:07:46.525542+00:00",
+  "release_manifest_sha256": "09b62f6a81ccbf11d830cceabc5acdfdbdb63c94af8d16ff0eea3228e24e0170",
+  "signed_files": 1812,
   "schema": "v24_analysis",
   "verified_stores": 2,
   "served": {
@@ -10,9 +10,9 @@
     "worker": "running",
     "feed": "paused",
     "routes": 120,
-    "assets": 116,
-    "entry_sha256": "711f943a1c2d75c22491d552cb3c9f5beda2ccf98fa2690c3719c40cdd2dbe3d",
-    "assets_sha256": "f7de9d32c18eec7ed25f3fedd682341f6a6a789977fca23f10b4bf56e533865a"
+    "assets": 132,
+    "entry_sha256": "5629fab6cbe2cb06fe1d2244c2810d35675371aa300a8943544b82c2ff0599aa",
+    "assets_sha256": "bcf40853925dce8ad10cb2e0c1a50213a55f45467c96321776a78bd4239450a3"
   },
   "records": 12,
   "duplicate_receipts_after_restore": 12,

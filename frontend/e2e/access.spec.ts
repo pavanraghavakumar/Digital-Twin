@@ -137,7 +137,9 @@ test('exercise selection stays on Exercises and each sidebar page opens its own 
   const rows=page.locator('.exercise-row');
   await expect(rows).toHaveCount(2);
   await expect(page.locator('.current-exercise')).toContainText('North Hall readiness');
-  await expect(title).toHaveText('North Hall readiness');
+  await expect(title).toHaveText('Exercise library');
+  await expect(page.locator('.workspace-context')).toHaveText('Digital Twin');
+  await expect(page.locator('.workspace-code')).toHaveCount(0);
   await expect(nav.locator('select')).toHaveCount(0);
   await expect(nav.getByText('3D scene')).toHaveCount(0);
   const paths=await scoped.evaluateAll(links=>links.map(a=>new URL((a as HTMLAnchorElement).href).pathname));
@@ -187,6 +189,7 @@ test('exercise selection stays on Exercises and each sidebar page opens its own 
   await overview.getByRole('link',{name:'Switch exercise'}).click();
   await expect(page).toHaveURL('/dt/exercises');
   await expect(page.locator('.current-exercise')).toContainText('Glass Yard');
+  await expect(title).toHaveText('Exercise library');
   await nav.getByText('Plan options').click();
   await expect(page.locator('main h1')).toHaveText('Plan options');
   await expect(title).toHaveText('Glass Yard');
@@ -197,6 +200,7 @@ test('exercise selection stays on Exercises and each sidebar page opens its own 
   await expect(rows.getByRole('link',{name:'Open picture'})).toHaveCount(2);
   await page.goto('/dt/exercises?view=unknown');
   await expect(rows.getByRole('link',{name:'Open picture'})).toHaveCount(2);
+  await expect(title).toHaveText('Exercise library');
 });
 
 test('digital twin uses the selected exercise, scoped records and read-only permissions',async({page})=>{
