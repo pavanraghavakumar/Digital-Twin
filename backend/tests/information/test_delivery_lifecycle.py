@@ -3,17 +3,51 @@
 import asyncio
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing, contextmanager
-from threading import Barrier, Event
+from contextlib import ExitStack, closing, contextmanager
+from threading import Barrier, Event, get_ident
 from uuid import uuid4
 
 import pytest
 
 from aimi.core.db import StorageError, check_pragmas
 from aimi.dt.information import storage
-from aimi.dt.information.connections import JournalConnections, StoreConnections
+from aimi.dt.information.connections import JournalConnections, StoreConnections, StreamReaders
 from tests.information.test_information import call, receipt, register, submit
 from tests.test_wave3 import demo as demo
+
+
+def test_stream_reader_threads_are_bounded_affine_and_reused_even_after_disconnect():
+    with closing(StreamReaders()) as readers:
+        with ExitStack() as active:
+            leases = [active.enter_context(readers.lease()) for _ in range(16)]
+            workers = set(leases)
+            assert len(workers) == 4
+            assert all(leases.count(worker) == 4 for worker in workers)
+            ids = [pool.submit(get_ident).result(timeout=5) for pool in leases]
+            assert len(set(ids)) == 4
+            assert [pool.submit(get_ident).result(timeout=5) for pool in leases] == ids
+        with pytest.raises(RuntimeError, match="disconnect"), readers.lease() as worker:
+            assert worker in workers
+            raise RuntimeError("disconnect")
+        assert not any(readers.active.values())
+    with pytest.raises(StorageError, match="closed"), readers.lease():
+        pytest.fail("A stopped application must not open new stream readers")
+    for worker in workers:
+        with pytest.raises(RuntimeError):
+            worker.submit(get_ident)
+
+
+def test_stream_reader_can_release_its_sqlite_pair_during_lifespan_shutdown():
+    readers = StreamReaders()
+    with readers.lease() as first, readers.lease() as second:
+        assert first is second
+        db = first.submit(sqlite3.connect, ":memory:").result(timeout=5)
+        readers.close()
+        with pytest.raises(StorageError), readers.lease():
+            pytest.fail("No new readers during shutdown")
+        first.submit(db.close).result(timeout=5)
+    with pytest.raises(RuntimeError):
+        first.submit(get_ident)
 
 
 @pytest.mark.skipif(sqlite3.threadsafety != 3, reason="Serialized SQLite only")
@@ -219,6 +253,22 @@ def test_cached_identity_handle_never_caches_role_or_retry_permission(demo):
     submit(demo, item, client=viewer, status=403)
 
 
+def test_closed_generation_cannot_replay_or_publish_even_on_a_reused_connection(demo):
+    source = register(demo, "DISPATCH")
+    item = receipt(demo, source, "W-1")
+    key = str(uuid4())
+    submit(demo, item, key=key)
+    assert call(demo, "/records")["total"] == 1
+    generation = demo.north["generation"]
+    assert demo.db.execute("UPDATE dt_exercise SET status='closed' WHERE id=?", (generation,)).rowcount
+    call(demo, "/records", status=404)
+    submit(demo, item, key=key, status=404)
+    call(demo, f"/stream?once=true&generation={generation}", status=404)
+    with storage.opened(demo.path) as db:
+        count = db.execute("SELECT count(*) FROM info_report WHERE generation=?", (generation,)).fetchone()
+        assert count[0] == 1
+
+
 @pytest.mark.skipif(sqlite3.threadsafety != 3, reason="Serialized SQLite only")
 def test_journal_lease_rechecks_schema_and_discards_a_failed_setup(tmp_path):
     main = tmp_path / "primary.sqlite"
@@ -255,3 +305,21 @@ def test_journal_lease_drops_failed_work_and_cannot_cross_paths(tmp_path):
             assert same is retry
     with pytest.raises(sqlite3.ProgrammingError):
         retry.execute("SELECT 1")
+
+
+@pytest.mark.skipif(sqlite3.threadsafety != 3, reason="Serialized SQLite only")
+def test_a_lease_rechecks_file_identity_and_rejects_hard_links(tmp_path):
+    path = tmp_path / "operational.sqlite"
+    alias = tmp_path / "another.sqlite"
+    path.touch()
+    with closing(StoreConnections(path)) as pool:
+        with pool.borrow() as db:
+            db.execute("CREATE TABLE kept (id INTEGER)")
+        alias.hardlink_to(path)
+        try:
+            with pytest.raises(StorageError), pool.borrow():
+                pytest.fail("Never borrow a linked store, including a cached handle")
+        finally:
+            alias.unlink()
+        with pool.borrow() as db:
+            assert not db.execute("SELECT * FROM kept").fetchall()

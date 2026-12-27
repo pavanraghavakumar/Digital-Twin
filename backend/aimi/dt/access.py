@@ -79,9 +79,14 @@ def bind(db, request, xid, permission=READ, *, touch=True, check_generation=True
     request.state.scope_id = scope.scope_id
     request.state.role = scope.role
     request.state.generation = scope.generation
-    request.state.exercise_xt = db.execute(
-        "SELECT clock_xt FROM dt_exercise WHERE id=?", (scope.generation,)
-    ).fetchone()[0]
+    # The companion stream needs both values on each fresh permission check.
+    # Reading the pair together avoids a second statement per subscriber.
+    exercise = db.execute(
+        "SELECT clock_xt,status FROM dt_exercise WHERE id=?", (scope.generation,)
+    ).fetchone()
+    if exercise is None:
+        raise missing()
+    request.state.exercise_xt, request.state.exercise_status = exercise
     supplied = request.headers.get("X-Generation")
     if check_generation and supplied is not None and supplied != scope.generation:
         raise Conflict("STALE_GENERATION", cid)

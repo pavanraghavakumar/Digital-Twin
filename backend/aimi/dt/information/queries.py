@@ -31,10 +31,14 @@ def as_of(j, seq):
     return seq, row[0] if row else j.now
 
 
-def cursor(j, paging, seq):
-    query = j.request.query_params
+def _check_parameters(query):
     if any(len(query.getlist(k)) != 1 for k in query):
         raise invalid("query", "Supply each filter only once.")
+
+
+def cursor(j, paging, seq):
+    query = j.request.query_params
+    _check_parameters(query)
     args = sorted((k, v) for k, v in query.items() if k not in {"limit", "cursor"})
     binding = checksum([j.actor, j.request.url.path, seq, args])
     secret = j.request.app.state.cursor_key
@@ -145,9 +149,9 @@ def compact_snapshot(j, next_change):
     limit = 25
     if j.db.execute("SELECT 1 FROM info_record WHERE generation=? LIMIT 1 OFFSET ?", (j.g, limit)).fetchone():
         return None
-    # Preserve the ordinary snapshot query and cursor checks. The bounded
-    # probe above proves there is no next page, so these are all current rows.
-    cursor(j, (limit, None), j.seq)
+    # This is the complete first page, with no incoming or outgoing page
+    # token. Reject duplicate parameters without deriving an unused binding.
+    _check_parameters(j.request.query_params)
     rows = j.db.execute(
         "SELECT * FROM info_record INDEXED BY info_window WHERE generation=? ORDER BY business_key LIMIT ?",
         (j.g, limit),

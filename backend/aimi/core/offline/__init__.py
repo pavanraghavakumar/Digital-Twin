@@ -10,6 +10,7 @@ import sqlite3
 import stat
 import struct
 import tempfile
+import time
 import zipfile
 from contextlib import closing, contextmanager
 from pathlib import Path, PurePosixPath
@@ -53,8 +54,17 @@ def material(path: Path, *separate: Path) -> bytes:
     return path.read_bytes()
 
 
-def private(path: Path, content: bytes):
-    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as stream:
+def _new_file(path: Path, *, owner_only: bool) -> int:
+    if owner_only and os.name == "nt":
+        # POSIX creation modes alone do not override inherited permissions on Windows.
+        from ..admin.provision import _windows_file
+
+        return _windows_file(path)
+    return os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+
+
+def private(path: Path, content: bytes, *, owner_only: bool = True):
+    with os.fdopen(_new_file(path, owner_only=owner_only), "wb") as stream:
         stream.write(content)
         stream.flush()
         os.fsync(stream.fileno())
@@ -367,11 +377,27 @@ def protect(home: Path, output: Path, keyfile: Path):
     return len(entries)
 
 
+def _end_recovered_sessions(path: Path) -> None:
+    """Revocations after capture are unknown. Require fresh login on the verified copy."""
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True)) as db:
+        db.execute("PRAGMA trusted_schema=OFF")
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("PRAGMA synchronous=FULL")
+        with db:
+            db.execute(
+                "UPDATE core_session SET revoked_at=? WHERE revoked_at IS NULL",
+                (time.time_ns() // 1_000_000,),
+            )
+    verify_db(path)
+
+
 @_storage_errors()
 def recover(volume: Path, destination: Path, keyfile: Path):
     regular(volume)
     if os.path.lexists(destination):
         raise ValueError("Restore into a new directory. Keep the original home for rollback.")
+    if destination.parent.resolve().is_relative_to(volume.parent.resolve()):
+        raise ValueError("Restore to protected storage separate from the backup media.")
     key = material(keyfile, destination, volume.parent)
     check_space(destination.parent, volume.stat().st_size)
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
@@ -405,7 +431,7 @@ def recover(volume: Path, destination: Path, keyfile: Path):
                 path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                 with (
                     archive.open(name) as src,
-                    os.fdopen(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb") as dst,
+                    os.fdopen(_new_file(path, owner_only=name == "service-credentials.json"), "wb") as dst,
                 ):
                     while chunk := src.read(BLOCK):
                         dst.write(chunk)
@@ -417,6 +443,9 @@ def recover(volume: Path, destination: Path, keyfile: Path):
                 if name in STORES:
                     verify_db(path)
         _validate(stage, entries, expected)
+        # All original bytes, schema, evidence and pins must pass before this
+        # one allowed change. A failed update must never publish the copy.
+        _end_recovered_sessions(entries[STORES[0]])
         if os.path.lexists(destination):
             raise ValueError("The restore destination is no longer empty. Choose a new directory.")
         stage.rename(destination)

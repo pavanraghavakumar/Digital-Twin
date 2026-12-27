@@ -11,10 +11,10 @@ from threading import Condition
 
 from aimi.core.db import connect
 from aimi.core.http import Problem
-from aimi.core.http.operations import Operation, once, utc_iso
+from aimi.core.http.operations import Operation, once_with_digest, utc_iso
 
 from ..access import READ, bind, generation_header
-from ..picture.common import checksum, invalid, missing
+from ..picture.common import invalid, missing
 from .connections import JournalConnections, identity_connection, path_for
 
 MANAGE = "dt.baseline.create"
@@ -169,7 +169,7 @@ def authorise(main, request, xid, permission=READ, *, touch=False):
     if permission == WRITE:
         bind(main, request, xid, READ, touch=False, check_generation=False)
     scope = bind(main, request, xid, permission, touch=touch)
-    if main.execute("SELECT status FROM dt_exercise WHERE id=?", (scope.generation,)).fetchone()[0] != "open":
+    if request.state.exercise_status != "open":
         raise missing()
     return scope
 
@@ -305,14 +305,14 @@ def write(request, xid, permission, topic, body, callback, guard=None):
                     if guard:
                         guard(j)
 
-                    def perform():
+                    def perform(digest):
                         request.state.information_processing_ns = time.perf_counter_ns()
                         result = callback(j)
-                        j.publish(topic, result.get("id", xid), checksum(fingerprint))
+                        j.publish(topic, result.get("id", xid), digest)
                         return 200, j.envelope(result)
 
                     op = Operation(scope.actor, request.method, request.url.path, key, xid, scope.generation)
-                    result = once(db, op, fingerprint, j.now, perform)[1]
+                    result = once_with_digest(db, op, fingerprint, j.now, perform)[1]
                     # Guard the short publication window against concurrent revocation/reset.
                     # The main transaction changes session activity only. All business state,
                     # replay keys, receipts, audit and outbox live in the companion commit.

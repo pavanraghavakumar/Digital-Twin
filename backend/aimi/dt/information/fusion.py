@@ -159,6 +159,10 @@ class _Batch:
 
     def match(self, key, aliases):
         j = self.j
+        if not aliases and len(self.ids[key]) == 1:
+            rid = next(iter(self.ids[key]))
+            if (key, rid) in self.links:
+                return rid, None
         keys = dict.fromkeys((key, *aliases))
         matches = {rid for k in keys for rid in self.ids[k]}
         if len(matches) > 1:
@@ -183,7 +187,7 @@ class _Batch:
         j = self.j
         records = self.fresh.copy()
         indexed = {}
-        projections = {rid: (defaultdict(dict), {}) for rid in ids}
+        projections = defaultdict(lambda: (defaultdict(dict), {}))
         existing = ids - self.fresh.keys()
         # With one source, each current winner is also that source's latest
         # field claim. A detached position cannot win again without correcting
@@ -202,7 +206,7 @@ class _Batch:
         # Equal instants still need the receipt and native-key tie breakers.
         first = {}
         if single:
-            for _, receipt, values, observed in self.changes:
+            for _, receipt, values, observed, _ in self.changes:
                 first.setdefault(receipt["record_id"], (values, observed))
         for group in batched(existing, 900):
             marks = ",".join("?" * len(group))
@@ -260,14 +264,41 @@ class _Batch:
         if not self.reports:
             return
         j = self.j
-        ids = {receipt["record_id"] for _, receipt, _, _ in self.changes}
+        ids = {receipt["record_id"] for _, receipt, _, _, _ in self.changes}
         # submit flushes before validating a correction, so it can only be first.
         corrected = self.changes[0][0].corrects_id if self.changes else None
         records, projections, indexed = self._load(ids, corrected)
         history = []
         current = {}
-        for report, receipt, values, observed in self.changes:
+        distinct = len(ids) > 1 and len(ids) == len(self.changes)
+        templates = {}
+        for report, receipt, values, observed, claims_json in self.changes:
             rid = receipt["record_id"]
+            key, version = records[rid]
+            # A source and receipt time are fixed for the flush. Only reuse a projection
+            # if this is the subject's sole row, no other claims or resolutions contributed
+            # and even the signed floating-point values encode identically.
+            shape = (claims_json, observed, report.quality) if distinct and rid not in projections else None
+            if shape in templates:
+                segments, keys, expiry = templates[shape]
+                identity = receipt["id"]
+                state = (
+                    j.g,
+                    rid,
+                    key,
+                    values.get("name", key),
+                    values.get("area", ""),
+                    values.get("status", "unknown"),
+                    version + 1,
+                    receipt["seq"],
+                    j.now,
+                    expiry if "status" in values else None,
+                    False,
+                    identity.join(segments),
+                )
+                history.append(state)
+                current[rid] = state, [(field, identity, expiry) for field in keys]
+                continue
             latest, resolutions = projections[rid]
             _observe(
                 latest,
@@ -288,8 +319,18 @@ class _Batch:
                 ),
             )
             fields = _winners(latest, resolutions)
-            key, version = records[rid]
             records[rid] = (key, version + 1)
+            state_json = encoded(list(fields.values()))
+            if shape and len(templates) < 128:
+                # IDs are server-generated UUIDs. A label containing that UUID must never
+                # change, so cache only when all occurrences are the report ID fields.
+                segments = state_json.split(receipt["id"])
+                if len(segments) == len(fields) + 1:
+                    templates[shape] = (
+                        segments,
+                        tuple(fields),
+                        observed + source["interval_minutes"] * 60000 + 1,
+                    )
             state = (
                 j.g,
                 rid,
@@ -302,17 +343,18 @@ class _Batch:
                 j.now,
                 fields.get("status", {}).get("stale_at"),
                 any(f["conflict"] for f in fields.values()),
-                encoded(list(fields.values())),
+                state_json,
             )
             history.append(state)
-            current[rid] = state, fields
+            current[rid] = state, [(k, f["report_id"], f["stale_at"]) for k, f in fields.items()]
 
         # Insert each new record at its final version. Only UPDATE fires info_rollup,
         # so merge the initial counts once per bucket in this same transaction.
         initial = []
         increments = Counter()
-        updates = []
-        same_labels = same_expiry = True
+        plain_updates = []
+        expiry_updates = []
+        transfers = []
         winners = []
         for rid, (state, fields) in current.items():
             _, _, _, _, area, status, _, _, _, expiry, conflict, _ = state
@@ -323,10 +365,13 @@ class _Batch:
                 increments[j.g, area, status, conflict, minute] += 1
             else:
                 old = indexed[rid]
-                same_labels &= old[:3] == (area, status, conflict)
-                same_expiry &= old[3] == expiry
-                updates.append((*state[3:], j.g, rid))
-            winners.extend((j.g, rid, key, f["report_id"], f["stale_at"]) for key, f in fields.items())
+                if old[:3] != (area, status, conflict):
+                    transfers.append((*state[3:], j.g, rid))
+                elif old[3] != expiry:
+                    expiry_updates.append((state[3], *state[6:10], state[11], j.g, rid))
+                else:
+                    plain_updates.append((state[3], *state[6:9], state[11], j.g, rid))
+            winners.extend((j.g, rid, *winner) for winner in fields)
         _insert(j.db, "info_record", initial)
         _insert(j.db, "info_alias", self.aliases)
         _insert(j.db, "info_report", self.reports)
@@ -346,25 +391,26 @@ class _Batch:
                 ((*key, count) for key, count in increments.items()),
             )
         # SQLite maintains indexes for columns named in SET even when the
-        # value is identical. Keep the original update order and trigger the
-        # rollup via version. Mixed transfers take the full update below.
-        if updates and same_labels and same_expiry:
+        # value is identical. Each subject has exactly one final update, so one
+        # transfer need not rewrite every other subject's status and area indexes.
+        # The ordered history above and the version-triggered rollup stay atomic.
+        if plain_updates:
             j.db.executemany(
                 """UPDATE info_record SET name=?,version=?,seq=?,received_at=?,state_json=?
                    WHERE generation=? AND id=?""",
-                ((u[0], *u[3:6], *u[8:]) for u in updates),
+                plain_updates,
             )
-        elif updates and same_labels:
+        if expiry_updates:
             j.db.executemany(
                 """UPDATE info_record SET name=?,version=?,seq=?,received_at=?,stale_at=?,state_json=?
                    WHERE generation=? AND id=?""",
-                ((u[0], *u[3:7], *u[8:]) for u in updates),
+                expiry_updates,
             )
-        elif updates:
+        if transfers:
             j.db.executemany(
                 """UPDATE info_record SET name=?,area=?,status=?,version=?,seq=?,received_at=?,
                    stale_at=?,has_conflict=?,state_json=? WHERE generation=? AND id=?""",
-                updates,
+                transfers,
             )
         self.fresh.clear()
         self.aliases.clear()
@@ -566,6 +612,7 @@ def submit(j, body):
                 )
         report_id = str(uuid7())
         values = payload["values"]
+        claims_json = encoded(values)
         seq = j.advance(rid)
         batch.reports.append(
             (
@@ -588,7 +635,7 @@ def submit(j, body):
                 j.now,
                 seq,
                 r.corrects_id,
-                encoded(values),
+                claims_json,
                 encoded(r.aliases) if r.aliases else "[]",
             ),
         )
@@ -606,7 +653,7 @@ def submit(j, body):
         )
         batch.prior[r.native_id] = dict(receipt, digest=digest)
         if rid:
-            batch.changes.append((r, receipt, values, observed))
+            batch.changes.append((r, receipt, values, observed, claims_json))
         results.append(receipt)
     batch.flush(s)
     counts = {

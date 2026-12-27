@@ -1,14 +1,17 @@
 import {test,expect,type Page} from '@playwright/test';
-import {writeFileSync,mkdirSync} from 'node:fs';
+import {writeFileSync,mkdirSync,readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {cpus,platform,release,totalmem} from 'node:os';
 import {resolve} from 'node:path';
 
 test.skip(!!process.env['AIMI_BASE_URL'] || process.env['AIMI_PROFILE_SYNC']!=='1',
   'Opt-in measurements require a disposable local candidate.');
 test.use({trace:'off',screenshot:'off',video:'off'});
 
-type Times={delivered?:number;paint?:number;received:number};
+type Times={delivered?:number;applied?:number;paint?:number;received:number;hidden?:boolean};
 type Sample={trial:number;session:number;ingestion:number;processing:number;persistence:number;
-  delivery:number|null;visible:number|null;total:number|null;events:number};
+  delivery:number|null;application:number|null;frames:number|null;visible:number|null;total:number|null;
+  events:number;hidden:boolean};
 declare global {
   interface Window { timings:Record<string,Times> }
 }
@@ -38,6 +41,7 @@ async function instrument(page:Page,user:string) {
           sample.received++;
           if(sample.delivered!=null)return;
           sample.delivered=now();
+          sample.hidden=document.hidden;
           const observer=new MutationObserver(()=>{
             const visible=document.querySelector('[data-information-seq="'+body.seq+'"]');
             const list=visible?.querySelector<HTMLElement>('.record-row[data-key="A-0001"]');
@@ -45,7 +49,11 @@ async function instrument(page:Page,user:string) {
             if(!list || !marker || !list.getClientRects().length || !marker.getClientRects().length ||
                marker.dataset['status']!==list.dataset['status'])return;
             observer.disconnect();
-            requestAnimationFrame(()=>requestAnimationFrame(()=>{sample.paint=now();}));
+            sample.applied=now();
+            requestAnimationFrame(()=>requestAnimationFrame(()=>{
+              sample.paint=now();
+              sample.hidden ||= document.hidden;
+            }));
           });
           observer.observe(document.body,{attributes:true,subtree:true,characterData:true,childList:true});
           setTimeout(()=>observer.disconnect(),12000);
@@ -70,6 +78,10 @@ test('profile actual information intake through visible list and map on five ses
   const users=['planning-planner','north-planner','planning-viewer','planning-reviewer','planning-owner'];
   const contexts=await Promise.all(users.map(()=>browser.newContext({viewport:{width:1440,height:900}})));
   const samples:Sample[]=[];
+  const operations:string[]=[];
+  const start=new Date().toISOString();
+  const built=resolve('dist/aimi/browser/index.html');
+  const entryHash=createHash('sha256').update(readFileSync(built)).digest('hex');
   const iterations=Number(process.env['AIMI_PROFILE_SAMPLES']??20);
   expect(Number.isInteger(iterations)&&iterations>=5&&iterations<=500).toBeTruthy();
   const directory=resolve('../artifacts');
@@ -98,25 +110,45 @@ test('profile actual information intake through visible list and map on five ses
         values:{area:'DESK',x_m:10,y_m:20,status}}]},source.body.version);
       expect(reply.body.accepted).toBe(1);
       const op=reply.body.operation_id;
+      expect(typeof op).toBe('string');
+      expect(operations).not.toContain(op);
+      operations.push(op);
+      expect(reply.commit).toBeGreaterThan(0);
+      for(const stage of ['intake','processing','persistence']){
+        expect(Number.isFinite(Number(reply.cuts[stage]))).toBe(true);
+      }
       await Promise.all(pages.map(async(page,session)=>{
         await page.waitForFunction(id=>window.timings[id]?.paint!=null,op,{timeout:7000}).catch(()=>undefined);
         const measured=await page.evaluate(id=>window.timings[id],op);
         samples.push({trial,session,ingestion:Number(reply.cuts['intake']),processing:Number(reply.cuts['processing']),
           persistence:Number(reply.cuts['persistence']),delivery:measured?.delivered==null?null:measured.delivered-reply.commit,
+          application:measured?.applied==null||measured.delivered==null?null:measured.applied-measured.delivered,
+          frames:measured?.paint==null||measured.applied==null?null:measured.paint-measured.applied,
           visible:measured?.paint==null||measured.delivered==null?null:measured.paint-measured.delivered,
-          total:measured?.paint==null?null:measured.paint-reply.started,events:measured?.received??0});
+          total:measured?.paint==null?null:measured.paint-reply.started,events:measured?.received??0,
+          hidden:measured?.hidden??false});
         await expect(page.locator('.record-row[data-key="A-0001"]')).toHaveAttribute('data-status',status);
         await expect(page.locator('.map-point[data-key="A-0001"]')).toHaveAttribute('data-status',status);
       }));
     }
+    // Include repeats received after the initial paint, through the last DOM checks.
+    // Operation IDs stay inside this test and are never persisted in the report.
+    await Promise.all(pages.map(async(page,session)=>{
+      const counts=await page.evaluate(ids=>ids.map(id=>window.timings[id]?.received??0),operations);
+      for(const sample of samples)if(sample.session===session)sample.events=counts[sample.trial];
+    }));
   } finally {
-    const stages=['ingestion','processing','persistence','delivery','visible','total'] as const;
+    const stages=['ingestion','processing','persistence','delivery','application','frames','visible','total'] as const;
     const summary=Object.fromEntries(stages.map(k=>[k,stats(samples.filter(s=>s[k]!=null&&
       (!['ingestion','processing','persistence'].includes(k)||s.session===0)).map(s=>s[k]!))]));
     mkdirSync(directory,{recursive:true});
     const expected=iterations*users.length;
-    const withinBudget=samples.filter(s=>s.total!=null && s.total>=0 && s.total<100 && s.events===1);
+    const withinBudget=samples.filter(s=>s.total!=null && s.total>=0 && s.total<100 && s.events===1 && !s.hidden);
     const report={browser:browser.version(),unit:'ms',sessions:users.length,expected,
+      start,finished:new Date().toISOString(),indexSha256:entryHash,channel:process.env['AIMI_BROWSER']??browser.browserType().name(),
+      logicalCpus:cpus().length,memoryBytes:totalmem(),system:[platform(),release()].join(' '),
+      roles:['planner','planner','viewer','reviewer','decision owner'],viewport:[1440,900],
+      writes:iterations,hidden:samples.filter(s=>s.hidden).length,
       metLatencyTarget:withinBudget.length===expected && samples.length===expected,
       clock:'Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.',
       missing:samples.filter(s=>s.total==null).length,duplicates:samples.filter(s=>s.events>1).length,
@@ -127,6 +159,7 @@ test('profile actual information intake through visible list and map on five ses
     expect(samples).toHaveLength(expected);
     expect(report.missing).toBe(0);
     expect(report.duplicates).toBe(0);
+    expect(report.hidden).toBe(0);
     if(process.env['AIMI_ENFORCE_SYNC']==='1'){
       expect(report.metLatencyTarget,'Every list and map update must be visible in under 100 ms').toBe(true);
     }

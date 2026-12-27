@@ -196,6 +196,90 @@ def test_initial_rollup_counts_final_subjects_once_across_flushes_and_existing_r
     assert_replay(db, result["items"])
 
 
+def test_identical_single_claims_share_work_but_never_receipt_identity(journal, monkeypatch):
+    db = journal
+    cases = [
+        dict(area="North", x_m=-0.0, y_m=0.0, status="limited"),
+        dict(area="North", x_m=0.0, y_m=-0.0, status="limited"),
+        dict(name='Café "record"', capacity=0),
+        dict(status="available", work_minutes=10),
+    ]
+    winners = fusion._winners
+    evaluations = []
+
+    def count(by_field, resolutions):
+        evaluations.append(tuple(by_field))
+        return winners(by_field, resolutions)
+
+    for revision in range(2):
+        evaluations.clear()
+        rows = [
+            dict(
+                report(f"batch-{revision}-{i}", f"Q-{i}", at=NOW - 5 + revision * 3 + i % 3, **cases[i % 4]),
+                quality=80 + i % 5,
+            )
+            for i in range(180)
+        ]
+        with monkeypatch.context() as patch:
+            patch.setattr(fusion, "_winners", count)
+            _, result = submit(db, rows)
+        # Four value encodings, three timestamps and five quality scores. No
+        # state or receipt templates survive the end of the transaction.
+        assert len(evaluations) == 4 * 3 * 5
+        assert len({r["id"] for r in result["items"]}) == 180
+        assert_replay(db, result["items"])
+        for item in result["items"]:
+            current = db.execute("SELECT * FROM info_record WHERE id=?", (item["record_id"],)).fetchone()
+            fields = json.loads(current["state_json"])
+            expected = {f["field"]: f["value"] for f in fields}
+            assert current["name"] == expected.get("name", current["business_key"])
+            assert current["status"] == expected.get("status", "unknown")
+            assert current["version"] == revision + 1
+            assert {f["report_id"] for f in fields} == {item["id"]}
+            assert [
+                tuple(row)
+                for row in db.execute(
+                    "SELECT field,report_id,stale_at FROM info_winner WHERE record_id=? ORDER BY field",
+                    (item["record_id"],),
+                )
+            ] == [(f["field"], item["id"], f["stale_at"]) for f in fields]
+
+
+def test_mixed_transfer_only_reindexes_changed_subjects_and_rolls_back_every_group(journal):
+    db = journal
+    _, first = submit(
+        db, [report("seed-" + key, key, status="available", area="East", at=NOW - 120000) for key in "ABC"]
+    )
+    rows = [
+        report("move", "C", status="limited", area="West"),
+        report("renew", "B", status="available", area="East"),
+        report("amend", "A", capacity=45),
+    ]
+    db.execute("""CREATE TEMP TRIGGER fail_transfer BEFORE UPDATE ON info_record WHEN NEW.area='West'
+                BEGIN SELECT RAISE(ABORT,'transfer correction required'); END""")
+    with pytest.raises(sqlite3.IntegrityError, match="transfer correction required"):
+        submit(db, rows)
+    assert db.execute("SELECT count(*) FROM info_record WHERE version=1").fetchone()[0] == 3
+    assert db.execute("SELECT count(*) FROM info_state_log").fetchone()[0] == 3
+    assert [tuple(r) for r in db.execute("SELECT area,status,n FROM info_bucket")] == [
+        ("East", "available", 3)
+    ]
+    db.execute("DROP TRIGGER fail_transfer")
+    j, result = submit(db, rows)
+    updates = [sql for sql in j.db.statements if "UPDATE info_record SET" in sql]
+    assert len(updates) == 3
+    assert sum("area=?" in sql for sql in updates) == 1
+    assert sum("stale_at=?" in sql for sql in updates) == 2
+    assert [i["seq"] for i in result["items"]] == [4, 5, 6]
+    assert_replay(db, first["items"] + result["items"])
+    assert [
+        tuple(r) for r in db.execute("SELECT area,status,sum(n) FROM info_bucket GROUP BY 1,2 ORDER BY 1")
+    ] == [
+        ("East", "available", 2),
+        ("West", "limited", 1),
+    ]
+
+
 def test_single_writer_refresh_never_decodes_the_entire_history(journal, monkeypatch):
     db = journal
     _, first = submit(db, [report(f"row-{i:03}", capacity=i) for i in range(300)])

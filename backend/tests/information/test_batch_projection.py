@@ -7,6 +7,8 @@ import pytest
 
 from aimi.core.http.operations import utc_iso
 from aimi.dt.information import fusion, storage
+from aimi.dt.information.models import BusinessBatch
+from aimi.dt.picture.common import checksum
 from tests.information.test_information import call, evidence, receipt, register, submit
 from tests.test_wave3 import demo as demo
 
@@ -29,6 +31,43 @@ def check_replay(d, items):
             assert json.loads(stored["state_json"]) == list(expected.values()), item["native_id"]
             assert stored["has_conflict"] == any(field["conflict"] for field in expected.values())
             assert stored["stale_at"] == expected.get("status", {}).get("stale_at")
+
+
+def test_audited_batch_uses_the_retry_ledgers_exact_canonical_digest(demo):
+    source = register(demo, "OFFICE")
+    reports = [
+        receipt(
+            demo,
+            source,
+            f"report-{i}",
+            f"Q-{i}",
+            values=dict(name='Central "café"', area="N", x_m=-0.0, y_m=1.5),
+        )
+        for i in range(20)
+    ]
+    reply = submit(demo, *reports, key="proof")
+    assert submit(demo, *reports, key="proof") == reply
+    changed = dict(reports[0], values=dict(reports[0]["values"], x_m=0.0))
+    assert submit(demo, changed, *reports[1:], key="proof", status=409)["code"] == "IDEMPOTENCY_MISMATCH"
+    expected = checksum(
+        dict(body=BusinessBatch(reports=reports).model_dump(exclude_none=True), version='"1"')
+    )
+    with storage.opened(demo.path) as db:
+        assert (
+            db.execute("SELECT request_hash FROM core_idempotency WHERE key='proof'").fetchone()[0]
+            == expected
+        )
+        row = db.execute(
+            "SELECT digest FROM info_audit WHERE operation_id=?", (reply["operation_id"],)
+        ).fetchone()
+        assert row[0] == expected
+        assert (
+            db.execute(
+                "SELECT count(*) FROM info_audit WHERE action='information.reports.received'"
+            ).fetchone()[0]
+            == 1
+        )
+        assert db.execute("SELECT count(*) FROM info_report").fetchone()[0] == len(reports)
 
 
 def test_mixed_business_batch_matches_full_replay_after_each_receipt(demo):

@@ -64,8 +64,9 @@ def sign(root, secret):
     payload = json.dumps(
         dict(format=1, host=identity(), files=inventory(root)), sort_keys=True, separators=(",", ":")
     ).encode()
-    private(root / MANIFEST, payload)
-    private(root / SIGNATURE, key.sign(payload))
+    # Public metadata must remain readable by the separate installation account.
+    private(root / MANIFEST, payload, owner_only=False)
+    private(root / SIGNATURE, key.sign(payload), owner_only=False)
 
 
 def _verified_release(media, trust):
@@ -228,7 +229,7 @@ def main():
     if args.task == "signing-key":
         key = Ed25519PrivateKey.generate()
         private(args.secret, key.private_bytes_raw())
-        private(args.public, key.public_key().public_bytes_raw())
+        private(args.public, key.public_key().public_bytes_raw(), owner_only=False)
     elif args.task == "recovery-key":
         private(args.key, os.urandom(32))
     elif args.task == "prepare":
@@ -247,6 +248,7 @@ def main():
         print(count, "files verified by a temporary restore. No home activated.")
     else:
         print(recover(args.volume, args.destination, args.key), "files verified and restored")
+        print("Saved sessions were revoked. Sign in again and review access changes since backup.")
 
 
 if __name__ == "__main__":

@@ -3,8 +3,10 @@
 import json
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
+from contextlib import closing
 from pathlib import Path
 
 import psutil
@@ -41,6 +43,52 @@ def test_client_cache_is_fresh_and_separate_from_preparation(drill, tmp_path, mo
         marker.unlink()
     with pytest.raises(FileExistsError):
         drill.client_environment(tmp_path)
+
+
+def test_drill_only_allows_revoking_open_sessions_during_recovery(drill, tmp_path):
+    original, recovered = tmp_path / "source", tmp_path / "restored"
+    original.mkdir()
+    for name in drill.STORES:
+        with closing(sqlite3.connect(original / name)) as db:
+            db.executescript("CREATE TABLE history(id INTEGER); INSERT INTO history VALUES(123);")
+            if name == drill.STORES[0]:
+                db.executescript("""
+                CREATE TABLE core_session(token_hash TEXT, revoked_at INTEGER);
+                INSERT INTO core_session VALUES('first',NULL),('second',NULL),('past',21);
+                """)
+    shutil.copytree(original, recovered)
+    state = drill.store_content(original)
+
+    def check():
+        drill.check_restored_stores(original, recovered, state, 25, 30)
+
+    with pytest.raises(RuntimeError, match="did not end"):
+        check()
+    with closing(sqlite3.connect(recovered / drill.STORES[0], isolation_level=None)) as db:
+        db.execute("UPDATE core_session SET revoked_at=24 WHERE revoked_at IS NULL")
+        with pytest.raises(RuntimeError, match="did not end"):
+            check()
+        db.execute("UPDATE core_session SET revoked_at=25 WHERE revoked_at=24")
+        check()
+        for change in (
+            "UPDATE core_session SET revoked_at=NULL WHERE token_hash='second'",
+            "UPDATE core_session SET revoked_at=25 WHERE token_hash='past'",
+            "UPDATE core_session SET token_hash='changed' WHERE token_hash='second'",
+            "DELETE FROM history",
+        ):
+            db.execute("BEGIN")
+            db.execute(change)
+            db.commit()
+            with pytest.raises(RuntimeError, match="differ beyond"):
+                check()
+            with closing(sqlite3.connect(original / drill.STORES[0])) as source:
+                source.backup(db)
+            db.execute("UPDATE core_session SET revoked_at=25 WHERE revoked_at IS NULL")
+    check()
+    with closing(sqlite3.connect(recovered / drill.STORES[1], isolation_level=None)) as db:
+        db.execute("DELETE FROM history")
+    with pytest.raises(RuntimeError, match="differ beyond"):
+        check()
 
 
 def test_no_unchecked_child_or_suppressed_socket_denial(drill, tmp_path):

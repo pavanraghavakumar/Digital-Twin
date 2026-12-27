@@ -24,6 +24,7 @@ from essential_rehearsal import Actor
 from aimi.app import DEFAULT_WEB, ROOT
 from aimi.cli.demo import start, stop
 from aimi.dt.information.connections import path_for
+from aimi.dt.information.storage import MAX_BACKLOG
 
 
 def percentiles(data):
@@ -96,6 +97,7 @@ class Receipts:
     def __init__(self):
         self.lock = Lock()
         self.batches = []
+        self.publications = []
 
     def remember(self, result):
         items = result["items"]
@@ -103,6 +105,38 @@ class Receipts:
         entry = result["seq"], len(items), _receipt_digest(items)
         with self.lock:
             self.batches.append(entry)
+            if "operation_id" in result:
+                changed = sorted({item["record_id"] for item in items})
+                digest = sha256(json.dumps(changed).encode()).digest()
+                self.publications.append((result["seq"], result["operation_id"], len(items), digest))
+
+    def verify_publications(self, home, generation):
+        """Check the actual audit and retained outbox after stopping, outside the rate window."""
+        assert len(self.batches) == len(self.publications) > 0
+        expected = sorted(self.publications)
+        path = path_for(home / "aimi.sqlite")
+        with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+            audits = db.execute(
+                """SELECT seq,operation_id,json_extract(details,'$.accepted') AS accepted
+                   FROM info_audit WHERE generation=? AND action='information.reports.received'
+                   AND json_extract(details,'$.accepted')>0 ORDER BY seq""",
+                (generation,),
+            )
+            assert list(audits) == [entry[:3] for entry in expected]
+            retained = expected[-MAX_BACKLOG:]
+            changes = db.execute(
+                """SELECT seq,operation_id,predecessor,ids_json FROM info_change
+                   WHERE generation=? AND topic='information.reports.received' ORDER BY seq""",
+                (generation,),
+            )
+            for (end, op, count, digest), (seq, operation, prior, ids) in zip(retained, changes, strict=True):
+                assert (seq, operation, prior) == (end, op, end - count)
+                assert sha256(json.dumps(json.loads(ids)).encode()).digest() == digest
+            history = db.execute(
+                "SELECT count(*) FROM info_state_log WHERE generation=?", (generation,)
+            ).fetchone()[0]
+            assert history == sum(row[2] for row in expected)
+            return dict(audited_batches=len(expected), retained_changes=len(retained), history_rows=history)
 
     def verify(self, home, generation, source, entities):
         path = path_for(home / "aimi.sqlite")
@@ -136,6 +170,25 @@ def check_headroom(home):
         raise RuntimeError("Storage or memory headroom reached")
 
 
+def resource_sample(home, processes, elapsed, pending):
+    """Capture bounded samples without retaining request bodies or process identities."""
+    rss = 0
+    cpu = 0.0
+    for process in processes:
+        with process.oneshot():
+            rss += process.memory_info().rss
+            times = process.cpu_times()
+            cpu += times.user + times.system
+    return dict(
+        elapsed_s=elapsed,
+        unfinished_batches=sum(not job.done() for job in pending),
+        service_rss_bytes=rss,
+        service_cpu_seconds=cpu,
+        available_memory_bytes=psutil.virtual_memory().available,
+        information_bytes=sum(p.stat().st_size for p in home.glob("*.sqlite3*")),
+    )
+
+
 def offered_load(actor, source, population, seconds, *, ledger=None, home=None):
     """Bound the generator as well as the service. Account for unsent batches explicitly."""
     pending = set()
@@ -144,6 +197,8 @@ def offered_load(actor, source, population, seconds, *, ledger=None, home=None):
     responses = []
     failures = []
     peak_pending = 0
+    processes = psutil.Process().children(recursive=True) if home is not None else []
+    resources = [resource_sample(home, processes, 0, pending)] if home is not None else []
 
     def send(batch):
         result, timing = timed(actor, "reports", batch, 1, retries=3)
@@ -163,6 +218,8 @@ def offered_load(actor, source, population, seconds, *, ledger=None, home=None):
                 time.sleep(delay)
             if home is not None and i % 100 == 0:
                 check_headroom(home)
+                if i:
+                    resources.append(resource_sample(home, processes, time.perf_counter() - start_at, pending))
             if len(pending) == 4:
                 done, pending = wait(pending, timeout=0, return_when=FIRST_COMPLETED)
                 responses.extend(done)
@@ -175,6 +232,8 @@ def offered_load(actor, source, population, seconds, *, ledger=None, home=None):
             peak_pending = max(peak_pending, len(pending))
         responses.extend(pending)
     duration = max(float(seconds), time.perf_counter() - start_at)
+    if home is not None:
+        resources.append(resource_sample(home, processes, duration, pending))
     measurements = []
     for future in responses:
         try:
@@ -196,6 +255,8 @@ def offered_load(actor, source, population, seconds, *, ledger=None, home=None):
         acknowledged_after_window=durable - on_time,
         in_window_per_second=on_time / seconds,
         peak_pending_batches=peak_pending,
+        resources=resources,
+        retries=sum(stage.get("retries", 0) for stage in measurements),
         drain_seconds=duration - seconds,
         submitted_per_second=len(responses) * 1000 / seconds,
         backpressure_per_second=dropped / seconds,
@@ -229,6 +290,9 @@ def trial(home, out, limit, burst, duration=1, *, restart_midway=False):
     )
     code = sorted((ROOT / "backend/aimi/dt/information").glob("*.py")) + [
         ROOT / "backend/aimi/dt/information/schema.sql",
+        ROOT / "backend/aimi/core/http/operations.py",
+        ROOT / "backend/aimi/core/http/middleware.py",
+        ROOT / "backend/aimi/dt/access.py",
         Path(__file__),
     ]
     data["source_sha256"] = {f.relative_to(ROOT).as_posix(): sha256(f.read_bytes()).hexdigest() for f in code}
@@ -329,6 +393,7 @@ def trial(home, out, limit, burst, duration=1, *, restart_midway=False):
             password = operator.password
         stop(home)
         data["reconciled"] = ledger.verify(home, before["generation"], sid, current)
+        data["publications"] = ledger.verify_publications(home, before["generation"])
         assert data["reconciled"]["receipts"] + 1 == before["seq"]
         base = start(home, DEFAULT_WEB, port, 180) + "/api/v1/"
         with ExitStack() as stack:

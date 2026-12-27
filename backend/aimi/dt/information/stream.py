@@ -3,7 +3,7 @@
 import asyncio
 import json
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import ExitStack, closing
+from contextlib import ExitStack, aclosing, closing
 from dataclasses import dataclass
 from threading import BoundedSemaphore
 
@@ -200,10 +200,21 @@ def stream(
         authorise(main, request, xid)
 
     async def events():
+        readers = request.scope.get("state", {}).get("information_readers")
+        lease = (
+            readers.lease()
+            if readers is not None
+            else ThreadPoolExecutor(max_workers=1, thread_name_prefix="information-read")
+        )
+        with lease as pool:
+            async with aclosing(poll(pool)) as updates:
+                async for update in updates:
+                    yield update
+
+    async def poll(pool):
         cursor = after
         deadline = None
         subscriber = Subscription(request, xid, generation)
-        pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="information-read")
         loop = asyncio.get_running_loop()
         try:
             while not await request.is_disconnected():
@@ -223,11 +234,8 @@ def stream(
                     yield ": heartbeat\n\n"
                 await next_change(version, timeout=_wait_seconds(deadline, request.app.state.now()))
         finally:
-            try:
-                with CancelScope(shield=True):
-                    await loop.run_in_executor(pool, subscriber.stack.close)
-            finally:
-                pool.shutdown(wait=False)
+            with CancelScope(shield=True):
+                await loop.run_in_executor(pool, subscriber.stack.close)
 
     return SubscriptionResponse(
         events(),

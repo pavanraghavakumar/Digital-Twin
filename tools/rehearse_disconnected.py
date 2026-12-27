@@ -12,6 +12,7 @@ from contextlib import ExitStack, closing
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import time_ns
 
 import httpx
 import offline
@@ -20,6 +21,7 @@ from scale_information import rows, timed
 from verify_runtime import compare
 
 from aimi.cli.demo import MODULES, owned, validate_state
+from aimi.core.auth.session import SESSION
 from aimi.core.db import REVISION
 from aimi.core.offline import STORES
 
@@ -118,11 +120,21 @@ def check_children(home):
         )
 
 
-def store_content(home):
+def store_content(home, *, revoke_at=None):
     """Compare schema and all rows, including audit history, without exporting data."""
     result = {}
     for name in STORES:
-        with closing(sqlite3.connect((home / name).as_uri() + "?mode=ro", uri=True)) as db:
+        with ExitStack() as stack:
+            db = stack.enter_context(closing(sqlite3.connect((home / name).as_uri() + "?mode=ro", uri=True)))
+            if revoke_at is not None and name == STORES[0]:
+                # Construct the expected logical result independently on a disposable
+                # copy. Keep every row and column, including prior revocation dates.
+                expected = stack.enter_context(closing(sqlite3.connect(":memory:")))
+                db.backup(expected)
+                db = expected
+                db.execute("PRAGMA trusted_schema=OFF")
+                with db:
+                    db.execute("UPDATE core_session SET revoked_at=coalesce(revoked_at,?)", (revoke_at,))
             db.execute("PRAGMA trusted_schema=OFF")
             require(db.execute("PRAGMA integrity_check").fetchall() == [("ok",)], "Database integrity failed")
             require(not db.execute("PRAGMA foreign_key_check").fetchone(), "Unresolved foreign key")
@@ -131,6 +143,26 @@ def store_content(home):
                 digest.update(line.encode("utf-8") + b"\n")
             result[name] = digest.digest()
     return result
+
+
+def check_restored_stores(home, restored, before, started_ms, finished_ms):
+    """Only pending session revocations at the actual restore time are allowed."""
+    require(store_content(home) == before, "Original changed during recovery")
+    with closing(sqlite3.connect((home / STORES[0]).as_uri() + "?mode=ro", uri=True)) as source:
+        session = source.execute(
+            "SELECT token_hash FROM core_session WHERE revoked_at IS NULL LIMIT 1"
+        ).fetchone()
+    require(session, "No open session to verify during recovery")
+    with closing(sqlite3.connect((restored / STORES[0]).as_uri() + "?mode=ro", uri=True)) as copy:
+        row = copy.execute("SELECT revoked_at FROM core_session WHERE token_hash=?", session).fetchone()
+    require(
+        row and row[0] is not None and started_ms <= row[0] <= finished_ms,
+        "Recovered session did not end during restore",
+    )
+    require(
+        store_content(restored) == store_content(home, revoke_at=row[0]),
+        "Recovered contents differ beyond required session revocation",
+    )
 
 
 def prepare_command(*args):
@@ -215,6 +247,12 @@ def operate(runtime, home, credential=None, retry=None):
             initial = credential is None
             if initial:
                 credential = json.loads((home / "credentials.json").read_bytes())[planner]
+            else:
+                response = web.get("/api/v1/auth/me", headers={"Cookie": f"{SESSION}={retry[3]}"})
+                require(
+                    response.status_code == 401 and response.json().get("code") == "SESSION_EXPIRED",
+                    "Restored service accepted a pre-recovery session",
+                )
             actor = Actor(stack, base + "/api/v1/", planner, credential, initial)
             check_planner_access(actor.web)
             if initial:
@@ -232,11 +270,11 @@ def operate(runtime, home, credential=None, retry=None):
                 batch = {"reports": rows(source["id"], 0, 12)}
                 submitted = timed(actor, "reports", batch, source["version"])[0]
                 require(submitted["accepted"] == 12, "Exercise was not committed")
-                retry = (batch, source["version"], submitted["items"])
+                retry = (batch, source["version"], submitted["items"], actor.web.cookies[SESSION])
             else:
                 # Reissue the exact source inputs under a new request key.
                 # Deduplication must retain every receipt ID and sequence.
-                batch, version, receipts = retry
+                batch, version, receipts, _ = retry
                 check_retry(timed(actor, "reports", batch, version)[0], receipts)
             snapshot = timed(actor, "snapshot?limit=25")[0]
             require(snapshot["total"] == len(snapshot["items"]) == 12, "Missing records")
@@ -309,8 +347,9 @@ def client(root):
     offline_command(root, "protect", home, backup, key)
     offline_command(root, "verify-backup", backup, scratch, key)
     require(not any(scratch.iterdir()) and not restored.exists(), "Preflight published or retained data")
+    started_ms = time_ns() // 1_000_000
     offline_command(root, "restore", backup, restored, key)
-    require(store_content(restored) == state == store_content(home), "Restored contents or original changed")
+    check_restored_stores(home, restored, state, started_ms, time_ns() // 1_000_000)
     after, _, replayed, _ = operate(runtime, restored, credential, retry)
     require(after == before, "Restart changed the authenticated projection")
     require(served == replayed, "Restart changed the verified service or assets")
@@ -337,6 +376,7 @@ def client(root):
             "empty scratch after rehearsal",
             "original unchanged",
             "both logical database contents",
+            "only outstanding sessions revoked at recovery, prior cookie rejected",
             "restored login and projection",
             "planner denied administration before and after recovery",
             "duplicate submission retained every original receipt and sequence",

@@ -48,6 +48,55 @@ def test_resource_floor_stops_capacity_runs(tmp_path, monkeypatch):
         scale.check_headroom(tmp_path)
 
 
+def test_change_and_audit_reconciliation_detects_substitution_and_keeps_the_bounded_tail(tmp_path, monkeypatch):
+    monkeypatch.setattr(scale, "MAX_BACKLOG", 1)
+    ledger = scale.Receipts()
+    for seq in (3, 2):
+        item = dict(seq=seq, native_id=f"input-{seq}", id=f"report-{seq}", record_id=f"r{seq}")
+        ledger.remember(dict(seq=seq, accepted=1, items=[item], operation_id=f"write-{seq}"))
+    with closing(sqlite3.connect(scale.path_for(tmp_path / "aimi.sqlite"), isolation_level=None)) as db:
+        db.executescript("""
+            CREATE TABLE info_change(generation,seq,operation_id,predecessor,ids_json,topic);
+            CREATE TABLE info_audit(generation,seq,operation_id,details,action);
+            CREATE TABLE info_state_log(generation);
+            INSERT INTO info_change VALUES ('g',3,'write-3',2,'["r3"]','information.reports.received');
+            INSERT INTO info_audit VALUES
+                ('g',2,'write-2','{"accepted":1}','information.reports.received'),
+                ('g',2,'retry','{"accepted":0}','information.reports.received'),
+                ('g',3,'write-3','{"accepted":1}','information.reports.received');
+            INSERT INTO info_state_log VALUES ('g'),('g'),('other');
+        """)
+        assert ledger.verify_publications(tmp_path, "g") == dict(
+            audited_batches=2, retained_changes=1, history_rows=2
+        )
+        for sql in (
+            "UPDATE info_audit SET operation_id='wrong'",
+            "UPDATE info_change SET predecessor=1",
+            """UPDATE info_change SET ids_json='["r2"]'""",
+            "DELETE FROM info_change",
+            "DELETE FROM info_state_log",
+        ):
+            with closing(sqlite3.connect(":memory:")) as original:
+                db.backup(original)
+                db.execute(sql)
+                with pytest.raises((AssertionError, ValueError)):
+                    ledger.verify_publications(tmp_path, "g")
+                original.backup(db)
+
+
+def test_load_sample_counts_only_pending_requests_and_the_operational_store(tmp_path):
+    active, complete = Future(), Future()
+    complete.set_result(None)
+    (tmp_path / "aimi.sqlite").write_bytes(b"other")
+    (tmp_path / "aimi.information.sqlite3").write_bytes(b"123")
+    (tmp_path / "aimi.information.sqlite3-wal").write_bytes(b"45")
+    row = scale.resource_sample(tmp_path, [scale.psutil.Process()], 0.5, {active, complete})
+    assert row["elapsed_s"] == 0.5 and row["unfinished_batches"] == 1
+    assert row["information_bytes"] == 5
+    assert row["service_rss_bytes"] > 0 and row["service_cpu_seconds"] >= 0
+    assert row["available_memory_bytes"] > 0
+
+
 @pytest.mark.parametrize(
     "change",
     [

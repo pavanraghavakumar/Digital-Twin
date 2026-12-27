@@ -2,6 +2,7 @@
 
 import logging
 import sqlite3
+import stat
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager, closing, contextmanager
 from pathlib import Path
@@ -27,7 +28,7 @@ class StoreConnections:
 
     def identity(self):
         info = self.path.stat(follow_symlinks=False)
-        if self.path.is_symlink() or not self.path.is_file():
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
             raise StorageError("The leased store must be a regular file")
         return info.st_dev, info.st_ino
 
@@ -109,6 +110,50 @@ class JournalConnections(StoreConnections):
         super().close()
 
 
+class StreamReaders:
+    """Bound SQLite thread contention while preserving each reader's thread affinity.
+
+    A subscription can have only one poll in flight. Network sends and heartbeat
+    waits run on the event loop. Connections, credentials, cursors and results
+    remain private to the subscriber even when two polls use the same thread.
+    """
+
+    def __init__(self):
+        self.lock = Lock()
+        self.active = {}
+        self.closed = False
+
+    @contextmanager
+    def lease(self):
+        with self.lock:
+            if self.closed:
+                raise StorageError("Stream readers are closed")
+            # At most four subscriptions share a thread. The existing 16-slot
+            # stream admission limit also bounds this pool and the queued work.
+            worker = min(self.active, key=self.active.get, default=None)
+            if worker is None or self.active[worker] >= 4:
+                worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="information-read")
+                self.active[worker] = 0
+            self.active[worker] += 1
+        try:
+            yield worker
+        finally:
+            with self.lock:
+                self.active[worker] -= 1
+                retire = self.closed and self.active[worker] == 0
+            if retire:
+                worker.shutdown(wait=False)
+
+    def close(self):
+        with self.lock:
+            self.closed = True
+            # A live reader must still be able to send its connection cleanup
+            # to the owning thread. Its last lease retires the worker instead.
+            workers = [worker for worker, count in self.active.items() if not count]
+        for worker in workers:
+            worker.shutdown(wait=True)
+
+
 @asynccontextmanager
 async def information_lifespan(app):
     # ASGI copies this lifespan state into each request. Non-lifespan clients
@@ -119,8 +164,9 @@ async def information_lifespan(app):
     with (
         closing(StoreConnections(app.state.db_path)) as pool,
         closing(JournalConnections(path_for(app.state.db_path))) as journal,
+        closing(StreamReaders()) as readers,
     ):
-        yield {"information_identity": pool, "information_journal": journal}
+        yield {"information_identity": pool, "information_journal": journal, "information_readers": readers}
 
 
 def identity_connection(request):

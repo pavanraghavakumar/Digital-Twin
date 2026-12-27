@@ -85,6 +85,21 @@ def once(
     generation_receipt: bool = False,
 ) -> tuple[int, dict]:
     """Cache the returned status and JSON in the business transaction, after a fresh grant check."""
+    return once_with_digest(
+        db, operation, payload, now, lambda _: perform(), generation_receipt=generation_receipt
+    )
+
+
+def once_with_digest(
+    db: sqlite3.Connection,
+    operation: Operation,
+    payload: dict[str, Any],
+    now: int,
+    perform: Callable[[str], tuple[int, dict]],
+    *,
+    generation_receipt: bool = False,
+) -> tuple[int, dict]:
+    """Give an audited mutation the exact server-computed request hash used for replay."""
     if not db.in_transaction:
         raise RuntimeError("Retry records must share the write transaction")
     if not operation.key.strip() or len(operation.key) > 128:
@@ -120,7 +135,7 @@ def once(
         return row[1], json.loads(row[2])
     if row:
         db.execute("DELETE FROM core_idempotency WHERE " + selector, key)
-    status, body = perform()
+    status, body = perform(signature)
     if generation_receipt:
         signature = "feed:" + signature
     db.execute(

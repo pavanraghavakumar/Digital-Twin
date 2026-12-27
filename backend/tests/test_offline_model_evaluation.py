@@ -233,6 +233,37 @@ def qa():
     )
 
 
+@pytest.mark.parametrize(
+    "code",
+    sorted(path.parent.name for path in (ev.ROOT / "fixtures").glob("EX-*/exercise.json")) + ["ex-trail-01"],
+)
+def test_bundled_scope_cannot_be_relabelled_as_an_authorised_study(qa, monkeypatch, code):
+    # Discover all installed demo sources independently of the evaluator's list.
+    # Only the server's scoped status is needed to refuse a protected study.
+    data, _ = qa
+    data.update(
+        origin="authorised_deidentified",
+        authority=dict(
+            authorised=True,
+            expires_utc="2099-01-01T00:00:00Z",
+            rights_sha256=checksum("rights"),
+            provenance_sha256=checksum("origin"),
+            separation_review_sha256=checksum("separation"),
+            deidentification_sha256=checksum("redaction"),
+        ),
+    )
+
+    def read_scope(client, path, generation):
+        assert path == "dt/exercises/qa-only/status" and generation == "qa-generation"
+        return dict(id="qa-only", code=code, connectivity="Isolated", clock_xt=iso(60000))
+
+    monkeypatch.setattr(ev, "read", read_scope)
+    monkeypatch.setattr(ev, "check_reviewer", lambda *args: "qa-viewer")
+    raw = json.dumps(data).encode()
+    with pytest.raises(ev.Hold, match="EXERCISE_SOURCE"):
+        ev.evaluate(None, raw, digest(raw), lambda: pytest.fail("demo opened protected labels"))
+
+
 @pytest.mark.parametrize("expire_during", ["replay", "read", "scoring", "never"])
 def test_authority_must_cover_each_private_review_stage(qa, monkeypatch, expire_during):
     data, labels = qa

@@ -6,7 +6,9 @@ import io
 import json
 import os
 import sqlite3
+import subprocess
 import sys
+import time
 import zipfile
 from contextlib import closing
 from pathlib import Path
@@ -67,6 +69,83 @@ def test_offline_round_trip_and_rotation(setup, tmp_path):
     with pytest.raises(ValueError):
         recover(second, tmp_path / "denied", key)
     assert recover(second, tmp_path / "verified", new) == 4
+
+
+def test_recovery_never_stages_plaintext_on_backup_media(setup, monkeypatch):
+    home, media, key = setup
+    protect(home, media, key)
+    sealed = digest(media)
+    nested = media.parent / "inside"
+    nested.mkdir()
+    monkeypatch.setattr(offline, "transform", lambda *a, **kw: pytest.fail("decrypted on backup media"))
+    for folder in (media.parent, nested):
+        with pytest.raises(ValueError, match="backup media"):
+            recover(media, folder / "restored", key)
+        assert not (folder / "restored").exists()
+    assert digest(media) == sealed and not list(nested.iterdir())
+
+
+def test_generated_keys_and_recovered_service_file_are_private(setup, tmp_path):
+    home, media, key = setup
+    restored = tmp_path / "private-copy"
+    protect(home, media, key)
+    recover(media, restored, key)
+    for item in (key, restored / "service-credentials.json"):
+        if os.name == "nt":
+            acl = subprocess.run(["icacls", str(item)], check=True, capture_output=True).stdout
+            single_private_rule = b"(I)" not in acl and acl.count(b"(F)") == 1
+            assert single_private_rule
+        else:
+            assert item.stat().st_mode & 0o777 == 0o600
+
+
+def test_restored_sessions_require_fresh_sign_in_and_original_is_unchanged(setup, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from aimi.app import create_app
+    from aimi.core.auth.session import SESSION, csrf_for
+    from aimi.core.http import digest as hash_string
+
+    home, media, key = setup
+    now = time.time_ns() // 1_000_000
+    path = home / offline.STORES[0]
+    restored = tmp_path / "recovered"
+    with closing(initialize(path)) as db:
+        db.executemany(
+            """INSERT INTO core_session(token_hash,user_id,csrf_hash,created_at,last_seen_at,expires_at,revoked_at)
+               VALUES(?,?,?,?,?,?,?)""",
+            [
+                (hash_string(value), user, hash_string(csrf_for(value)), now, now, now + 60_000, revoked)
+                for value, user, revoked in (
+                    ("one", "owner", None),
+                    ("two", "author", None),
+                    ("old", "owner", now - 1),
+                )
+            ],
+        )
+
+    def identity(directory):
+        app = create_app(directory / offline.STORES[0], now=lambda: now, log_dir=directory)
+        try:
+            with TestClient(app, base_url="http://127.0.0.1") as client:
+                client.cookies.set(SESSION, "one")
+                return client.get("/api/v1/auth/me")
+        finally:
+            for handler in app.state.logger.handlers:
+                handler.close()
+
+    assert identity(home).status_code == 200
+    protect(home, media, key)
+    source, sealed = digest(path), digest(media)
+    recover(media, restored, key)
+    assert digest(path) == source and digest(media) == sealed
+    response = identity(restored)
+    assert response.status_code == 401 and response.json()["code"] == "SESSION_EXPIRED"
+    with closing(readonly(restored / offline.STORES[0])) as db:
+        sessions = dict(db.execute("SELECT token_hash,revoked_at FROM core_session"))
+        assert sessions[hash_string("old")] == now - 1
+        assert sessions[hash_string("one")] == sessions[hash_string("two")] >= now
+    assert identity(home).status_code == 200
 
 
 @pytest.mark.parametrize("failure", ["changed", "truncated", "append", "header", "wrong_key"])
@@ -418,7 +497,12 @@ def test_failures_leave_original_and_last_verified_copy_untouched(setup, tmp_pat
             with pytest.raises(OSError, match="injected"):
                 protect(home, fresh, key)
         assert not fresh.exists() and list(volume.parent.iterdir()) == [volume]
-    for module, name in [(offline, "check_space"), (offline, "_validate"), (Path, "rename")]:
+    for module, name in [
+        (offline, "check_space"),
+        (offline, "_validate"),
+        (offline, "_end_recovered_sessions"),
+        (Path, "rename"),
+    ]:
         with monkeypatch.context() as patch:
             patch.setattr(module, name, failure)
             with pytest.raises(OSError, match="injected"):

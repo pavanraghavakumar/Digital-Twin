@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 from aimi.core.http import Strict  # noqa: E402
 from aimi.dt.adversary import model as tree  # noqa: E402
 from aimi.dt.adversary.models import AdversaryResult  # noqa: E402
+from aimi.dt.collection import CODES as COLLECTION_CODES  # noqa: E402
 from aimi.dt.options import advice, learned  # noqa: E402
 from aimi.dt.options.advice_models import Recommendation  # noqa: E402
 from aimi.dt.picture.common import checksum, instant  # noqa: E402
@@ -39,13 +40,18 @@ ACTIONS = ("idle", "wait", "submit_one", "submit_pair")
 SAMPLES = 1000
 SEED = 118109
 Z95 = NormalDist().inv_cdf(0.975)
-DEMOS = {"EX-NORTH-01", "EX-YARD-01", "EX-AIR-01", "EX-PORT-01", "EX-LANTERN-01"}
+DEMOS = {"EX-NORTH-01", "EX-YARD-01", "EX-AIR-01", "EX-PORT-01", "EX-LANTERN-01", *COLLECTION_CODES}
 
 
 def source_pin():
     """Bind the scoring program, models and preprocessing to this checkout."""
     base = ROOT / "backend" / "aimi" / "dt"
-    files = [Path(__file__).resolve(), base / "picture" / "common.py", base / "picture" / "models.py"]
+    files = [
+        Path(__file__).resolve(),
+        base / "collection.py",
+        base / "picture" / "common.py",
+        base / "picture" / "models.py",
+    ]
     files.extend((base / "adversary" / "packages").glob("*.json"))
     for folder in ("adversary", "options", "simulation", "batches"):
         files.extend((base / folder).rglob("*.py"))
@@ -502,10 +508,13 @@ def prediction(client, p, episode):
 
     scope = get("status")
     at = instant(episode.decision_xt)
+    # The authenticated generation determines the source. Never rely on a
+    # custodian's origin declaration to make a bundled exercise historical.
+    code = TypeAdapter(Key).validate_python(scope["code"]).upper()
     require(
         scope["id"] == b.exercise
-        and scope["code"] != "EX-LANTERN-01"
-        and (p.origin == "synthetic_qa" or scope["code"] not in DEMOS)
+        and code != "EX-LANTERN-01"
+        and (p.origin == "synthetic_qa" or code not in DEMOS)
         and scope["connectivity"] == "Isolated"
         and instant(scope["clock_xt"]) >= at,
         "EXERCISE_SOURCE",

@@ -1,0 +1,96 @@
+name: Information and recovery trials
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: "1"
+      NG_CLI_ANALYTICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.7"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.24.0"
+      - name: Prepare the locked release
+        id: build
+        shell: pwsh
+        run: |
+          uv sync --directory backend --locked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm install --global npm@11.21.3
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm ci --prefix frontend --no-audit --no-fund
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm run build --prefix frontend
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path measurements | Out-Null
+          Set-Content measurements/revision.txt $env:GITHUB_SHA
+          "PYTHONPATH=$PWD\backend;$PWD\tools" >> $env:GITHUB_ENV
+      - name: Measure Chrome and Edge sequentially
+        env:
+          AIMI_PROFILE_SYNC: "1"
+          AIMI_PROFILE_SAMPLES: "250"
+          AIMI_ENFORCE_SYNC: "1"
+        working-directory: frontend
+        shell: pwsh
+        run: |
+          # Record both browser reports even when the first strict check fails.
+          $PSNativeCommandUseErrorActionPreference = $false
+          $failed = @()
+          foreach ($channel in 'chrome','msedge') {
+            $data = $null
+            $env:AIMI_BROWSER = $channel
+            node tools/e2e.mjs e2e/performance/information.spec.ts
+            $exit = $LASTEXITCODE
+            $source = '../artifacts/information-latency.json'
+            if (Test-Path -LiteralPath $source) {
+              Move-Item -LiteralPath $source -Destination "../measurements/$channel.json"
+              $data = Get-Content -Raw "../measurements/$channel.json" | ConvertFrom-Json
+              "### $channel" >> $env:GITHUB_STEP_SUMMARY
+              "$($data.breaches) of $($data.expected) over budget. Missing $($data.missing). Duplicates $($data.duplicates)." >> $env:GITHUB_STEP_SUMMARY
+            }
+            if ($exit -ne 0 -or !(Test-Path "../measurements/$channel.json") -or !$data.metLatencyTarget) {
+              $failed += $channel
+            }
+          }
+          if ($failed.Count) { throw "Strict synchronization checks failed for $failed" }
+      - name: Reconcile 100100 entities and measure one minute of offered load
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        shell: pwsh
+        run: |
+          backend/.venv/Scripts/python.exe tools/scale_information.py --entities 100100 --restart-midway --burst --seconds 60 --out artifacts/capacity.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $data = Get-Content -Raw artifacts/capacity.json | ConvertFrom-Json
+          if (!$data.reopened.matched -or !$data.reconciled.integrity -or !$data.publications.audited_batches) { throw 'Incomplete reconciliation' }
+          Copy-Item -LiteralPath artifacts/capacity.json -Destination measurements/capacity.json
+          "### Durable reports" >> $env:GITHUB_STEP_SUMMARY
+          "$($data.burst.durable) of $($data.burst.scheduled) scheduled. Rate including drain $($data.burst.durable_per_second) per second." >> $env:GITHUB_STEP_SUMMARY
+          if (!$data.burst.met_offered_rate) { throw 'The offered rate was not sustained' }
+      - name: Rehearse signed installation and encrypted recovery
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        shell: pwsh
+        run: |
+          $scratch = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'private-restore')
+          backend/.venv/Scripts/python.exe tools/rehearse_disconnected.py $scratch.FullName > artifacts/recovery.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $data = Get-Content -Raw artifacts/recovery.json | ConvertFrom-Json
+          if ($data.verified_stores -ne 2 -or $data.unexpected_socket_denials -ne 0) { throw 'Incomplete recovery check' }
+          Copy-Item -LiteralPath artifacts/recovery.json -Destination measurements/recovery.json
+      - uses: actions/upload-artifact@v4
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        with:
+          name: information-measurements
+          path: measurements/
+          if-no-files-found: error
+          retention-days: 14
