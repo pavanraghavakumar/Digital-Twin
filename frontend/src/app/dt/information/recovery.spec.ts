@@ -79,6 +79,37 @@ describe('operational updates in a scoped session',()=>{
     http.verify({ignoreCancelled:true});
   });
 
+  it('applies an authorised directory without a second fetch and never rolls back a newer source',()=>{
+    const stream=online();
+    const intake:IntakeComponent=fixture.debugElement.query(By.directive(IntakeComponent)).componentInstance;
+    const disabled={...source,version:2,enabled:false,writable:false};
+    const give=(seq:number,item:Source)=>stream.receive({...change(seq,[],'information.source.updated'),
+      snapshot:snapshot(seq),sources:{...sources,seq,items:[item]}});
+    give(2,disabled);
+    expect(intake.sources.value()).toEqual([disabled]);
+    http.expectNone(r=>r.url.endsWith('/sources'));
+    give(3,source);
+    expect(intake.sources.value()).toEqual([disabled]);
+    request('sources').flush({...sources,seq:3,items:[disabled]});render();
+    give(4,{...source,version:3,actor_id:'another-user'});
+    expect(intake.sources.value()).toEqual([disabled]);
+    request('sources').flush({...sources,seq:4,items:[disabled]});render();
+    give(5,{...source,version:4});
+    expect(intake.sources.value()?.[0]?.version).toBe(4);
+    http.expectNone(r=>r.url.endsWith('/sources'));
+  });
+
+  it('discards a cross-generation source projection and reconnects through authorised reads',()=>{
+    const stream=online();
+    stream.receive({...change(2,[],'information.source.registered'),snapshot:snapshot(2),
+      sources:{...sources,seq:2,generation:'foreign'}});
+    expect(stream.closed).toBe(true);
+    expect(page.view.value()?.seq).toBe(1);
+    request('sources').flush(sources);
+    request('snapshot').flush(snapshot(2));render();
+    expect(Transport.current).not.toBe(stream);
+  });
+
   it('renders a complete packet immediately, cancels older reads and follows a transferred selection',()=>{
     const stream=online();
     page.choose(page.rows()[1]!);
@@ -119,6 +150,36 @@ describe('operational updates in a scoped session',()=>{
     expect(root.querySelector('.map-point[data-key="first"]')?.getAttribute('data-status')).toBe('limited');
     expect(root.querySelector('.info-summary [data-status="limited"] strong')?.textContent).toBe('1');
     http.expectNone(r=>r.url.endsWith('/snapshot'));
+  });
+
+  it('commits each accepted compact projection before the stream callback returns, without a scheduled tick',()=>{
+    const stream=online();
+    const root:HTMLElement=fixture.nativeElement;
+    const row=root.querySelector<HTMLButtonElement>('.record-row[data-key="first"]')!;
+    row.focus();
+    for(const seq of [2,3,4]){
+      const update=snapshot(seq),status=seq%2?'available':'limited';
+      update.items[0]={...update.items[0]!,status};
+      if(status==='limited')update.counts={available:1,limited:1};
+      stream.receive({...change(seq,['first']),snapshot:update});
+      // No fixture.detectChanges(), timer or animation frame between delivery
+      // and these assertions. Both views must belong to the same receipt.
+      const container=root.querySelector('[data-information-seq="'+seq+'"]')!;
+      expect(container.querySelector('.record-row[data-key="first"]')).toBe(row);
+      expect(row.dataset['status']).toBe(status);
+      expect(container.querySelector('.map-point[data-key="first"]')?.getAttribute('data-status')).toBe(status);
+      expect(document.activeElement).toBe(row);
+    }
+    http.expectNone(r=>r.url.endsWith('/snapshot'));
+    page.search='selected';page.apply();render();
+    const filtered=request('snapshot');
+    stream.receive({...change(5,['first']),snapshot:snapshot(5)});
+    expect(root.querySelector('[data-information-seq="5"]')).toBeNull();
+    const result={...snapshot(5),items:[point('selected','A',5)],total:1,counts:{available:1}};
+    filtered.flush(result);render();
+    request('snapshot').flush(result);render();
+    expect(root.querySelector('.record-row[data-key="first"]')).toBeNull();
+    expect(root.querySelector('.record-row[data-key="selected"]')).not.toBeNull();
   });
 
   it('scrolls a complete 25-row packet and switches to virtual rendering on the next larger list',()=>{

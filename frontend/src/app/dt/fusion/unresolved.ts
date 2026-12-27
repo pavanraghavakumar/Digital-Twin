@@ -11,8 +11,14 @@ import { OriginalReportDialogComponent } from './report';
 @Component({
   selector:'app-unresolved',imports:[ReactiveFormsModule,XtPipe,LoadStatusComponent,PagerComponent],
   template:`
-    <div class="intro"><div><div class="eyebrow">Recorded</div><h1>Unresolved reports</h1></div></div>
+    <div class="intro"><div><div class="eyebrow">Situation · Recorded evidence</div><h1>Report conflicts</h1>
+      <p class="subtitle">Check why a report could not be linked to a record and inspect its original source.</p>
+    </div></div>
     <section class="panel">
+      <div class="panel-heading">
+        <h2>Unresolved reports</h2>
+        @if (visible(); as reports) { <span class="muted">{{reports.length}} on this page</span> }
+      </div>
       <div class="toolbar">
         <label>Filter this page<input type="search" [formControl]="query" placeholder="Source, reference or reason"/></label>
         <button type="button" class="quiet" (click)="query.reset()">Clear</button>

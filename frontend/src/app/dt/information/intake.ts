@@ -57,7 +57,18 @@ export class IntakeComponent {
   reason='';
   constructor(){
     this.api.changes.pipe(takeUntilDestroyed()).subscribe(event=>{
-      if(!event || event.topic.startsWith('information.source.'))this.sources.reconcile();
+      if(!event || event.topic.startsWith('information.source.')){
+        const directory=event?.sources?.items;
+        const previous=this.sources.value();
+        // Reject an older directory if a concurrent HTTP read already saw
+        // a later version. A source may be disabled, but never disappears.
+        if(directory && previous && this.sources.state()==='ready' &&
+           previous.length<=directory.length &&
+           previous.every(old=>directory.some(s=>s.id===old.id && s.version>=old.version)) &&
+           directory.every(s=>!s.writable || (this.api.canWrite() && s.actor_id===this.api.ws.api.store.session()?.actor))){
+          this.sources.load(of(directory));
+        }else this.sources.reconcile();
+      }
       if(this.historyId() && (!event || event.topic==='information.reports.received' ||
         (event.topic!=='freshness' && (this.cursor()||this.history.value()?.next_cursor)))){
         if(this.cursor())this.cursor.set('');

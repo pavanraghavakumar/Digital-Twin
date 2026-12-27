@@ -57,7 +57,7 @@ export function minutesRemaining(value:number|null) {
   styles:`
     .review-rows {max-height:27rem;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:4px 8px 4px 4px}
     .review-rows:focus-visible {outline-offset:0}
-    .review-rows article.at-cursor {background:#152841;box-shadow:inset 3px 0 var(--blue);padding:.75rem}
+    .review-rows article.at-cursor {background:var(--selected);box-shadow:inset 3px 0 var(--blue);padding:.75rem}
     .review-rows .receipt {font-size:13px;color:var(--muted)}
     .review-rows button.quiet {text-align:left;justify-content:flex-start;padding-inline:6px}
     .review-rows details {margin-block-start:8px}

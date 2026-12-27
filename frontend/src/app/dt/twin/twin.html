@@ -1,0 +1,175 @@
+@if(stream.status.value();as x){
+  @let extended=x.code!=='EX-LANTERN-01';
+  <div class="intro">
+    <div>
+      <div class="eyebrow">{{x.name}} · Local simulation</div>
+      <h1>Digital twin</h1>
+      <p class="subtitle">Check exercise reports, test plans against a saved baseline and review the outcome.</p>
+    </div>
+    <button type="button" class="quiet" (click)="stream.refresh()" [disabled]="summary.busy() || evidence.busy()">Refresh workspace</button>
+  </div>
+
+  <div class="steps">
+    <section class="panel paper" aria-labelledby="sources">
+      <h2 id="sources"><span class="step">01</span> Exercise data</h2>
+      <p class="lead">Package {{x.package_version}} · {{x.code}}</p>
+      <p>{{x.feed.state|label}} feed · {{x.feed.items_sent}} {{x.feed.items_sent===1?'update':'updates'}} sent</p>
+      @if(x.latest_report_xt){<p>Last report at {{x.latest_report_xt|xt:true}} exercise time</p>}
+      @else {<p>Waiting for the first exercise report.</p>}
+      @if(x.feed.not_responding || x.feed.error){<p class="warning" role="status">Check the feed in Site picture before using these reports.</p>}
+      <div class="actions">
+        @if(extended){<a [routerLink]="ws.link('information')" [queryParams]="ws.query">View separate business records</a>}
+        <a [routerLink]="ws.link('picture')" [queryParams]="{generation:x.generation,controls:'open'}">{{ws.can('dt.feed.control')?'View feed controls':'View feed details'}}</a>
+      </div>
+    </section>
+
+    <section class="panel paper" aria-labelledby="picture">
+      <h2 id="picture"><span class="step">02</span> Common operating picture</h2>
+      @if(summary.value();as s){
+        <p class="lead">{{s.total}} {{s.total===1?'record':'records'}} · {{s.counts['known_available']}} available</p>
+        <p>{{s.freshness['stale']}} stale · {{s.freshness['unreported']}} unreported ·
+          <a [routerLink]="ws.link('unresolved')" [queryParams]="ws.query">{{s.conflicts}} {{s.conflicts===1?'conflict':'conflicts'}}</a></p>
+      }
+      <app-query-status [view]="summary" label="site records"/>
+      <div class="actions">
+        <a [routerLink]="ws.link('picture')" [queryParams]="ws.query">Inspect site picture</a>
+        @if(x.views.includes('geography')){
+          <a [routerLink]="ws.link('geography')" [queryParams]="ws.query">{{x.views.includes('training_areas')?'Open 3D scene':'Open area map'}}</a>
+        }
+      </div>
+    </section>
+
+    <section class="panel paper wide" aria-labelledby="simulation">
+      <div class="row">
+        <h2 id="simulation"><span class="step">03</span> Simulate and compare</h2>
+        <div class="actions">
+          <a [routerLink]="ws.link('baselines')" [queryParams]="ws.query">Baselines</a>
+          <a [routerLink]="ws.link('runs')" [queryParams]="ws.query">All runs</a>
+          @if(extended){<a [routerLink]="ws.link('analysis')" [queryParams]="ws.query">Scenario analysis</a>}
+        </div>
+      </div>
+      <app-query-status [view]="evidence" label="saved plans and decisions"/>
+      @if(evidence.value()){
+        @if(runs().length || pinned().length){
+          <div class="row run-select">
+            <label>Simulation result
+              <select #picker [value]="run()?.id??''" (change)="choose(picker.value)">
+                @if(!run()){<option value="" disabled>Choose an available run</option>}
+                @for(r of runs();track r.id){
+                  <option [value]="r.id" [selected]="run()?.id===r.id">{{r.option_name}} v{{r.version_no}} · {{r.baseline_name}} · {{r.status|label}} · {{r.id.slice(0,8)}}</option>
+                }
+              </select>
+            </label>
+            @if(pinned().length){<a [routerLink]="ws.link('twin')" [queryParams]="ws.query">Follow latest run</a>}
+          </div>
+        }
+        @if(run();as r){
+          <p class="lead"><app-basis-label [basis]="r.basis"/> {{r.objective_name}} · {{r.option_name}} v{{r.version_no}}</p>
+          <p>Frozen baseline <a [routerLink]="ws.link('baselines')" [queryParams]="{generation:x.generation,baseline:r.baseline_id}">{{r.baseline_name}}</a>
+            · Deadline {{r.deadline_xt|xt}}</p>
+          @if(r.status==='succeeded'){
+            <dl class="outcomes">
+              <div><dt>Projected finish</dt><dd>{{r.completion_xt ? (r.completion_xt|xt) : 'No finish'}}</dd></div>
+              <div><dt>Staff effort</dt><dd>{{r.staff_min|effort}}</dd></div>
+              <div><dt>Objective</dt><dd>{{r.objective_met===null?'Not evaluated':r.objective_met?'Met':'Missed'}}</dd></div>
+              <div><dt>Matching plan versions</dt><dd>{{matches().length}}</dd></div>
+            </dl>
+            @if(matches().length<2){
+              <p>To compare alternatives, run a different plan version with the same baseline, objective and conditions.</p>
+            }
+          } @else if(r.status==='failed'){
+            <p class="warning" role="alert">Run failed · {{r.error_code|label}}. Open the result to inspect the error and retry options.</p>
+          } @else {<p role="status">{{r.status|label}} · {{r.progress}}. The result will update automatically.</p>}
+          <div class="actions">
+            @if(r.status==='succeeded'){
+              <app-playback-launcher [id]="r.id" [name]="r.option_name" [choices]="matches().slice(0,100)"/>
+              @if(r.activities.length){
+                <a [routerLink]="ws.link('combat')" [queryParams]="{generation:x.generation,run:r.id}">Choose a 3D combat scene</a>
+              }
+              @if(matches().length>1 && ws.can('dt.run.execute') && ready()){
+                <a class="cta" [routerLink]="ws.link('comparisons')" [queryParams]="{generation:x.generation,run:r.id,match:'plans'}">Compare matching plans</a>
+              }
+              @if(extended && ws.can('dt.run.execute')){
+                <a [routerLink]="ws.link('analysis')" [queryParams]="{generation:x.generation,run:r.id,option:r.option_id,version:r.option_version_id,baseline:r.baseline_id}">Rehearse this version</a>
+              }
+            }
+            <a [routerLink]="ws.link('runs',r.id)" [queryParams]="ws.query">Open full result</a>
+          </div>
+        } @else if(pinned().length){
+          <p role="alert">The requested run is unavailable in this exercise. Choose another result or follow the latest run.</p>
+        } @else if(!baselines().length){
+          <p class="lead">No saved baseline yet</p>
+          <p>Check the site picture first. A baseline freezes the reports and evidence gaps used for each plan.</p>
+          @if(ws.can('dt.baseline.create')){
+            <div class="actions"><a class="cta" [routerLink]="ws.link('baselines')" [queryParams]="ws.query">Prepare a baseline</a></div>
+          } @else {<p>A planner can capture the first baseline.</p>}
+        } @else {<p class="lead">No simulation runs yet</p>}
+        @if(baseline();as b){
+          <div class="next">
+            <span>Plan from <strong>{{b.name}}</strong> · {{b.gaps.length}} evidence {{b.gaps.length===1?'gap':'gaps'}}</span>
+            <div class="actions">
+              <a [routerLink]="ws.link('options')" [queryParams]="{generation:x.generation,baseline:b.id}">{{ws.can('dt.option.edit')?'Build plan options':'View plan options'}}</a>
+              @if(ws.can('dt.run.execute')){
+                <a class="minor" [routerLink]="ws.link('runs')" [queryParams]="{generation:x.generation,baseline:b.id}">Set up a simulation</a>
+              }
+            </div>
+          </div>
+        }
+      }
+    </section>
+
+    <section class="panel paper wide" aria-labelledby="decision">
+      <div class="row">
+        <h2 id="decision"><span class="step">04</span> Decide, execute and review</h2>
+        <div class="actions">
+          <a [routerLink]="ws.link('comparisons')" [queryParams]="ws.query">Saved comparisons</a>
+          <a [routerLink]="ws.link('decisions')" [queryParams]="ws.query">Decision history</a>
+        </div>
+      </div>
+      @if(evidence.value()){
+        @if(run();as r){
+          @if(extended && r.status==='succeeded' && ws.can('dt.run.execute')){
+            <p><a [routerLink]="ws.link('analysis')" [queryParams]="{generation:x.generation,run:r.id,option:r.option_id,
+              version:r.option_version_id,baseline:r.baseline_id,consider:studyVersions(),study:'alternatives'}">Assess alternatives with local AI</a>
+              · Review shared cases and the model’s explanation before a human decision.</p>
+          }
+        }
+        @if(comparison();as c){
+          <p>Comparison including the selected run · <a [routerLink]="ws.link('comparisons',c.id)" [queryParams]="ws.query">{{c.name}}</a></p>
+        }
+        @if(decision();as d){
+          <p class="lead">Current exercise decision · {{d.plan_name}}</p>
+          <p>{{d.decided_by}} · {{d.decided_xt|xt}} · {{d.rationale}}</p>
+          @if(review.value();as outcome){
+            @if(outcome.decision.id===d.id){
+              <dl class="outcomes review">
+                <div><dt><app-basis-label basis="projected"/> Approved plan</dt><dd>{{outcome.projected_finish_xt ? (outcome.projected_finish_xt|xt) : 'No finish'}} · {{outcome.projected_staff_min|effort}}</dd></div>
+                <div><dt><app-basis-label basis="recorded"/> Exercise outcome</dt>
+                  @if(outcome.actual_finish_xt){
+                    <dd>{{outcome.actual_finish_xt|xt}} · {{outcome.actual_staff_min|effort}}</dd>
+                  } @else {<dd>{{outcome.execution?'Awaiting completion':'No outcome observed'}}</dd>}
+                </div>
+              </dl>
+            }
+          }
+          @if(review.problem()){<app-query-status [view]="review" label="recorded outcome"/>}
+          @if(d.primary_run_id!==run()?.id){
+            <p>The approved projection differs from the displayed result.
+              <a [routerLink]="ws.link('twin')" [queryParams]="{generation:x.generation,run:d.primary_run_id}">Show approved projection</a>
+            </p>
+          }
+          <div class="actions">
+            <a [routerLink]="ws.link('decisions',d.id)" [queryParams]="ws.query">Decision and execution history</a>
+            @if(ws.can('dt.feed.control')){<a [routerLink]="ws.link('picture')" [queryParams]="{generation:x.generation,controls:'open'}">Open exercise controls</a>}
+            <a class="minor" [routerLink]="ws.link('review')" [queryParams]="{generation:x.generation,decision:d.id}">Review projected and recorded results</a>
+          </div>
+        } @else {
+          <p>No decision has been recorded. An owner reviews the comparison, assumptions and trade-offs before approving a plan.</p>
+          @if(comparison();as c){
+            <div class="actions"><a class="minor" [routerLink]="ws.link('comparisons',c.id)" [queryParams]="ws.query">{{ws.can('dt.decision.record')?'Review for approval':'Inspect trade-offs'}}</a></div>
+          }
+        }
+      } @else if(evidence.problem()){<p>Decision status unavailable. Retry the planning history above.</p>}
+    </section>
+  </div>
+}

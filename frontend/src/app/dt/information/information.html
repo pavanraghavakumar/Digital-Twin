@@ -2,9 +2,9 @@
 <div class="plan-stack">
   <header class="wide-link">
     <div>
-      <a class="text-link" routerLink="/dt/exercises">All workspaces</a>
-      <h1>Operational information</h1>
-      <p>Authorised operator and business records only · UTC · {{api.scope.exercise}}</p>
+      <a class="text-link" routerLink="/dt/exercises">All exercises</a>
+      <h1>Live records</h1>
+      <p>View authorised reports and their positions. Times are shown in UTC.</p>
     </div>
     <div>
       <strong class="info-stream" [attr.data-live]="channel.state()==='live' && !view.problem()" role="status">

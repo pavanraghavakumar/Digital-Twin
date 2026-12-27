@@ -33,6 +33,32 @@ async function inspect(page:Page, name:string) {
   if(name==='decisions') await expect(page.locator('app-decision-list app-load-status time')).toBeVisible();
   await page.evaluate(()=>window.scrollTo(0,0));
   await page.evaluate(() => document.fonts.ready.then(() => true));
+  const styles=await page.evaluate(()=>{
+    const visible=(selector:string)=>Array.from(document.querySelectorAll<HTMLElement>(selector))
+      .filter(node=>node.getClientRects().length);
+    const controls=visible('h1, h2, nav a, input, select, textarea, button, label, td, time, code');
+    const actions=visible('button.primary:enabled, a.cta');
+    return {
+      fonts:[...new Set(controls.map(node=>getComputedStyle(node).fontFamily))],
+      otherFills:actions.filter(node=>getComputedStyle(node).backgroundColor!=='rgb(24, 49, 72)')
+        .map(node=>node.className),
+    };
+  });
+  expect.soft(styles,name+' uses the sign-in typography and primary button colour')
+    .toEqual({fonts:['"IBM Plex Sans"'],otherFills:[]});
+  await expect(page.locator('.page > footer')).toHaveCount(0);
+  await expect(page.locator('app-exercise-status-bar')).toHaveCount(name==='picture' ? 1 : 0);
+  await expect(page.locator('.status-strip')).toHaveCount(name==='picture' ? 1 : 0);
+  await expect(page.locator('.page > header')).not.toContainText('SYNTHETIC DATA');
+  if(name!=='sign-in') {
+    await expect(page.locator('.topbar .crumbs, nav.areas select')).toHaveCount(0);
+    await expect(page.locator('.topbar .profile-trigger')).toBeVisible();
+    if(name==='exercises') await expect(page.locator('.workspace-title')).toHaveText('North Hall readiness');
+    await expect(page.locator('.page')).toHaveCSS('background-color','rgb(255, 255, 255)');
+    await expect(page.locator('.page > header')).toHaveCSS('background-color','rgb(255, 255, 255)');
+    await expect(page.locator('aside.side')).toHaveCSS('background-color','rgb(0, 24, 49)');
+    await expect(page.locator('nav.areas a[href="/account/password"]')).toHaveCount(0);
+  }
   for (const [width,height] of viewports) {
     await page.setViewportSize({width,height});
     const result = await page.evaluate(async () => {
@@ -61,7 +87,7 @@ async function inspect(page:Page, name:string) {
 
 for(const [actor, screens] of [
   ['north-planner', ['picture','unresolved','baselines','options','runs','comparisons','decisions','review','analysis','adversary','information']],
-  ['manager',['/','/admin/users','/admin/settings','/admin/settings/demo','/account/password']],
+  ['manager',['/','/admin/users','/admin/settings','/admin/settings/demo']],
   ['auditor',['/admin/audit']],
 ] as const) {
   test('R5 · accessible responsive workspace · '+actor,async({page})=>{

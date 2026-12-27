@@ -1,8 +1,10 @@
 import { IconComponent } from '../../shared/icon';
 import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { tap } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ExerciseMenu } from '../../core/exercise-menu';
 import { ProblemHandler, Snapshot } from '../../core/api';
 import { AuthService } from '../../core/session';
 import { LoadStatusComponent } from '../../admin/results';
@@ -29,6 +31,9 @@ export class ExerciseListPageComponent implements OnInit {
   private readonly destroy = inject(DestroyRef);
   private readonly errors = inject(ProblemHandler);
   readonly records = new Snapshot<Row[]>(this.errors);
+  private readonly menu = inject(ExerciseMenu);
+  private readonly route = inject(ActivatedRoute);
+  readonly selected = this.menu.current;
   readonly message = signal('');
   readonly problem = signal<ReturnType<ProblemHandler['explain']>|null>(null);
   readonly pending = signal('');
@@ -41,7 +46,20 @@ export class ExerciseListPageComponent implements OnInit {
   }
 
   refresh() {
-    this.records.load(this.api.directory(this.management()));
+    this.records.load(this.api.directory(this.management()).pipe(tap(() => {
+      // Old sidebar bookmarks pointed at the directory. Resolve only an allowed
+      // destination once the server has confirmed the assignment and generation.
+      if (this.management()) return;
+      const views = this.route.snapshot.queryParamMap.getAll('view');
+      if (views.length !== 1) return;
+      const row = this.selected();
+      const page = this.menu.pages().find(item => item.path === views[0]);
+      if (row && page) {
+        void this.router.navigate(['/dt/exercises',row.id,page.route], {
+          queryParams:{generation:row.generation}, replaceUrl:true,
+        });
+      }
+    })));
   }
 
   roles(id:string) {

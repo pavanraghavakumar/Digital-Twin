@@ -28,7 +28,9 @@ export const dtRoutes: Routes = [
   {path:'exercises/:xid',...access,
     loadComponent:() => import('./exercises/status').then(m => m.ExerciseShellComponent),
     children:[
-      {path:'',pathMatch:'full',redirectTo:'picture'},
+      {path:'',pathMatch:'full',redirectTo:'twin'},
+      {path:'twin',loadComponent:()=>import('./twin/twin').then(m=>m.DigitalTwinPageComponent)},
+      {path:'combat',loadComponent:()=>import('./encounters/hub').then(m=>m.BattleHubComponent)},
       {path:'picture',loadComponent:() => import('./picture/picture').then(m => m.PicturePageComponent)},
       {path:'unresolved',loadComponent:() => import('./fusion/unresolved').then(m => m.UnresolvedReportsPageComponent)},
       {path:'geography',loadComponent:() => import('./geography/geography').then(m => m.Geography)},

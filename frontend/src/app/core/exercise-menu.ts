@@ -9,10 +9,12 @@ function entry({id, name, code, generation, status, views}: Exercise): Entry {
   return {id, name, code, generation, status, views};
 }
 
-export const exercisePages = [
+export const exercisePages = ([
+  {path:'twin', label:'Digital twin', icon:'layers', group:'Situation'},
   {path:'picture', label:'Site picture', icon:'overview', group:'Situation'},
   {path:'information', label:'Live records', icon:'pulse', group:'Situation'},
   {path:'geography', label:'Area map', icon:'location', group:'Situation'},
+  {path:'training_areas', label:'3D scene', icon:'building', group:'Situation'},
   {path:'unresolved', label:'Report conflicts', icon:'search', group:'Situation'},
   {path:'baselines', label:'Baselines', icon:'clock', group:'Planning'},
   {path:'options', label:'Plan options', icon:'sliders', group:'Planning'},
@@ -22,12 +24,20 @@ export const exercisePages = [
   {path:'adversary', label:'Adversary model', icon:'bounds', group:'Planning'},
   {path:'decisions', label:'Decisions', icon:'edit', group:'Review'},
   {path:'review', label:'Decision review', icon:'history', group:'Review'},
-] as const;
+] as const).map(page => ({...page, route:page.path === 'training_areas' ? 'geography' : page.path}));
+type Page = typeof exercisePages[number];
+
+function supports(row: Entry, page: Page) {
+  if (page.path === 'training_areas') return row.views.includes('training_areas');
+  if (page.path === 'geography') return row.views.includes('geography') && !row.views.includes('training_areas');
+  return row.code !== 'EX-LANTERN-01' || !['analysis','adversary','information'].includes(page.path);
+}
 
 @Injectable({providedIn:'root'})
 export class ExerciseMenu {
   private readonly store = inject(SessionStore);
   private readonly entries = signal<Entry[] | null>(null);
+  private readonly lastOpened = signal<{exercise:string; generation:string} | null>(null);
   readonly loaded = computed(() => this.entries() !== null);
   readonly choices = computed(() => {
     const session = this.store.session();
@@ -37,21 +47,26 @@ export class ExerciseMenu {
         grant.permissions.includes('dt.exercise.read')));
   });
   readonly current = computed(() => {
-    const scope = this.store.scope();
-    return scope ? this.choices().find(row => row.id === scope.exercise) : this.choices()[0];
+    const scope = this.store.scope() ?? this.lastOpened();
+    // Use the first verified open assignment until the user opens one. Never substitute
+    // another assignment for an existing selection that has closed or changed generation.
+    return scope ? this.choices().find(row => row.id === scope.exercise && row.generation === scope.generation) : this.choices()[0];
   });
-  readonly scenes = computed(() => this.choices().filter(row => row.views.includes('training_areas')));
   readonly pages = computed(() => {
     const row = this.current();
-    if (!row) return [];
-    return exercisePages.filter(page => {
-      if (page.path === 'geography') return row.views.includes('geography') && !row.views.includes('training_areas');
-      return row.code !== 'EX-LANTERN-01' || !['analysis','adversary','information'].includes(page.path);
-    });
+    return row ? exercisePages.filter(page => supports(row, page)) : [];
   });
 
+  rememberSelection() {
+    const scope = this.store.scope();
+    if (scope) this.lastOpened.set({exercise:scope.exercise, generation:scope.generation});
+  }
+
   constructor() {
-    this.store.accessLost.pipe(takeUntilDestroyed()).subscribe(() => this.entries.set(null));
+    this.store.accessLost.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.entries.set(null);
+      this.lastOpened.set(null);
+    });
   }
 
   directory(rows: (Exercise | Management)[]) {

@@ -96,7 +96,7 @@ export class BattlePlayerComponent {
       this.ref.detectChanges();
       this.canvas().nativeElement.focus({preventScroll:true});
       void this.create();
-    }else if(this.viewer)this.viewer.dirty=true;
+    }else this.viewer?.invalidate();
     this.previous=0;
   }
   private calculate(orders:number[],locked:number[]){
@@ -132,7 +132,7 @@ export class BattlePlayerComponent {
   resample(trials=this.trials()){
     if(![1000,5000,10000].includes(trials))return;
     this.pauseAt(0);
-    if(this.viewer)this.viewer.dirty=true;
+    this.viewer?.invalidate();
     this.trials.set(trials);
     this.calculate(this.orders(),[]);
   }
@@ -143,7 +143,7 @@ export class BattlePlayerComponent {
   }
   private async create(cpu=false,replace=false){
     const epoch=++this.epoch;
-    cancelAnimationFrame(this.frame);this.viewer?.dispose();this.viewer=undefined;
+    cancelAnimationFrame(this.frame);this.frame=0;this.viewer?.dispose();this.viewer=undefined;
     this.ready.set(false);this.error.set(false);
     if(cpu || replace){
       this.tags.set([]);
@@ -156,13 +156,13 @@ export class BattlePlayerComponent {
       if(epoch!==this.epoch)return;
       const viewer=new Viewer(this.canvas().nativeElement,this.sim(),()=>{
         if(epoch===this.epoch)this.recover();
-      },cpu);
+      },cpu,this.queueFrame);
       this.viewer=viewer;
       this.software.set(viewer.software);
       viewer.camera(this.camera(),this.follow());
-      this.tags.set(viewer.render(this.sim(),this.time(),this.reduced));
+      this.paint(viewer);
       this.ready.set(true);this.previous=0;
-      this.frame=requestAnimationFrame(this.tick);
+      if(this.playing())this.queueFrame();
     }catch{
       if(epoch!==this.epoch)return;
       if(!cpu)this.recover();
@@ -174,29 +174,48 @@ export class BattlePlayerComponent {
     this.recovering.set(true);
     void this.create(true);
   }
+  private paint(viewer:Viewer){
+    const labels=this.labels();
+    const tags=viewer.render(this.sim(),this.time(),this.reduced,undefined,labels);
+    if(labels)this.tags.set(tags);
+  }
+  // Paused scenes sleep until a seek, camera move, resize or asset load requests a paint.
+  private readonly queueFrame=()=>{
+    if(!this.frame && this.ready() && !this.destroy.destroyed && !document.hidden)
+      this.frame=requestAnimationFrame(this.tick);
+  };
   private tick=(now:number)=>{
+    this.frame=0;
     const viewer=this.viewer;
-    if(!viewer)return;
+    if(!viewer || document.hidden || !this.ready())return;
+    const moving=this.playing()&&!this.blocked();
+    if(!moving && !viewer.dirty)return;
     const dt=this.previous?now-this.previous:0;
-    if(!this.previous||dt>=(viewer.software?83:33)){
+    if(viewer.dirty||!this.previous||dt>=(viewer.software?83:33)){
       this.previous=now;
-      const moving=this.playing()&&!this.blocked()&&!document.hidden;
       if(moving){
         this.time.update(t=>Math.min(this.battle().seconds,t+Math.min(.33,dt*.001)*this.rate()));
         if(this.end())this.playing.set(false);
       }
-      if(moving||viewer.dirty){
-        try {this.tags.set(viewer.render(this.sim(),this.time(),this.reduced));}
-        catch {
-          if(!viewer.software)this.recover();
-          else{this.error.set(true);this.playing.set(false);this.ready.set(false);}
-          return;
-        }
+      try {this.paint(viewer);}
+      catch {
+        if(!viewer.software)this.recover();
+        else{this.error.set(true);this.playing.set(false);this.ready.set(false);}
+        return;
       }
     }
-    this.frame=requestAnimationFrame(this.tick);
+    if(this.playing()&&!this.blocked())this.queueFrame();
   };
-  visibility(){if(document.hidden)this.playing.set(false);this.previous=0;}
+  visibility(){
+    if(document.hidden)this.playing.set(false);
+    else if(this.viewer?.dirty)this.queueFrame();
+    this.previous=0;
+  }
+  toggleLabels(){
+    this.labels.update(on=>!on);
+    if(this.labels())this.viewer?.invalidate();
+    else this.tags.set([]);
+  }
   escape(e:Event){
     if(e.defaultPrevented)return;
     e.preventDefault();
@@ -210,6 +229,7 @@ export class BattlePlayerComponent {
     if(this.end()){this.seek(0);this.playing.set(true);}
     else this.playing.update(on=>!on);
     this.previous=0;
+    if(this.playing())this.queueFrame();
   }
   private pauseAt(seconds:number){
     this.playing.set(false);
@@ -223,7 +243,7 @@ export class BattlePlayerComponent {
   seek(value:number){
     if(this.blocked()||!Number.isFinite(value))return;
     this.pauseAt(Math.max(0,Math.min(this.battle().seconds,value)));
-    if(this.viewer)this.viewer.dirty=true;
+    this.viewer?.invalidate();
   }
   choose(index:number){
     const chapter=this.index()+1;

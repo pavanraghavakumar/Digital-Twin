@@ -58,6 +58,39 @@ describe('Stream lifetime',()=>{
     vi.stubGlobal('EventSource',Transport);
   });
   afterEach(()=>{vi.unstubAllGlobals();vi.useRealTimers();});
+  it('keeps a confirmed command usable on its late echo and re-reads time-only expiry even in a mixed burst',()=>{
+    const requests:Subject<ExerciseStatus>[]=[];
+    const status=vi.fn(()=>{const call=new Subject<ExerciseStatus>();requests.push(call);return call;});
+    TestBed.configureTestingModule({providers:[DtStreamService,{provide:DtExerciseService,useValue:{status}}]});
+    const store=TestBed.inject(SessionStore);
+    store.establish({actor:'u',csrf:'csrf',expiresAt:Date.now()+30_000,permissions:[],
+      grants:[{exercise:'x',generation:'g',version:'1',options:[],decisions:[],permissions:['dt.exercise.read'],links:{}}]});
+    store.select('x','g');
+    const stream=TestBed.inject(DtStreamService);
+    TestBed.tick();
+    requests[0]!.next(snapshot(10));
+    const events=Transport.recent;
+    events.onopen?.();
+    stream.refresh();
+    requests[1]!.next(snapshot(18));
+    const before=stream.changed();
+    events.receive({...packet,topic:'dt.feed.speed'});
+    vi.advanceTimersByTime(40);
+    expect(stream.status.state()).toBe('ready');
+    expect(status).toHaveBeenCalledTimes(2);
+    expect(stream.changed()).toBe(before+1);
+    events.receive({...packet,topic:'freshness',predecessor:15});
+    events.receive({...packet,seq:18,predecessor:15});
+    vi.advanceTimersByTime(40);
+    expect(status).toHaveBeenCalledTimes(3);
+    expect(stream.status.state()).toBe('refreshing');
+    requests[2]!.next(snapshot(18));
+    events.receive({...packet,seq:22,predecessor:18});
+    vi.advanceTimersByTime(40);
+    expect(status).toHaveBeenCalledTimes(4);
+    requests[3]!.next(snapshot(22));
+    expect(stream.status.value()?.seq).toBe(22);
+  });
   it('ignores a queued revocation after switching exercises, even before the next Angular render',()=>{
     const requests:Subject<ExerciseStatus>[]=[];
     const status=vi.fn(()=>{const call=new Subject<ExerciseStatus>();requests.push(call);return call;});

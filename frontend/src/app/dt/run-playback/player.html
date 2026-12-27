@@ -1,11 +1,27 @@
-<h2 mat-dialog-title>Projected replay</h2>
-<mat-dialog-content>
+<div class="replay-title">
+  <h2 mat-dialog-title>Projected replay</h2>
   <app-synthetic-banner [fictional]="true"/>
-  <app-query-status [view]="options" label="replay"/>
+</div>
+<mat-dialog-content class="playback-body">
+  @if(options.state()!=='ready'){<app-query-status [view]="options" label="replay"/>}
   @if(run();as r){
     <header class="intro">
       <div><app-basis-label basis="projected"/> <strong>{{r.option_name}} · v{{r.version_no}}</strong>
         <p>{{r.baseline_name}} · {{conditions(r)}} · {{r.package_version}}</p></div>
+      @if(r.activities.length && r.status==='succeeded'){
+        <label class="scene-select">3D scene
+          <select #settingChoice [value]="scene()?.id??'stations'" (change)="setting.set(settingChoice.value)">
+            <option value="stations">Station diagram</option>
+            @for(group of scenes;track group.domain){
+              <optgroup [label]="group.domain">
+                @for(b of group.items;track b.id){
+                  <option [value]="b.id" [selected]="scene()?.id===b.id">{{b.name}} · {{b.domain}}</option>
+                }
+              </optgroup>
+            }
+          </select>
+        </label>
+      }
       @if((options.value()?.length??0)>1){
         <label>Compare at this time<select [disabled]="options.busy()" [value]="selected()" (change)="change($any($event.target).value)">
           @for(choice of options.value();track choice.id){
@@ -42,8 +58,11 @@
       @else{
         <div class="viewer">
           <div>
+            @if(!r.artwork_available){<p class="soft">No pinned artwork. Local illustrations are available.</p>}
+            @if(scene();as battle){
+              <app-combat-replay [run]="r" [battle]="battle" [rows]="rows()" [at]="now()" (suspended)="pause()"/>
+            } @else {
             <p>Illustrative paths · generic station models. Activity timing comes from the saved projection.</p>
-            @if(!r.artwork_available){<p class="soft">No pinned artwork. Showing the local schematic.</p>}
             @if(unavailable()){<p role="status">3D graphics unavailable. The timeline and station list remain active.</p>
               <button type="button" class="quiet" (click)="retry()">Retry 3D in Low</button>}
             <div class="screen">
@@ -55,8 +74,12 @@
                 }
               </div>
             </div>
+            }
           </div>
           <div><h3>Projected activities</h3>
+            @if(scene()){
+              <p class="scene-caption">Saved activity times drive the models. The terrain and routes are illustrative. This run contains no combat events.</p>
+            }
             @for(row of rows();track row.activity.activity_code){
               @let a=row.activity;
               <article class="phase" [class.done]="row.finished"><strong>{{a.activity_code}} · {{row.state}}</strong>
@@ -64,7 +87,7 @@
                 <p>{{a.staff}} staff · {{a.staff_min|effort}}</p>
                 <p>{{a.start_xt?(a.start_xt|xt):'No start'}} → {{a.end_xt?(a.end_xt|xt):'No finish'}}</p>
                 @if(a.delay_cause){<p class="warning">{{a.delay_cause}}</p>}
-                @if(!a.binding){<p>Unmapped activity · list only</p>}
+                @if(!a.binding){<p>{{scene()?'No location binding · illustrative path only':'Unmapped activity · list only'}}</p>}
                 @if(a.status==='completed' || (a.status==='incomplete' && row.percent>0)){
                   <div class="timeline-rail" role="progressbar" [attr.aria-label]="a.activity_code+' projected progress'" [attr.aria-valuenow]="row.percent"><span class="segment" [style.left.%]="0" [style.width.%]="row.percent"></span></div>
                 }

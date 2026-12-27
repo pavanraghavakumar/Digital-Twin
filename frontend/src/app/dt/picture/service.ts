@@ -24,22 +24,30 @@ export function queryFilters(values:Query) {
 export class InconsistentRead extends Error {}
 export const retryRead = {count:2,delay:(err:unknown) => err instanceof InconsistentRead ? timer(35) : throwError(()=>err)};
 
-export function verifyPicture(page:Picture) {
-  const {rows,summary} = page;
-  if (rows.committed_seq!==summary.committed_seq) throw new InconsistentRead();
-  const count = (n:unknown)=> typeof n==='number' && Number.isSafeInteger(n) && n>=0;
-  if (!count(rows.total) || !Array.isArray(rows.items) || rows.items.length>rows.total ||
-      new Set(rows.items.map(item=>item.id)).size!==rows.items.length ||
-      !count(summary.total) || !summary.counts || !summary.filters ||
+const count = (n:unknown)=> typeof n==='number' && Number.isSafeInteger(n) && n>=0;
+function verifySummary(summary:Summary) {
+  if (!count(summary.total) || !summary.counts || !summary.filters ||
       availability.some(([key])=>!count(summary.counts[key]) || !summary.filters[key]) ||
       availability.reduce((sum,[key])=>sum+summary.counts[key]!,0)!==summary.total ||
       !Array.isArray(summary.areas) || !Array.isArray(summary.record_types)) throw new InvalidPayload();
+  return summary;
+}
+
+export function verifyPicture(page:Picture) {
+  const {rows,summary} = page;
+  if (rows.committed_seq!==summary.committed_seq) throw new InconsistentRead();
+  if (!count(rows.total) || !Array.isArray(rows.items) || rows.items.length>rows.total ||
+      new Set(rows.items.map(item=>item.id)).size!==rows.items.length) throw new InvalidPayload();
+  verifySummary(summary);
   return page;
 }
 
 @Injectable({providedIn:'root'})
 export class DtPictureService {
   private api = inject(ScopedApi);
+  summary() {
+    return this.api.get<GetSummaryResponse>('/summary',{group_by:'area'}).pipe(map(verifySummary));
+  }
   load(filters:Query, cursor:string|null) {
     const query = queryFilters(filters);
     return forkJoin({

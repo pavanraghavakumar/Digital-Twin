@@ -28,7 +28,7 @@ from aimi.dt.adversary.models import AdversaryResult  # noqa: E402
 from aimi.dt.options import advice, learned  # noqa: E402
 from aimi.dt.options.advice_models import Recommendation  # noqa: E402
 from aimi.dt.picture.common import checksum, instant  # noqa: E402
-from aimi.dt.picture.models import BaselineDetail  # noqa: E402
+from aimi.dt.picture.models import Assumption, BaselineDetail, EvidenceItem, PictureConflict  # noqa: E402
 from aimi.dt.simulation.engine import ENGINE  # noqa: E402
 
 Digest = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
@@ -43,7 +43,8 @@ DEMOS = {"EX-NORTH-01", "EX-YARD-01", "EX-AIR-01", "EX-PORT-01", "EX-LANTERN-01"
 def source_pin():
     """Bind the scoring program, models and preprocessing to this checkout."""
     base = ROOT / "backend" / "aimi" / "dt"
-    files = [Path(__file__).resolve(), base / "picture" / "common.py"]
+    files = [Path(__file__).resolve(), base / "picture" / "common.py", base / "picture" / "models.py"]
+    files.extend((base / "adversary" / "packages").glob("*.json"))
     for folder in ("adversary", "options", "simulation", "batches"):
         files.extend((base / folder).rglob("*.py"))
     return checksum(
@@ -81,15 +82,38 @@ class Binding(Strict):
     package_sha256: Digest | None = None
 
 
-class Episode(Strict):
-    key: Key
+class Fingerprints(Strict):
     site_period_sha256: Digest
     episode_sha256: Digest
     related_cluster_sha256: Digest
+
+
+class Member(Fingerprints):
+    key: Key
+
+
+class PriorUse(Fingerprints):
+    source: Literal["training", "development", "previous_evaluation"]
+
+
+class Exclusion(Strict):
+    key: Key
+    reason: Literal["out_of_scope", "insufficient_evidence", "unresolved_label", "duplicate", "prior_use"]
+
+
+class Inventory(Strict):
+    # Fingerprints only. No outcomes or free text go into the blinded protocol.
+    population: list[Member] = Field(min_length=2, max_length=20000)
+    exclusions: list[Exclusion] = Field(max_length=20000)
+    prior_use: list[PriorUse] = Field(max_length=20000)
+
+
+class Episode(Member):
     split: Literal["analysis", "held_out"]
     domain: Literal["queue", "readiness", "allocation", "service"]
     decision_xt: Time
     binding: Binding | None = None
+    stratum: int | None = Field(default=None, ge=1, le=20)
 
 
 class Reference(Strict):
@@ -98,7 +122,7 @@ class Reference(Strict):
 
 
 class Protocol(Strict):
-    schema_version: Literal["offline-model-evaluation-1"]
+    schema_version: Literal["offline-model-evaluation-1", "offline-model-evaluation-2"]
     origin: Literal["synthetic_qa", "authorised_deidentified"]
     authority: Authority | None = None
     reviewer: Key
@@ -108,6 +132,8 @@ class Protocol(Strict):
     source_sha256: Digest
     population_sha256: Digest
     exclusions_sha256: Digest
+    prior_use_sha256: Digest | None = None
+    inventory: Inventory | None = None
     excluded_count: int = Field(ge=0)
     reference_sha256: Digest
     model: Literal["queue", "schedule"]
@@ -132,6 +158,37 @@ def check_authority(p):
         require(instant(p.authority.expires_utc) > datetime.now(UTC).timestamp() * 1000, "EXPIRED_AUTHORITY")
     else:
         require(p.authority is None, "QA_HAS_NO_AUTHORITY")
+
+
+def check_inventory(p):
+    if p.schema_version == "offline-model-evaluation-1":
+        require(
+            p.origin == "synthetic_qa" and not p.inventory and not p.prior_use_sha256, "INVENTORY_REQUIRED"
+        )
+        return
+    require(p.inventory is not None and p.prior_use_sha256 is not None, "INVENTORY_REQUIRED")
+    inventory = p.inventory
+    for name in ("population", "exclusions", "prior_use"):
+        require(
+            checksum([row.model_dump() for row in getattr(inventory, name)]) == getattr(p, name + "_sha256"),
+            "INVENTORY_DIGEST",
+        )
+    roster = {row.key: row for row in inventory.population}
+    removed = {row.key for row in inventory.exclusions}
+    included = {row.key for row in p.episodes}
+    require(
+        len(roster) == len(inventory.population)
+        and len(removed) == len(inventory.exclusions) == p.excluded_count
+        and not included & removed
+        and set(roster) == included | removed,
+        "POPULATION_ACCOUNTING",
+    )
+    for name in Fingerprints.model_fields:
+        prior = {getattr(row, name) for row in inventory.prior_use}
+        for episode in p.episodes:
+            fingerprint = getattr(episode, name)
+            require(fingerprint == getattr(roster[episode.key], name), "POPULATION_IDENTITY")
+            require(fingerprint not in prior, "PRIOR_USE_OVERLAP")
 
 
 def validate_protocol(p):
@@ -171,6 +228,9 @@ def validate_protocol(p):
     held = [e for e in p.episodes if e.split == "held_out"]
     analysis = [e for e in p.episodes if e.split == "analysis"]
     require(held and analysis, "EMPTY_SPLIT")
+    check_inventory(p)
+    if p.origin == "authorised_deidentified" or any(e.stratum is not None for e in held):
+        require(all(e.stratum is not None for e in held), "STRATUM_COVERAGE")
     cutoff = min(instant(e.decision_xt) for e in held)
     require(max(instant(e.decision_xt) for e in analysis) < cutoff, "SPLIT_ORDER")
     for e in p.episodes:
@@ -182,6 +242,8 @@ def validate_protocol(p):
             require((b.package_sha256 is not None) == (p.model == "queue"), "PACKAGE_BINDING")
     for field in ("input_sha256", "baseline_sha256"):
         require(len({getattr(e.binding, field) for e in held}) == len(held), "REUSED_INPUT")
+    results = {(e.binding.exercise, e.binding.generation, e.binding.result_id) for e in held}
+    require(len(results) == len(held), "REUSED_RESULT")
     return analysis, held, cutoff
 
 
@@ -202,7 +264,7 @@ def read(client, path, generation=None):
     headers = {"X-Generation": generation} if generation else {}
     response = client.get("/api/v1/" + path, headers=headers, follow_redirects=False)
     require(response.status_code == 200, "API_ACCESS_OR_EVIDENCE_UNAVAILABLE")
-    data = response.json()
+    data = decode(response.content)
     if generation:
         require(data["generation"] == generation and data["data_origin"] == "synthetic", "SCOPE_MISMATCH")
     return data
@@ -216,14 +278,15 @@ def check_reviewer(client, p, held):
         and identity["user_id"].casefold() not in {p.model_author.casefold(), p.custodian.casefold()},
         "REVIEWER",
     )
+    require(all(g["scope_id"] is not None for g in identity["grants"]), "READ_ONLY_REVIEWER_REQUIRED")
     for scope, generation in {(e.binding.exercise, e.binding.generation) for e in held}:
-        roles = [g for g in identity["grants"] if g["scope_id"] in (scope, None)]
+        roles = [g for g in identity["grants"] if g["scope_id"] == scope]
         require(
             roles
             and all(
                 g["role_code"] == "DT_VIEWER"
                 and g["generation"] == generation
-                and "dt.exercise.read" in g["permissions"]
+                and set(g["permissions"]) == {"dt.exercise.read"}
                 for g in roles
             ),
             "READ_ONLY_REVIEWER_REQUIRED",
@@ -311,7 +374,7 @@ def schedule_prediction(p, b, data, at):
         )
     }
     ids = [row.option_version_id for row in item.candidates]
-    require(len(ids) == len(set(ids)) and b.option_version_id in ids, "OPTION_IDENTITY")
+    require(2 <= len(ids) == len(set(ids)) <= 8 and b.option_version_id in ids, "OPTION_IDENTITY")
     payload["candidates"] = [
         {k: v for k, v in row.items() if k != "option_version_id"} for row in data["candidates"]
     ]
@@ -333,6 +396,8 @@ def schedule_prediction(p, b, data, at):
         require(
             0 <= row.score_min <= row.score <= row.score_max <= 1
             and row.timeline
+            and row.feasible == (not row.reasons)
+            and row.support == ("insufficient_support" if row.limitations else "synthetic_only")
             and set(row.features) == set(learned.FEATURES)
             and row.contributions == {k: item.model.coefficients[k] * v for k, v in row.features.items()},
             "SCHEDULE_EXPLANATION",
@@ -340,6 +405,89 @@ def schedule_prediction(p, b, data, at):
     selection = item.candidates[ids.index(b.option_version_id)]
     require(selection.support == "synthetic_only" and not selection.limitations, "OUT_OF_SUPPORT")
     return selection.score, None
+
+
+class CapturedEvidence(Strict):
+    reports: list[EvidenceItem]
+    assumptions: list[Assumption]
+    conflict: PictureConflict | None
+    winner_id: str | None
+    placement: dict
+    committed_seq: int
+
+
+def check_baseline(baseline, at):
+    """Check the sealed inputs, including non-winning evidence, before opening labels."""
+    error = "FUTURE_OR_UNBOUND_EVIDENCE"
+
+    def timely(item):
+        if item.observed_xt is None or item.received_xt is None:
+            return item.observed_xt is None and item.received_xt is None
+        return instant(item.observed_xt) <= instant(item.received_xt) <= at
+
+    require(len({r.entity_id for r in baseline.records}) == len(baseline.records), error)
+    for record in baseline.records:
+        require(
+            record.baseline_id == baseline.id
+            and timely(record)
+            and (record.position is None or timely(record.position))
+            and record.fields
+            and len({f.field_code for f in record.fields}) == len(record.fields),
+            error,
+        )
+        for field in record.fields:
+            require(
+                field.baseline_id == baseline.id and field.entity_id == record.entity_id and timely(field),
+                error,
+            )
+            evidence = CapturedEvidence.model_validate(field.evidence)
+            reports = {r.report_id: r for r in evidence.reports}
+            require(len(reports) == len(evidence.reports), error)
+            for report in evidence.reports:
+                require(
+                    report.entity_id == record.entity_id
+                    and report.field_code == field.field_code
+                    and timely(report)
+                    and report.winner == (report.report_id == evidence.winner_id),
+                    error,
+                )
+            winner = reports.get(evidence.winner_id)
+            if evidence.winner_id is not None:
+                require(
+                    winner
+                    and winner.withdrawn_by is None
+                    and (winner.observed_xt, winner.received_xt, winner.value)
+                    == (field.observed_xt, field.received_xt, field.reported_value),
+                    error,
+                )
+            else:
+                require(field.observed_xt is None and field.reported_value is None, error)
+            for assumption in evidence.assumptions:
+                require(
+                    assumption.entity_id == record.entity_id
+                    and assumption.field_code == field.field_code
+                    and instant(assumption.adopted_xt) <= at,
+                    error,
+                )
+            if field.adopted_id is not None:
+                require(
+                    any(
+                        a.id == field.adopted_id and a.current and a.value == field.effective_value
+                        for a in evidence.assumptions
+                    ),
+                    error,
+                )
+            else:
+                require(field.effective_value == field.reported_value, error)
+            if conflict := evidence.conflict:
+                require(
+                    conflict.entity_id == record.entity_id
+                    and conflict.field_code == field.field_code
+                    and instant(conflict.opened_xt) <= at
+                    and conflict.closed_xt is None
+                    and all(reports.get(r.report_id) == r for r in conflict.evidence),
+                    error,
+                )
 
 
 def prediction(client, p, episode):
@@ -379,17 +527,7 @@ def prediction(client, p, episode):
         and baseline.records,
         "BASELINE_PIN",
     )
-    for record in baseline.records:
-        for field in record.fields:
-            require(
-                field.baseline_id == baseline.id
-                and field.entity_id == record.entity_id
-                and (
-                    (field.observed_xt is None and field.received_xt is None)
-                    or instant(field.observed_xt) <= instant(field.received_xt) <= at
-                ),
-                "FUTURE_OR_UNBOUND_EVIDENCE",
-            )
+    check_baseline(baseline, at)
     replay = get(path + "replay" if is_queue else path)
     # Only the transport sequence may advance between two independent reads.
     require(row == {**replay, "seq": row["seq"]}, "REPLAY_CHANGED")
@@ -501,11 +639,35 @@ def evaluate(client, protocol_raw, protocol_sha256, read_references):
             require(instant(label.observed_xt) >= deadline, "PREMATURE_MISS")
         rows.append((label.outcome, *forecast))
     domains = sorted({e.domain for e in held})
+    strata = sorted({e.stratum for e in held if e.stratum is not None})
     overall = metrics(p, rows, comparator)
+    inventory = p.inventory
+    provenance = dict(
+        inventory_checked=inventory is not None,
+        population_sha256=p.population_sha256,
+        exclusions_sha256=p.exclusions_sha256,
+        prior_use_sha256=p.prior_use_sha256,
+        reference_sha256=p.reference_sha256,
+        split_sha256=checksum([e.model_dump() for e in p.episodes]),
+        population_count=len(inventory.population) if inventory else None,
+        excluded_by_reason=dict(Counter(x.reason for x in inventory.exclusions)) if inventory else None,
+        prior_use_by_source=dict(Counter(x.source for x in inventory.prior_use)) if inventory else None,
+        held_out_count=len(held),
+        scored_count=len(rows),
+    )
     report = dict(
+        schema_version=p.schema_version,
         origin=p.origin,
         validation_status="Unvalidated",
         release="hold",
+        provenance=provenance,
+        thresholds=dict(
+            minimum_per_outcome=p.minimum_per_outcome,
+            minimum_improvement=p.minimum_improvement,
+            minimum_macro_f1=p.minimum_macro_f1,
+            minimum_recall=p.minimum_recall,
+            positive_lower_improvement_bound_required=True,
+        ),
         revision=p.revision,
         source_sha256=p.source_sha256,
         protocol_sha256=protocol_sha256,
@@ -527,7 +689,16 @@ def evaluate(client, protocol_raw, protocol_sha256, read_references):
             else metrics(p, [r for e, r in zip(held, rows, strict=True) if e.domain == d], comparator)
             for d in domains
         },
+        strata={
+            str(s): overall
+            if len(strata) == 1
+            else metrics(p, [r for e, r in zip(held, rows, strict=True) if e.stratum == s], comparator)
+            for s in strata
+        },
     )
+    check_authority(p)
+    require(p.source_sha256 == source_pin(), "SOURCE_DIGEST")
+    require(user == check_reviewer(client, p, held), "REVIEWER_CHANGED")
     check_authority(p)
     return report
 

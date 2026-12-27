@@ -1,5 +1,7 @@
 # Digital Twin v2.4 · capability and acceptance record
 
+**27 December 2026 · Integrated build, release on hold.** The [latest capability matrix, browser captures and raw measurements](../docs/test-rounds/integrated-verification.md) cover the combined navigation, scene playback, recommendations, subscriber delivery and signed recovery changes. Use this round for current measurements and retain the earlier rounds below for comparison. Neither model has independent approval.
+
 **27 December 2026 · Release on hold.** The [engineering handoff](../docs/test-rounds/engineering-handoff.md) links every new closure to its verification and explains the limits of the measured data. The [25 open delivery tasks and master tracker](../docs/test-rounds/ticket-review.md) retain all approval obligations. See the [3D before and after review](../docs/test-rounds/scene-focus.md) for selected-model framing, crew visibility and depth control.
 
 [Integrated library and service recovery](../docs/test-rounds/application-review.md#integrated-library-and-service-recovery) records Wave 6 changes and the remaining Wave 7 checks. The [scene guide](../docs/scene-guide.md) separates fictional playback from recorded evidence. All seven wave gates remain in force.

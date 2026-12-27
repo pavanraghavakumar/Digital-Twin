@@ -86,7 +86,9 @@ export class RunSetupComponent implements OnInit {
   selector:'app-runs',host:{class:'planning'},
   imports:[RunSetupComponent,DatePipe,XtPipe,LabelPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,RouterLink],
   template:`
-    <div class="intro"><div><div class="eyebrow">Planning · Simulations</div><h1>Runs</h1></div>
+    <div class="intro"><div><div class="eyebrow">Planning · Simulations</div><h1>Simulation runs</h1>
+      <p class="subtitle">Track each run from submission to completion and check its outcome against the objective.</p>
+    </div>
       @if((runs.value()?.length ?? 0)>1){<a [routerLink]="ws.link('comparisons')" [queryParams]="ws.query">Compare plans</a>}
     </div>
     @if(ws.can('dt.run.execute')){
@@ -102,7 +104,7 @@ export class RunSetupComponent implements OnInit {
         }
       }
     }
-    <div class="intro"><h2>Run history</h2><button class="quiet" type="button" (click)="runs.refresh()">Refresh runs</button></div>
+    <div class="intro"><h2>Run history @if(runs.value();as list){<span class="view-count">{{list.length}}</span>}</h2><button class="quiet" type="button" (click)="runs.refresh()">Refresh runs</button></div>
     <app-query-status [view]="runs" label="runs"/>
     @if(runs.value();as list){
       <section class="panel">

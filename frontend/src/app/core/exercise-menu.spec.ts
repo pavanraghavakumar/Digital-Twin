@@ -16,30 +16,47 @@ function setup() {
 }
 
 describe('exercise sidebar',()=>{
-  it('uses verified open assignments even when no exercise was selected',()=>{
+  it('uses the first verified assignment on entry and remembers a deliberate switch within the session',()=>{
     const {menu,store}=setup();
-    menu.directory([row('a'),row('b',['picture','geography','training_areas']),row('forbidden')]);
+    const yard=row('b',['picture','geography','training_areas']);
+    menu.directory([row('forbidden'),row('a'),yard]);
+    expect(menu.choices().map(x=>x.id)).toEqual(['a','b']);
     expect(menu.current()?.id).toBe('a');
-    expect(menu.scenes().map(x=>x.id)).toEqual(['b']);
+    expect(store.scope()).toBeNull();
+    expect(menu.pages().map(x=>x.path)).toContain('information');
     expect(menu.pages().map(x=>x.path)).toContain('geography');
+    expect(menu.pages().map(x=>x.path)).not.toContain('training_areas');
     expect(store.select('b','active')).toBe(true);
+    menu.rememberSelection();
     expect(menu.current()?.id).toBe('b');
+    expect(menu.pages().find(x=>x.path==='training_areas')?.route).toBe('geography');
     expect(menu.pages().map(x=>x.path)).not.toContain('geography');
-    menu.status({...row('b'),status:'closed'});
+    store.leaveExercise();
+    menu.directory([row('a'),yard]);
+    expect(menu.current()?.id).toBe('b');
+    expect(store.scope()).toBeNull();
+    menu.status({...yard,status:'closed'});
     expect(menu.current()).toBeUndefined();
     expect(menu.pages()).toEqual([]);
-    expect(menu.scenes()).toEqual([]);
-    store.leaveExercise();
-    expect(menu.current()?.id).toBe('a');
+    menu.directory([row('a'),{...yard,generation:'other'}]);
+    expect(menu.current()).toBeUndefined();
     store.clear();
     expect(menu.choices()).toEqual([]);
+    expect(menu.pages()).toEqual([]);
     expect(menu.loaded()).toBe(false);
+    setup();
+    menu.directory([row('a'),yard]);
+    expect(menu.current()?.id).toBe('a');
   });
   it('does not mix stale generations or unsupported Lantern views into the menu',()=>{
-    const {menu}=setup();
+    const {menu,store}=setup();
     menu.directory([{...row('a'),generation:'old'},{...row('b'),status:'closed'},row('EX-LANTERN-01')]);
     expect(menu.choices().map(x=>x.id)).toEqual(['EX-LANTERN-01']);
-    expect(menu.pages().map(x=>x.path)).toEqual(['picture','geography','unresolved','baselines',
+    expect(menu.pages().map(x=>x.path)).not.toContain('adversary');
+    expect(store.select('a','active')).toBe(true);
+    expect(menu.current()).toBeUndefined();
+    expect(store.select('EX-LANTERN-01','active')).toBe(true);
+    expect(menu.pages().map(x=>x.path)).toEqual(['twin','picture','geography','unresolved','baselines',
       'options','runs','comparisons','decisions','review']);
   });
 });

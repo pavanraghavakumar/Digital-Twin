@@ -1,8 +1,9 @@
-<section aria-labelledby="geo-title">
+<section aria-labelledby="geo-view-title geo-title">
   <div class="heading">
     <div>
-      <p class="eyebrow"><app-icon name="location"/> Training areas · {{stream.status.value()?.code}}</p>
-      <h1 id="geo-title">{{snapshot()?.name || 'Training areas'}}</h1>
+      <p class="eyebrow"><app-icon name="location"/> Situation · {{stream.status.value()?.code}}</p>
+      <h1 id="geo-view-title">{{stream.status.value()?.views?.includes('training_areas') ? '3D scene' : 'Area map'}}</h1>
+      <h2 id="geo-title">{{snapshot()?.name || 'Training areas'}}</h2>
     </div>
     <span class="fiction">SYNTHETIC DATA · FICTIONAL SCENARIO</span>
   </div>
@@ -11,14 +12,14 @@
       <summary>Assigned exercises ({{portals().length}})</summary>
       <div class="portals">
         @for (x of portals();track x.id) {
-            <a [routerLink]="['/dt/exercises', x.id, 'geography']" [queryParams]="{generation:x.generation}"
-               (click)="saveView()" [attr.aria-current]="x.generation===session.scope()?.generation?'page':null">
+            <div [class.active]="x.id===session.scope()?.exercise && x.generation===session.scope()?.generation">
               <strong>{{x.name}}</strong><span>{{x.clock_xt|xt:true}} · {{x.feed.state|label}}</span>
               <span>Last report {{x.latest_report_xt|xt:true}} · {{x.stale}} stale · {{x.unreported}} missing</span>
               <small>Generation {{x.generation}}</small>
-            </a>
+            </div>
         }
       </div>
+      <a routerLink="/dt/exercises" (click)="saveView()">Switch exercise<app-icon name="arrow"/></a>
     </details>
   }
   @if (error()) {
@@ -68,7 +69,7 @@
             <li>
               <strong>Open an area</strong>
               From Exercises, choose Training areas. For a record-only area, choose Open picture, then Geography.
-              @if(portals().length>1){ Use Assigned exercises above to switch scenes. }
+              @if(portals().length>1){ Return to Exercises to choose a different exercise. }
               @if(areas().length>1){ Select an area by name to load it. }
               @if(scene()){
                 Live shows recorded updates. A paused feed holds the last report.

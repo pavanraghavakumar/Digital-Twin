@@ -3,6 +3,7 @@
 import json
 import math
 import re
+from functools import lru_cache
 from statistics import fmean
 from uuid import uuid4
 
@@ -13,14 +14,14 @@ from aimi.core.db import Conflict
 from aimi.core.http import Problem
 
 from ..access import change, read
-from ..batches.cases import freeze_set
+from ..batches.cases import case_set, freeze_set
 from ..batches.models import BatchInput
 from ..batches.routes import common_inputs
 from ..batches.studies import StudySummary, studies
 from ..picture.common import checksum, encoded, instant, iso
 from ..simulation.engine import MINUTE, simulate
 from ..simulation.http import Paging, view
-from ..simulation.inputs import one, require
+from ..simulation.inputs import OBJECTIVES, objective_row, one, plan_steps, require, templates
 from ..simulation.models import Page
 from . import learned
 from .advice_models import ModelEvidence, Recommendation
@@ -29,6 +30,10 @@ router = APIRouter(tags=["Model-assisted advice"])
 LIMIT = (
     "Synthetic-only evaluation. Unvalidated for real use pending independent validation and authorization."
 )
+# Pin the complete locally fitted package measured for this release, including
+# its coefficients and evaluation. See docs/measurements/schedule-model.json.
+# This identifies the synthetic package. It grants no operational approval.
+MODEL_SHA256 = "588ee2f5428f68ed3a1cb1b89a7d70f62e8603df9125cb4a5a4ef573b79922eb"
 
 
 def _consistent(fitted: ModelEvidence) -> bool:
@@ -73,6 +78,7 @@ def _consistent(fitted: ModelEvidence) -> bool:
 def model():
     try:
         fitted = ModelEvidence.model_validate(learned.fitted())
+        evidence = fitted.model_dump()
         stats = fitted.validation
         if (
             fitted.version != learned.VERSION
@@ -80,13 +86,44 @@ def model():
             or not all(math.isfinite(v) for v in fitted.coefficients.values())
             or not _consistent(fitted)
             or not 0 <= stats.brier < stats.baseline_brier <= 1
+            or checksum(evidence) != MODEL_SHA256
         ):
             raise ValueError("Invalid model")
-        return fitted.model_dump()
+        return evidence
     except (TypeError, ValueError, ValidationError, ArithmeticError, RuntimeError, OSError) as exc:
         raise Problem(
             503, "MODEL_UNAVAILABLE", "A verified local model is required for learned recommendations."
         ) from exc
+
+
+@lru_cache(maxsize=1)
+def _feature_bounds():
+    """Use only training groups to detect extrapolation in a declared case."""
+    rows = [x for group, _, x, _ in learned._scenarios() if group % 5]
+    return tuple((min(column), max(column)) for column in zip(*rows, strict=True))
+
+
+def _case_limitations(rows, cases):
+    bounds = _feature_bounds()
+    outside = 0
+    features = set()
+    for row, case in zip(rows, cases, strict=True):
+        unsupported = {
+            name.replace("_", " ")
+            for name, value, (low, high) in zip(learned.FEATURES, row, bounds, strict=True)
+            if not low <= value <= high
+        }
+        if any(change["kind"] == "headcount" and change["people"] < 3 for change in case["changes"]):
+            unsupported.add("concurrent staff")
+        if unsupported:
+            outside += 1
+            features.update(unsupported)
+    if not outside:
+        return []
+    return [
+        f"{outside} of {len(rows)} shared cases exceed the synthetic training range for "
+        f"{', '.join(sorted(features))}. Scores include these cases for inspection only."
+    ]
 
 
 def score(plan, cases, coefficients):
@@ -114,14 +151,24 @@ def score(plan, cases, coefficients):
     limitations = []
     if not 3 <= len(activities) <= 6:
         limitations.append("The training examples contain three to six activities.")
-    if any(not 2 <= a["duration_min"] <= 23 or a["staff"] > 5 for a in activities.values()):
-        limitations.append("Nominal duration or staff count lies outside synthetic training support.")
-    if c["max_concurrent_staff"] is None or not 3 <= c["max_concurrent_staff"] <= 12:
-        limitations.append("Concurrent staff must be known and within the training range of 3 to 12 people.")
+    if any(not 2 <= a["duration_min"] <= 23 for a in activities.values()) or not (
+        55 <= (c["horizon_xt"] - c["baseline_xt"]) / MINUTE <= 105
+    ):
+        limitations.append(
+            "Training covers 2 to 23 minutes per nominal activity and a 55 to 105 minute horizon."
+        )
+    if (
+        c["max_concurrent_staff"] is None
+        or not 3 <= c["max_concurrent_staff"] <= 12
+        or any(a["staff"] > 5 for a in activities.values())
+    ):
+        limitations.append("Training covers 3 to 12 concurrent staff and up to 5 people per activity.")
     if not 15 <= (c["deadline_xt"] - c["baseline_xt"]) / MINUTE <= 75:
         limitations.append("The deadline is outside the 15 to 75 minute training window.")
     if c["max_staff_min"] is None or not 70 <= c["max_staff_min"] <= 270:
         limitations.append("The effort budget is outside the training range of 70 to 270 staff-minutes.")
+    if not limitations:
+        limitations.extend(_case_limitations(rows, cases))
     reasons = nominal["failure_reasons"].copy()
     if nominal["completion_xt"] is None and "incomplete_activity" not in reasons:
         reasons.append("incomplete_activity")
@@ -147,18 +194,50 @@ def score(plan, cases, coefficients):
     )
 
 
+def _eligible(candidates):
+    return sorted(
+        (
+            i
+            for i, row in enumerate(candidates)
+            if row["feasible"] and not row["limitations"] and row["support"] == "synthetic_only"
+        ),
+        key=lambda i: (-candidates[i]["score"], candidates[i]["staff_min"], i),
+    )
+
+
+def _explain(candidates, eligible):
+    if not eligible:
+        return "No candidate is both nominally feasible and within model support."
+    best = candidates[eligible[0]]
+    message = (
+        f"{best['name']} ranked first among {len(eligible)} eligible alternatives out of {len(candidates)}. "
+        f"The nominal schedule uses {best['staff_min']} staff-minutes, leaving "
+        f"{best['staff_margin_min']} staff-minutes of budget and {best['deadline_margin_min']:g} minutes "
+        "before the objective deadline."
+    )
+    if len(eligible) > 1:
+        other = candidates[eligible[1]]
+        if best["score"] == other["score"]:
+            reason = "lower effort" if best["staff_min"] < other["staff_min"] else "submission order"
+            message += f" Mean scores tied with {other['name']}. The tie was resolved by {reason}."
+        else:
+            message += (
+                f" Its mean model score was {best['score']:.4f} compared with "
+                f"{other['score']:.4f} for {other['name']}."
+            )
+            differences = {k: best["contributions"][k] - other["contributions"][k] for k in learned.FEATURES}
+            key = max(differences, key=lambda k: abs(differences[k]))
+            if abs(differences[key]) >= 0.001:
+                message += (
+                    f" The largest difference in mean log-odds contributions was "
+                    f"{key.replace('_', ' ')} ({differences[key]:+.3f})."
+                )
+    return message
+
+
 def rank(plans, dataset, fitted):
     candidates = [score(plan, dataset["cases"], fitted["coefficients"]) for plan in plans]
-    eligible = [i for i, r in enumerate(candidates) if r["feasible"] and not r["limitations"]]
-    winner = max(
-        eligible, key=lambda i: (candidates[i]["score"], -candidates[i]["staff_min"], -i), default=None
-    )
-    message = (
-        "Highest mean learned score among nominally feasible candidates with training support. "
-        "Ties use less effort, then submission order."
-        if winner is not None
-        else "No candidate is both nominally feasible and within model support."
-    )
+    eligible = _eligible(candidates)
     c = plans[0]["conditions"]
     return dict(
         horizon_xt=iso(c["horizon_xt"]),
@@ -166,11 +245,13 @@ def rank(plans, dataset, fitted):
         max_staff_min=c["max_staff_min"],
         max_concurrent_staff=c["max_concurrent_staff"],
         candidates=candidates,
-        winner=winner,
+        winner=eligible[0] if eligible else None,
         assumptions=plans[0]["assumptions"],
         approval_required=True,
-        explanation=message
-        + " Scores summarize paired synthetic scenarios. The timeline and hard checks use unmodified inputs. Review a comparison before independent approval.",
+        explanation=_explain(candidates, eligible)
+        + " Scores are averaged across the same synthetic cases. The range shows the lowest and highest "
+        "case scores. The model evaluation describes uncertainty. Feasibility uses unmodified inputs. "
+        "Independent approval requires a separate saved comparison.",
         validation_state=LIMIT,
         case_count=dataset["count"],
         case_set_sha256=dataset["input_sha256"],
@@ -178,26 +259,78 @@ def rank(plans, dataset, fitted):
     )
 
 
+def _linked_versions(db, g, item, inputs, result):
+    # Restore assigns new local IDs to the same immutable evidence. Match
+    # content and ordinal rather than equating the old IDs to the current ones.
+    baseline = one(
+        db, "SELECT content_sha256 FROM dt_baseline WHERE exercise_id=? AND id=?", g, item["baseline_id"]
+    )
+    objective = objective_row(one(db, OBJECTIVES + " AND o.id=?", g, item["objective_id"]))
+    dataset = case_set(db, g, item["case_set_id"])
+    candidates = result["candidates"]
+    eligible = _eligible(candidates)
+    winner = result["winner"]
+    if (
+        not 2 <= len(candidates) <= 8
+        or result["approval_required"] is not True
+        or (winner is not None and type(winner) is not int)
+        or winner != (eligible[0] if eligible else None)
+        or result["baseline_sha256"] != baseline[0]
+        or result["case_set_sha256"] != inputs["case_set_sha256"]
+        or result["case_set_sha256"] != dataset["input_sha256"]
+        or result["case_count"] != dataset["count"]
+        or not dataset["frozen_at"]
+    ):
+        raise ValueError("Inconsistent saved study")
+    versions = db.execute(
+        """SELECT ro.ordinal,v.id,v.version_no,v.plan_json,v.content_sha256,o.name,o.exercise_id
+           FROM dt_recommendation_option ro
+           JOIN dt_option_version v ON v.id=ro.option_version_id JOIN dt_option o ON o.id=v.option_id
+           WHERE ro.recommendation_id=? ORDER BY ro.ordinal""",
+        (item["id"],),
+    )
+    library = templates(db, g)
+    ids = []
+    for index, (version, plan, candidate) in enumerate(
+        zip(versions, inputs["plans"], candidates, strict=True)
+    ):
+        data = json.loads(version["plan_json"])
+        if (
+            version["exercise_id"] != g
+            or version["ordinal"] != index
+            or version["version_no"] != plan["version_no"]
+            or version["name"] != plan["option_name"]
+            or version["name"] != candidate["name"]
+            or checksum(data) != version["content_sha256"]
+            or plan_steps(data, library, plan["availability"]) != plan["plan"]
+            or plan["conditions"]["baseline_sha256"] != baseline[0]
+            or any(
+                plan["objective"][k] != objective[k]
+                for k in ("name", "completion", "deadline_xt", "max_staff_min", "max_concurrent_staff")
+            )
+        ):
+            raise ValueError("Inconsistent recommendation link")
+        ids.append(version["id"])
+    return ids
+
+
 def saved(db, g, key):
     item = one(db, "SELECT * FROM dt_recommendation WHERE exercise_id=? AND id=?", g, key)
-    ids = [
-        r[0]
-        for r in db.execute(
-            """SELECT v.id FROM dt_recommendation_option ro
-        JOIN dt_option_version v ON v.id=ro.option_version_id JOIN dt_option o ON o.id=v.option_id
-        WHERE ro.recommendation_id=? AND o.exercise_id=? ORDER BY ro.ordinal""",
-            (key, g),
-        )
-    ]
-    result = json.loads(item["result_json"])
-    fitted = json.loads(item["model_json"])
-    if (
-        checksum(result) != item["result_sha256"]
-        or checksum(fitted) != item["model_sha256"]
-        or checksum(json.loads(item["inputs_json"])) != item["input_sha256"]
-        or len(result["candidates"]) != len(ids)
-    ):
-        raise Problem(409, "ADVICE_INTEGRITY", "The recommendation no longer matches its saved evidence.")
+    try:
+        result = json.loads(item["result_json"])
+        fitted = json.loads(item["model_json"])
+        inputs = json.loads(item["inputs_json"])
+        if (
+            checksum(result) != item["result_sha256"]
+            or checksum(fitted) != item["model_sha256"]
+            or checksum(inputs) != item["input_sha256"]
+        ):
+            raise ValueError("Invalid recommendation digest")
+        ids = _linked_versions(db, g, item, inputs, result)
+    except (Problem, TypeError, ValueError, KeyError, IndexError) as exc:
+        raise Problem(
+            409, "ADVICE_INTEGRITY", "The recommendation no longer matches its saved evidence."
+        ) from exc
     ordinal = result.pop("winner")
     for version, candidate in zip(ids, result["candidates"], strict=True):
         candidate["option_version_id"] = version

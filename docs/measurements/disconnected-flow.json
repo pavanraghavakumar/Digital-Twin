@@ -1,0 +1,37 @@
+{
+  "started_utc": "2026-12-27T12:12:31.144334+00:00",
+  "finished_utc": "2026-12-27T12:13:52.213021+00:00",
+  "release_manifest_sha256": "73c4a81486c9a51db84a55aaea8411411f705c5ad61de7981bad8fa97b6c6998",
+  "signed_files": 1680,
+  "schema": "v24_analysis",
+  "verified_stores": 2,
+  "served": {
+    "schema": "v24_analysis",
+    "worker": "running",
+    "feed": "paused",
+    "routes": 120,
+    "assets": 113,
+    "entry_sha256": "fa14dd07da599579c8fa10cd59392840526f948a5d1276197bf5b3c14bcd3233",
+    "assets_sha256": "f21f0dbddb1ec20588e9c55913fc780d999bba4f88a26d91a7d02aa347b5baf0"
+  },
+  "records": 12,
+  "sequence": 13,
+  "counts": {
+    "available": 4,
+    "limited": 4,
+    "unavailable": 4,
+    "unknown": 0
+  },
+  "verified": [
+    "installation",
+    "login and password rotation",
+    "worker and feed",
+    "encrypted backup rehearsal",
+    "empty scratch after rehearsal",
+    "original unchanged",
+    "both logical database contents",
+    "restored login and projection",
+    "installed release after restart"
+  ],
+  "limits": "Temporary keys and synthetic records on one host. No independent assessment, network isolation, clean-cache or key custody attestation."
+}

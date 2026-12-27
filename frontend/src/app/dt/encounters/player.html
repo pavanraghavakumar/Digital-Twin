@@ -3,7 +3,7 @@
   <div class="tools">
     <button (click)="variation.emit()">New variation</button>
     <button (click)="next.emit()">Next battle</button>
-    <button class="exit" (click)="leave.emit()" aria-label="Close battle">✕</button>
+    <button type="button" class="exit" (click)="leave.emit()" title="Return to the battle library">Close battle</button>
   </div>
 </header>
 <div class="notice">SYNTHETIC DATA · DEMONSTRATION / SYNTHETIC DATA · FICTIONAL SCENARIO</div>
@@ -47,7 +47,7 @@
           <option [value]="v.unit.id">{{v.unit.name}} · {{names[v.unit.kind]}} {{v.alive?'':'(out)'}}</option>
         }
       </select>
-      <button [attr.aria-pressed]="labels()" (click)="labels.set(!labels())">Labels</button>
+      <button [attr.aria-pressed]="labels()" (click)="toggleLabels()">Labels</button>
     </div>
     <div class="view">
       @for(key of [surface()];track key){

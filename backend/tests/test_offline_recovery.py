@@ -6,6 +6,7 @@ import io
 import json
 import os
 import sqlite3
+import sys
 import zipfile
 from contextlib import closing
 from pathlib import Path
@@ -102,10 +103,15 @@ def test_reject_running_and_misplaced_key(setup):
     assert not media.exists()
 
 
-def test_release_signature_and_copy_verification(tmp_path):
+def _tools():
     spec = importlib.util.spec_from_file_location("offline", Path(__file__).parents[2] / "tools/offline.py")
     tool = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(tool)
+    return tool
+
+
+def test_release_signature_and_copy_verification(tmp_path):
+    tool = _tools()
     private_key = Ed25519PrivateKey.generate()
     secret, public = tmp_path / "secret", tmp_path / "trust"
     private(secret, private_key.private_bytes_raw())
@@ -122,6 +128,94 @@ def test_release_signature_and_copy_verification(tmp_path):
     public.write_bytes(Ed25519PrivateKey.generate().public_key().public_bytes_raw())
     with pytest.raises(ValueError, match="signature"):
         tool.verify(release, public)
+
+
+def test_install_pins_the_first_signed_release_and_preserves_a_competing_destination(tmp_path, monkeypatch):
+    tool = _tools()
+    pair = Ed25519PrivateKey.generate()
+    private(tmp_path / "signing", pair.private_bytes_raw())
+    trust = tmp_path / "trust"
+    private(trust, pair.public_key().public_bytes_raw())
+    release, other = tmp_path / "first", tmp_path / "second"
+    for folder in (release, other):
+        folder.mkdir()
+        (folder / "code").write_text(folder.name, encoding="utf8")
+        tool.sign(folder, tmp_path / "signing")
+        assert tool.verify(folder, trust) == 1
+    target = tmp_path / "installed"
+    copy = tool.shutil.copytree
+
+    def swap(_source, stage, **kwargs):
+        return copy(other, stage, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(tool.shutil, "copytree", swap)
+        with pytest.raises(ValueError, match="release changed"):
+            tool.install(release, target, trust)
+    assert not target.exists()
+
+    def compete(source, stage, **kwargs):
+        target.mkdir()
+        (target / "keep").write_bytes(b"independent")
+        return copy(source, stage, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(tool.shutil, "copytree", compete)
+        with pytest.raises(ValueError, match="destination"):
+            tool.install(release, target, trust)
+    assert list(target.iterdir()) == [target / "keep"]
+    assert (target / "keep").read_bytes() == b"independent"
+
+    def no_space(parent, size):
+        assert parent == tmp_path
+        assert size == sum(f.stat().st_size for f in release.iterdir())
+        raise offline.ArchiveError("private volume", 507, "INSUFFICIENT_STORAGE")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(tool, "check_space", no_space)
+        with pytest.raises(ValueError, match="Insufficient space") as failed:
+            tool.install(release, tmp_path / "no-space", trust)
+        assert "private volume" not in str(failed.value)
+    assert not (tmp_path / "no-space").exists()
+
+
+def test_verify_backup_rehearses_both_stores_without_publishing_a_home(tmp_path, monkeypatch, capsys):
+    tool = _tools()
+    home, media, scratch = (tmp_path / name for name in ("sample", "media", "temporary"))
+    for folder in (home, media, scratch):
+        folder.mkdir(mode=0o700)
+    with closing(initialize(home / "aimi.sqlite")) as db:
+        db.executescript((Path(__file__).parents[2] / "fixtures/db/evidence.sql").read_text("utf8"))
+    with opened(home / "aimi.sqlite") as db:
+        db.execute("INSERT INTO info_head(generation,scope_id,seq) VALUES('gen','scope',17)")
+    key, wrong = tmp_path / "approved", tmp_path / "unrelated"
+    private(key, os.urandom(32))
+    private(wrong, os.urandom(32))
+    volume = media / "copy"
+    assert protect(home, volume, key) == 2
+    before = [digest(home / name) for name in offline.STORES]
+    sealed = digest(volume)
+    monkeypatch.setattr(sys, "argv", ["offline", "verify-backup", str(volume), str(scratch), str(key)])
+    capsys.readouterr()
+    tool.main()
+    assert capsys.readouterr().out.strip() == "2 files verified by a temporary restore. No home activated."
+    assert not list(scratch.iterdir())
+    with pytest.raises(ValueError, match="Wrong key"):
+        tool.verify_backup(volume, scratch, wrong)
+    assert not list(scratch.iterdir())
+    assert digest(volume) == sealed
+    with pytest.raises(ValueError, match="scratch"):
+        tool.verify_backup(volume, home, key)
+    unsafe = media / "staging"
+    unsafe.mkdir()
+    with pytest.raises(ValueError, match="scratch"):
+        tool.verify_backup(volume, unsafe, key)
+    # An intact encrypted envelope still has to pass the full schema check.
+    _edited(volume, key, lambda items: items.update({"aimi.information.sqlite3": b"invalid database"}))
+    with pytest.raises(ValueError, match="integrity or schema"):
+        tool.verify_backup(volume, scratch, key)
+    assert not list(scratch.iterdir())
+    assert [digest(home / name) for name in offline.STORES] == before
 
 
 def test_verified_v24_store_upgrades_without_recreating_evidence(tmp_path):

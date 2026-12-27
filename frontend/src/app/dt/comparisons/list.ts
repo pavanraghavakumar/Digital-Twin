@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, signal } from '@angular/core';
+import { Component, ElementRef, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -7,6 +7,7 @@ import { LabelPipe,XtPipe } from '../api';
 import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace, toggle } from '../planning/state';
 import { DtComparisonService } from './service';
 import { DtSimulationService, Run } from '../runs/service';
+import { matchingPlans } from '../runs/selection';
 
 export function searchRuns(rows:Run[],term:string){
   const q=term.trim().toLowerCase();
@@ -21,7 +22,9 @@ export function searchRuns(rows:Run[],term:string){
   imports:[DatePipe,RouterLink,XtPipe,LabelPipe,ReactiveFormsModule,QueryStatusComponent,SubmitProblemComponent,FieldErrorComponent],
   template:`
     <div class="intro">
-      <div><div class="eyebrow">Planning · Saved evidence</div><h1>Comparisons</h1></div>
+      <div><div class="eyebrow">Planning · Saved evidence</div><h1>Compare results</h1>
+        <p class="subtitle">Compare completion times, staff effort and objective results across saved runs.</p>
+      </div>
       <a [routerLink]="ws.link('runs')" [queryParams]="ws.query">All runs</a>
     </div>
     <app-query-status [view]="list" label="comparisons"/>
@@ -52,6 +55,7 @@ export function searchRuns(rows:Run[],term:string){
           }
           <fieldset class="reviewable">
             <legend>Include runs</legend>
+            @if(prefill()){<p class="notice" role="status">{{prefill()}}</p>}
             @if(values.length){
               <div class="toolbar">
                 <label>Find a run
@@ -99,7 +103,10 @@ export class ComparisonListPageComponent {
   readonly matches=searchRuns;
   private api=inject(DtComparisonService);
   private simulation=inject(DtSimulationService);
-  private initial=inject(ActivatedRoute).snapshot.queryParamMap.get('run');
+  private params=inject(ActivatedRoute).snapshot.queryParamMap;
+  private initial=this.params.get('run');
+  private match=this.params.get('match')==='plans' && !!this.initial;
+  readonly prefill=signal('');
   readonly list=new View(()=>this.api.list(),()=>'',true);
   readonly runs=new View(()=>this.simulation.runs(),()=>'',true);
   readonly submit=new Action();
@@ -108,7 +115,26 @@ export class ComparisonListPageComponent {
     reference_run_id:['',Validators.required],
     run_ids:[this.initial?[this.initial]:[] as string[]],
   });
-  private forget=this.ws.draft('comparison-'+(this.initial??''),this.form);
+  private forget=this.ws.draft('comparison-'+(this.match?'plans-':'')+(this.initial??''),this.form);
+  constructor(){
+    // Seed only on first load. Subsequent feed updates must preserve manual edits and drafts.
+    let seeded=false;
+    effect(()=>{
+      const rows=this.runs.value();
+      if(!this.match || !rows || seeded)return;
+      seeded=true;
+      if(this.form.dirty)return;
+      const anchor=rows.find(row=>row.id===this.initial);
+      const matched=matchingPlans(rows,anchor);
+      if(!anchor || matched.length<2){
+        this.prefill.set('No matching alternative was found. Check the available runs before comparing.');
+        return;
+      }
+      const selected=matched.slice(0,100);
+      this.form.patchValue({run_ids:selected.map(row=>row.id),reference_run_id:anchor.id},{emitEvent:false});
+      this.prefill.set('Started with '+selected.length+' of '+matched.length+' matching plan versions. Review the selection and reference before saving.');
+    });
+  }
   selected(run:Run){return this.form.controls.run_ids.value.includes(run.id);}
   choose(run:Run){
     const control=this.form.controls.run_ids;

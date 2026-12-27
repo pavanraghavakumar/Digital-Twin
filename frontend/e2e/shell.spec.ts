@@ -3,8 +3,9 @@ import { AxeBuilder } from '@axe-core/playwright';
 
 async function verify(page: Page) {
   await page.goto('/');
-  await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeVisible();
-  await expect(page.locator('footer')).toContainText('Local simulation');
+  await expect(page.locator('.mast .sign-in')).toBeVisible();
+  await expect(page.locator('.page > header app-synthetic-banner')).toHaveCount(0);
+  await expect(page.locator('.page > footer')).toHaveCount(0);
   await expect(page.getByText('Contract example 001', { exact: true })).toBeVisible();
 }
 
@@ -54,7 +55,8 @@ test('360px, 200% equivalent and projector layouts preserve labels without page 
     });
     expect(layout, String(width)).toEqual({ stacked: width<1100, block: width<760, overflow: false, targets: true });
   }
-  await expect(page.locator('app-synthetic-banner')).toBeVisible();
+  await expect(page.locator('.mast .sign-in')).toBeVisible();
+  await expect(page.locator('.page > header app-synthetic-banner')).toHaveCount(0);
 });
 
 test('cold failure, recovery, stale refresh, revocation and empty state', async ({page}) => {
@@ -96,8 +98,8 @@ test('protected deep links open the login screen and recover to the public shell
   await page.getByRole('link', {name:'AIMI Labs'}).click();
   await expect(page.locator('app-service-map')).toContainText('Database');
   await expect(page.getByText('Contract example 001',{exact:true})).toBeVisible();
-  await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeVisible();
-  await expect(page.locator('footer')).toContainText('Local simulation');
+  await expect(page.locator('.page > header app-synthetic-banner')).toHaveCount(0);
+  await expect(page.locator('.page > footer')).toHaveCount(0);
 });
 
 test('login fits a single viewport and shows scenario coverage without a service popup', async ({page}) => {

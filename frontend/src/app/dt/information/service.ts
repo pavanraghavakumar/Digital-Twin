@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { EMPTY, Observable, Subject, defer, expand, map, reduce, timeout } from 'rxjs';
-import type { GetInformationSnapshotResponse } from '../../core/openapi';
+import type { GetInformationSnapshotResponse, ListInformationSourcesResponse } from '../../core/openapi';
 import { InvalidPayload } from '../../core/identity';
 import { exerciseUrl, Query, writeOptions } from '../api';
 import { View, Workspace } from '../planning/state';
@@ -85,6 +85,24 @@ export class LiveView<T> extends View<T> {
 
 export interface Change extends Stamp {
   scope_id:string;topic:string;predecessor:number;record_ids?:string[];snapshot?:GetInformationSnapshotResponse;
+  sources?:ListInformationSourcesResponse;
+}
+// The stream may carry a small, complete source directory for this reader.
+// Old servers and large directories still use the ordinary paginated read.
+export function validDirectory(event:Change){
+  const data=event.sources;
+  if(!data)return false;
+  operational(data,event.generation);
+  const items=data.items;
+  return data.seq===event.seq && data.next_cursor===null && Array.isArray(items) &&
+    items.length===data.total && items.length>0 && items.length<=25 &&
+    items.every(s=>s && [s.id,s.actor_id,s.created_by,s.code,s.name].every(v=>typeof v==='string' && v.length>0) &&
+      Number.isFinite(Date.parse(s.created_at)) && ['operator_v1','business_v1'].includes(s.adapter) &&
+      Number.isSafeInteger(s.version) && s.version>0 && typeof s.enabled==='boolean' &&
+      typeof s.writable==='boolean' && (!s.writable || s.enabled) &&
+      Number.isInteger(s.trust) && s.trust!>=0 && s.trust!<=100 &&
+      Number.isInteger(s.interval_minutes) && s.interval_minutes!>=1 && s.interval_minutes!<=525600) &&
+    new Set(items.map(s=>s.id)).size===items.length && new Set(items.map(s=>s.code)).size===items.length;
 }
 export function reconcile(event:Change,scope:{exercise:string;generation:string},after:number) {
   operational(event,scope.generation);
@@ -170,6 +188,9 @@ export class InformationChannel {
         const decision=reconcile(change,scope,this.cursor);
         if(decision==='resync'){recover();return;}
         if(decision==='duplicate')return;
+        if(change.sources && (!change.topic.startsWith('information.source.') || !validDirectory(change))){
+          recover();return;
+        }
         if(change.snapshot){
           const snapshot=operational(change.snapshot,scope.generation);
           if(snapshot.seq!==change.seq || snapshot.as_of_seq!==change.seq || snapshot.replay){

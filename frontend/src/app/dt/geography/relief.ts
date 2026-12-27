@@ -139,7 +139,7 @@ export function reliefProjection(
     .marker[aria-pressed=true] { outline:2px solid #ffe4a5; z-index:1; }
     .marker:enabled:hover,.marker:focus-visible { background:#ffffff25; outline:2px solid var(--aqua); z-index:2; }
     .marker span { position:absolute; transform:translate(-50%,-50%); pointer-events:none;
-      font:600 12px/16px system-ui,sans-serif; padding:2px 5px; color:white; background:#122f50ee; border-radius:4px;
+      font:600 12px/16px var(--font); padding:2px 5px; color:white; background:#122f50ee; border-radius:4px;
       white-space:nowrap; overflow:hidden; max-width:160px; text-overflow:ellipsis; }
     .marker span.red { background:#67251dee; }
     .lens { display:flex; justify-content:center; align-items:center; background:#0b1725; }

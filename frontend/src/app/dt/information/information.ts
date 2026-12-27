@@ -1,6 +1,6 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
-import { Component, ElementRef, ViewEncapsulation, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, ViewEncapsulation, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -42,6 +42,7 @@ export function project(items:Entry[],area:string) {
 })
 export class InformationPageComponent {
   readonly api=inject(InformationApi);
+  private readonly detector=inject(ChangeDetectorRef);
   readonly statuses=statuses;
   readonly filter=signal<Query>({});
   readonly cursor=signal('');
@@ -59,7 +60,15 @@ export class InformationPageComponent {
     return this.api.read<GetInformationSnapshotResponse>('/snapshot',this.query()).pipe(map(data=>verifiedSnapshot(data,replay)));
   },
     ()=>JSON.stringify(this.query()));
-  readonly channel=new InformationChannel(this.api,()=>this.replay()===null ? this.view.value()?.seq??null : null,event=>this.api.changed(event));
+  readonly channel=new InformationChannel(this.api,()=>this.replay()===null ? this.view.value()?.seq??null : null,event=>{
+    this.api.changed(event);
+    // The live stream is external to Angular. Render a complete, accepted
+    // compact projection in this event turn, before the browser's next frame.
+    // Identity is checked after all subscribers (including evidence) ran.
+    // Filters, pagination, replay and invalid packets keep their normal GET path.
+    if(event?.snapshot && event.snapshot===this.view.value() && this.replay()===null &&
+        !this.api.ws.destroy.destroyed && this.api.active())this.detector.detectChanges();
+  });
   readonly rows=computed(()=>this.view.value()?.items??[]);
   readonly selectedRow=computed(()=>this.rows().find(r=>r.id===this.selected()));
   readonly areas=computed(()=>[...new Set(this.rows().filter(r=>r.x_m!=null && r.y_m!=null).map(r=>r.area))]);

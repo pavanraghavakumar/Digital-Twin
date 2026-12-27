@@ -1,6 +1,7 @@
 """Model lineage, deterministic held-out evaluation, authorization and infeasible alternatives."""
 
 import sqlite3
+from uuid import uuid4
 
 import pytest
 from test_admin_support import runtime as runtime
@@ -30,6 +31,10 @@ def test_advice_lineage_and_support(planning, monkeypatch):
     fast, lean = result["candidates"]
     assert fast["staff_margin_min"] == 30 and lean["staff_margin_min"] == 75
     assert fast["score"] != lean["score"] and fast["score_min"] < fast["score_max"]
+    assert "mean model score" in result["explanation"]
+    assert "staff-minutes of budget" in result["explanation"]
+    assert "mean log-odds contributions" in result["explanation"]
+    assert "lowest and highest case scores" in result["explanation"]
     assert sum(r["staff_min"] for r in fast["timeline"]) == 120
     assert fast["contributions"].keys() == fast["features"].keys()
     assert len(saved["baseline_sha256"]) == len(saved["case_set_sha256"]) == 64
@@ -65,6 +70,45 @@ def test_advice_lineage_and_support(planning, monkeypatch):
     x.request(path, body, 422)
 
 
+def test_recommendation_replay_checks_ordered_links_without_retraining(planning, monkeypatch):
+    from aimi.core.recovery.generations import Candidate
+    from aimi.dt.options.advice import saved
+
+    x = planning
+    body = candidates(x)
+    result = x.request("/recommendations", body)
+    monkeypatch.setattr(learned, "fitted", lambda: pytest.fail("Archived replay must use its saved model"))
+    # A real restore changes operational primary keys. The frozen plan and
+    # scores must still match each replacement link in the restored scope.
+    archive = Candidate.stage(x.db, x.xid, x.g)
+    with x.db:
+        x.db.execute("BEGIN IMMEDIATE")
+        x.db.execute("PRAGMA defer_foreign_keys=ON")
+        archive.insert(x.db)
+    restored = saved(x.db, archive.generation, archive.tables["dt_recommendation"][0]["id"])
+    assert restored["result_sha256"] == result["result_sha256"]
+    assert restored["recommended_option_version_id"] not in body["option_version_ids"]
+    assert [row["score"] for row in restored["candidates"]] == [row["score"] for row in result["candidates"]]
+    # Simulate a damaged set of archive links without disabling immutability
+    # or changing the genuine recommendation or any of its three digests.
+    bad = str(uuid4())
+    x.db.execute(
+        """INSERT INTO dt_recommendation
+           SELECT ?,exercise_id,baseline_id,objective_id,case_set_id,inputs_json,result_json,model_json,
+                  model_sha256,input_sha256,result_sha256,created_by,created_at,data_origin
+           FROM dt_recommendation WHERE id=?""",
+        (bad, result["id"]),
+    )
+    x.db.execute(
+        """INSERT INTO dt_recommendation_option SELECT ?,option_version_id,1-ordinal
+           FROM dt_recommendation_option WHERE recommendation_id=?""",
+        (bad, result["id"]),
+    )
+    assert x.request("/recommendations/" + bad, expected=409)["code"] == "ADVICE_INTEGRITY"
+    assert x.request("/recommendations/" + result["id"])["result_sha256"] == result["result_sha256"]
+    assert x.request("/decisions")["total"] == 0
+
+
 def test_grouped_evaluation_and_model_validation(monkeypatch):
     data = model()
     training = set(data["training_groups"])
@@ -85,6 +129,10 @@ def test_grouped_evaluation_and_model_validation(monkeypatch):
     [
         lambda m: m.update(seed=0),
         lambda m: m.update(data_sha256="unidentified"),
+        lambda m: m.update(data_sha256="0" * 64),
+        lambda m: m.update(preprocessing="Unverified prediction features"),
+        lambda m: m["coefficients"].update(intercept=m["coefficients"]["intercept"] + 1),
+        lambda m: m["validation"].update(outliers=0),
         lambda m: m["training_groups"].append(m["training_groups"][0]),
         lambda m: m["held_out_groups"].pop(),
         lambda m: m["validation"].update(held_out_count=1),
@@ -136,3 +184,47 @@ def test_out_of_support_schedule_cannot_win_nominal_partial_success():
     row = compared["candidates"][0]
     assert row["reasons"] == ["incomplete_activity"] and not row["feasible"]
     assert len(row["limitations"]) == 4
+
+
+def test_nominal_success_cannot_hide_unsupported_case_features_or_horizon():
+    from aimi.dt.options.advice import rank
+    from aimi.dt.simulation.engine import MINUTE
+
+    plan = dict(
+        option_name="Service",
+        assumptions=[],
+        availability={},
+        conditions=dict(
+            baseline_xt=0,
+            horizon_xt=60 * MINUTE,
+            deadline_xt=40 * MINUTE,
+            completion=["C"],
+            max_concurrent_staff=6,
+            max_staff_min=150,
+            baseline_sha256="2" * 64,
+        ),
+        plan=[
+            dict(code=code, staff=2, duration_min=10, predecessors=prior, required_refs=[])
+            for code, prior in [("A", []), ("B", ["A"]), ("C", ["B"])]
+        ],
+    )
+    dataset = dict(count=2, input_sha256="1" * 64, cases=[dict(changes=[]), dict(changes=[])])
+    fitted = model()
+    supported = rank([plan, dict(plan, option_name="Identical")], dataset, fitted)
+    assert supported["winner"] == 0 and "submission order" in supported["explanation"]
+    for change, term in [
+        (dict(kind="duration", code="A", minutes=500), "deadline slack"),
+        (dict(kind="headcount", people=1), "concurrent staff"),
+    ]:
+        dataset["cases"][1]["changes"] = [change]
+        result = rank([plan], dataset, fitted)
+        row = result["candidates"][0]
+        assert result["winner"] is None and result["approval_required"]
+        assert row["feasible"] and row["support"] == "insufficient_support"
+        assert "1 of 2" in row["limitations"][0] and term in row["limitations"][0]
+        assert row["score_min"] < row["score_max"]
+    dataset["cases"][1]["changes"] = []
+    plan["conditions"]["horizon_xt"] = 106 * MINUTE
+    result = rank([plan], dataset, fitted)
+    assert result["winner"] is None
+    assert "horizon" in result["candidates"][0]["limitations"][0]

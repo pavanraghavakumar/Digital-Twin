@@ -12,6 +12,11 @@ const slider=(player:Locator)=>player.getByRole('slider',{name:'Simulation time'
 async function library(page:Page){
   const problems:string[]=[];
   page.on('pageerror',error=>problems.push(error.message));
+  page.on('console',message=>{
+    // A WebGL shader can fail without throwing a JS exception. A visible
+    // canvas and working controls alone do not prove that it drew anything.
+    if(message.type()==='error' && /webgl|shader|glsl/i.test(message.text()))problems.push(message.text().slice(0,300));
+  });
   page.on('request',request=>{
     const url=new URL(request.url());
     if(url.protocol.startsWith('http') && url.hostname!=='127.0.0.1')problems.push(url.hostname);
@@ -33,6 +38,49 @@ async function library(page:Page){
   await expect(page.locator('.library .scene').first()).toHaveAccessibleName(/^Open /);
   return {player:page.locator('app-battle-player'),problems};
 }
+
+test.describe('normal motion',()=>{
+  test.use({reducedMotion:'no-preference'});
+  test('the moving sea and air views pause, seek backwards and resume the same sampled run',async({page})=>{
+    test.setTimeout(150_000);
+    const {player,problems}=await library(page);
+    for(const [id,selection] of [['strait','1'],['storm','0'],['canyon','0']] as const){
+      const battle=battles.find(candidate=>candidate.id===id)!;
+      await page.locator('.filters button').filter({hasText:battle.domain}).click();
+      await page.getByRole('button',{name:'Open '+battle.name,exact:true}).click();
+      await expect(button(player,'Pause')).toBeEnabled({timeout:35_000});
+      await button(player,'Pause').click();
+      const chapter=player.locator('.chapters button');
+      await chapter.nth(1).click();
+      await player.getByLabel('Follow unit').selectOption(selection);
+      const sample=player.locator('.sampling');
+      const expected=reference(battle);
+      await expect(sample).toHaveAttribute('data-trial',String(expected.sample.chosen));
+      const cursor=String(battle.seconds/4);
+      await expect(slider(player)).toHaveValue(cursor);
+      const state=snapshot(expected.sim,battle.seconds/4);
+      const totals=[state.blue,state.red].map(n=>n+' pts');
+      await expect(player.locator('.teams b')).toHaveText(totals);
+      await button(player,'Cinema').click();
+      await expect(player.locator('canvas')).toBeFocused();
+      await captureScreen(page,'moving-'+id);
+      await expect(slider(player)).toHaveValue(cursor);
+      await button(player,'Play').click();
+      await expect.poll(async()=>Number(await slider(player).inputValue())).toBeGreaterThan(Number(cursor));
+      await button(player,'Pause').click();
+      await page.keyboard.press('Escape');
+      await chapter.nth(2).click();
+      await expect(slider(player)).toHaveValue(String(battle.seconds/2));
+      await chapter.nth(1).click();
+      await expect(slider(player)).toHaveValue(cursor);
+      await expect(player.locator('.teams b')).toHaveText(totals);
+      await expect(sample).toHaveAttribute('data-trial',String(expected.sample.chosen));
+      await button(player,'Close battle').click();
+      await expect(player).toHaveCount(0);
+    }
+    expect(problems).toEqual([]);
+  });
+});
 
 // Repeat the calculation outside the browser. The score displayed by the player must
 // also be derivable from the actual events in the selected sample, including its bonus.

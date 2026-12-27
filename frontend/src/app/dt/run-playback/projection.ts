@@ -30,7 +30,11 @@ export function project(activity:Activity,at:number,horizon:number,baseline=-Inf
   const interval=start!==null && actualEnd!==null?actualEnd-start:
     activity.status==='incomplete' && planned!==null && plannedEnd!==null ? plannedEnd-planned:0;
   const elapsed=start===null?0:Math.max(0,Math.min(at,horizon,end??horizon)-start);
+  // A delay can carry work past its planned duration without a recorded finish.
+  // Only a verified completion can place the model at its destination.
+  const progress=finished?1:started && interval>0?
+    Math.min(actualEnd===null?.99:1,elapsed/interval):0;
   const percent=finished?100:started && interval>0?Math.min(99,Math.floor(100*elapsed/interval)):0;
-  return {activity,state,started,finished,percent,remaining:started&&!finished&&actualEnd!==null?Math.ceil((actualEnd-at)/60_000):null};
+  return {activity,state,started,finished,progress,percent,remaining:started&&!finished&&actualEnd!==null?Math.ceil((actualEnd-at)/60_000):null};
 }
 export type Projection=ReturnType<typeof project>;

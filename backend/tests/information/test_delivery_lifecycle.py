@@ -3,7 +3,7 @@
 import asyncio
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import closing, contextmanager
 from threading import Barrier
 from uuid import uuid4
 
@@ -86,6 +86,45 @@ def test_shutdown_during_borrow_and_independent_store_lifetimes(tmp_path):
             left.execute("SELECT 1")
         with second.borrow() as after:
             assert after is right and not after.in_transaction
+
+
+def test_wakeup_follows_durable_outbox_and_precedes_identity_flush(demo, monkeypatch):
+    source = register(demo, "GUARD")
+    item = receipt(demo, source, "G-1")
+    key = str(uuid4())
+    main_lease, notify = storage.identity_connection, storage.signal_change
+    guard = []
+    observations = []
+
+    @contextmanager
+    def observed(request):
+        with main_lease(request) as main:
+            guard.append(main)
+            try:
+                yield main
+            finally:
+                guard.pop()
+
+    def wake():
+        # A different connection must already see the whole journal commit.
+        with storage.opened(demo.path) as reader:
+            observations.append(
+                (
+                    guard[-1].in_transaction,
+                    reader.execute("SELECT count(*) FROM info_record").fetchone()[0],
+                    reader.execute("SELECT max(seq) FROM info_change").fetchone()[0],
+                    reader.execute("SELECT count(*) FROM core_idempotency").fetchone()[0],
+                )
+            )
+        notify()
+
+    monkeypatch.setattr(storage, "identity_connection", observed)
+    monkeypatch.setattr(storage, "signal_change", wake)
+    response = submit(demo, item, key=key)
+    assert observations == [(True, 1, response["seq"], 2)]
+    assert submit(demo, item, key=key) == response
+    submit(demo, {**item, "native_id": "G-2"}, client=demo.client("viewer"), status=403)
+    assert len(observations) == 1
 
 
 def test_cached_identity_handle_never_caches_role_or_retry_permission(demo):

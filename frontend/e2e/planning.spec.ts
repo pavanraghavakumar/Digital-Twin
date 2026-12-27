@@ -31,6 +31,7 @@ async function inspect(page:Page,role:Role){
   await expect(page.locator('.picture-table tbody tr')).toHaveCount(10);
 }
 async function reset(page:Page){
+  if(!await page.locator('app-picture').count()) await tab(page,'Site picture').click();
   await button(page,'Reset this exercise').click();
   await button(dialog(page),'Reset this exercise').click();
   await expect(page).toHaveURL(/\/dt\/exercises$/);
@@ -151,8 +152,13 @@ async function project(page:Page,baseline:string,name:string,end:string,effort:n
   expect(saved.option_name).toBe(name);
   return saved;
 }
-async function compare(page:Page,runs:Run[],name:string){
-  await tab(page,'Comparisons').click();
+async function compare(page:Page,runs:Run[],name:string,fromTwin=false){
+  if(!fromTwin)await tab(page,'Comparisons').click();
+  else {
+    await expect(page.locator('app-comparison-list input[type=checkbox]:checked')).toHaveCount(runs.length);
+    for(const run of runs)await expect(page.getByRole('checkbox',{name:new RegExp(run.id)})).toBeChecked();
+    await expect(field(page,'reference_run_id')).toHaveValue(runs[0]!.id);
+  }
   await field(page,'name').fill(name);
   for(const run of runs)await page.getByRole('checkbox',{name:new RegExp(run.id)}).check();
   await field(page,'reference_run_id').selectOption(runs[0]!.id);
@@ -185,7 +191,37 @@ for (const rehearsal of ['Fast 1','Fast 2','Lean'] as const) test('DR-05.T1 · N
     await compare(page,[fast,blocked],'Changed evidence');
     await expect(page.locator('.run-row').filter({hasText:'Restricted 09:30'})).toContainText('Different conditions · Unranked');
   }
-  const url=await compare(page,[current,fast,lean],'Readiness options');
+  if(rehearsal==='Lean'){
+    await link(page,'View in digital twin').click();
+    const twin=page.locator('app-digital-twin');
+    const selection=twin.getByRole('combobox',{name:'Simulation result'});
+    await expect(selection).toHaveValue(lean.id);
+    await expect(twin.locator('.outcomes dd')).toHaveText(['09:55','75 staff-minutes','Met','3']);
+    await captureScreen(page,'twin-simulation');
+    await narrow(page);
+    await selection.selectOption(fast.id);
+    await expect(page).toHaveURL(new RegExp('run='+fast.id));
+    await page.reload();
+    await expect(selection).toHaveValue(fast.id);
+    await projectionReplay(page,'Fast',lean.id);
+    await link(page,'Assess alternatives with local AI').click();
+    const study=page.locator('app-analysis');
+    await expect(study.locator('.study-choices input:checked')).toHaveCount(3);
+    await expect(study).toContainText('Reference Fast');
+    await expect(field(study,'baseline_id')).toHaveValue(readiness);
+    await expect(study.getByLabel('Shared case set')).not.toHaveValue('');
+    await button(study,'Get local AI recommendation').click();
+    await expect(study).toContainText('Independent approval required',{timeout:30000});
+    await expect(study.getByRole('heading',{name:'Service schedule'})).toHaveCount(3);
+    await link(page,'Return to the selected simulation').click();
+    await expect(selection).toHaveValue(fast.id);
+    await expect(twin).toContainText('No decision has been recorded');
+    await selection.selectOption(current.id);
+    await expect(twin.locator('.outcomes')).toContainText('Missed');
+    await link(page,'Compare matching plans').click();
+    await expect(page.getByRole('checkbox',{name:new RegExp(blocked.id)})).not.toBeChecked();
+  }
+  const url=await compare(page,[current,fast,lean],'Readiness options',rehearsal==='Lean');
   await expect(page.locator('app-comparison')).toContainText('Fast saves 5 minutes for 45 extra staff-minutes');
   await captureScreen(page,'comparison-detail');
   await expect(button(page,'Review decision')).toHaveCount(0);
@@ -199,7 +235,18 @@ for (const rehearsal of ['Fast 1','Fast 2','Lean'] as const) test('DR-05.T1 · N
   expect(new URL(page.url()).searchParams.get('generation')).not.toBe(prior);
   await tab(page,'Decisions').click();
   await expect(page.locator('app-decision-list')).toContainText('No decision recorded');
-  if(rehearsal==='Lean')await verifyPreparedUpdate(page);
+  if(rehearsal==='Lean'){
+    const staleRun=new URL(page.url());
+    staleRun.pathname=staleRun.pathname.replace(/decisions$/,'twin');
+    staleRun.searchParams.set('run',lean.id);
+    await page.goto(staleRun.href);
+    await expect(page.locator('app-digital-twin')).toContainText('The requested run is unavailable');
+    await expect(page.locator('app-playback-launcher')).toHaveCount(0);
+    await link(page,'Follow latest run').click();
+    await expect(page.locator('app-digital-twin')).toContainText('No saved baseline yet');
+    await tab(page,'Decisions').click();
+    await verifyPreparedUpdate(page);
+  }
   expect(errors).toEqual([]);
 });
 
@@ -318,18 +365,36 @@ async function approveAndExecute(browser:Browser,planner:Page,url:string,primary
     expect(approval.decided_xt).toContain('09:30:00');
     await ownerContext.close();
     await inspect(reviewer,'reviewer');
-    await tab(reviewer,'Review').click();
+    if(!fast){
+      await tab(reviewer,'Digital twin').click();
+      const twin=reviewer.locator('app-digital-twin');
+      await expect(twin).toContainText('Current exercise decision · Lean');
+      await expect(twin.getByRole('link',{name:'Set up a simulation'})).toHaveCount(0);
+      await expect(twin.getByRole('link',{name:'Compare matching plans'})).toHaveCount(0);
+      await link(reviewer,'Review projected and recorded results').click();
+      await expect(reviewer).toHaveURL(new RegExp('decision='+approval.id));
+    } else await tab(reviewer,'Review').click();
     const review=reviewer.locator('app-review-page');
     await expect(review).toContainText('No outcome observed');
     await expect(review).toContainText('Showing what was known at 09:30');
     const tf=review.getByRole('region',{name:'Known picture'}).locator('article').filter({hasText:'TF-02'});
     await expect(tf).toContainText('Known Limited');
     await expect(tf).not.toContainText('09:26');
+    if(!fast){
+      await tab(planner,'Digital twin').click();
+      await link(planner,'Open exercise controls').click();
+      await expect(planner.locator('.control-toggle')).toHaveAttribute('aria-expanded','true');
+    } else await tab(planner,'Site picture').click();
     await button(planner,'Start').click();
     const end=fast?'09:54':'09:59';
     await expect(review).toContainText(fast?'136 staff-minutes':'83 staff-minutes',{timeout:55_000});
     await expect(review).toContainText(end);
     await expect(review).toContainText(fast?'6 min remaining':'1 min remaining');
+    if(!fast){
+      await tab(planner,'Digital twin').click();
+      await expect(planner.locator('.outcomes.review dd')).toHaveText(['09:55 · 75 staff-minutes','09:59 · 83 staff-minutes']);
+      await tab(planner,'Site picture').click();
+    }
     await expect(review).toContainText('Showing what was known at 09:30');
     const slider=reviewer.getByLabel('Evidence time');
     const seek=async(hhmm:string)=>{
@@ -443,6 +508,7 @@ async function editOption(page:Page,baseline:string){
 
 
 async function verifyPreparedUpdate(page:Page){
+  await tab(page,'Site picture').click();
   const queue=page.locator('app-update-queue');
   await queue.locator('summary').click();
   await expect(queue).toContainText('Equipment register check');
@@ -492,6 +558,12 @@ test('Analysis · shared cases, Monte Carlo, fitted advice and matched rehearsal
   await expect(area).toContainText('Independent approval required',{timeout:30000});
   await area.locator('summary').filter({hasText:'Model, evaluation and evidence'}).click();
   await expect(area).toContainText('held-out examples');
+  await expect(area).toContainText('95% interval for held-out loss');
+  const breakdown=area.getByRole('group',{name:'Held-out results by task'});
+  await expect(breakdown.getByText(/Model loss/)).toHaveCount(3);
+  await expect(area.getByText(/Range across .* shared cases/)).toHaveCount(2);
+  await area.locator('summary').filter({hasText:'Feature contributions'}).first().click();
+  await expect(area.locator('.factor-row:visible').first()).toContainText(/Mean .* × weight .*Contribution /);
   await expect(area.getByRole('heading',{name:'Service schedule'})).toHaveCount(2);
   await captureScreen(page,'ai-recommendations');
   await link(area,'New study').click();

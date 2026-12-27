@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from aimi.cli.demo import locked  # noqa: E402 - use the trusted checkout without installing the app
-from aimi.core.archives.files import digest  # noqa: E402
+from aimi.core.archives.files import ArchiveError, check_space, digest  # noqa: E402
 from aimi.core.offline import files, material, private, protect, recover, regular  # noqa: E402
 
 MANIFEST = "release.json"
@@ -62,7 +62,7 @@ def sign(root, secret):
     private(root / SIGNATURE, key.sign(payload))
 
 
-def verify(media, trust):
+def _verified_release(media, trust):
     if trust.resolve().is_relative_to(media.resolve()):
         raise ValueError("Supply a trusted public key separately.")
     for p in (trust, media / MANIFEST, media / SIGNATURE):
@@ -75,9 +75,20 @@ def verify(media, trust):
     except InvalidSignature as exc:
         raise ValueError("Untrusted release signature.") from exc
     meta = json.loads(payload)
-    if meta.get("format") != 1 or meta["host"] != identity() or meta["files"] != inventory(media):
+    if (
+        not isinstance(meta, dict)
+        or type(meta.get("format")) is not int
+        or meta["format"] != 1
+        or meta.get("host") != identity()
+        or meta.get("files") != inventory(media)
+    ):
         raise ValueError("Platform, release contents or checksums do not match.")
-    return len(meta["files"])
+    return len(meta["files"]), payload
+
+
+def verify(media, trust):
+    count, _ = _verified_release(media, trust)
+    return count
 
 
 def prepare(destination, secret, *, allow_download=False):
@@ -147,15 +158,38 @@ def prepare(destination, secret, *, allow_download=False):
 
 
 def install(media, destination, trust):
-    if destination.exists() or destination.resolve().is_relative_to(media.resolve()):
+    if os.path.lexists(destination) or destination.resolve().is_relative_to(media.resolve()):
         raise ValueError("Install into a new, separate folder.")
-    verify(media, trust)
+    count, approved = _verified_release(media, trust)
+    try:
+        check_space(destination.parent, sum(path.stat().st_size for path in files(media)))
+    except ArchiveError as exc:
+        raise ValueError("Insufficient space for a staged installation. Keep the existing release.") from exc
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         target = Path(tmp) / "verified"
         shutil.copytree(media, target, symlinks=True)
-        result = verify(target, trust)
+        # A second valid signature is insufficient if an operator swapped
+        # removable media for another signed version during the copy.
+        if _verified_release(target, trust) != (count, approved):
+            raise ValueError("The release changed during installation. Recheck the original media.")
+        if os.path.lexists(destination):
+            raise ValueError("The installation destination is no longer empty. Choose a new folder.")
         target.rename(destination)
-    return result
+    return count
+
+
+def verify_backup(volume, scratch, key):
+    """Rehearse a full restore on private storage, without publishing a data home."""
+    if (
+        scratch.is_symlink()
+        or scratch.is_junction()
+        or not scratch.is_dir()
+        or scratch.resolve().is_relative_to(volume.parent.resolve())
+        or any(scratch.iterdir())
+    ):
+        raise ValueError("Use an empty protected scratch directory separate from the backup media.")
+    with tempfile.TemporaryDirectory(dir=scratch) as staging:
+        return recover(volume, Path(staging) / "rehearsal", key)
 
 
 def main():
@@ -168,6 +202,7 @@ def main():
         "verify": ["media", "public"],
         "install": ["media", "destination", "public"],
         "protect": ["home", "volume", "key"],
+        "verify-backup": ["volume", "scratch", "key"],
         "restore": ["volume", "destination", "key"],
     }.items():
         sub = choices.add_parser(name)
@@ -197,6 +232,9 @@ def main():
             raise ValueError("Select a stopped installation.")
         with locked(args.home):
             print(protect(args.home, args.volume, args.key), "files protected")
+    elif args.task == "verify-backup":
+        count = verify_backup(args.volume, args.scratch, args.key)
+        print(count, "files verified by a temporary restore. No home activated.")
     else:
         print(recover(args.volume, args.destination, args.key), "files verified and restored")
 

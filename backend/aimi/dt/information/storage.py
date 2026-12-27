@@ -303,13 +303,18 @@ def write(request, xid, permission, topic, body, callback, guard=None):
                     request.state.information_commit_ns = time.perf_counter_ns()
                     db.commit()
                     request.state.information_durable_ns = time.perf_counter_ns()
+                    # The outbox, audit, replay key and full projection are now
+                    # visible to other WAL readers. Wake them while the scope
+                    # guard is still held instead of waiting for a second fsync
+                    # for the writer's last-active timestamp. Each subscriber
+                    # independently authorises before reading and again on send.
+                    if j.seq != j.before:
+                        signal_change()
                     main.commit()
                 except BaseException:
                     db.rollback()
                     main.rollback()
                     raise
-                if j.seq != j.before:
-                    signal_change()
                 return result
         except sqlite3.OperationalError as exc:
             if (getattr(exc, "sqlite_errorcode", 0) & 255) == sqlite3.SQLITE_BUSY:

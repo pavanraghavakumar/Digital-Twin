@@ -170,6 +170,7 @@ class _Batch:
         """Stream existing evidence once per set of touched subjects, not once per submission."""
         j = self.j
         records = self.fresh.copy()
+        indexed = {}
         projections = {rid: (defaultdict(dict), {}) for rid in ids}
         existing = ids - self.fresh.keys()
         # With one source, each current winner is also that source's latest
@@ -182,18 +183,49 @@ class _Batch:
                 "SELECT 1 FROM info_source WHERE generation=? LIMIT 1 OFFSET 1", (j.g,)
             ).fetchone()
         )
+        # Only the first accepted row for a subject can supersede a stored
+        # projection before its first new history entry is written. In a
+        # one-source journal, covering every winner at a strictly later
+        # observation time makes a second read of those receipts unnecessary.
+        # Equal instants still need the receipt and native-key tie breakers.
+        first = {}
+        if single:
+            for _, receipt, values, observed in self.changes:
+                first.setdefault(receipt["record_id"], (values, observed))
         for group in batched(existing, 900):
             marks = ",".join("?" * len(group))
             args = (j.g, *group)
-            for rid, key, version in j.db.execute(
-                f"SELECT id,business_key,version FROM info_record WHERE generation=? AND id IN ({marks})",
-                args,
+            prior = []
+            for rid, key, version, area, status, conflict, expiry, state in j.db.execute(
+                f"""SELECT id,business_key,version,area,status,has_conflict,stale_at,
+                    CASE WHEN ? THEN state_json END
+                    FROM info_record WHERE generation=? AND id IN ({marks})""",
+                (bool(single), *args),
             ):
                 records[rid] = (key, version)
+                indexed[rid] = (area, status, conflict, expiry)
+                if single:
+                    values, observed = first[rid]
+                    if not all(
+                        field["field"] in values and observed > field["observed_at"]
+                        for field in json.loads(state)
+                    ):
+                        prior.append(rid)
+            # Resolutions always contribute their head ID, even if they no
+            # longer select the winning receipt after a complete refresh.
+            for row in j.db.execute(
+                f"""SELECT record_id,field,id,report_id,seq FROM info_resolution
+                    WHERE generation=? AND record_id IN ({marks}) ORDER BY record_id,field,seq""",
+                args,
+            ):
+                projections[row["record_id"]][1][row["field"]] = row
             if single:
+                if not prior:
+                    continue
+                marks = ",".join("?" * len(prior))
                 active = f"""r.id IN (SELECT report_id FROM info_winner
                                     WHERE generation=? AND record_id IN ({marks}))"""
-                claim_args = (j.g, *args)
+                claim_args = (j.g, j.g, *prior)
             else:
                 active = f"""r.record_id IN ({marks}) AND NOT EXISTS(
                             SELECT 1 FROM info_report c WHERE c.generation=r.generation AND c.corrects_id=r.id)"""
@@ -209,13 +241,7 @@ class _Batch:
                 # A correction can expose older winners on any field of the superseded report.
                 if row["id"] != corrected:
                     _observe(projections[row["record_id"]][0], _claim(row))
-            for row in j.db.execute(
-                f"""SELECT record_id,field,id,report_id,seq FROM info_resolution
-                    WHERE generation=? AND record_id IN ({marks}) ORDER BY record_id,field,seq""",
-                args,
-            ):
-                projections[row["record_id"]][1][row["field"]] = row
-        return records, projections
+        return records, projections, indexed
 
     def flush(self, source):
         """Preserve each intermediate state. Only the final state needs current indexes."""
@@ -225,7 +251,7 @@ class _Batch:
         ids = {receipt["record_id"] for _, receipt, _, _ in self.changes}
         # submit flushes before validating a correction, so it can only be first.
         corrected = self.changes[0][0].corrects_id if self.changes else None
-        records, projections = self._load(ids, corrected)
+        records, projections, indexed = self._load(ids, corrected)
         history = []
         current = {}
         for report, receipt, values, observed in self.changes:
@@ -274,15 +300,19 @@ class _Batch:
         initial = []
         increments = Counter()
         updates = []
+        same_labels = same_expiry = True
         winners = []
         for rid, (state, fields) in current.items():
+            _, _, _, _, area, status, _, _, _, expiry, conflict, _ = state
             if rid in self.fresh:
                 initial.append(state)
-                _, _, _, _, area, status, _, _, _, expiry, conflict, _ = state
                 # SQLite integer division truncates toward zero, including pre-epoch dates.
                 minute = -1 if expiry is None else (expiry // 60000 if expiry >= 0 else -(-expiry // 60000))
                 increments[j.g, area, status, conflict, minute] += 1
             else:
+                old = indexed[rid]
+                same_labels &= old[:3] == (area, status, conflict)
+                same_expiry &= old[3] == expiry
                 updates.append((*state[3:], j.g, rid))
             winners.extend((j.g, rid, key, f["report_id"], f["stale_at"]) for key, f in fields.items())
         _insert(j.db, "info_record", initial)
@@ -303,7 +333,22 @@ class _Batch:
                    DO UPDATE SET n=info_bucket.n+excluded.n""",
                 ((*key, count) for key, count in increments.items()),
             )
-        if updates:
+        # SQLite maintains indexes for columns named in SET even when the
+        # value is identical. Keep the original update order and trigger the
+        # rollup via version. Mixed transfers take the full update below.
+        if updates and same_labels and same_expiry:
+            j.db.executemany(
+                """UPDATE info_record SET name=?,version=?,seq=?,received_at=?,state_json=?
+                   WHERE generation=? AND id=?""",
+                ((u[0], *u[3:6], *u[8:]) for u in updates),
+            )
+        elif updates and same_labels:
+            j.db.executemany(
+                """UPDATE info_record SET name=?,version=?,seq=?,received_at=?,stale_at=?,state_json=?
+                   WHERE generation=? AND id=?""",
+                ((u[0], *u[3:7], *u[8:]) for u in updates),
+            )
+        elif updates:
             j.db.executemany(
                 """UPDATE info_record SET name=?,area=?,status=?,version=?,seq=?,received_at=?,
                    stale_at=?,has_conflict=?,state_json=? WHERE generation=? AND id=?""",

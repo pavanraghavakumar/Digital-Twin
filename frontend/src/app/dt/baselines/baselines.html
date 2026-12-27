@@ -1,5 +1,7 @@
 <div class="intro">
-  <div><div class="eyebrow">Planning · Recorded evidence</div><h1>Baselines</h1></div>
+  <div><div class="eyebrow">Planning · Recorded evidence</div><h1>Baselines</h1>
+    <p class="subtitle">Review the records, assumptions and evidence gaps captured at a specific exercise time.</p>
+  </div>
   @if(ws.can('dt.baseline.create')){
     <button type="button" class="primary" [disabled]="!canCapture()" (click)="capture()">Capture baseline</button>
   }
@@ -23,7 +25,13 @@
           }
         </div>
       </section>
-    } @empty {<p class="panel empty">No baselines have been saved for this exercise.</p>}
+    } @empty {
+      <section class="panel paper">
+        <h2>No baselines have been saved for this exercise.</h2>
+        <p>Check the latest site records before capturing a starting point for your plans.</p>
+        <a [routerLink]="ws.link('picture')" [queryParams]="ws.query">Review site records</a>
+      </section>
+    }
   </div>
 }
 @if(selected()){

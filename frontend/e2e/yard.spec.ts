@@ -145,13 +145,19 @@ test('A committed Yard feed supplies time-bounded track replay for two movers',a
   test.setTimeout(90_000);
   await yard(page,'yard-planner');
   await page.getByRole('button',{name:/GY-TNK-01/}).first().click();
-  await button(page,'4×').click();
-  await expect(button(page,'4×')).toHaveAttribute('aria-pressed','true');
-  await button(page,'Start').click();
-  await expect(page.locator('app-feed-control').getByRole('button',{name:'Pause',exact:true})).toBeVisible();
+  await expect(page.locator('app-exercise-status-bar')).toHaveCount(0);
+  const picture=await page.context().newPage();
+  const href=await page.locator('.exercise-tabs').getByRole('link',{name:'Site picture',exact:true})
+    .evaluate((a:HTMLAnchorElement)=>a.href);
+  await picture.goto(href);
+  await button(picture,'4×').click();
+  await expect(button(picture,'4×')).toHaveAttribute('aria-pressed','true');
+  await button(picture,'Start').click();
+  await expect(button(picture,'Pause')).toBeVisible();
+  await page.bringToFront();
   await expect(page.locator('.detail')).toContainText(/GY-LOC · observed 09:(?:1[0257]|[2-4][0257]):/, {timeout:35000});
-  await page.locator('app-feed-control').getByRole('button',{name:'Pause',exact:true}).click();
-  await expect(button(page,'Start')).toBeVisible();
+  await button(picture,'Pause').click();
+  await expect(button(picture,'Start')).toBeVisible();
   await button(page,'Track replay · Recorded').click();
   const slider=page.getByRole('slider',{name:'Playback time in seconds'});
   await expect(slider).toHaveValue('0');
@@ -166,5 +172,7 @@ test('A committed Yard feed supplies time-bounded track replay for two movers',a
   await expect(detail).not.toContainText('09:10:00');
   await button(page,'Live · Recorded').click();
   await expect(detail).toContainText('Source GY-LOC · observed');
-  await expect(button(page,'Start')).toBeVisible();
+  await expect(button(picture,'Start')).toBeVisible();
+  await expect(page.locator('#exercise-controls')).toHaveCount(0);
+  await picture.close();
 });

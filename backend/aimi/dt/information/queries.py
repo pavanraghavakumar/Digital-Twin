@@ -86,6 +86,67 @@ def public_record(row, when, iso=utc_iso):
     )
 
 
+def _summary(grouped):
+    counts = dict(available=0, limited=0, unavailable=0, unknown=0)
+    areas = {}
+    conflicts = stale = 0
+    for area, status, n, disputed, expired in grouped:
+        areas[area] = areas.get(area, 0) + n
+        counts[status] += n
+        conflicts += disputed
+        stale += expired
+    return dict(
+        total=sum(counts.values()),
+        counts=counts,
+        areas=[dict(area=area, total=n) for area, n in sorted(areas.items())],
+        conflicts=conflicts,
+        stale=stale,
+    )
+
+
+def _projection(rows, summary, seq, when, next_change, *, replay=False, more=None):
+    # Fields from the same receipt share timestamps. Limit reuse to this read.
+    iso = lru_cache(maxsize=512)(utc_iso)
+    return dict(
+        items=[public_record(row, when, iso) for row in rows],
+        **summary,
+        next_cursor=more,
+        next_transition_at=iso(next_change) if next_change is not None else None,
+        as_of_seq=seq,
+        as_of_at=iso(when),
+        replay=replay,
+    )
+
+
+def compact_snapshot(j, next_change):
+    """Only the live, unfiltered stream, inside its existing read transaction."""
+    limit = 25
+    if j.db.execute("SELECT 1 FROM info_record WHERE generation=? LIMIT 1 OFFSET ?", (j.g, limit)).fetchone():
+        return None
+    # Preserve the ordinary snapshot query and cursor checks. The bounded
+    # probe above proves there is no next page, so these are all current rows.
+    cursor(j, (limit, None), j.seq)
+    rows = j.db.execute(
+        "SELECT * FROM info_record INDEXED BY info_window WHERE generation=? ORDER BY business_key LIMIT ?",
+        (j.g, limit),
+    ).fetchall()
+    # Legacy version-zero shells predate the rollup. Use the original query
+    # until those shells have been projected into full records.
+    if any(row["version"] == 0 for row in rows):
+        return snapshot(j, (limit, None), {})
+    summary = _summary(
+        (
+            row["area"],
+            row["status"],
+            1,
+            row["has_conflict"],
+            int(row["stale_at"] is not None and row["stale_at"] <= j.now),
+        )
+        for row in rows
+    )
+    return _projection(rows, summary, j.seq, j.now, next_change)
+
+
 def snapshot(j, paging, filters, as_of_seq=None):
     seq, when = as_of(j, as_of_seq)
     last, token = cursor(j, paging, seq)
@@ -160,48 +221,24 @@ def snapshot(j, paging, filters, as_of_seq=None):
             + " GROUP BY area,status",
             params,
         )
-    counts = dict(available=0, limited=0, unavailable=0, unknown=0)
-    areas = {}
-    conflicts = stale = 0
-    for area, status, n, disputed, expired in grouped:
-        areas[area] = areas.get(area, 0) + n
-        counts[status] += n
-        conflicts += disputed
-        stale += expired
+    summary = _summary(grouped)
     if last:
         key, rid, prior = json.loads(last)
-        if filters.get("freshness") and prior != sum(counts.values()):
+        if filters.get("freshness") and prior != summary["total"]:
             raise invalid("cursor", "Freshness changed. Refresh the list.")
         params.update(key=key, rid=rid)
         base += " AND business_key>:key"
     result = j.db.execute("SELECT *" + base + " ORDER BY business_key LIMIT :limit", params).fetchall()
-    # Fields from the same receipt share timestamps. Limit reuse to this read.
-    iso = lru_cache(maxsize=512)(utc_iso)
-    items = [public_record(row, when, iso) for row in result[: paging[0]]]
-    total = sum(counts.values())
-    more = (
-        token(json.dumps([items[-1]["business_key"], items[-1]["id"], total]))
-        if len(result) > paging[0]
-        else None
-    )
+    rows = result[: paging[0]]
+    more = None
+    if len(result) > paging[0]:
+        more = token(json.dumps([rows[-1]["business_key"], rows[-1]["id"], summary["total"]]))
     next_change = None
     if as_of_seq is None:
         next_change = j.db.execute(
             "SELECT min(stale_at) FROM info_winner WHERE generation=? AND stale_at>?", (j.g, when)
         ).fetchone()[0]
-    return dict(
-        items=items,
-        total=total,
-        next_cursor=more,
-        counts=counts,
-        areas=[dict(area=area, total=n) for area, n in sorted(areas.items())],
-        conflicts=conflicts,
-        stale=stale,
-        next_transition_at=iso(next_change) if next_change is not None else None,
-        as_of_seq=seq,
-        as_of_at=iso(when),
-        replay=as_of_seq is not None,
-    )
+    return _projection(rows, summary, seq, when, next_change, replay=as_of_seq is not None, more=more)
 
 
 def history(j, paging, *, record_id=None, source_id=None, as_of_seq=None):

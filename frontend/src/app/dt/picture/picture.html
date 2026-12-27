@@ -3,10 +3,12 @@
   <div class="refresh">
     @if (page.value(); as snapshot) {
       <span>Recorded at <time>{{snapshot.rows.exercise_xt | xt}}</time> · Verified {{page.checked() | date:'HH:mm:ss'}} local</span>
+      <a class="minor" routerLink="../baselines" [queryParams]="{generation:snapshot.rows.generation}">Review baselines</a>
     }
     <button class="quiet" type="button" [disabled]="page.busy()" (click)="load()">{{page.problem() ? 'Retry picture' : 'Refresh picture'}}</button>
   </div>
 </div>
+<app-exercise-status-bar/>
 @if (page.problem(); as problem) { <app-problem-panel [problem]="problem" [stale]="page.state()==='stale'"/> }
 @if (page.value(); as data) {
   <app-availability-totals [summary]="data.summary" [active]="filters()['availability']" (applied)="apply($event)"/>

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { craft } from '../encounters/models';
 import { separateLabels, sightlines, vehicleLabel } from './framing';
+import { valleySurface } from './ground-detail';
 import { renderContext } from '../render-context';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { cues, heightField, position, units, type Exchange } from './scenario';
@@ -72,26 +73,30 @@ function vehicles(){
   });
 }
 
-function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aerial:T.Texture,light:boolean) {
+function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aerial:T.Texture,
+                   light:boolean,actors:readonly T.Group[]) {
   let seed=80371;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const resolution=light?160:320;
   const plane=new T.PlaneGeometry(460,460,resolution,resolution).rotateX(-Math.PI/2);
-  const points=plane.getAttribute('position'), colours:number[]=[];
+  const points=plane.getAttribute('position');
   for(let i=0;i<points.count;i++) {
     const x=points.getX(i),z=points.getZ(i),h=elevation(x,z);
     points.setY(i,h);
-    const track=Math.min(Math.abs(z-1.8*Math.sin(x*.08)),Math.abs(x-4*Math.sin(z*.07)));
-    const shade = new T.Color('#cad495').lerp(new T.Color('#ffeeaf'),
-      .48+.26*Math.sin(x*.21+z*.057)+.21*Math.cos(z*.42+x*.03));
-    if(track<4.2) shade.lerp(new T.Color(track>1&&track<2.5?'#c1a888':'#ffdfba'),Math.min(1,4.2-track));
-    shade.multiplyScalar(.8+.32*random()).toArray(colours,i*3);
   }
-  plane.setAttribute('color',new T.Float32BufferAttribute(colours,3));
   plane.computeVertexNormals();
-  const ground=new T.Mesh(plane,new T.MeshStandardMaterial({map:aerial,vertexColors:true,roughness:1}));
+  const ground=new T.Mesh(plane,valleySurface(aerial,actors));
   ground.receiveShadow=true;
   world.add(ground);
+  // Fade into the same colour as distant terrain at the horizon.
+  const sky=new T.SphereGeometry(262,32,20),vertices=sky.getAttribute('position');
+  const tint=new T.Color(),haze=new T.Color('#d2dace'),zenith=new T.Color('#649bd5');
+  const skyColours:number[]=[];
+  for(let i=0;i<vertices.count;i++){
+    tint.copy(haze).lerp(zenith,Math.sqrt(Math.max(0,vertices.getY(i)/262))).toArray(skyColours,3*i);
+  }
+  sky.setAttribute('color',new T.Float32BufferAttribute(skyColours,3));
+  world.add(new T.Mesh(sky,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false})));
   const {box,wheel,crown,rock,part,finish,group,ungroup}=shapes(world);
   for(let i=0;i<(light?420:1650);i++) {
     const x=(random()-.5)*260,z=(random()-.5)*230;
@@ -123,7 +128,12 @@ function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aeri
     for(const side of [-1,1]){
       part(box,'#685848',x+side*3.71,y+1.34,z,.12,2.72,1.58);
       part(box,'#d6bf93',x+side*3.79,y+2.84,z,.42,.15,1.95);
-      for(const dx of [-2.35,0,2.35])part(box,'#c2ad8e',x+dx,y+1.64,z+side*2.93,1.44,.12,.28);
+      for(const dx of [-2.35,0,2.35]){
+        part(box,'#c2ad8e',x+dx,y+1.64,z+side*2.93,1.44,.12,.28);
+        part(box,'#b2a68c',x+dx,y+2.5,z+side*2.927,.066,1.56,.045);
+        part(box,'#b2a68c',x+dx,y+2.7,z+side*2.927,1.12,.075,.045);
+      }
+      part(box,'#695a48',x,y+4.28,z+side*3.12,8.12,.2,.15);
     }
     part(box,'#645849',x-2.6,y+5.4,z,.9,3,.9);
   }
@@ -133,6 +143,19 @@ function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aeri
     if(Math.abs(x)<5||Math.abs(z)<4||units.some(u=>Math.abs(u.lane-z)<2.6)) continue;
     const size=random()*.85+.09;
     part(rock,random()<.5?'#726b4d':'#867c57',x,elevation(x,z),z,size,size*.58,size*.73,random(),random());
+  }
+  // Low brush in uneven clusters, batched with the existing foliage. Leave
+  // the crossing and the six moving lanes clear, including both road bends.
+  for(let i=0;i<(light?190:640);i++){
+    const x=(random()-.5)*123,z=(random()-.5)*78;
+    if(Math.abs(z-1.8*Math.sin(x*.08))<4.4||Math.abs(x-4*Math.sin(z*.07))<4.4||
+       units.some(u=>Math.abs(u.lane-z)<2.65))continue;
+    const h=.12+random()*.36;
+    for(let j=-1;j<=1;j++){
+      const px=x+j*h*.7,pz=z+(random()-.5)*h;
+      part(crown,j===0?'#697448':'#8a884e',px,elevation(px,pz)+h*.18,pz,
+        h*.73,h*(j===0?1.4:.9),h*.67,.13,i*.23,j*-.38);
+    }
   }
   return finish();
 }
@@ -172,7 +195,7 @@ export class CombatScene {
     this.world.background=new T.Color('#adcfdf');
     this.renderer.toneMapping=T.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure=1.05;
-    this.world.fog=new T.FogExp2('#c8d4cc',.005);
+    this.world.fog=new T.FogExp2('#d2dace',.005);
     const key=new T.DirectionalLight('#ffe3b1',2.55);
     key.position.set(-54,65,34);
     key.castShadow=true;
@@ -183,8 +206,9 @@ export class CombatScene {
     this.world.add(new T.HemisphereLight('#e6f3ff','#877562',1.78),key,this.effects,...this.vehicles);
     this.aerial=new T.Texture(photo);
     this.aerial.colorSpace=T.SRGBColorSpace;
+    this.aerial.anisotropy=this.light?1:Math.min(4,this.renderer.capabilities.getMaxAnisotropy());
     this.aerial.needsUpdate=true;
-    this.clearView=landscape(this.world,this.elevation,this.aerial,this.light);
+    this.clearView=landscape(this.world,this.elevation,this.aerial,this.light,this.vehicles);
     const sprite=document.createElement('canvas');
     sprite.width=sprite.height=96;
     const ctx=sprite.getContext('2d')!;
@@ -192,15 +216,6 @@ export class CombatScene {
     gradient.addColorStop(0,'#fff');gradient.addColorStop(.42,'#ffffffac');gradient.addColorStop(1,'#ffffff00');
     ctx.fillStyle=gradient;ctx.fillRect(0,0,96,96);
     this.texture=new T.CanvasTexture(sprite);
-    // Soft contact shade is also available when the GPU omits shadow maps.
-    const contact=new T.PlaneGeometry(10.6,6.2);
-    const shaded=new T.MeshBasicMaterial({map:this.texture,color:0x1b160f,transparent:true,
-      opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
-    this.vehicles.forEach(vehicle=>{
-      const shade=new T.Mesh(contact,shaded);
-      shade.rotation.x=-Math.PI/2;shade.position.set(-.24,.065,0);
-      vehicle.add(shade);
-    });
     this.effects.add(this.flash,this.trail);
     for(let i=0;i<88;i++){
       const puff=new T.Sprite(new T.SpriteMaterial({map:this.texture,transparent:true,depthWrite:false}));

@@ -1,13 +1,13 @@
 :host {
-  display:block; height:100%; overflow:auto; scroll-padding-top:9rem; overscroll-behavior:contain; background:#0b1e28;
-  color:#edf6f7; line-height:1.42; --aqua:#84e7d4; --amber:#ffd085; --line:#375564;
-  --muted:#b3c9d1; --mono:ui-monospace,monospace; overflow-wrap:anywhere;
+  display:block; height:100%; overflow:auto; scroll-padding-top:9rem; overscroll-behavior:contain; background:var(--bg);
+  color:var(--ink); line-height:1.42;
+  overflow-wrap:anywhere;
 }
 :host(:fullscreen) {width:100vw;height:100dvh}
 :host * { box-sizing:border-box }
 header,main {padding:.85rem clamp(.8rem,2vw,1.65rem)}
 header {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem;
-  border-bottom:1px solid var(--line);background:#102a36;position:sticky;top:0;z-index:2}
+  border-bottom:1px solid var(--line);background:var(--nav);position:sticky;top:0;z-index:2}
 .eyebrow {font:.73rem/1.45 var(--mono);color:var(--muted);letter-spacing:.04em}
 h1 {display:inline-block;font-size:1.45rem;margin:.18rem 1rem 0 0}
 h2,h3,p {margin:.55rem 0}
@@ -20,11 +20,12 @@ fieldset,legend {border:none;margin:0;padding:0;min-width:0}
 legend {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .options,.theatre,.paired,.cast {display:grid;gap:.75rem;grid-template-columns:repeat(2,minmax(0,1fr))}
 .options {grid-template-columns:repeat(2,minmax(0,1fr)) auto}
-button,select {border:1px solid #57808d;background:#14323f;color:inherit;font:inherit;font-size:.92rem;border-radius:.4rem;padding:.4rem .75rem}
+button,select {font-family:var(--font);font-size:.92rem;padding:.4rem .75rem}
+button:where(:not(.primary)),select {border:1px solid var(--control);background:var(--surface);color:inherit;border-radius:.4rem}
 button,select,label,summary,input[type=range] {min-height:42px}
 button,select,input,summary {cursor:pointer}
-button:disabled,select:disabled {color:#abc0c9;background:#192e36;cursor:default;opacity:1}
-button:enabled:hover,button[aria-pressed=true],.primary,.compare:not(:disabled) {border-color:var(--aqua);color:var(--aqua);background:#114442}
+button:disabled,select:disabled {color:var(--subtle);background:var(--field);cursor:default;opacity:1}
+button:not(.primary):enabled:hover,button[aria-pressed=true],.compare:not(:disabled) {border-color:var(--aqua);color:var(--aqua);background:var(--selected)}
 :focus-visible {outline:3px solid var(--amber);outline-offset:2px}
 .choice {display:block;white-space:normal;text-align:left;min-width:0;overflow-wrap:anywhere}
 .choice .progress {margin-left:1rem;color:var(--aqua)}
@@ -42,7 +43,7 @@ input[type=checkbox]{width:1.25rem;height:1.25rem}
 .theatre aside[hidden] {display:none}
 .view {display:flex;flex-direction:column;min-width:0}
 app-story-stage {min-height:clamp(20rem,45dvh,36rem);flex:1}
-.caption {background:#102f3e;border-left:3px solid var(--aqua);padding:.65rem .8rem;margin:.6rem 0 0}
+.caption {background:var(--surface);border-left:3px solid var(--aqua);padding:.65rem .8rem;margin:.6rem 0 0}
 aside {padding:.7rem;border-radius:.55rem;border:1px solid var(--line);font-size:.91rem}
 .cue strong,.damages strong {color:var(--amber)}
 .deadline,.timeline strong,.caption strong {color:var(--aqua)}
@@ -50,7 +51,7 @@ aside {padding:.7rem;border-radius:.55rem;border:1px solid var(--line);font-size
 .damages span {padding:.25rem .7rem;border:1px solid #7b5740;border-radius:1rem}
 .hint,.cast,.intro,.variant {color:var(--muted)}
 .intro {display:block;margin:1rem auto;max-width:47rem;line-height:1.6}
-.intro h2,.intro strong {color:#edf6f7}
+.intro h2,.intro strong {color:var(--ink)}
 .intro ol {padding-left:1.35rem}
 .intro li {margin-bottom:.55rem;padding-left:.25rem}
 .intro li::marker {color:var(--aqua);font-weight:600}

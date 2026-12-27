@@ -3,11 +3,11 @@
     <div class="identity">
       <div class="scene-intro">
         <h1>Tactical Digital Twin</h1>
-        <p>Explore land, sea and air scenarios in 3D. Replay decisions and compare outcomes.</p>
+        <p>Explore land, sea, and air scenarios in 3D. Replay decisions and compare outcomes with a mission-ready digital twin.</p>
       </div>
-      <div class="scene-footer">
+      <div class="scene-details">
         <div class="scene-note">
-          <strong>Preview your next move</strong>
+          <strong>Preview your next move.</strong>
           <span>Compare three plans and see how the other side responds.</span>
         </div>
         <!-- Public catalogue facts only. The login test verifies them against the bundled scenarios. -->
@@ -40,6 +40,31 @@
           </ul>
         </div>
       </div>
+      <ul class="login-features" aria-label="Digital Twin features">
+        <li>
+          <span class="feature-icon"><app-icon name="package"/></span>
+          <div><strong>3D Environment</strong>Real-world terrain</div>
+        </li>
+        <li>
+          <span class="feature-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="5" cy="6" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="19" cy="18" r="2"/>
+              <path d="M6.5 7.5 17.4 16.7M5.5 8l.5 9M7 17.3l4-7.5 6.2-3.7"/>
+            </svg>
+          </span>
+          <div><strong>Plan &amp; Compare</strong>Multiple courses of action</div>
+        </li>
+        <li>
+          <span class="feature-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5 21 12 6 20.5Z"/></svg>
+          </span>
+          <div><strong>Replay &amp; Analyze</strong>Decision outcomes</div>
+        </li>
+        <li>
+          <span class="feature-icon"><app-icon name="layers"/></span>
+          <div><strong>Multi-Domain</strong>Land · Sea · Air</div>
+        </li>
+      </ul>
     </div>
 
     <section class="welcome" aria-labelledby="sign-in">
@@ -93,11 +118,11 @@
       }
     </section>
   </div>
-} @else if (title === 'Change password') {
+} @else if (title === 'Change password' && auth.store.session()?.forced) {
   <section class="panel account password">
     <div class="eyebrow section-heading"><app-icon name="lock"/>Account · {{ auth.store.session()?.username }}</div>
     <h1>Change password</h1>
-    @if (auth.store.session()?.forced) { <p class="warning">Set a new password before opening your workspace.</p> }
+    <p class="warning">Set a new password before opening your workspace.</p>
     <p>Changing your password signs you out on every device. Sign in again with your new password.</p>
     @if (error(); as p) { <app-problem-panel [problem]="p" /> }
     <form class="stack" [formGroup]="password" (ngSubmit)="changePassword()">
@@ -117,7 +142,6 @@
         }
       </label>
       <button class="primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Change password and sign out' }}</button>
-      @if (!auth.store.session()?.forced) { <a [routerLink]="auth.landing()">Cancel</a> }
     </form>
   </section>
 } @else {

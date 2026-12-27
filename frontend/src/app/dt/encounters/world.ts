@@ -2,6 +2,7 @@ import * as T from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { randomSource, sea, terrain, town, type Battle } from './battles';
 import { Parts } from './models';
+import { oceanSurface, rippleField } from './sea-surface';
 
 export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light=false) {
   const night=b.light==='Night',dusk=b.light==='Dusk',marine=sea(b);
@@ -42,6 +43,24 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
     world.background=world.environment=texture;
     world.backgroundIntensity=night?.018:dusk?.62:.52;
     world.environmentIntensity=night?.08:dusk?.42:.31;
+    if(marine){
+      // Fade the lower, much darker half of the HDR into the distant water.
+      const veil=new T.ShaderMaterial({
+        uniforms:{haze:{value:new T.Color(haze)}},side:T.BackSide,transparent:true,depthWrite:false,
+        vertexShader:`varying float rise;
+          void main(){
+            rise=normalize(position-cameraPosition).y;
+            gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+          }`,
+        fragmentShader:`varying float rise; uniform vec3 haze;
+          void main(){
+            gl_FragColor=vec4(haze,1.-smoothstep(-.035,.125,rise));
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
+      });
+      const belt=new T.Mesh(dome,veil);belt.renderOrder=-1;world.add(belt);
+    }
     skydome.visible=false;orb.visible=night;
     redraw();
   }).catch(()=>{}));
@@ -58,44 +77,12 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
   }
   ground.setAttribute('color',new T.Float32BufferAttribute(paint,3));ground.computeVertexNormals();
   const clock={value:0};
-  const ocean=new T.ShaderMaterial({
-    uniforms:{clock,storm:{value:b.id==='storm'?2.8:1},deep:{value:new T.Color(night?'#07172a':dusk?'#124456':'#06435c')},
-      sky:{value:new T.Color(haze)},light:{value:new T.Color(night?'#c0dcff':dusk?'#ffac63':'#ffedd1')}},
-    vertexShader:`
-      uniform float clock,storm;
-      varying vec3 wp;
-      void main(){
-        vec3 p=position; float x=p.x,z=p.z;
-        p.y=storm*(sin(x*.24+clock*1.3+z*.1)*.17+sin(z*.43-clock*.83+x*.05)*.11+sin(x*.9+z*.38+clock*2.)*.055);
-        wp=p; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-      }`,
-    fragmentShader:`
-      varying vec3 wp; uniform vec3 deep,sky,light; uniform float clock,storm;
-      void main(){
-        vec2 p=wp.xz;
-        p+=vec2(sin(p.y*.17+clock*.2)+cos(p.x*.26),cos(p.x*.12+clock*.29)+sin(p.y*.24))*.44;
-        float t=clock;
-        float a=sin(dot(p,vec2(.24,.1))+t*1.3)+.52*sin(p.y*.57+p.x*.3-t);
-        float b=sin(p.y*.48-p.x*.21-t*.86)+.36*sin(p.x*1.7+p.y*1.3+t*2.);
-        vec3 n=normalize(vec3((a+.26*cos(p.x*3.2+p.y*3.7+t))*.09*storm,1.,b*.1*storm));
-        vec3 v=normalize(cameraPosition-wp);
-        float rim=pow(1.-max(0.,dot(v,n)),3.);
-        float spec=pow(max(0.,dot(reflect(-v,n),normalize(vec3(-.38,.43,-1.)))),64.);
-        float streak=pow(max(0.,sin(p.y*2.7+sin(p.x*1.2+5.*a)+t*.91)),9.);
-        float chop=sin(4.3*p.x+3.6*p.y+a*3.+t)*cos(6.7*p.y-1.3*p.x+b*2.-t);
-        float shimmer=pow(max(0.,chop),5.)*.29;
-        vec3 rgb=mix(deep,sky,clamp(.035+rim*.65+.033*a+.024*streak+chop*.027,.0,.92))+light*spec*(.91+shimmer*7.);
-        float glint=pow(max(0.,.5+.5*sin(p.x*4.4+2.1*a+cos(p.y*10.3+b)+t)),10.);
-        rgb+=glint*vec3(.021,.042,.047)*(.3+abs(b));
-        rgb=mix(rgb,sky,smoothstep(95.,355.,distance(cameraPosition,wp)));
-        gl_FragColor=vec4(rgb,1.);
-        #include <colorspace_fragment>
-      }`,
-  });
+  const ripples=marine?rippleField():null;
+  const ocean=ripples?oceanSurface(b,clock,haze,ripples):null;
+  if(ripples)textures.push(ripples);
   const stoneMaterial=new T.MeshStandardMaterial({roughness:1,color:marine?'#98a38a':'#c2ac95'});
-  if(marine)world.add(new T.Mesh(ground,ocean));
+  if(ocean)world.add(new T.Mesh(ground,ocean.surface));
   else {
-    ocean.dispose();
     const land=new T.Mesh(ground,new T.MeshStandardMaterial({vertexColors:true,roughness:.97}));
     land.receiveShadow=true;world.add(land);
     const surface=dry||snow?'aerial_rocks_02':'aerial_grass_rock';
@@ -112,10 +99,17 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
             // A second rotated texture scale breaks up the repeated rows
             // visible from the high camera. Both samples use the offline map.
             const snowTint=snow?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.74,0.81,0.92),0.68);':'';
-            shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',[
+            const vary='varying vec3 terrainVertex; varying vec3 terrainNormal;\n';
+            shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>',
+              '#include <begin_vertex>\nterrainVertex=position;terrainNormal=normal;');
+            shader.fragmentShader=vary+shader.fragmentShader.replace('#include <map_fragment>',[
               'vec2 offsetUV=mat2(.57,-.32,.32,.57)*vMapUv;',
               'float weight=.36+.21*sin(vMapUv.x*2.1+sin(vMapUv.y*3.3))+.13*cos(vMapUv.y*4.5);',
-              'diffuseColor*=mix(texture2D(map,vMapUv),texture2D(map,offsetUV),weight);',
+              'vec4 top=mix(texture2D(map,vMapUv),texture2D(map,offsetUV),weight);',
+              // Project steep faces vertically so cliff details retain their scale.
+              'float cliff=1.-smoothstep(.38,.80,abs(terrainNormal.y));',
+              'vec2 wall=vec2(terrainVertex.x+.23*terrainVertex.z,terrainVertex.y)/31.;',
+              'diffuseColor*=mix(top,texture2D(map,wall),cliff*.83);',
               snowTint,
             ].join('\n'));
           };
@@ -181,17 +175,31 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
       }
     }
   }else{
-    for(let i=0;i<(dry?0:320);i++){
-      const x=(rng()-.5)*290,z=(rng()-.5)*260;
-      if(Math.abs(x)<70&&Math.abs(z)<37)continue;
-      const y=terrain(b,x,z),s=1.8+rng()*6;
-      {
-        p.tube('#503e30',x,y+s*.25,z,.18,s*.55);
+    if(!dry){
+      // Reuse the same two geometries across the forest. Keep the seeded
+      // placement, crown colours and silhouette identical for each replay.
+      const count=320,tree=new T.Object3D(),colour=new T.Color();
+      const surface={roughness:.64,metalness:.23,side:T.DoubleSide} as const;
+      const trunks=new T.InstancedMesh(new T.CylinderGeometry(.18,.18,1,10),
+        new T.MeshStandardMaterial({...surface,color:'#503e30'}),count);
+      const crowns=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),
+        new T.MeshStandardMaterial(surface),count*4);
+      trunks.count=crowns.count=0;
+      for(let i=0;i<count;i++){
+        const x=(rng()-.5)*290,z=(rng()-.5)*260;
+        if(Math.abs(x)<70&&Math.abs(z)<37)continue;
+        const y=terrain(b,x,z),s=1.8+rng()*6;
+        tree.position.set(x,y+s*.25,z);tree.scale.set(1,s*.55,1);tree.rotation.y=0;
+        tree.updateMatrix();trunks.setMatrixAt(trunks.count++,tree.matrix);
         for(let j=0;j<4;j++) {
-          const crown=new T.IcosahedronGeometry(1,1).scale(s*(.34-j*.034),s*.258,s*(.3-j*.037));
-          p.put(crown,snow&&j>1?'#d7e3e6':j%2?'#3f5131':'#34452d',x+Math.sin(i+j*3.9)*s*.197,y+s*(.58+j*.133),z+Math.cos(i+j)*s*.145,0,j*2);
+          tree.position.set(x+Math.sin(i+j*3.9)*s*.197,y+s*(.58+j*.133),z+Math.cos(i+j)*s*.145);
+          tree.scale.set(s*(.34-j*.034),s*.258,s*(.3-j*.037));tree.rotation.y=j*2;
+          tree.updateMatrix();crowns.setMatrixAt(crowns.count,tree.matrix);
+          crowns.setColorAt(crowns.count++,colour.set(snow&&j>1?'#d7e3e6':j%2?'#3f5131':'#34452d'));
         }
       }
+      trunks.castShadow=trunks.receiveShadow=crowns.castShadow=crowns.receiveShadow=true;
+      world.add(trunks,crowns);
     }
     if(b.id==='runway'){
       p.box('#4f4e4b',0,.48,0,235,.12,19);
@@ -242,7 +250,8 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
     s.position.set(Math.cos(a)*(120+rng()*70),35+rng()*38,Math.sin(a)*(120+rng()*70));
     s.scale.set(44+rng()*52,8+rng()*16,1);world.add(s);
   }
-  return {clock,mist,loaded:Promise.all(loading),dispose:()=>{
+  return {clock,mist,wake:ocean?.wake,loaded:Promise.all(loading),dispose:()=>{
+    ocean?.wake.dispose();
     disposed=true;mist.dispose();textures.forEach(texture=>texture.dispose());
     world.environment=world.background=null;
   }};

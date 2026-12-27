@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { randomBytes } from 'node:crypto';
+import { captureScreen } from './screen-capture';
 
 // Only the bundled, isolated webServer receives these temporary accounts.
 // Traces and screenshots must never capture authentication request bodies.
@@ -22,8 +23,10 @@ async function login(page:Page, name:string, title:string) {
   await page.goto('/login');
   await enter(page,name);
   await expect(heading(page,title)).toBeVisible();
-  await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeVisible();
-  await expect(page.locator('footer')).toContainText('Local simulation');
+  await expect(page.locator('.topbar .crumbs, nav.areas select')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:/Profile menu for/})).toBeVisible();
+  await expect(page.locator('.topbar app-synthetic-banner')).toHaveCount(0);
+  await expect(page.locator('.page > footer')).toHaveCount(0);
 }
 
 async function narrow(page:Page) {
@@ -49,6 +52,10 @@ async function narrow(page:Page) {
 
 test('sidebar, mobile drawer and local directory filters keep account actions accessible', async ({page}) => {
   await login(page,'manager','Users');
+  await expect(link(page,'Change password')).toHaveCount(0);
+  await page.goto('/account/password');
+  await expect(page).toHaveURL(/\/admin\/users$/);
+  await expect(heading(page,'Change password')).toHaveCount(0);
   const rows = page.locator('.directory tbody tr');
   await expect(rows.first()).toBeVisible();
   const total = await rows.count();
@@ -73,6 +80,8 @@ test('sidebar, mobile drawer and local directory filters keep account actions ac
   const menu = button(page,'Open navigation');
   await menu.click();
   await expect(page.getByRole('dialog',{name:'Navigation'})).toBeVisible();
+  await expect(link(page,'Change password')).toHaveCount(0);
+  await expect(page.getByRole('dialog',{name:'Navigation'}).getByRole('button',{name:'Sign out'})).toBeVisible();
   await expect(link(page,'Audit history')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(menu).toBeFocused();
@@ -81,6 +90,197 @@ test('sidebar, mobile drawer and local directory filters keep account actions ac
   await expect(heading(page,'Settings')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(menu).toBeFocused();
+});
+
+test('profile menu supports keyboard, outside dismissal and mobile sign out', async ({page}) => {
+  await login(page,'planner-a','Exercises');
+  const trigger=page.getByRole('button',{name:/Profile menu for Test planner-a/});
+  const panel=page.locator('.account-panel');
+  const signOut=page.getByRole('menuitem',{name:'Sign out'});
+  await trigger.press('ArrowDown');
+  await expect(trigger).toHaveAttribute('aria-expanded','true');
+  await expect(signOut).toBeFocused();
+  await expect(panel).toContainText('@planner-a');
+  await expect(panel).toContainText(/Assigned exercises\s*2/);
+  await expect(panel).toContainText(/Session expires\s*\d+:\d{2}/);
+  await expect(panel).not.toContainText('Change password');
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute('aria-expanded','false');
+  await trigger.click();
+  await expect(panel).toBeVisible();
+  await captureScreen(page,'profile-menu');
+  const audit=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  expect(audit.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
+  await heading(page,'Exercises').click();
+  await expect(panel).toHaveCount(0);
+  await trigger.click();
+  await page.setViewportSize({width:360,height:800});
+  await expect(panel).toHaveCount(0);
+  await trigger.click();
+  await expect(signOut).toBeVisible();
+  const rect=await panel.boundingBox();
+  expect(rect && rect.x>=0 && rect.x+rect.width<=360 && rect.y+rect.height<=800).toBe(true);
+  await captureScreen(page,'profile-menu');
+  await signOut.click();
+  await expect(heading(page,'Sign in')).toBeVisible();
+  await expect(panel).toHaveCount(0);
+  await expect(trigger).toHaveCount(0);
+});
+
+test('exercise selection stays on Exercises and each sidebar page opens its own content', async ({page}) => {
+  test.setTimeout(150_000);
+  await login(page,'planner-a','Exercises');
+  const nav=page.locator('nav.areas');
+  const title=page.locator('.workspace-title');
+  const scoped=nav.locator('a[href^="/dt/exercises/"]');
+  const rows=page.locator('.exercise-row');
+  await expect(rows).toHaveCount(2);
+  await expect(page.locator('.current-exercise')).toContainText('North Hall readiness');
+  await expect(title).toHaveText('North Hall readiness');
+  await expect(nav.locator('select')).toHaveCount(0);
+  await expect(nav.getByText('3D scene')).toHaveCount(0);
+  const paths=await scoped.evaluateAll(links=>links.map(a=>new URL((a as HTMLAnchorElement).href).pathname));
+  expect(paths.length).toBe(14);
+  expect(new Set(paths).size).toBe(paths.length);
+  const views=[
+    ['Digital twin','twin','app-digital-twin .steps'],
+    ['Report conflicts','unresolved','app-unresolved table'],
+    ['Site picture','picture','.picture-table'],
+    ['Live records','information','[data-information-seq]'],
+    ['Area map','geography','app-geography .stage'],
+    ['Baselines','baselines','app-baselines .plan-grid'],
+    ['Plan options','options','app-option-list .plan-stack'],
+    ['Simulation runs','runs','app-runs .panel'],
+    ['Compare results','comparisons','app-comparison-list .plan-grid'],
+    ['Scenario analysis','analysis','app-analysis .plan-stack'],
+    ['Adversary model','adversary','main .provenance'],
+    ['Decisions','decisions','app-decision-list .plan-stack'],
+    ['Decision review','review','app-review-page app-query-status'],
+  ] as const;
+  for (const [name,path,content] of views) {
+    const link=nav.getByText(name,{exact:true});
+    await link.click();
+    await expect(page).toHaveURL(new RegExp('/'+path+'[?]generation='));
+    await expect(page.locator('main h1')).toHaveText(name);
+    await expect(page.locator(content).first()).toBeVisible();
+    await expect(page.locator('.status-strip')).toHaveCount(path==='picture' ? 1 : 0);
+    await expect(page.locator('#exercise-controls')).toHaveCount(path==='picture' ? 1 : 0);
+    await expect(page.locator('app-update-queue')).toHaveCount(path==='picture' ? 1 : 0);
+    await expect(rows).toHaveCount(0);
+    await expect(nav.locator('[aria-current=page]')).toHaveCount(1);
+    await expect(title).toHaveText('North Hall readiness');
+    await expect.poll(()=>page.locator('main h1').evaluate(el=>el.getBoundingClientRect().top)).toBeLessThan(450);
+    if(path==='unresolved') await captureScreen(page,'report-conflicts');
+  }
+  await nav.getByRole('link',{name:'Exercises',exact:true}).click();
+  await rows.filter({hasText:'EX-YARD-01'}).getByRole('link',{name:'Training areas'}).click();
+  await expect(title).toHaveText('Glass Yard');
+  await expect(page.locator('main h1')).toHaveText('3D scene');
+  await expect(page.locator('app-exercise-status-bar')).toHaveCount(0);
+  await expect(nav.getByRole('link',{name:'3D scene · Glass Yard'})).toHaveAttribute('aria-current','page');
+  await expect(nav.getByText('Area map')).toHaveCount(0);
+  await expect(nav.locator('a[aria-label*="North Hall"]')).toHaveCount(0);
+  const overview=page.locator('app-geography .overview');
+  await overview.locator('summary').click();
+  await expect(overview.locator('.portals a')).toHaveCount(0);
+  await overview.getByRole('link',{name:'Switch exercise'}).click();
+  await expect(page).toHaveURL('/dt/exercises');
+  await expect(page.locator('.current-exercise')).toContainText('Glass Yard');
+  await nav.getByText('Plan options').click();
+  await expect(page.locator('main h1')).toHaveText('Plan options');
+  await expect(title).toHaveText('Glass Yard');
+  await page.goto('/dt/exercises?view=unresolved');
+  await expect(page.locator('main h1')).toHaveText('Report conflicts');
+  await expect(rows).toHaveCount(0);
+  await page.goto('/dt/exercises?view=analysis&view=options');
+  await expect(rows.getByRole('link',{name:'Open picture'})).toHaveCount(2);
+  await page.goto('/dt/exercises?view=unknown');
+  await expect(rows.getByRole('link',{name:'Open picture'})).toHaveCount(2);
+});
+
+test('digital twin uses the selected exercise, scoped records and read-only permissions',async({page})=>{
+  test.setTimeout(100_000);
+  await login(page,'planner-a','Exercises');
+  const twin=page.locator('app-digital-twin');
+  const rows=page.locator('.exercise-row');
+  await rows.filter({hasText:'EX-NORTH-01'}).getByRole('link',{name:'Open digital twin'}).click();
+  await expect(twin).toContainText('10 records');
+  await expect(twin).toContainText('No saved baseline yet');
+  await expect(twin.getByRole('link',{name:'Prepare a baseline'})).toBeVisible();
+  await expect(twin.locator('app-playback-launcher')).toHaveCount(0);
+  await expect(page.locator('app-exercise-status-bar')).toHaveCount(0);
+  await captureScreen(page,'twin-start');
+  const north=new URL(page.url());
+  await twin.getByRole('link',{name:'Inspect site picture'}).click();
+  await expect(page.locator('.picture-table tbody tr')).toHaveCount(10);
+  await link(page,'Review baselines').click();
+  await expect(page.locator('app-baselines')).toBeVisible();
+  await link(page,'Exercises').click();
+  await rows.filter({hasText:'EX-YARD-01'}).getByRole('link',{name:'Open digital twin'}).click();
+  await expect(twin).toContainText('Glass Yard');
+  await expect(twin).not.toContainText('North Hall');
+  await expect(twin.getByRole('link',{name:'Open 3D scene'})).toBeVisible();
+  await expect(twin).toContainText('No saved baseline yet');
+  await expect(twin.getByRole('link',{name:'Prepare a baseline'})).toHaveCount(0);
+  await expect(twin.getByRole('link',{name:'Set up a simulation'})).toHaveCount(0);
+  await link(page,'3D Combat').click();
+  await link(page,'View simulations for Glass Yard').click();
+  await expect(twin).toContainText('Glass Yard');
+  north.searchParams.set('generation','obsolete');
+  await page.goto(north.href);
+  await expect(page).toHaveURL('/dt/exercises');
+  await expect(twin).toHaveCount(0);
+});
+
+test('a connection failure outside Site picture still offers recovery without the exercise panel',async({page})=>{
+  await login(page,'north-planner','Exercises');
+  let offline=true;
+  await page.route('**/stream?*',route=>offline ? route.abort('failed') : route.continue());
+  const nav=page.locator('nav.areas');
+  await nav.getByText('Report conflicts',{exact:true}).click();
+  await expect(page.locator('main h1')).toHaveText('Report conflicts');
+  await expect(button(page,'Reconnect')).toBeVisible();
+  await expect(page.locator('app-exercise-status-bar, #exercise-controls')).toHaveCount(0);
+  offline=false;
+  await button(page,'Reconnect').click();
+  await expect(button(page,'Reconnect')).toHaveCount(0);
+  await expect(page.locator('app-unresolved table')).toBeVisible();
+  await nav.getByText('Site picture',{exact:true}).click();
+  await expect(page.locator('app-picture .status-strip')).toContainText('Live updates');
+  await nav.getByText('Report conflicts',{exact:true}).click();
+  await expect(page.locator('app-unresolved table')).toBeVisible();
+  await expect(page.locator('app-exercise-status-bar, #exercise-controls')).toHaveCount(0);
+});
+
+test('sidebar motion follows the user preference and keeps the workspace aligned',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await login(page,'manager','Users');
+  const rail=page.locator('aside.side');
+  const initial=await rail.evaluate(el=>el.getBoundingClientRect().width);
+  for (const label of ['Collapse sidebar','Expand sidebar']) {
+    const duration=await button(page,label).evaluate(async button=>{
+      const sidebar=document.querySelector('aside.side')!;
+      const before=sidebar.getBoundingClientRect().width;
+      (button as HTMLButtonElement).click();
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+      const transition=sidebar.getAnimations().find(a=>a instanceof CSSTransition && a.transitionProperty==='width');
+      if(!transition) return 0;
+      const duration=Number(transition.effect!.getTiming().duration);
+      transition.pause();
+      transition.currentTime=duration/2;
+      const mid=sidebar.getBoundingClientRect().width;
+      const aligned=Math.abs(document.querySelector('.page')!.getBoundingClientRect().left-mid)<1;
+      transition.finish();
+      const end=sidebar.getBoundingClientRect().width;
+      return aligned && mid>Math.min(before,end) && mid<Math.max(before,end) ? duration : 0;
+    });
+    expect(duration).toBeGreaterThanOrEqual(300);
+  }
+  await expect.poll(()=>rail.evaluate(el=>el.getBoundingClientRect().width)).toBe(initial);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await button(page,'Collapse sidebar').click();
+  await expect(rail).toHaveCSS('transition-duration','0s');
 });
 
 test('real bootstrap, lockout, replacement challenge and neutral rejection', async ({page}) => {
@@ -126,7 +326,8 @@ test('first-use password gate, field errors, keyboard change, reload and sign ou
   await expect(heading(page,'Users')).toBeVisible();
   await page.reload();
   await expect(page.locator('.directory')).toBeVisible();
-  await button(page,'Sign out').click();
+  await page.getByRole('button',{name:/Profile menu for/}).click();
+  await page.getByRole('menuitem',{name:'Sign out'}).click();
   await expect(heading(page,'Sign in')).toBeVisible();
   await page.goBack();
   await expect(page.locator('.directory')).toHaveCount(0);

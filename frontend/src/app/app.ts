@@ -2,17 +2,19 @@ import { Component, DestroyRef, computed, inject, signal, viewChild, ElementRef 
 import { NavigationEnd, NavigationError, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { Location, NgTemplateOutlet } from '@angular/common';
+import { DatePipe, Location, NgTemplateOutlet } from '@angular/common';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import type { ConnectedPosition } from '@angular/cdk/overlay';
 import { IconComponent, initials } from './shared/icon';
 import { timeout, type Observable, type Subscription } from 'rxjs';
 import { AuthService } from './core/session';
-import { SyntheticBannerComponent } from './shared/primitives';
 import { ExerciseMenu } from './core/exercise-menu';
 import { DtExerciseService } from './dt/api';
 import { ProblemHandler } from './core/api';
 
 @Component({
-  selector: 'app-root', imports: [RouterOutlet, RouterLink, RouterLinkActive, SyntheticBannerComponent, IconComponent, NgTemplateOutlet],
+  selector: 'app-root', imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent, NgTemplateOutlet,
+    CdkMenu, CdkMenuItem, CdkMenuTrigger, DatePipe],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -31,6 +33,9 @@ export class AppComponent {
   reload() { window.location.reload(); }
   readonly loginPage = computed(() => /^\/login\/?(?:[?#]|$)/.test(this.route()) && !this.auth.store.session());
   readonly protectedArea = computed(() => /^\/(dt|admin|account)(\/|$)/.test(this.route()));
+  readonly workspaceExercise = computed(() =>
+    this.route().startsWith('/dt/exercises') ? this.menu.current() : undefined);
+  readonly workspaceTitle = computed(() => this.workspaceExercise()?.name || 'Tactical Digital Twin');
   readonly initials = initials;
   readonly compact = signal(false);
   private readonly narrow = window.matchMedia('(max-width: 960px)');
@@ -44,33 +49,21 @@ export class AppComponent {
     {url:'/admin/settings/demo', label:'Demo management', group:'Administration', icon:'package', permission:'core.config.manage'},
     {url:'/admin/settings', label:'Settings', group:'Administration', icon:'settings', permission:'core.config.manage'},
     {url:'/admin/audit', label:'Audit history', group:'Administration', icon:'history', permission:'core.audit.read'},
-    {url:'/account/password', label:'Change password', group:'Account', icon:'key', permission:'signed-in'},
   ] as const;
   readonly areas = computed(() => this.navigation.filter(link => this.auth.allowed(link.permission)));
-  readonly location = computed(() => {
-    const path = this.route().split(/[?#]/)[0];
-    if (this.informationPage()) return {group:'Information', label:'Live records'};
-    const section = path?.match(/^\/dt\/exercises\/[^/]+\/([^/]+)/)?.[1];
-    const views:Record<string,string> = {
-      picture:'Site picture', unresolved:'Unresolved reports', geography:'Geography',
-      baselines:'Baselines', options:'Options', runs:'Runs', comparisons:'Comparisons',
-      decisions:'Decisions', review:'Decision review', analysis:'Scenario analysis',
-      batches:'Batch results', rehearsals:'Rehearsal', adversary:'Adversary model',
-    };
-    if (section && views[section]) return {group:'Exercises',label:views[section]};
-    return this.navigation.find(link => link.url === path || (link.url === '/dt/exercises' && path?.startsWith('/dt/exercises/')))
-      ?? {group:'Account', label:'Access unavailable'};
-  });
+  private readonly profileTrigger = viewChild(CdkMenuTrigger);
+  readonly profilePosition: ConnectedPosition[] = [
+    {originX:'end', originY:'bottom', overlayX:'end', overlayY:'top', offsetY:8},
+  ];
 
   toggleMenu() {
     if (this.mobile()) this.drawer()?.nativeElement.showModal();
     else this.compact.update(value => !value);
   }
 
-  closeMenu() { this.drawer()?.nativeElement.close(); }
-  switchExercise(id: string) {
-    const row = this.menu.choices().find(item => item.id === id);
-    if (row) void this.router.navigate(['/dt/exercises',row.id,'picture'], {queryParams:{generation:row.generation}});
+  closeMenu() {
+    this.profileTrigger()?.close();
+    this.drawer()?.nativeElement.close();
   }
   private readonly destroy = inject(DestroyRef);
   private readonly problems = inject(ProblemHandler);
@@ -96,8 +89,6 @@ export class AppComponent {
       },
     });
   }
-  readonly fictional = computed(() => this.route().startsWith('/dt/') || this.auth.store.links().length > 0);
-  readonly informationPage = computed(() => /^\/dt\/exercises\/[^/]+\/information\/?$/.test(this.route().split(/[?#]/)[0] ?? ''));
 
   skipToContent(event: Event, workspace: HTMLElement) {
     // The document's base href is /, so a bare fragment would leave /login.
@@ -122,7 +113,13 @@ export class AppComponent {
       if (event instanceof NavigationEnd) {
         this.loadFailed.set(false);
         this.closeMenu();
+        const oldPath = this.route().split(/[?#]/)[0];
+        const newPath = event.urlAfterRedirects.split(/[?#]/)[0];
+        if (newPath?.startsWith('/dt/') && oldPath !== newPath && !event.urlAfterRedirects.includes('#')) {
+          window.scrollTo({top:0, behavior:'instant'});
+        }
         this.route.set(event.urlAfterRedirects);
+        this.menu.rememberSelection();
         // The exercise list already supplies the menu. Deep links need their own verified directory.
         this.directoryRequest?.unsubscribe();
         if (this.operator() && !this.menu.loaded() && !/^\/dt\/exercises\/?([?#]|$)/.test(event.urlAfterRedirects)) {

@@ -107,13 +107,16 @@ test('North Hall through 09:30, live report latency, selection, evidence and the
   });
   await page.bringToFront();
   await expect(button(page,'Record Availability assumption')).toBeVisible();
+  await expect(geo.locator('app-exercise-status-bar')).toHaveCount(0);
+  const speedOnMap=geo.waitForResponse(async r=>new URL(r.url()).pathname===base+'/status' &&
+    r.ok() && (await r.json()).feed.speed===4);
   const speed=page.waitForResponse(r=>r.request().method()==='PUT' && r.url().endsWith('/feed/speed'));
   await button(page,'4×').click();
   expect((await speed).status()).toBe(200);
   await expect(button(page,'4×')).toHaveAttribute('aria-pressed','true');
   // Wait for the other tab to receive the committed speed through the event stream.
   // The command response alone can precede the status refresh that disables Start.
-  await expect(button(geo,'4×')).toHaveAttribute('aria-pressed','true');
+  await speedOnMap;
   await page.evaluate(()=>{
     const observer=new MutationObserver(()=>{
       const text=document.querySelector('.picture-table .chosen')?.textContent;

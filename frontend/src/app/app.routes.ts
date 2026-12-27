@@ -7,7 +7,7 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', loadComponent: () => import('./core/overview').then((m) => m.OverviewComponent) },
   { path: 'login', loadComponent: account, canActivate: [signedOut], data: { title: 'Sign in' } },
   { path: 'account/password', loadComponent: account, canActivate: [requireAccess],
-    data: { title: 'Change password', permission: 'signed-in' } },
+    data: { title: 'Change password', permission: 'signed-in', requiredResetOnly: true } },
   { path: 'denied', loadComponent: account, canActivate: [requireAccess],
     data: { title: 'Access unavailable', permission: 'signed-in' } },
   { path: 'dt', loadChildren: () => import('./dt/routes').then((m) => m.dtRoutes) },

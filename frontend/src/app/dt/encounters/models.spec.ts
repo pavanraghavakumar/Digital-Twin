@@ -24,18 +24,25 @@ describe('battle model geometry',()=>{
       expect(extent.every((n,i)=>Number.isFinite(n)&&n<=envelope[i]!),kind).toBe(true);
       expect(walkers.length).toBe(kind==='patrol'?3:0);
       expect(!!rotor).toBe(kind==='helicopter');
-      let meshes=0;
+      let meshes=0,triangles=0;
       group.traverse(node=>{
         if(!(node instanceof Mesh))return;
         meshes++;
         const vertices=node.geometry.getAttribute('position').count;
+        triangles+=vertices/3;
         expect(vertices%3).toBe(0);
         expect(node.geometry.getAttribute('color').count).toBe(vertices);
         expect(node.geometry.getAttribute('normal').count).toBe(vertices);
+        for(const attr of ['position','normal','color']){
+          expect(node.geometry.getAttribute(attr).array.every(Number.isFinite),kind+' '+attr).toBe(true);
+        }
         node.geometry.dispose();
         node.material.dispose();
       });
       expect(meshes,kind).toBe(1+walkers.length*5+Number(!!rotor));
+      // The fallback draws every triangle in software, even when details
+      // are baked into one Three.js mesh.
+      expect(triangles,kind).toBeLessThanOrEqual(kind==='patrol'?11000:kind==='tank'?6500:2800);
     }
   });
 });

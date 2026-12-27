@@ -27,6 +27,11 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def pin_inventory(data):
+    for name, rows in data["inventory"].items():
+        data[name + "_sha256"] = checksum(rows)
+
+
 def protocol(row, baseline_xt, exercise, viewer, package_sha=None):
     """Two tiny QA controls. Neither is an authorised episode or fitted label."""
     queue_case = package_sha is not None
@@ -62,16 +67,24 @@ def protocol(row, baseline_xt, exercise, viewer, package_sha=None):
         package_sha256=package_sha,
         option_version_id=None if queue_case else row["candidates"][0]["option_version_id"],
     )
+    episodes[1]["stratum"] = 1
     data = dict(
-        schema_version="offline-model-evaluation-1",
+        schema_version="offline-model-evaluation-2",
         origin="synthetic_qa",
         reviewer=viewer,
         model_author="qa-developer",
         custodian="qa-custodian",
         revision="a" * 40,
         source_sha256=ev.source_pin(),
-        population_sha256=checksum("synthetic QA"),
-        exclusions_sha256=checksum([]),
+        inventory=dict(
+            population=[{k: e[k] for k in ev.Member.model_fields} for e in episodes],
+            exclusions=[],
+            prior_use=[
+                dict(
+                    source="development", **{k: checksum(["prior", k]) for k in ev.Fingerprints.model_fields}
+                )
+            ],
+        ),
         excluded_count=0,
         reference_sha256=digest(labels),
         model="queue" if queue_case else "schedule",
@@ -88,6 +101,7 @@ def protocol(row, baseline_xt, exercise, viewer, package_sha=None):
         minimum_recall=0.60 if queue_case else None,
         episodes=episodes,
     )
+    pin_inventory(data)
     return data, labels
 
 
@@ -116,6 +130,11 @@ def test_reviewer_replays_original_queue_through_auth_api_without_writes(trial, 
     assert run(x.client, p, labels) == report
     assert count() == before
     assert report["overall"]["n"] == 1 and not report["overall"]["sufficient_support"]
+    assert report["strata"] == {"1": report["overall"]}
+    assert report["provenance"]["inventory_checked"]
+    assert report["provenance"]["population_count"] == 2
+    assert report["provenance"]["prior_use_by_source"] == {"development": 1}
+    assert report["thresholds"]["minimum_recall"] == 0.60
     assert report["validation_status"] == "Unvalidated" and report["release"] == "hold"
     text = json.dumps(report)
     assert not any(token in text for token in (p["reviewer"], row["id"], x.ex["id"], "qa-after", "qa-before"))
@@ -262,6 +281,125 @@ def test_no_duplicate_or_related_groups_cross_splits(qa, field):
         ev.validate_protocol(ev.Protocol.model_validate(p))
 
 
+@pytest.mark.parametrize("field", ["population", "exclusions", "prior_use"])
+def test_inventory_digests_are_recomputed_before_accessing_private_data(qa, field):
+    p, _ = qa
+    p[field + "_sha256"] = checksum("incorrect")
+    raw = json.dumps(p).encode()
+    with pytest.raises(ev.Hold, match="INVENTORY_DIGEST"):
+        ev.evaluate(None, raw, digest(raw), lambda: pytest.fail("references must remain sealed"))
+
+
+@pytest.mark.parametrize("source", ["training", "development", "previous_evaluation"])
+@pytest.mark.parametrize("field", list(ev.Fingerprints.model_fields))
+def test_reject_prior_use_even_if_new_episode_and_site_aliases_are_registered(qa, source, field):
+    p, _ = qa
+    prior = p["inventory"]["prior_use"][0]
+    prior["source"] = source
+    prior[field] = p["episodes"][1][field]
+    pin_inventory(p)
+    with pytest.raises(ev.Hold, match="PRIOR_USE_OVERLAP"):
+        ev.validate_protocol(ev.Protocol.model_validate(p))
+
+
+def test_population_and_exclusions_must_reconcile_exactly(qa):
+    p, _ = qa
+    inventory = p["inventory"]
+    duplicate = dict(inventory["population"][0], key="qa-excluded")
+    inventory["population"].append(duplicate)
+    pin_inventory(p)
+    with pytest.raises(ev.Hold, match="POPULATION_ACCOUNTING"):
+        ev.validate_protocol(ev.Protocol.model_validate(p))
+    inventory["exclusions"].append(dict(key="qa-excluded", reason="duplicate"))
+    pin_inventory(p)
+    with pytest.raises(ev.Hold, match="POPULATION_ACCOUNTING"):
+        ev.validate_protocol(ev.Protocol.model_validate(p))
+    p["excluded_count"] = 1
+    ev.validate_protocol(ev.Protocol.model_validate(p))
+    for key in ("qa-after", "not-in-roster"):
+        inventory["exclusions"][0]["key"] = key
+        pin_inventory(p)
+        with pytest.raises(ev.Hold, match="POPULATION_ACCOUNTING"):
+            ev.validate_protocol(ev.Protocol.model_validate(p))
+
+
+def test_pinned_roster_cannot_be_rebound_and_legacy_qa_cannot_claim_external_review(qa):
+    p, _ = qa
+    p["inventory"]["population"][1]["episode_sha256"] = checksum("substitute")
+    pin_inventory(p)
+    with pytest.raises(ev.Hold, match="POPULATION_IDENTITY"):
+        ev.validate_protocol(ev.Protocol.model_validate(p))
+    p["schema_version"] = "offline-model-evaluation-1"
+    del p["inventory"], p["prior_use_sha256"]
+    ev.validate_protocol(ev.Protocol.model_validate(p))
+    p.update(
+        origin="authorised_deidentified",
+        authority=dict(
+            authorised=True,
+            expires_utc="2099-01-01T00:00:00Z",
+            rights_sha256=checksum("rights"),
+            provenance_sha256=checksum("origin"),
+            separation_review_sha256=checksum("separation"),
+            deidentification_sha256=checksum("redaction"),
+        ),
+    )
+    with pytest.raises(ev.Hold, match="INVENTORY_REQUIRED"):
+        ev.validate_protocol(ev.Protocol.model_validate(p))
+
+
+def test_disallow_repeat_result_and_selective_subgroup_reporting(qa):
+    p, _ = qa
+    second = deepcopy(p["episodes"][1])
+    second["key"] = "extra"
+    for name in ev.Fingerprints.model_fields:
+        second[name] = checksum(["extra", name])
+    second["binding"].update(input_sha256=checksum("extra-input"), baseline_sha256=checksum("extra-baseline"))
+    p["episodes"].append(second)
+    p["inventory"]["population"].append({k: second[k] for k in ev.Member.model_fields})
+    pin_inventory(p)
+    with pytest.raises(ev.Hold, match="REUSED_RESULT"):
+        ev.validate_protocol(ev.Protocol.model_validate(p))
+    second["binding"]["result_id"] = "separate"
+    del second["stratum"]
+    with pytest.raises(ev.Hold, match="STRATUM_COVERAGE"):
+        ev.validate_protocol(ev.Protocol.model_validate(p))
+
+
+def test_reviewer_or_candidate_change_during_scoring_withholds_report(qa, monkeypatch):
+    p, raw = qa
+    monkeypatch.setattr(ev, "prediction", lambda *args: (("idle", "idle"), None))
+    reviewers = iter(["original", "original", "changed"])
+    monkeypatch.setattr(ev, "check_reviewer", lambda *args: next(reviewers))
+    with pytest.raises(ev.Hold, match="REVIEWER_CHANGED"):
+        run(None, p, raw)
+    monkeypatch.setattr(ev, "check_reviewer", lambda *args: "original")
+    sources = iter([p["source_sha256"], checksum("shifted candidate")])
+    monkeypatch.setattr(ev, "source_pin", lambda: next(sources))
+    with pytest.raises(ev.Hold, match="SOURCE_DIGEST"):
+        run(None, p, raw)
+
+
+def test_reject_viewer_with_unexpected_permissions_or_global_grant(qa, monkeypatch):
+    p = ev.Protocol.model_validate(qa[0])
+    _, held, _ = ev.validate_protocol(p)
+    grant = dict(
+        scope_id="qa-only",
+        generation="qa-generation",
+        role_code="DT_VIEWER",
+        permissions=["dt.exercise.read"],
+    )
+    identity = dict(username=p.reviewer, user_id="test", must_change_password=False, grants=[grant])
+    monkeypatch.setattr(ev, "read", lambda *args: identity)
+    assert ev.check_reviewer(None, p, held) == "test"
+    for extra in (
+        dict(grant, scope_id=None),
+        dict(grant, permissions=["dt.exercise.read", "dt.run.execute"]),
+    ):
+        identity["grants"] = [grant, extra]
+        with pytest.raises(ev.Hold, match="READ_ONLY_REVIEWER_REQUIRED"):
+            ev.check_reviewer(None, p, held)
+
+
 def test_blinding_missing_or_post_cutoff_analysis_labels(qa):
     p, raw = qa
     with pytest.raises(ev.Hold, match="PROTOCOL_DIGEST"):
@@ -310,18 +448,27 @@ def test_future_receipt_or_modified_replay_blocks_labels(trial, monkeypatch):
     x.client.cookies.set("aimi_session", "model-viewer")
     verified_read = ev.read
     raw = json.dumps(p).encode()
-    for error in ("FUTURE_OR_UNBOUND_EVIDENCE", "REPLAY_CHANGED"):
+    for fault in ("field", "record", "support", "binding", "replay"):
 
         def corrupt(*args, **kwargs):
             data = verified_read(*args, **kwargs)
-            if error == "FUTURE_OR_UNBOUND_EVIDENCE" and "/baselines/" in args[1]:
+            if "/baselines/" in args[1]:
                 field = next(f for r in data["records"] for f in r["fields"] if f["received_xt"])
-                field["received_xt"] = iso(instant(row["baseline_xt"]) + 1)
-            if error == "REPLAY_CHANGED" and args[1].endswith("replay"):
+                future = iso(instant(row["baseline_xt"]) + 1)
+                if fault == "field":
+                    field["received_xt"] = future
+                if fault == "record":
+                    data["records"][0]["received_xt"] = future
+                if fault == "support":
+                    field["evidence"]["reports"][0]["received_xt"] = future
+                if fault == "binding":
+                    field["evidence"]["reports"][0]["entity_id"] = "other"
+            if fault == "replay" and args[1].endswith("replay"):
                 data["trace"][0]["reason"] = "Changed"
             return data
 
         monkeypatch.setattr(ev, "read", corrupt)
+        error = "REPLAY_CHANGED" if fault == "replay" else "FUTURE_OR_UNBOUND_EVIDENCE"
         with pytest.raises(ev.Hold, match=error):
             ev.evaluate(x.client, raw, digest(raw), lambda: pytest.fail("labels opened before verification"))
 

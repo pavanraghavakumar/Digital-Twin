@@ -67,7 +67,7 @@ try {
   await call(session + '/url', { url });
   await waitFor("document.querySelector('tbody tr')");
   const text = await run('return document.body.innerText');
-  for (const word of ['SYNTHETIC DATA · DEMONSTRATION', 'Local API', '75 staff-minutes', '120 staff-minutes', 'Unknown']) {
+  for (const word of ['System overview', 'Local API', '75 staff-minutes', '120 staff-minutes', 'Unknown']) {
     assert(text.includes(word), 'Missing ' + word);
   }
   await run("document.querySelector('tbody button').click()");
@@ -75,7 +75,7 @@ try {
   const addresses = await run("return performance.getEntriesByType('resource').map(r => new URL(r.name).origin)");
   assert(addresses.every((origin) => origin === new URL(url).origin));
   assert(await run('return document.documentElement.scrollWidth <= window.innerWidth'));
-  console.log('PASS Firefox ESR', capabilities.browserVersion, 'English shell, synthetic origin, null, effort details, loopback-only resources and normal-width layout.');
+  console.log('PASS Firefox ESR', capabilities.browserVersion, 'English shell, null, effort details, loopback-only resources and normal-width layout.');
 
   // Exercise Firefox's own page zoom in this disposable profile.
   const initial = await run('return [window.innerWidth, window.devicePixelRatio]');
@@ -140,8 +140,7 @@ try {
     ]}]});
     const checkLayout = async () => {
       await local();
-      assert.equal(await run("return document.body.innerText.includes('SYNTHETIC DATA · DEMONSTRATION')"),
-        await run("return location.pathname !== '/login'"));
+      assert(await run("return !document.querySelector('.page > header app-synthetic-banner, .page > footer')"));
       assert(await run('return document.documentElement.scrollWidth <= window.innerWidth'));
       assert(await run('return window.devicePixelRatio >= ' + (initial[1] * 1.99)));
     };

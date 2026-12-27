@@ -12,14 +12,41 @@ import { DtStreamService } from '../../core/stream';
 import { InvalidPayload } from '../../core/identity';
 import { part, XtPipe, LabelPipe } from '../api';
 import { Action, collect, duration, exact, formatAssumption, margin, QueryStatusComponent, SubmitProblemComponent, View, Workspace, toggle } from '../planning/state';
-import { DtOptionService } from '../options/service';
-import { DtSimulationService } from '../runs/service';
+import { DtOptionService, type Option, type Version } from '../options/service';
+import { matchingPlans } from '../runs/selection';
+import { DtSimulationService, type Run } from '../runs/service';
 import { RunInputsComponent } from '../runs/inputs';
 import { PlaybackLauncherComponent } from '../run-playback/launcher';
 import { BasisLabelComponent } from '../../shared/primitives';
 import { casePage, inspectionStudy, needsResults, statusOf } from './evidence';
 
 type Study='batches'|'rehearsals'|'recommendations';
+
+// A study submits immutable version IDs. The authorised run already contains
+// the exact option ID and revision number, even after an editor saves a new
+// head. Do not fetch an arbitrary version using untrusted query parameters.
+type StudyChoice=Pick<Option,'id'|'name'>&{head:Pick<Version,'id'|'version_no'>};
+export function studyChoices(options:Option[],version:Version|null,run:Run|null,history:Run[],consider:string[]){
+  const choices:StudyChoice[]=options.map(option=>({
+    id:option.id,name:option.name,head:version && option.id===version.option_id?version:option.head,
+  }));
+  const selected=version?[version.id]:[];
+  const requested=[...new Set(consider)].filter(id=>id!==version?.id);
+  const matched=new Map(matchingPlans(history,run??undefined).map(r=>[r.option_version_id,r]));
+  const available=new Map(options.map(option=>[option.id,option]));
+  let unavailable=0;
+  for(const id of requested.slice(0,7)){
+    const pinned=matched.get(id),option=pinned && available.get(pinned.option_id);
+    if(!pinned || !option || !id || !Number.isInteger(pinned.version_no) || pinned.version_no<1){
+      unavailable++;continue;
+    }
+    const present=choices.find(choice=>choice.head.id===id);
+    if(present && (present.id!==option.id || present.head.version_no!==pinned.version_no))throw new InvalidPayload();
+    if(!present)choices.push({id:option.id,name:option.name,head:{id,version_no:pinned.version_no}});
+    selected.push(id);
+  }
+  return {options:choices,selected,unavailable,excess:Math.max(0,requested.length-7)};
+}
 
 export function studyHistory(id:()=>string,kind:()=>Study){
   // Only a new study should override the tab a reader selected during live updates.
@@ -85,23 +112,25 @@ export class AnalysisPageComponent {
   readonly origin=computed(()=>{
     const q=this.query();
     return {option:q.get('option')||'',version:q.get('version')||'',run:q.get('run')||'',baseline:q.get('baseline')||'',
-      alternatives:q.get('study')==='alternatives',consider:q.getAll('consider').slice(0,7)};
+      alternatives:q.get('study')==='alternatives',consider:q.getAll('consider')};
   });
   readonly returnRun=computed(()=>this.query().get('returnRun'));
   readonly catalogue=new View(()=>{
     const origin=this.origin();
+    const consider=origin.alternatives && origin.run && this.ws.can('dt.run.execute')?origin.consider:[];
     return forkJoin({catalog:this.simulation.catalog(),options:this.library.list(),
       events:this.api.get<ListEventTemplatesResponse>('/event-templates'),
       version:origin.option && origin.version?this.library.version(origin.option,origin.version):of(null),
       run:origin.run?this.simulation.run(origin.run):of(null),
+      history:consider.length?this.simulation.runs():of([] as Run[]),
     }).pipe(map(data=>{
-      const {run,version,options}=data;
+      const {run,version,options,history,...rest}=data;
       if((origin.version && (!version || version.option_id!==origin.option ||
            !options.some(option=>option.id===origin.option))) ||
+          (origin.alternatives && (!run || !version || run.status!=='succeeded' || run.version_no!==version.version_no)) ||
           (run && (run.option_id!==origin.option || run.option_version_id!==origin.version ||
             run.run_generation!==this.ws.scope.generation || run.baseline_id!==origin.baseline)))throw new InvalidPayload();
-      const choices=options.map(o=>version && o.id===version.option_id?{...o,head:version}:o);
-      return {...data,options:choices};
+      return {...rest,run,version,...studyChoices(options,version,run,history,consider)};
     }));
   },()=>JSON.stringify(this.origin()));
   readonly sets=new View(()=>!this.id() ? collect<CaseSet>(this.api,'/case-sets'):of([] as CaseSet[]),this.id);
@@ -195,16 +224,9 @@ export class AnalysisPageComponent {
       const data=this.catalogue.value(),input=this.input();
       if(!data || !input || this.prepared===input)return;
       this.prepared=input;
-      this.selected=data.version?[data.version.id]:[];
+      this.selected=[...data.selected];
       if(data.run){
         const r=data.run;
-        // Only preselect exact versions in the authorised catalogue. A revision
-        // created after the link was opened must never replace the requested one.
-        const origin=this.origin();
-        if(origin.alternatives){
-          const visible=new Set(data.options.map(option=>option.head.id));
-          this.selected=[...new Set([r.option_version_id,...origin.consider.filter(id=>visible.has(id))])];
-        }
         input.form.patchValue({baseline_id:r.baseline_id,objective_id:r.objective_id,
           horizon:duration(r.baseline_xt,r.horizon_xt),deadline:new Date(r.deadline_xt).toISOString().slice(0,-1),
           staff:r.resources.max_concurrent_staff,unit:'minutes',effort:r.resources.max_staff_min?.toString()??''});

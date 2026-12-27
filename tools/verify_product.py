@@ -49,6 +49,7 @@ def inventory():
         "docs/test-rounds/wave-handoff.md",
         "docs/test-rounds/engineering-handoff.md",
         "docs/test-rounds/scene-focus.md",
+        "docs/test-rounds/integrated-verification.md",
     ):
         path = ROOT / name
         for dest in re.findall(r"\]\(([^)]+)\)", path.read_text("utf8")):
@@ -152,10 +153,62 @@ def scenes():
     )
 
 
+def integrated():
+    # Keep failed attempts as separate trials. Never turn a good percentile
+    # into an assertion that every subscriber met the deadline.
+    for label, trials in (("before", 20), ("notify", 20), ("directory", 20), ("repeat", 100)):
+        name = f"information-latency-flow-{label}"
+        profile(name)
+        data = load(name)
+        assert data["expected"] == len(data["samples"]) == 5 * trials
+        assert {r["trial"] for r in data["samples"]} == set(range(trials))
+
+    recovery = load("disconnected-flow")
+    assert recovery["verified_stores"] == 2 and recovery["schema"] == recovery["served"]["schema"]
+    assert recovery["records"] == sum(recovery["counts"].values()) == 12 and recovery["sequence"] == 13
+    assert recovery["signed_files"] > recovery["served"]["assets"] > 0
+    assert recovery["served"]["worker"] == "running" and recovery["served"]["routes"] > 0
+    for digest in (
+        recovery["release_manifest_sha256"],
+        recovery["served"]["entry_sha256"],
+        recovery["served"]["assets_sha256"],
+    ):
+        assert re.fullmatch("[0-9a-f]{64}", digest)
+    assert {
+        "both logical database contents",
+        "restored login and projection",
+        "original unchanged",
+        "installed release after restart",
+    } <= set(recovery["verified"])
+    assert recovery["limits"]
+
+    sim = load("simulation-flow")
+    jobs = sim["samples"]
+    assert [s["workload"] for s in jobs[:3]] == ["day-1", "day-2", "day-3"]
+    assert len({s["result_sha256"] for s in jobs[:3]}) == 1
+    for s in jobs[:3]:
+        assert s["represented_s"] == 86400 and s["elapsed_s"] > 0
+        assert math.isclose(s["speed_ratio"], 86400 / s["elapsed_s"])
+        assert s["met_gate"] == (s["elapsed_s"] <= 900) and s["met_100x"] == (s["speed_ratio"] >= 100)
+    assert all(r["failures"] == r["missing"] == r["duplicates"] == 0 for r in jobs)
+    assert sum(r["jobs"] for r in jobs) == 6206 and sim["cancellation"]["late_publication_denied"]
+    folder = ROOT / "docs/test-rounds/screens/integrated"
+    images = list(folder.glob("*.png"))
+    page = (ROOT / "docs/test-rounds/integrated-verification.md").read_text("utf8")
+    assert len(images) == 7
+    for image in images:
+        assert f"(screens/integrated/{image.name})" in page
+        with image.open("rb") as stream:
+            header = stream.read(24)
+        assert header.startswith(b"\x89PNG\r\n\x1a\n") and min(struct.unpack(">II", header[16:24])) >= 700
+    print("Integrated simulation, signed recovery rehearsal and seven screenshots reconcile.")
+
+
 def measurements():
     for name in (
         "information-scale",
         "information-scale-c9b78cf",
+        "information-scale-flow",
         "information-load-initial",
         "information-load",
         "information-load-batched",
@@ -204,5 +257,6 @@ if __name__ == "__main__":
     for run in ("baseline", "trial", "candidate", "repeat"):
         profile(f"information-latency-e81e2d0-{run}")
     profile("information-latency-c9b78cf")
+    integrated()
     measurements()
     print("Saved evidence reconciles. Human and performance gates remain open.")

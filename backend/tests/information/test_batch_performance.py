@@ -195,6 +195,75 @@ def test_single_writer_refresh_never_decodes_the_entire_history(journal, monkeyp
     assert {f["field"]: f["value"] for f in fields} == {"capacity": 298, "work_minutes": 10}
 
 
+def test_full_refresh_skips_superseded_claims_and_preserves_indexed_values(journal):
+    db = journal
+    _, first = submit(
+        db,
+        [report("seed-" + key, key, status="available", area="East", at=NOW - 120000) for key in ("A", "B")],
+    )
+    # A full refresh advances into a new expiry bucket without rewriting
+    # unchanged area or status indexes. A later capacity-only update must
+    # keep the original expiry, sources and field receipts.
+    fresh, second = submit(
+        db, [report("new-" + key, key, status="available", area="East", at=NOW - 1) for key in ("A", "B")]
+    )
+    assert not any("FROM info_report r" in s for s in fresh.db.statements)
+    update = next(s for s in fresh.db.statements if "UPDATE info_record SET" in s)
+    assert "area=" not in update and "status=" not in update and "stale_at=" in update
+    plain, third = submit(db, [report("work-" + key, key, capacity=0) for key in ("A", "B")])
+    update = next(s for s in plain.db.statements if "UPDATE info_record SET" in s)
+    assert "area=" not in update and "status=" not in update and "stale_at=" not in update
+    assert_replay(db, first["items"] + second["items"] + third["items"])
+    assert [tuple(row) for row in db.execute("SELECT area,status,minute,n FROM info_bucket")] == [
+        ("East", "available", (NOW + 300000) // 60000, 2)
+    ]
+    assert [tuple(row) for row in db.execute("SELECT DISTINCT version,stale_at FROM info_record")] == [
+        (3, NOW + 300000)
+    ]
+    assert not db.execute("PRAGMA foreign_key_check").fetchall()
+
+
+def test_mixed_refresh_only_skips_first_row_complete_strictly_newer_evidence(journal, monkeypatch):
+    db = journal
+    _, seeded = submit(
+        db,
+        [
+            report("z-" + key, key, area="East", status="limited", at=NOW - 5)
+            for key in ("covered", "partial", "tie", "older")
+        ],
+    )
+    prior = {i["native_id"]: i["id"] for i in seeded["items"]}
+    seen = []
+    claim = fusion._claim
+
+    def capture(row):
+        seen.append(row["id"])
+        return claim(row)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(fusion, "_claim", capture)
+        j, changed = submit(
+            db,
+            [
+                report("new", "covered", area="West", status="available"),
+                report("partial", "partial", capacity=4, at=NOW - 2),
+                report("complete", "partial", area="South", status="available", capacity=7),
+                report("a", "tie", area="North", status="available", at=NOW - 5),
+                report("old", "older", area="West", status="available", at=NOW - 6),
+                report("next", "covered", area="North", status="limited", at=NOW - 1),
+            ],
+        )
+    assert sorted(seen) == sorted(prior[k] for k in ("z-partial", "z-tie", "z-older"))
+    assert_replay(db, seeded["items"] + changed["items"])
+    assert any("area=?" in s and "UPDATE info_record SET" in s for s in j.db.statements)
+    assert [tuple(row) for row in db.execute("SELECT area,status,n FROM info_bucket ORDER BY area")] == [
+        ("East", "limited", 2),
+        ("South", "available", 1),
+        ("West", "available", 1),
+    ]
+    assert not db.execute("PRAGMA foreign_key_check").fetchall()
+
+
 def test_area_transfer_signed_coordinates_correction_and_second_source(journal):
     db = journal
     _, base = submit(db, [report("first", area="West", x_m=-0.0, y_m=0.0, status="available", at=NOW - 5)])

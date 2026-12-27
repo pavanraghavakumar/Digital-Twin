@@ -50,6 +50,7 @@ export class DtStreamService {
   private source?: EventSource;
   private retryTimer?: ReturnType<typeof setTimeout>;
   private flushTimer?: ReturnType<typeof setTimeout>;
+  private clockTransition = false;
   private attempt = 0;
   private round = 0;
   private owner = -1;
@@ -84,6 +85,7 @@ export class DtStreamService {
     clearTimeout(this.retryTimer);
     clearTimeout(this.flushTimer);
     this.flushTimer = undefined;
+    this.clockTransition = false;
     this.source?.close();
     this.source = undefined;
   }
@@ -178,10 +180,22 @@ export class DtStreamService {
           return;
         case 'accept':
           this.lastEvent.set({topic:packet.topic,objectId:packet.object_id});
+          if (packet.topic==='freshness') this.clockTransition = true;
           // Coalesce a committed burst. Never replay a queued callback after a resnapshot.
           if (!this.flushTimer) this.flushTimer = setTimeout(() => {
             this.flushTimer = undefined;
-            if (current()) this.refresh();
+            const clockChanged = this.clockTransition;
+            this.clockTransition = false;
+            if (!current()) return;
+            // A command's own GET can finish before its SSE acknowledgement.
+            // Re-reading that exact state disables focused controls mid-keypress.
+            // Still notify directory and evidence views. Time-only expiries have
+            // no new sequence and always need a fresh status read.
+            const status = this.status.value();
+            if (!clockChanged && this.status.state()==='ready' && status &&
+                status.generation===cursor.generation && status.id===cursor.exercise && status.seq>=cursor.seq) {
+              this.changed.update(n=>n+1);
+            } else this.refresh();
           },35);
       }
     };

@@ -129,7 +129,9 @@ export class OptionCardComponent {
   imports:[RouterLink,OptionGeneratorComponent,OptionCardComponent,QueryStatusComponent],
   template:`
     <div class="intro">
-      <div><div class="eyebrow">Planning · Alternatives</div><h1>Options</h1></div>
+      <div><div class="eyebrow">Planning · Alternatives</div><h1>Plan options</h1>
+        <p class="subtitle">Compare activities, staffing and timing against your reference plan.</p>
+      </div>
       @if(ws.can('dt.option.edit')){<a class="minor" [routerLink]="ws.link('options','new')" [queryParams]="ws.query">Create option</a>}
     </div>
     <div class="plan-stack">
@@ -145,7 +147,7 @@ export class OptionCardComponent {
           }
         }
       }
-      <div><h2>Saved options</h2><app-query-status [view]="list" label="options"/></div>
+      <div><h2>Saved options @if(list.value();as values){<span class="view-count">{{values.length}}</span>}</h2><app-query-status [view]="list" label="options"/></div>
       @if(list.value();as values){
         @if(!hasReference(values)){<p class="warning">No current reference. Changes against a reference are unavailable.</p>}
         <div class="plan-grid">

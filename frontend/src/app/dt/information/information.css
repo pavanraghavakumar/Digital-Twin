@@ -9,7 +9,7 @@
 .information .record-row {display:flex;width:100%;max-width:100%;gap:10px;height:72px;padding:10px 14px;text-align:left;
   justify-content:space-between;align-items:center;background:transparent;color:var(--ink);font-size:14px;font-weight:400;
   border:0;border-bottom:1px solid var(--line);border-radius:0;}
-.information .record-row:hover {background:#172f41;}
+.information .record-row:hover {background:var(--hover);}
 .information .record-row>span:first-child,.information .record-row small {min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;}
 .information .record-row small {display:block;margin-top:5px;color:var(--muted);font-size:13px;}
 .information .info-pager {font-size:13px;margin-top:8px;}

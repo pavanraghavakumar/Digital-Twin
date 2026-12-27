@@ -20,6 +20,7 @@ export class Viewer {
   private readonly landscape?:ReturnType<typeof horizon>;
   private readonly glow:T.Sprite[]=[];
   private readonly lines:T.Mesh[]=[];
+  private readonly wakes=new Map<number,T.Mesh>();
   private readonly light=new T.PointLight('#ff8d33',0,24);
   private readonly observer:ResizeObserver;
   private readonly abort=new AbortController();
@@ -31,10 +32,13 @@ export class Viewer {
   private readonly relative=new T.Vector3();
   dirty=true;
   private sizeChanged=true;
+  private width=0;
+  private height=0;
   get software(){ return !!this.context; }
   get loaded(){return this.landscape?.loaded??Promise.resolve();}
 
-  constructor(private readonly canvas:HTMLCanvasElement,sim:Simulation,lost:()=>void,forceCPU=false){
+  constructor(private readonly canvas:HTMLCanvasElement,sim:Simulation,lost:()=>void,forceCPU=false,
+              private readonly wake?:()=>void){
     const context=forceCPU?null:renderContext(canvas);
     this.lightProfile=!!context?.light;
     if(context) {
@@ -42,7 +46,7 @@ export class Viewer {
       this.renderer.shadowMap.enabled=!context.light && sim.battle.domain==='Land';
       this.renderer.shadowMap.type=T.PCFShadowMap;
       this.renderer.toneMapping=T.ACESFilmicToneMapping;
-      this.landscape=horizon(sim.battle,this.world,seedOf(sim.battle,sim.run),()=>this.dirty=true,context.light);
+      this.landscape=horizon(sim.battle,this.world,seedOf(sim.battle,sim.run),this.invalidate,context.light);
       this.world.add(this.light);
       for(let i=0;i<170;i++){
         const sprite=new T.Sprite(new T.SpriteMaterial({map:this.landscape.mist,transparent:true,depthWrite:false}));
@@ -60,9 +64,17 @@ export class Viewer {
       this.context=context;
     }
     this.objects=sim.units.map(u=>craft(u));
+    let wakeGeometry:T.PlaneGeometry|undefined;
     this.objects.forEach((model,i)=>{
       this.world.add(model.group);
       const {kind}=sim.units[i]!;
+      if(naval(kind) && this.landscape?.wake){
+        wakeGeometry??=new T.PlaneGeometry(35,17,40,14).rotateX(-Math.PI/2).translate(-9,0,0);
+        const wake=new T.Mesh(wakeGeometry,this.landscape.wake);
+        wake.scale.copy(model.group.scale);
+        this.wakes.set(i,wake);
+        this.world.add(wake);
+      }
       if(!this.landscape||airborne(kind)||naval(kind))return;
       // Contact shading remains available on systems with shadow maps disabled.
       const foot=kind==='patrol';
@@ -77,30 +89,37 @@ export class Viewer {
     this.controls.minDistance=7;
     this.controls.maxDistance=220;
     this.controls.maxPolarAngle=Math.PI*.486;
-    this.controls.addEventListener('change',()=>this.dirty=true);
+    this.controls.addEventListener('change',this.invalidate);
     this.controls.addEventListener('start',()=>{this.manual=true;});
     // Resizing a canvas clears both its WebGL and 2D backing surfaces. Apply
     // the new size and paint in the same frame, even for paused playback.
-    this.observer=new ResizeObserver(()=>{this.sizeChanged=true;this.dirty=true;});
+    this.observer=new ResizeObserver(()=>{this.sizeChanged=true;this.invalidate();});
     this.observer.observe(canvas);
   }
+  readonly invalidate=()=>{
+    if(this.dirty || this.abort.signal.aborted)return;
+    this.dirty=true;
+    this.wake?.();
+  };
   private resize(){
     const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight);
+    const ratio=Math.min(1.4,devicePixelRatio||1,(this.lightProfile?720:2080)/Math.max(w,h));
+    if(this.width===w && this.height===h && (!this.renderer || this.renderer.getPixelRatio()===ratio))return;
+    this.width=w;this.height=h;
     this.lens.aspect=w/h;this.lens.updateProjectionMatrix();
     if(this.renderer){
-      this.renderer.setPixelRatio(Math.min(1.4,devicePixelRatio||1,(this.lightProfile?720:2080)/Math.max(w,h)));
-      this.renderer.setSize(w,h,false);
+      this.renderer.setDrawingBufferSize(w,h,ratio);
     }else{this.canvas.width=w;this.canvas.height=h;}
     this.dirty=true;
   }
   camera(mode:Camera,id=0){
-    this.tracking=id;this.mode=mode;this.manual=false;this.dirty=true;
+    this.tracking=id;this.mode=mode;this.manual=false;this.invalidate();
   }
   adjust(angle:number,zoom:number) {
     this.manual=true;
     this.lens.position.sub(this.controls.target).applyAxisAngle(new T.Vector3(0,1,0),angle)
       .multiplyScalar(zoom).add(this.controls.target);
-    this.controls.update();this.dirty=true;
+    this.controls.update();this.invalidate();
   }
   private compose(sim:Simulation,t:number,reduced:boolean) {
     const air=sim.battle.domain==='Air',seaFight=sim.battle.domain==='Sea';
@@ -204,45 +223,59 @@ export class Viewer {
       this.puff(at,(2+p*7)*scale,water?'#e1f7ff':p<.17?'#ff912c':'#393d42',(1-p)*.91);
     }
   }
-  render(sim:Simulation,t:number,reduced:boolean):Tag[]{
+  render(sim:Simulation,t:number,reduced:boolean,motion?:readonly {time:number;moving:boolean}[],includeLabels=true):Tag[]{
     if(this.sizeChanged){this.resize();this.sizeChanged=false;}
     const b=sim.battle;
     if(this.landscape)this.landscape.clock.value=reduced?0:t;
     this.count=this.streaks=0;this.light.intensity=0;
     for(const u of sim.units) {
-      const model=this.objects[u.id]!,p=pose(sim,u,t);
+      // Practice uses the game clock. A projection uses a separate saved
+      // interval for each actor, including waits, overlaps and incomplete work.
+      const track=motion?.[u.id],local=track?.time??t;
+      const model=this.objects[u.id]!,p=pose(sim,u,local);
       const down=u.lost<=t;
+      const wake=this.wakes.get(u.id);
+      if(wake){
+        // All hulls ride the same water, even when their individual saved
+        // activity clocks differ. A waiting or stopped hull leaves no wake.
+        if(motion || reduced)p.y+=water(p.x,p.z,reduced?0:t,b.id==='storm')-water(p.x,p.z,Math.min(local,u.lost),b.id==='storm');
+        wake.position.set(p.x,0,p.z);wake.rotation.y=p.yaw;
+        wake.visible=!down && track?.moving!==false && !reduced;
+      }
       model.group.position.set(p.x,p.y,p.z);
       model.group.rotation.set(p.bank,p.yaw,p.pitch,'YZX');
       model.group.visible=!(down && (u.kind==='patrol'||(airborne(u.kind)&&t-u.lost>.72)||(naval(u.kind)&&t-u.lost>13)));
       model.walkers.forEach(({root,legs,arms},i)=>{
-        const angle=reduced?0:Math.sin(t*4.6+i*1.75)*.23;
+        const angle=reduced || track?.moving===false?0:Math.sin(local*4.6+i*1.75)*.23;
         root.position.y=Math.abs(angle)*.089;
         root.rotation.z=-.046;
         legs.forEach((leg,j)=>leg.rotation.z=angle*(j?1:-1));
         arms.forEach((arm,j)=>arm.rotation.z=angle*(j?-1:1)*.67);
       });
-      if(model.rotor)model.rotor.rotation.y=reduced?0:t*27;
+      if(model.rotor)model.rotor.rotation.y=reduced?0:local*27;
       model.hull.material.color.set(down?'#393535':'#ffffff');
-      if(this.context || !model.group.visible)continue;
+      if(this.context || !model.group.visible || track?.moving===false)continue;
       const centre=model.group.position;
       if(down){this.smoke(centre,reduced?0:t,false);continue;}
       if(u.kind==='patrol')continue;
-      if(naval(u.kind)){
-        const size=u.kind==='carrier'?1.6:u.kind==='cutter'?.58:1;
-        for(const side of [-1,1])for(let j=0;j<7;j++){
-          const n=j+(reduced?0:(t*.9)%1);
-          const spray=new T.Vector3((-5.1-n*2.1)*size,0,side*(1.22+n*.56)*size)
-            .applyAxisAngle(new T.Vector3(0,1,0),p.yaw).add(centre);
-          spray.y=water(spray.x,spray.z,reduced?0:t,b.id==='storm')+.34;
-          this.puff(spray,(.68+n*.20)*size,'#ddf5f5',.52-n*.061,1.3);
+      if(airborne(u.kind)&&u.kind!=='helicopter'&&!reduced) {
+        // Trace each outlet along its own recent path. Reconstructing from
+        // the cursor makes backwards seeks match forward playback.
+        for(const side of [-1,1]){
+          const exhaust=(at:number)=>{
+            const q=pose(sim,u,at);
+            return new T.Vector3(-4.98,-.22,side*.59).multiplyScalar(model.group.scale.x)
+              .applyEuler(new T.Euler(q.bank,q.yaw,q.pitch,'YZX')).add(vec(q));
+          };
+          let from=exhaust(local);
+          this.puff(from,.46*model.group.scale.x,'#ffb972',.67);
+          for(let i=0;i<4 && local>i*.38;i++){
+            const to=exhaust(Math.max(0,local-(i+1)*.38));
+            this.beam(from,to,(.10+i*.045)*model.group.scale.x,'#dfeefa',.29-i*.07);
+            from=to;
+          }
         }
-      }else if(airborne(u.kind)&&u.kind!=='helicopter') {
-        for(let i=0;i<6;i++){
-          const a=vec(pose(sim,u,t-i*.36)),end=vec(pose(sim,u,t-(i+1)*.36));
-          this.beam(a,end,.12+i*.024,'#e4f4ff',.47-i*.07);
-        }
-      }else if(!airborne(u.kind)&&!reduced){
+      }else if(!airborne(u.kind)&&!naval(u.kind)&&!reduced){
         for(let j=0;j<4;j++){
           const s=(t*.61+j*.25)%1;
           const trail=new T.Vector3(-2.82-s*4,.35+s*.74,j%2?.92:-.92)
@@ -288,13 +321,15 @@ export class Viewer {
     }
     this.dirty=false;
     const labels:Tag[]=[];
+    if(!includeLabels)return labels;
     for(const u of sim.units){
       if(t>=u.lost)continue;
       const v=this.objects[u.id]!.group.position.clone();
-      v.y+=naval(u.kind)?5.6:airborne(u.kind)?2.5:3.7;v.project(this.lens);
+      // A vehicle-height label sits above the frame when following a foot patrol.
+      v.y+=naval(u.kind)?5.6:airborne(u.kind)||u.kind==='patrol'?2.5:3.7;v.project(this.lens);
       if(Math.abs(v.z)>=1||Math.abs(v.x)>.92||Math.abs(v.y)>.82)continue;
       const x=50+v.x*50,y=50-v.y*50;
-      if(labels.every(other=>Math.abs(other.x-x)*this.canvas.clientWidth>4700||Math.abs(other.y-y)*this.canvas.clientHeight>2800))labels.push({id:u.id,x,y});
+      if(labels.every(other=>Math.abs(other.x-x)*this.width>4700||Math.abs(other.y-y)*this.height>2800))labels.push({id:u.id,x,y});
     }
     return labels;
   }
@@ -362,7 +397,7 @@ export class Viewer {
       if(o instanceof T.InstancedMesh)o.dispose();
       if(o instanceof T.DirectionalLight)o.shadow.dispose();
       if(o instanceof T.Mesh)geometries.add(o.geometry);
-      if(o instanceof T.Mesh||o instanceof T.Sprite)materials.add(o.material);
+      if((o instanceof T.Mesh||o instanceof T.Sprite)&&o.material!==this.landscape?.wake)materials.add(o.material);
     });
     materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());
     this.landscape?.dispose();this.renderer?.dispose();

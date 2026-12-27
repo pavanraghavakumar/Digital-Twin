@@ -11,8 +11,8 @@
 .decision .actions > button {white-space:normal}
 .history-row {display:block;width:100%;text-align:left;margin-block:.55rem;white-space:normal;overflow-wrap:anywhere}
 .history-row span,.history-row code {display:block;margin-top:.25rem;font-size:.84rem;color:var(--muted)}
-.history-row[aria-pressed=true] {border-color:var(--aqua);background:#173634}
-.decision {background:#112e36;border-inline-start:3px solid var(--aqua);padding:1rem;margin-block:1rem}
+.history-row[aria-pressed=true] {border-color:var(--aqua);background:var(--selected)}
+.decision {background:var(--selected);border-inline-start:3px solid var(--aqua);padding:1rem;margin-block:1rem}
 .decision h3 {font-size:1.2rem;color:var(--aqua)}
 article,details {border-top:1px solid var(--line);padding-block:.55rem}
 summary {min-height:42px;padding-top:.6rem;cursor:pointer;color:var(--aqua);font-weight:600}

@@ -21,6 +21,9 @@
                 version:run.option_version_id,baseline:run.baseline_id,run:run.id}">Rehearse this version</a>
             }
             <app-playback-launcher [id]="run.id" [name]="run.option_name"/>
+            @if(run.activities.length){
+              <a [routerLink]="ws.link('combat')" [queryParams]="{generation:ws.scope.generation,run:run.id}">Choose a 3D combat scene</a>
+            }
           }
         </div>
       </div>

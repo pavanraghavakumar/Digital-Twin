@@ -8,6 +8,7 @@
 h1,h2,p,figure { margin: 0; }
 h1 { font-size: clamp(1.6rem, 3vw, 2rem); line-height: 1.25; letter-spacing: -.025em; }
 h2 { font-size: 1.08rem; line-height: 1.38; }
+#geo-title { margin-top:.6rem; color:var(--muted); font-weight:550; }
 .heading,.actions,.stamp,.scene-info,.caption,.timeline,.directory-heading,.shortcuts,.station-links {
   display: flex;
   flex-wrap: wrap;
@@ -30,10 +31,10 @@ app-icon { --icon-size: 17px; color: var(--aqua); }
 .fiction,.warning,.caption strong { color: var(--amber); }
 .fiction {
   padding: .35rem .6rem;
-  border: 1px solid #57496e;
+  border: 1px solid var(--line);
   border-radius: .45rem;
-  background: #29233b;
-  color: #d9c9ff;
+  background: var(--selected);
+  color: var(--blue);
   font-size: .72rem;
 }
 .areas,.overview,.stamp,.evidence,.problem { margin: .75rem 0; }
@@ -45,15 +46,15 @@ summary { cursor: pointer; padding-block: .75rem; min-height: 44px; color: var(-
 .overview { margin: 0; }
 .overview summary { width: fit-content; }
 .portals { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(17rem,100%),1fr)); gap: .7rem; }
-.portals a,.section,.stage,.problem,.brief {
+.portals > div,.section,.stage,.problem,.brief {
   padding: 1rem;
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
 }
-.portals a { display: grid; justify-content: stretch; gap: .35rem; text-decoration: none; }
-.portals a[aria-current],.brief { border-color: var(--aqua); }
+.portals > div { display: grid; gap: .35rem; }
+.portals > .active,.brief { border-color: var(--aqua); }
 .workspace {
   display: grid;
   grid-template-columns: minmax(0,1fr) clamp(19rem,26cqi,24rem);
@@ -68,21 +69,21 @@ summary { cursor: pointer; padding-block: .75rem; min-height: 44px; color: var(-
 aside { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: 1rem; }
 button,input,select { min-height: 44px; max-width: 100%; white-space: normal; min-width: 0; }
 button {
-  border: 1px solid #384d67;
-  color: var(--ink);
-  background: #17283d;
   padding: .52rem .85rem;
   line-height: 1.35;
 }
-button:enabled:hover { border-color: var(--blue); background: #213853; }
-button.primary { color: #052921; background: var(--aqua); border-color: var(--aqua); }
-button.primary:enabled:hover { background: #95f2de; }
+button:where(:not(.primary)) {
+  border: 1px solid var(--control);
+  color: var(--ink);
+  background: var(--surface);
+}
+button:not(.primary):enabled:hover { border-color: var(--blue); background: var(--hover); }
 button[aria-pressed=true],button[aria-pressed=true]:enabled:hover {
   border-color: var(--aqua);
-  background: #143f41;
-  color: #e0fffa;
+  background: var(--selected);
+  color: var(--ink);
 }
-button[aria-pressed=true] small { color: #bfe7e1; }
+button[aria-pressed=true] small { color: var(--muted); }
 button:disabled { opacity: .65; cursor: default; }
 .actions label { display: flex; align-items: center; min-height: 44px; gap: .45rem; }
 input { accent-color: var(--aqua); }
@@ -99,9 +100,9 @@ input[type=checkbox] { inline-size: 1.15rem; block-size: 1.15rem; min-height: 0;
 .modes button:last-child { margin-inline-start: auto; }
 .scene-guide {
   margin-block-end: .75rem;
-  border: 1px solid #30545d;
+  border: 1px solid var(--line);
   border-radius: .55rem;
-  background: #102632;
+  background: var(--surface);
   color: var(--muted);
   font-size: .9rem;
   line-height: 1.5;
@@ -131,7 +132,7 @@ input[type=checkbox] { inline-size: 1.15rem; block-size: 1.15rem; min-height: 0;
   display: grid;
   gap: .65rem;
   margin: 0;
-  border-top: 1px solid #30545d;
+  border-top: 1px solid var(--line);
   padding: .8rem 1rem .9rem 2.2rem;
 }
 .scene-guide li strong { display: block; color: var(--ink); }
@@ -161,7 +162,7 @@ input[type=checkbox] { inline-size: 1.15rem; block-size: 1.15rem; min-height: 0;
   max-height: max(20rem,66svh);
   overflow: hidden;
   border-radius: 0 0 8px 8px;
-  background: #10283c;
+  background: var(--surface);
 }
 canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 canvas { touch-action: pan-y pinch-zoom; cursor: grab; }

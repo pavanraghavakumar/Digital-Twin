@@ -1,8 +1,21 @@
-<div class="intro">
-  <div>
-    <h1>{{ management() ? 'Demo management' : 'Exercises' }}</h1>
-    <p class="subtitle">{{ management() ? 'Manage exercise packages, data feeds and recovery.' : 'Open a site picture or explore a training area.' }}</p>
-  </div>
+@let directory = !management();
+@let inlineStatus = directory && (records.state()==='ready' || records.state()==='refreshing');
+<div class="intro" [class.directory-heading]="directory">
+  @if (directory) {
+    <div class="directory-title">
+      <h1>Exercises</h1>
+      @if (records.value(); as exercises) {
+        <span class="exercise-count"><span class="sr-only">Assigned exercises </span>{{exercises.length}}</span>
+      }
+    </div>
+    <p class="subtitle">Choose an exercise to review reports, simulate plans and follow decisions.</p>
+    @if (inlineStatus) { <app-load-status [state]="records"/> }
+  } @else {
+    <div>
+      <h1>Demo management</h1>
+      <p class="subtitle">Manage exercise packages, data feeds and recovery.</p>
+    </div>
+  }
   <div class="actions">
     <button class="quiet" type="button" (click)="refresh()" [disabled]="records.busy() || !!pending()"><app-icon name="refresh"/>{{ records.problem() ? 'Retry' : 'Refresh' }}</button>
     @if (canImport()) { <button class="primary" type="button" (click)="upload()" [disabled]="!!pending()"><app-icon name="package"/>Import package</button> }
@@ -10,36 +23,64 @@
 </div>
 @if (message()) { <p class="status" role="status">{{ message() }}</p> }
 @if (problem(); as p) { <app-problem-panel [problem]="p"/> }
-<app-load-status [state]="records"/>
+@if (!inlineStatus) { <app-load-status [state]="records"/> }
 @if (records.value(); as rows) {
-  <dl class="records exercise-list">
+  <dl class="records exercise-list" [class.directory-cards]="directory">
     @for (row of rows; track row.id) {
-      <div class="panel exercise-row">
-        <dt>
-          <span class="eyebrow section-heading"><app-icon name="layers"/>{{ row.code }}</span>
-          <h2>{{row.name}}</h2>
-          @if (!management()) { <span class="secondary assignment">{{ roles(row.id) }}</span> }
-          <span class="secondary package-version">Package {{row.package_version}} · Generation {{row.generation}}</span>
-        </dt>
-        <dd>
-          <div class="exercise-meta">
+      @let active = !management() && row.id===selected()?.id && row.generation===selected()?.generation;
+      <div class="panel exercise-row" [class.current-exercise]="active">
+        @if (directory) {
+          <dt class="exercise-identity">
+            <span class="exercise-symbol"><app-icon name="layers"/></span>
+            <div>
+              <div class="exercise-code">
+                <span class="eyebrow">{{row.code}}</span>
+                @if (active) { <span class="selected-exercise">Selected</span> }
+              </div>
+              <h2>{{row.name}}</h2>
+            </div>
+          </dt>
+          <dd class="exercise-meta">
             <span class="status" [class.warning]="row.status !== 'open'">{{row.status | label}}</span>
-            <span>Exercise time <time>{{row.clock_xt | xt}}</time></span>
-          </div>
+            <span class="directory-time"><app-icon name="clock"/>Exercise time <time>{{row.clock_xt | xt}}</time></span>
+          </dd>
+        } @else {
+          <dt>
+            <span class="eyebrow section-heading"><app-icon name="layers"/>{{ row.code }}</span>
+            <h2>{{row.name}}</h2>
+            <span class="secondary package-version">Package {{row.package_version}} · Generation {{row.generation}}</span>
+          </dt>
+        }
+        <dd>
+          @if (directory) {
+            <div class="exercise-facts">
+              @if (roles(row.id); as role) { <span class="assignment"><app-icon name="user"/>{{role}}</span> }
+              <span class="package-version"><app-icon name="package"/>Package {{row.package_version}}</span>
+              <span class="generation">Generation <span>{{row.generation}}</span></span>
+            </div>
+          } @else {
+            <div class="exercise-meta">
+              <span class="status" [class.warning]="row.status !== 'open'">{{row.status | label}}</span>
+              <span>Exercise time <time>{{row.clock_xt | xt}}</time></span>
+            </div>
+          }
           <div class="actions">
             @if (!management() && row.status==='open') {
-              <a class="cta" [routerLink]="['/dt/exercises',row.id,'picture']" [queryParams]="{generation:row.generation}">Open picture<app-icon name="arrow"/></a>
+              <a class="cta" [routerLink]="['/dt/exercises',row.id,'twin']" [queryParams]="{generation:row.generation}">Open digital twin<app-icon name="arrow"/></a>
+              <a class="minor" [routerLink]="['/dt/exercises',row.id,'picture']" [queryParams]="{generation:row.generation}">Open picture</a>
               @if (has(row,'training_areas')) {
                 <a class="minor" [routerLink]="['/dt/exercises',row.id,'geography']" [queryParams]="{generation:row.generation}">Training areas</a>
               }
             }
             @if (can(row,'dt.exercise.manage')) {
-              @if (row.status==='open') {
-                <button type="button" class="quiet" (click)="change(row,'close')" [disabled]="!!pending() || records.state()!=='ready'">Close</button>
-              } @else {
-                <button type="button" class="primary" (click)="change(row,'open')" [disabled]="!!pending() || records.state()!=='ready'">Reopen</button>
-              }
-              <button type="button" class="quiet" (click)="upload(row)" [disabled]="records.state()!=='ready'">Replace package</button>
+              <div class="exercise-admin">
+                @if (row.status==='open') {
+                  <button type="button" class="quiet" (click)="change(row,'close')" [disabled]="!!pending() || records.state()!=='ready'">Close</button>
+                } @else {
+                  <button type="button" class="primary" (click)="change(row,'open')" [disabled]="!!pending() || records.state()!=='ready'">Reopen</button>
+                }
+                <button type="button" class="quiet" (click)="upload(row)" [disabled]="records.state()!=='ready'">Replace package</button>
+              </div>
             }
             @if (management() && can(row,'dt.feed.control')) {
               <button type="button" class="quiet" [attr.aria-expanded]="focused()===row.id" (click)="focused.set(focused()===row.id ? '' : row.id)">Feed controls</button>

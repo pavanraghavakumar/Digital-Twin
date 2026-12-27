@@ -16,12 +16,16 @@ test('planner sidebar opens 3D combat, plays two turns and reviews a previous re
   test.setTimeout(120_000);
   const errors:string[]=[], writes:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
+  page.on('console',message=>{
+    if(message.type()==='error' && /webgl|shader|glsl/i.test(message.text()))errors.push(message.text().slice(0,300));
+  });
   await enter(page);
   const nav=page.locator('nav.areas');
   await expect(nav.getByText('System overview')).toHaveCount(0);
-  await expect(nav.getByRole('link',{name:'Glass Yard · 3D scene'})).toBeVisible();
+  await expect(nav.getByRole('link',{name:/Area map · North Hall/})).toHaveAttribute('href',/\/geography\?generation=/);
   await expect(nav.getByText('Live records')).toBeVisible();
-  await expect(page.locator('.topbar')).toContainText('SYNTHETIC DATA · DEMONSTRATION');
+  await expect(page.locator('.topbar .crumbs, nav.areas select')).toHaveCount(0);
+  await expect(page.locator('.topbar app-synthetic-banner')).toHaveCount(0);
   page.on('request',req=>{
     if(new URL(req.url()).hostname!=='127.0.0.1' || req.method()!=='GET') writes.push(req.url());
   });
@@ -61,7 +65,8 @@ test('planner sidebar opens 3D combat, plays two turns and reviews a previous re
   await expect(page.locator('.command')).toBeFocused();
   await button('Open navigation').click();
   await expect(nav.getByText('Scenario analysis')).toBeVisible();
-  await nav.getByRole('link',{name:'Glass Yard · 3D scene'}).click();
+  await nav.getByRole('link',{name:'Exercises',exact:true}).click();
+  await page.locator('.exercise-row').filter({hasText:'Glass Yard'}).getByRole('link',{name:'Training areas'}).click();
   await expect(page.getByRole('img',{name:/Interactive local 3D/})).toBeVisible();
   expect(errors).toEqual([]);
   expect(writes).toEqual([]);

@@ -49,6 +49,10 @@ for(const area of ['Cloud Field','Blue Quay'] as const){
     const location=panel(page).getByText(/Scripted pose/);
     await expect(location).toBeVisible();
     const sample=await location.innerText();
+    const play=page.locator('app-geography .player button.primary');
+    await expect(play).toHaveCSS('background-color','rgb(24, 49, 72)');
+    await play.hover();
+    await expect(play).toHaveCSS('background-color','rgb(24, 49, 72)');
     await captureScreen(page,area==='Cloud Field'?'cloud-field':'blue-quay');
     for(const light of ['Daylight','Dusk','Night']){
       await page.getByRole('combobox',{name:'Lighting',exact:true}).selectOption(light);

@@ -1,6 +1,15 @@
 # Using the 3D scenes
 
-Sign in with an account assigned to the exercise. Start at **Exercises**. On narrow screens, open the navigation menu. The sidebar shows only scenes available through your current exercise grants. The exercise selector changes which exercise the shortcut links open. If an exercise is missing, check its status and your assignment with the administrator.
+Sign in with an account assigned to the exercise. Choose or switch exercises on **Exercises**. On narrow screens, open the navigation menu. If an exercise is missing, check its status and your assignment with the administrator.
+
+## Replay a simulation result in 3D
+
+1. On **Exercises**, choose **Open digital twin** and select a successful **Simulation result** with saved activities. Choose **Play in 3D** for the default view or **Choose a 3D combat scene** to pick any of the 24 land, sea and air environments. The same controls are available on the full result page.
+2. You can also open **3D Combat** from the sidebar. Check **Scene source** before opening a card. The exercise opens with its newest eligible result when one is available. A link from a result keeps that specific run selected. An unavailable link requires you to choose another source.
+3. Choose **Play**, step to the next event or drag **Replay time**. Each model moves during its activity's saved interval. Delayed activities wait, and activities that never started stay at the beginning. The activity list shows times, staffing, delays and completion. Use **Camera** to follow a model or see the whole scene. When there are more than six activities, use **Activity group** to see the others.
+4. Switch **3D scene** or choose **Station diagram** at the same time. When a matching plan is available, **Compare at this time** pauses the replay and shows the other plan at that instant. Check **Projection evidence** for the saved run and input details.
+
+The models and routes illustrate activity progress. These results contain schedules and resource use. They do not record vehicle positions, opposing forces, shots or losses. Replaying a result leaves the exercise clock, saved evidence and approvals unchanged.
 
 ## Start here
 
@@ -10,8 +19,8 @@ Sign in with an account assigned to the exercise. Start at **Exercises**. On nar
 | Cloud Field · air | Choose **Cloud Field tour · Scripted**, then **Play**. | Inspect **PILOT-2** at 52 seconds. To see the landing, choose **LIFT** and enable **Include transport return**. The slider extends from 90 to 130 seconds. |
 | Blue Quay · maritime | Choose **Blue Quay tour · Scripted**. Choose **Locate submarine** and **Details**. | With **Depth cutaway** enabled, compare the depth at 44 seconds to the surface position at 56 seconds. |
 | Lantern Basin · paired fictional stories | Open **Lantern Basin** from Geography or Review. Choose either story and use **Play** or **Next event** through the final hold at 45 seconds. | Watch the other story in the same tab. **Compare endings** unlocks when both are fully covered. It compares the maps at minute 40. A jump on the slider skips viewing credit. Use **Replay** or return to the missed interval. **Back** returns to the original screen. |
-| Battle library · 24 fictional scenarios | Choose **3D Combat**, select **Land**, **Sea** or **Air**, then open a card. Each environment has eight scenarios. | Open **Scene guide** to pause, read the objective and check the controls. Press **Play** to start or resume. The map, model and phase title follow one timeline. |
-| Valley crossing · six-turn practice | Open **3D Combat** from the sidebar, select **Go to six-turn practice** and expand **How to play**. In Blue command choose a move. On a phone, **Choose move** takes you straight to the controls. | Watch Red respond, inspect the turn result and choose the next move. **Skip** finishes the current animation. Use **Turn history** to replay exchanges, then **Return to current turn**. **Restart** clears the game. |
+| Battle library · 24 practice scenarios | Choose **3D Combat**, set **Scene source** to **Practice scenarios**, select **Land**, **Sea** or **Air**, then open a card. Each environment has eight scenarios. | Open **Scene guide** to pause, read the objective and check the controls. Press **Play** to start or resume. The map, model and phase title follow one timeline. |
+| Valley crossing · six-turn practice | Open **3D Combat**, choose **Practice scenarios**, select **Go to six-turn practice** and expand **How to play**. In Blue command choose a move. On a phone, **Choose move** takes you straight to the controls. | Watch Red respond, inspect the turn result and choose the next move. **Skip** finishes the current animation. Use **Turn history** to replay exchanges, then **Return to current turn**. **Restart** clears the game. |
 
 ## Inspect a selected model
 
@@ -19,7 +28,7 @@ In **Training areas**, pause the tour and select a linked item. Choose **Focus**
 
 In Blue Quay, choose **Locate submarine**, seek to 44 seconds, then choose **Focus**. **Depth cutaway** shows the hull below the water and the depth inset. Turn the cutaway off to restore the opaque surface. At 56 seconds the hull has surfaced, so the water remains opaque in either mode. These controls leave the saved positions, reports and exercise clock unchanged.
 
-## Follow a scenario from start to finish
+## Follow a practice scenario from start to finish
 
 1. Open a card. Reduced motion starts paused. Pick **Overview** for the whole scene or **Follow** and a name for one item. Open the guide when you need time to read.
 2. Use the four chapter buttons or the time slider to move through the scenario. The End key on the slider goes to the result. **Enlarge** expands the scene. Escape returns from the enlarged view.
@@ -27,7 +36,7 @@ In Blue Quay, choose **Locate submarine**, seek to 44 seconds, then choose **Foc
 4. At the result, **Replay** uses the same choices. **New variation** starts another local run. **Next battle** stays in the selected environment. **Close battle** returns keyboard focus to the original card.
 5. If graphics fail, keep using the map and timeline. **Retry 3D** or **Retry graphics** tries again at the current time. The reduced-detail view stays available if hardware rendering is unavailable.
 
-This library is fictional. Its scores and previews never become observed reports, recommendations or approvals. They provide no evidence for the independently tested behaviour model in #109. [Browser checks](../frontend/e2e/library-guidance.spec.ts) exercise every card with hardware rendering disabled. [Additional checks](../frontend/e2e/encounters.spec.ts) cover normal playback, changing options and mobile controls.
+Practice scenarios are fictional. Their scores and previews never become observed reports, recommendations or approvals. They provide no evidence for the independently tested behaviour model in #109. [Browser checks](../frontend/e2e/library-guidance.spec.ts) exercise every card with hardware rendering disabled. [Additional checks](../frontend/e2e/encounters.spec.ts) cover normal playback, changing options and mobile controls.
 
 ## When the scene looks still
 
@@ -46,6 +55,8 @@ Select a vehicle name to inspect it, or use the Valley, Overhead, Blue and Red c
 The practice game uses deterministic rules and a local map. Its suggestion compares available moves for one turn. No choice submits a report, changes the exercise, starts an AI worker or records a decision. The terrain is a static USGS base layer. The vehicles, roads, events and scores are fictional. See the [map provenance](../frontend/src/app/dt/combat/README.md). This optional practice view supplies no evidence for the Lantern Basin DR-14 checks, the model validation in #109 or a real operational outcome.
 
 ## Verification
+
+The [saved result browser test](../frontend/e2e/scene-results.spec.ts) compares two plans at the same time, switches land, sea and air views, checks a blocked activity and verifies that replay leaves the saved results unchanged. [Model timing tests](../frontend/src/app/dt/run-playback/scene.spec.ts) cover all 24 environments.
 
 The [combat browser tests](../frontend/e2e/combat.spec.ts) cover the guide, all six turns, energy exhaustion, history, reduced motion, mobile layout, hardware failure and retry, mid-turn graphics loss, fullscreen, missing terrain and denied access. [Yard](../frontend/e2e/yard.spec.ts), [air and maritime](../frontend/e2e/training.spec.ts) and [Lantern](../frontend/e2e/lantern/verify.spec.ts) check the separate documented modes. The [software projection tests](../frontend/src/app/dt/geography/relief.spec.ts) cover selection at altitude, camera changes and label placement.
 

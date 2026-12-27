@@ -19,7 +19,7 @@ export async function login(page:Page,username:string){
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   await press(button(page,'Sign in'));
-  await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION',{exact:true}).first()).toBeVisible();
+  await expect(page.getByRole('button',{name:/Profile menu for/})).toBeVisible();
   if(username==='manager')await expect(page.getByRole('heading',{name:'Users',exact:true})).toBeVisible();
   else {
     await press(link(page,'Open picture'));
@@ -29,6 +29,7 @@ export async function login(page:Page,username:string){
 
 export async function reset(page:Page){
   await page.setViewportSize({width:1440,height:900});
+  if(!await page.locator('app-picture').count())await press(link(page.locator('.exercise-tabs'),'Site picture'));
   await button(page,'Reset this exercise').click();
   await button(dialog(page),'Reset this exercise').click();
   await expect(page).toHaveURL(/\/dt\/exercises$/);

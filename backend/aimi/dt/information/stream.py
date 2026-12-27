@@ -16,7 +16,9 @@ from aimi.core.http.operations import utc_iso
 
 from ..picture.common import invalid
 from .connections import identity_connection
-from .queries import snapshot
+from .fusion import source_public
+from .models import ListPage, Source
+from .queries import compact_snapshot
 from .storage import RETENTION_MS, Journal, authorise, change_version, next_change, opened
 
 SLOTS = BoundedSemaphore(16)
@@ -97,14 +99,25 @@ def _read(db, main, scope, request, xid, generation, after, deadline):
     # Only send a complete, small current projection. It shares the outbox
     # transaction and can never mix filtered pages, cursors or generations.
     # A burst carries one projection, attached to the final applied receipt.
-    if (
-        events
-        and events[-1]["seq"] == j.seq
-        and not db.execute(
-            "SELECT 1 FROM info_record WHERE generation=? LIMIT 1 OFFSET 25", (j.g,)
-        ).fetchone()
-    ):
-        events[-1]["snapshot"] = j.envelope(snapshot(j, (25, None), {}))
+    if events and events[-1]["seq"] == j.seq:
+        # Reuse the field-level deadline from this poll, including fields
+        # that will expire before a record's overall status changes.
+        projection = compact_snapshot(j, until)
+        if projection is not None:
+            events[-1]["snapshot"] = j.envelope(projection)
+        if events[-1]["topic"] in ("information.source.registered", "information.source.updated"):
+            # A new or suspended source otherwise causes every open session
+            # to request the directory (and update its session) at once, often
+            # in the middle of the first upload. Project exactly the same fields
+            # as GET /sources, with writable recomputed per subscriber. Never
+            # broadcast a shared permission bit or a partial directory.
+            sources = db.execute(
+                "SELECT * FROM info_source WHERE generation=? ORDER BY code,id LIMIT 26", (j.g,)
+            ).fetchall()
+            if len(sources) <= 25:
+                items = [source_public(j, row) for row in sources]
+                page = j.envelope(dict(items=items, total=len(items), next_cursor=None))
+                events[-1]["sources"] = ListPage[Source].model_validate(page).model_dump(mode="json")
     return events, until
 
 

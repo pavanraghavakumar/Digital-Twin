@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { tap } from 'rxjs';
 import { VirtualRecordsComponent } from './virtual-records';
 import { AreaChangesComponent } from './area-changes';
+import { ExerciseStatusBarComponent } from '../exercises/status';
 import type { PictureRecord } from './service';
 import { ProblemHandler, Snapshot } from '../../core/api';
 import { DtStreamService } from '../../core/stream';
@@ -15,7 +16,7 @@ import { RecordFilterComponent, RecordTableComponent, RecordDetailDrawerComponen
 
 @Component({
   selector:'app-picture',
-  imports:[DatePipe, XtPipe, RouterLink, ProblemPanelComponent, RecordFilterComponent, AvailabilityTotalsComponent,
+  imports:[DatePipe, XtPipe, RouterLink, ProblemPanelComponent, ExerciseStatusBarComponent, RecordFilterComponent, AvailabilityTotalsComponent,
     RecordTableComponent, VirtualRecordsComponent, SiteOverviewComponent, RecordDetailDrawerComponent, AreaChangesComponent],
   templateUrl:'./picture.html',
 })

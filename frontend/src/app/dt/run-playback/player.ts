@@ -10,6 +10,9 @@ import type { Run } from '../runs/service';
 import type { RunSelection } from './launcher';
 import { replayClock, project, type ReplayCursor } from './projection';
 import type { ProjectedStage } from './stage';
+import { battles } from '../encounters/battles';
+import { CombatReplayComponent } from './combat-scene';
+import { defaultScene } from './scene';
 
 /** Use only changes frozen with the projection, never the current event catalogue. */
 export function replayConditions(run:Pick<Run,'conditions'|'case_id'>){
@@ -37,11 +40,19 @@ export function replayConditions(run:Pick<Run,'conditions'|'case_id'>){
 
 @Component({
   selector:'app-run-playback',host:{class:'planning'},
-  imports:[MatDialogModule,XtPipe,EffortPipe,SyntheticBannerComponent,BasisLabelComponent,QueryStatusComponent],
+  imports:[MatDialogModule,XtPipe,EffortPipe,SyntheticBannerComponent,BasisLabelComponent,QueryStatusComponent,CombatReplayComponent],
   templateUrl:'./player.html',
   styles:`
-    :host {display:flex;flex-direction:column;max-height:98dvh}
-    mat-dialog-content {max-height:none;min-height:0;flex:1}
+    :host {display:flex;flex-direction:column;height:100%;max-height:98dvh;min-height:0}
+    :host .playback-body.mat-mdc-dialog-content {max-height:none;min-height:0;flex:1;padding-top:0}
+    .replay-title {display:flex;align-items:center;justify-content:space-between;gap:4px 14px;padding:12px 24px;border-bottom:1px solid var(--line)}
+    .replay-title h2[mat-dialog-title] {margin:0;padding:0;line-height:1.25;font-size:1.25rem}
+    .replay-title h2[mat-dialog-title]::before {display:none}
+    .playback-body .intro {margin:12px 0;display:flex;align-items:center;gap:8px 18px;justify-content:space-between}
+    .playback-body .intro p {margin:3px 0 0}
+    .playback-body .intro label {display:flex;align-items:center;gap:8px;font-size:.88rem}
+    .playback-body .intro select {width:auto;max-width:100%;margin:0}
+    :host .mat-mdc-dialog-actions {min-height:0;padding-block:6px}
     .intro>*,.actions>*,.viewer>* {min-width:0;max-width:100%}
     .intro select {width:100%;max-width:100%}
     .transport {background:var(--field);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:16px}
@@ -57,7 +68,11 @@ export function replayConditions(run:Pick<Run,'conditions'|'case_id'>){
     .phase .timeline-rail {height:12px;margin-bottom:2px}
     .phase .timeline-rail .segment {top:3px;bottom:3px}
     .phase.done .timeline-rail .segment {background:var(--aqua)}
-    .viewer {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr);gap:14px}
+    .viewer {display:grid;grid-template-columns:minmax(0,2.25fr) minmax(278px,1fr);gap:20px}
+    .viewer h3{margin-top:0}
+    .scene-select {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.9rem}
+    .scene-select select {width:auto;max-width:100%;margin:0}
+    .scene-caption {font-size:.875rem;color:var(--muted);margin:8px 0;line-height:1.45}
     .screen {background:#091828;border-radius:10px;border:1px solid var(--line);overflow:hidden}
     canvas {display:block;width:100%;height:clamp(185px,34vh,390px)}
     .stations {display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-around;padding:.6rem;font-size:.85rem;color:var(--blue)}
@@ -67,6 +82,10 @@ export function replayConditions(run:Pick<Run,'conditions'|'case_id'>){
     .done {border-color:var(--aqua)}
     .count {font-size:1.25rem;font-variant-numeric:tabular-nums;color:var(--blue)}
     @media(max-width:760px){
+      .replay-title {flex-wrap:wrap;padding:8px 14px}
+      .replay-title app-synthetic-banner {justify-content:flex-start}
+      .playback-body .intro label {display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+      .playback-body .intro select {width:100%;min-width:0}
       .viewer {grid-template-columns:minmax(0,1fr)}
       mat-dialog-content {padding-inline:14px}
       .intro {margin-block:12px}
@@ -106,6 +125,15 @@ export class RunPlaybackComponent {
   ));
   readonly unavailableChoices=computed(()=>this.data.choices.length-(this.options.value()?.length??0));
   readonly run=computed(()=>this.options.value()?.find(r=>r.id===this.selected()));
+  readonly scenes=['Land','Sea','Air'].map(domain=>({domain,items:battles.filter(b=>b.domain===domain)}));
+  readonly setting=signal<string|undefined>(this.data.scene);
+  readonly scene=computed(()=>{
+    const run=this.run(),setting=this.setting();
+    if(!run || !run.activities.length || setting==='stations')return undefined;
+    if(setting)return battles.find(b=>b.id===setting);
+    if(!run.artwork_available)return undefined;
+    return defaultScene(run.scene_id);
+  });
   readonly window=computed(()=>{
     const runs=this.options.value();
     return runs?.length?replayClock(runs,this.resume):null;
