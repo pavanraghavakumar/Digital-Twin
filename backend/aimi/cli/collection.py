@@ -52,9 +52,20 @@ def _original_roles(db):
 
 
 def _missing(db):
-    if not db.execute("SELECT 1 FROM core_audit_event WHERE action=?", (MARKER,)).fetchone():
-        return []
-    if not db.execute("SELECT 1 FROM core_user WHERE id=? AND status='disabled'", (INSTALLER,)).fetchone():
+    # A custom or verification store can also use the offline installer and
+    # demo identities. Only extend a bundled demo. Its original two examples
+    # must have installer receipts predating demo account provisioning.
+    bundled = db.execute(
+        """SELECT count(DISTINCT s.code)
+             FROM core_audit_event imported
+             JOIN core_user actor ON actor.id=imported.actor_user_id AND actor.status='disabled'
+             JOIN dt_exercise_scope s ON s.id=imported.scope_id
+             JOIN core_audit_event marker ON marker.action=? AND marker.seq>imported.seq
+            WHERE imported.action='dt.package.imported' AND actor.id=?
+              AND s.code IN ('EX-NORTH-01','EX-YARD-01')""",
+        (MARKER, INSTALLER),
+    ).fetchone()[0]
+    if bundled != 2:
         return []
     existing = {
         r[0] for r in db.execute("SELECT code FROM dt_exercise_scope UNION SELECT code FROM dt_package")

@@ -1,6 +1,6 @@
 # Local administration and audit history
 
-**Guided exercise collection.** The [guided exercise upgrade](exercise-collection.md#installation-and-preservation) adds only missing collection codes to existing provisioned demos. Only active original demo assignments that covered every initial exercise and have no revocation qualify for new scopes. Global grants stay global. Sign in again after an affected account changes. Review restricted assignments under **Users**.
+**Guided exercise collection.** The [guided exercise upgrade](exercise-collection.md#installation-and-preservation) adds missing collection codes only to provisioned demos with installation receipts for both North Hall and Glass Yard predating setup. Only active original demo assignments that covered every initial exercise and have no revocation qualify for new scopes. Global grants stay global. Sign in again after an affected account changes. Review restricted assignments under **Users**.
 
 Use these procedures for a synthetic demonstration on a single computer. Run the commands from `backend` with the locked environment. Set `AIMI_HOME` to a private local directory outside the source tree. The default is `~/.aimi`.
 

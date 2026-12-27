@@ -29,6 +29,27 @@ Each row passed the same acceptance path. The first column covers package instal
 - The [disconnected rehearsal](../measurements/disconnected-collection.json) verified a signed install, both stores, encrypted backup and restore, login and a restored projection, permission denial, 12 duplicate submissions and restart. It compared 116 assets and 120 API routes. The 16 guarded Python processes had zero unexpected socket denials. This is one-host evidence with temporary keys.
 - The rendered Chrome captures below come from disposable data. The 3D overview sheets show all ten live views and all ten saved projections. The live vehicle changes with reports. Replay follows the saved activity times and frozen locations. The local schedule model is still independently unvalidated. No automated decision, device integration, real-world forecasting claim or new release acceptance is implied.
 
+## Additional checks on the collection
+
+- All ten Edge cases completed the same planner, decision owner and reviewer handover as Chrome, including the live change at the first pause. The Ridge Pass case exercised graphics loss and retry. Firefox ESR 153.9 opened each of the ten 3D areas with keyboard selection at 200% zoom. Firefox coverage was limited to navigation, layout and scene access for the new exercises. Its own browser component logged a window shutdown warning on exit.
+- For every package, a separate disposable run requested the three prepared event templates, checked control, affected and revised jobs, inspected a ten-step local queue model trace and replay, and checked that the operational information register remained empty. At the task start shown below the handover delay and temporary record loss changed each current plan. Earlier events could have no effect. Removing two people at the baseline did not change these reference schedules.
+- A supplemental maximum-size run of the calculation checks used 2,000 draws in place of the standard 100. Both plans received identical draws from a uniform delay in whole minutes on the first authored activity and discrete staffing at the full limit (70%) or two fewer people (30%). The following columns report **objective hits out of 2,000**, calculated from 40,000 in-process plan-case evaluations in total. These are synthetic sensitivity results. They do not measure event throughput or model accuracy. The two staffing modes can trade completion time against total effort.
+
+| Exercise | Handover task | Offset in minutes | Seed | Delay range | Current plan hits | Alternative hits |
+|---|---|---:|---:|---|---:|---:|
+| EX-TRAIL-01 | ESCORT | 14 | 48107 | 0 to 15 | 1,253 | 347 |
+| EX-BRIDGE-01 | DECK | 10 | 52619 | 0 to 17 | 1,235 | 311 |
+| EX-LIFT-01 | FLY | 14 | 79517 | 0 to 16 | 1,555 | 420 |
+| EX-RUNWAY-01 | INSPECT_STRIP | 16 | 19357 | 0 to 18 | 909 | 59 |
+| EX-REEF-01 | CHECK_BUOYS | 0 | 83153 | 0 to 19 | 1,141 | 490 |
+| EX-DOCK-01 | FENDERS | 0 | 21059 | 0 to 21 | 883 | 224 |
+| EX-DEPOT-01 | PRECOOL | 0 | 91571 | 0 to 14 | 1,219 | 648 |
+| EX-FLOOD-01 | EVACUATE | 15 | 53629 | 0 to 20 | 760 | 146 |
+| EX-FIRE-01 | AIR_CHECK | 0 | 41077 | 0 to 23 | 851 | 197 |
+| EX-ISLAND-01 | CLINIC | 36 | 67391 | 0 to 22 | 559 | 365 |
+
+To reproduce a changed event, use the first pause and the supplied **Current plan**. Select **Seven-minute handover** in **Scenario analysis** and enter the corresponding offset in **Minutes from baseline**. Rehearse one option, then compare its revision. Recheck the target start after editing the plan.
+
 ## Browser captures
 
 [Exercises directory](screens/collection/exercise-directory-1440.png) | [Role-specific instructions](screens/collection/exercise-directions-1440.png) | [Monte Carlo](screens/collection/collection-monte-carlo-1440.png) | [Advice](screens/collection/collection-advice-1440.png) | [Approval](screens/collection/collection-approval-1440.png) | [Review](screens/collection/collection-review-1440.png)
@@ -38,3 +59,5 @@ Each row passed the same acceptance path. The first column covers package instal
 ## Fixes confirmed by reruns
 
 A session refresh was repeatedly restarting a saved-baseline request. The replay now tracks the selected run and explicit retries only. The browser test verifies one initial fetch even while playing and stepping. The Monte Carlo test waits for the chosen case set to appear after the directory refresh. The setup path preserves existing generations, never restores revoked grants and invalidates pre-upgrade sessions when new access is assigned. The original five packages retain their existing workflows.
+
+The repository-wide run found that a separate, single-package execution verification store also used a disabled installer and demo identities. Startup now requires pre-provisioning installation receipts for both original bundled examples. The unchanged execution capture and all 25 collection tests passed together after this fix.
