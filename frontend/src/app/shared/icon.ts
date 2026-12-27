@@ -36,6 +36,9 @@ const paths = {
   sliders: 'M3 7h5m4 0h9M3 17h9m4 0h5M12 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0M16 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
   flask: 'M9 3h6M10 3v7L4 19q-1 2 1.5 2h13q2.5 0 1.5-2l-6-9V3M8 14h8',
   pulse: 'M2 12h5l3-8 4 16 3-8h5',
+  checkCircle: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M7.5 12l3 3 6-6',
+  alertCircle: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 7v6m0 3v.2',
+  sort: 'M4 6h16M4 12h11M4 18h6',
 } as const;
 
 export type IconName = keyof typeof paths;

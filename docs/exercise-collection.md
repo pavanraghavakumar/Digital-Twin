@@ -6,7 +6,12 @@ The ten scenarios are synthetic civilian exercises. Data, decision history, tria
 
 ## Check assigned exercises
 
-Open [Dashboard](http://127.0.0.1:8765/dt/dashboard) from the sidebar. Choose **Open exercises**, **Running feeds**, **Needs review** or a domain to filter the activity list. Feed alerts, stale records and missing or unverified reports appear under **Needs review**. Totals above the list cover all your assignments. Use **Refresh** for the latest snapshot.
+Open [Dashboard](http://127.0.0.1:8765/dt/dashboard) from the sidebar. The time beside **Last verified** is the last successful directory check in UTC. Use **Refresh** to check again. The exercise times in the list belong to the individual scenarios and can differ from that time.
+
+- **Find an exercise.** Search for a name, code, domain or objective. Try `lift clinic`. The search uses the same catalogue as **Exercises**. Custom or replaced exercises keep their own details.
+- **Narrow the list.** Choose **Open exercises**, **Running feeds** or **Needs review**. Combine that choice with your search and a domain from the chart legend or dropdown. Choose **All exercises** or **Clear filter** to reset all three. The summary cards and the domain chart always cover all assignments.
+- **Decide what to check first.** **Priority** lists flagged exercises first, then other open exercises and finally closed ones. You can also sort by name or latest exercise time. New selections start at the first page.
+- **Read the report counts.** An open exercise needs review if it has a feed alert or a stale, missing or unverified record. The report card counts each affected exercise once and lists record and feed totals separately. A paused feed alone is normal. **No gaps** describes the reports, so a feed can still need attention. Unavailable totals appear as **Unknown**. Closed exercises are excluded from these checks.
 
 Five exercises fit on each page. **Next** and **Previous** move through the results. Select an open exercise by name for its digital twin, or follow its reports link for the site picture. Choose **View exercises** to search all assigned cards and open the instructions. Exercise access comes from the current account's assignments. Administration access alone does not grant access to this dashboard.
 

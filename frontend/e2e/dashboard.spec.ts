@@ -54,3 +54,31 @@ test('Management access alone does not grant permission to open the Dashboard', 
   await expect(page).toHaveURL(/\/denied$/);
   await expect(page.locator('app-exercise-dashboard')).toHaveCount(0);
 });
+
+test('Interrupted dashboard refresh keeps the verified selection until a successful retry', async ({page}) => {
+  await signIn(page,'planner-a');
+  await page.getByRole('link',{name:'Dashboard',exact:true}).click();
+  const root=page.locator('app-exercise-dashboard');
+  const rows=root.locator('li.activity-row');
+  await expect(rows).toHaveCount(2);
+  const search=root.getByRole('searchbox',{name:'Search exercises'});
+  await search.fill('EX-YARD');
+  await expect(rows).toHaveCount(1);
+  const destination=await rows.locator('.identity a').getAttribute('href');
+  expect(destination).toContain('generation=');
+  await page.context().setOffline(true);
+  try {
+    await root.getByRole('button',{name:'Refresh',exact:true}).click();
+    await expect(root.getByRole('alert')).toContainText('Last verified snapshot');
+    await expect(rows.locator('.identity a')).toHaveAttribute('href',destination!);
+    await expect(root.locator('.metrics .all strong')).toHaveText('2');
+  } finally {
+    await page.context().setOffline(false);
+  }
+  await root.getByRole('button',{name:'Retry',exact:true}).click();
+  await expect(root.getByRole('button',{name:'Refresh',exact:true})).toBeEnabled();
+  await expect(root.getByRole('alert')).toHaveCount(0);
+  await expect(search).toHaveValue('EX-YARD');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.locator('.identity a')).toHaveAttribute('href',destination!);
+});

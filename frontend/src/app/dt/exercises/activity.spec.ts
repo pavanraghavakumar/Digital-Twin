@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Exercise } from '../api';
-import { activity, overview } from './activity';
+import { activity, overview, selectActivity } from './activity';
 
 function row(id:string, state:Exercise['feed']['state']='paused'):Exercise {
   return {id, generation:id, status:'open', code:'EX-BRIDGE-01', name:'River crossing', package_version:'1.0.0',
@@ -28,5 +28,32 @@ describe('authorised exercise overview',()=>{
   it('keeps missing readings unknown and does not manufacture issues for empty directories',()=>{
     expect(overview([{...row('a'),stale:-1}])).toMatchObject({review:1,stale:null,unreported:null});
     expect(overview([])).toMatchObject({entries:[],groups:[],total:0,open:0,running:0,review:0,alerts:0});
+  });
+  it('combines status, domain and search without exposing objectives of replaced packages',()=>{
+    const {entries}=overview([
+      {...row('a'),stale:1}, row('b','running'), {...row('c'), package_version:'2.0.0'},
+    ]);
+    expect(selectActivity(entries,'review','land','BRIDGE 01 shuttle','priority').map(e=>e.row.id)).toEqual(['a']);
+    expect(selectActivity(entries,'running','land','river crossing','priority').map(e=>e.row.id)).toEqual(['b']);
+    expect(selectActivity(entries,'all','other','River','priority').map(e=>e.row.id)).toEqual(['c']);
+    expect(selectActivity(entries,'all','other','relief shuttle','priority')).toEqual([]);
+    expect(selectActivity(entries,'open','air','','priority')).toEqual([]);
+  });
+  it('uses the exercise instant including day and zone, keeps unknown times last and never reorders the snapshot',()=>{
+    const {entries}=overview([
+      {...row('z'),name:'Zulu',clock_xt:'2026-01-01T23:50:00Z'},
+      {...row('a'),name:'Alpha',clock_xt:'2026-01-02T01:00:00+02:00'},
+      {...row('b'),name:'Bravo',clock_xt:'2026-01-02T00:00:00Z'},
+      {...row('m'),name:'Missing',clock_xt:'invalid',unreported:1},
+    ]);
+    expect(selectActivity(entries,'all','','','clock').map(e=>e.row.id)).toEqual(['b','z','a','m']);
+    expect(selectActivity(entries,'all','','','name').map(e=>e.row.id)).toEqual(['a','b','m','z']);
+    expect(selectActivity(entries,'all','','','priority').map(e=>e.row.id)).toEqual(['m','a','b','z']);
+    expect(entries.map(e=>e.row.id)).toEqual(['z','a','b','m']);
+  });
+  it('keeps closed exercises in the domain total without including them in the quality count',()=>{
+    const stats=overview([{...row('z'),status:'closed' as const,stale:8,unreported:7}]);
+    expect(stats).toMatchObject({open:0,closed:1,review:0,stale:0,unreported:0,groups:[{count:1,id:'land'}]});
+    expect(selectActivity(stats.entries,'open','','','priority')).toEqual([]);
   });
 });

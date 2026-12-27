@@ -37,6 +37,9 @@ app-exercises > app-load-status .stamp { margin-left:0; }
   padding-block:14px; padding-inline:clamp(12px,1.25vw,20px);
 }
 .authenticated > .page main app-exercise-dashboard h1::after { content:none; }
+app-exercise-dashboard .verified :is(.stamp,.loading) { margin:0; font-size:13px; color:inherit; }
+app-exercise-dashboard .verified time { color:inherit; font-weight:600; }
+app-exercise-dashboard .verified .loading + .stamp { display:none; }
 app-exercises:has(> .directory-heading) { container-type:inline-size; }
 .intro.directory-heading {
   display:grid; grid-template-columns:minmax(0,1fr) auto auto;

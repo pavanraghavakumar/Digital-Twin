@@ -1,4 +1,7 @@
-import { domains, profile, type DirectoryRow } from './catalogue';
+import { domains, directoryEntry, searchTerms, type DirectoryRow, type Domain } from './catalogue';
+
+export type ActivityFilter = 'all' | 'open' | 'running' | 'review';
+export type ActivityOrder = 'priority' | 'name' | 'clock';
 
 // Use one authorised directory snapshot for the cards, totals and drill-down.
 // A closed exercise retains historical reports but has no current feed to review.
@@ -20,10 +23,10 @@ export function activity(row: DirectoryRow) {
 }
 
 export function overview(rows: DirectoryRow[]) {
-  const entries = rows.map(row => ({row, brief:profile(row), ...activity(row)}));
+  const entries = rows.map(row => ({...directoryEntry(row,undefined), ...activity(row)}));
   const open = entries.filter(entry => entry.open);
-  const groups = Object.entries(domains).map(([id,label]) => ({
-    id, label, count:entries.filter(entry => entry.brief.domain===id).length,
+  const groups = (Object.keys(domains) as Domain[]).map(id => ({
+    id, label:domains[id], count:entries.filter(entry => entry.brief.domain===id).length,
   })).filter(group => group.count).sort((a,b) => b.count-a.count);
   const complete = open.every(entry => !entry.incomplete);
   return {
@@ -35,4 +38,28 @@ export function overview(rows: DirectoryRow[]) {
     stale:complete ? open.reduce((sum,entry)=>sum+entry.stale!,0) : null,
     unreported:complete ? open.reduce((sum,entry)=>sum+entry.unreported!,0) : null,
   };
+}
+
+export function selectActivity(entries:ReturnType<typeof overview>['entries'], filter:ActivityFilter,
+                               domain:string, query:string, order:ActivityOrder) {
+  const words = searchTerms(query);
+  return entries.filter(entry =>
+    (!domain || entry.brief.domain===domain) && (filter==='all' || entry[filter]) &&
+    words.every(word => entry.search.includes(word))
+  ).sort((a,b) => {
+    if (order==='priority') {
+      const priority = Number(b.review)-Number(a.review) || Number(b.open)-Number(a.open);
+      if (priority) return priority;
+    }
+    if (order==='clock') {
+      const time = (entry:typeof a) => {
+        const value = Date.parse(entry.row.clock_xt);
+        return Number.isFinite(value) ? value : -Infinity;
+      };
+      const difference = time(b)-time(a);
+      if (difference) return difference;
+    }
+    return a.row.name.localeCompare(b.row.name) || a.row.code.localeCompare(b.row.code) ||
+      a.row.id.localeCompare(b.row.id);
+  });
 }

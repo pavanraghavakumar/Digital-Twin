@@ -1,19 +1,27 @@
 @let inline = records.state()==='ready' || records.state()==='refreshing';
-<div class="intro">
+@let stats = summary();
+<header class="banner">
   <div>
     <h1>Dashboard</h1>
-    <p class="subtitle">Exercise activity and report quality across your assignments.</p>
+    <p class="summary">
+      @if (!inline || !stats.total) { Exercise activity and report quality across your assignments. }
+      @else if (!stats.open) { All assigned exercises are closed. }
+      @else if (stats.review) {
+        {{stats.review}} {{stats.review===1?'exercise needs':'exercises need'}} your attention.
+      } @else {
+        {{stats.open}} open {{stats.open===1?'exercise':'exercises'}} · No report gaps or feed alerts.
+      }
+    </p>
+    @if (inline) {
+      <div class="verified"><app-icon name="clock"/><app-load-status [state]="records"/></div>
+    }
   </div>
-  <div class="refresh">
-    @if (inline) { <app-load-status [state]="records"/> }
-    <button type="button" class="quiet" (click)="refresh()" [disabled]="records.busy()">
-      <app-icon name="refresh"/>{{ records.problem() ? 'Retry' : 'Refresh' }}
-    </button>
-  </div>
-</div>
+  <button type="button" (click)="refresh()" [disabled]="records.busy()">
+    <app-icon name="refresh"/>{{records.problem() ? 'Retry' : 'Refresh'}}
+  </button>
+</header>
 @if (!inline) { <app-load-status [state]="records"/> }
 @if (records.value()) {
-  @let stats = summary();
   @if (!stats.total) {
     <section class="panel blank"><h2>No exercises assigned</h2>
       <p>Your dashboard will show activity when an administrator assigns an exercise.</p>
@@ -21,7 +29,7 @@
   } @else {
     <div class="metrics" role="group" aria-label="Filter exercise activity">
       <button type="button" class="all" aria-controls="activity" (click)="choose('all')"
-        [attr.aria-pressed]="filter()==='all' && !domain()">
+        [attr.aria-pressed]="!filtered()">
         <app-icon name="layers"/><span>All exercises</span>
         <strong>{{stats.total}}</strong><small>{{stats.groups.length}} {{stats.groups.length===1?'domain':'domains'}}</small>
       </button>
@@ -34,96 +42,137 @@
         <strong>{{stats.running}}</strong><small>{{stats.paused}} paused</small>
       </button>
       <button type="button" class="review" aria-controls="activity" (click)="choose('review')" [attr.aria-pressed]="filter()==='review'">
-        <app-icon name="eye"/><span>Needs review</span>
+        <app-icon name="alertCircle"/><span>Needs review</span>
         <strong>{{stats.review}}</strong><small>of {{stats.open}} open</small>
       </button>
     </div>
-    <div class="dashboard-grid">
+    <div class="dashboard-grid" [class.few]="stats.total<=3">
       <section class="panel activity" id="activity" aria-labelledby="activity-heading">
         <div class="panel-heading">
           <h2 id="activity-heading">Exercise activity</h2>
           <a routerLink="/dt/exercises">View exercises <app-icon name="arrow"/></a>
         </div>
-        <div class="caption" role="status">
-          @if (domain()) { {{domainName() ?? 'Domain unavailable'}} }
-          @else { {{filter()==='review'?'Needs review':filter()==='running'?'Running feeds':filter()==='open'?'Open exercises':'All exercises'}} }
-          · {{visible().length}} {{visible().length===1?'result':'results'}}
-          @if (domain() || filter()!=='all') {
-            <button class="quiet" type="button" (click)="choose('all')">Clear filter</button>
+        <div class="tools">
+          <label class="search">
+            <app-icon name="search"/>
+            <input type="search" aria-label="Search exercises" placeholder="Name, code or objective"
+              maxlength="200" [ngModel]="query()" (ngModelChange)="query.set($event)" aria-controls="activity-list"/>
+          </label>
+          <select aria-label="Filter by domain" [ngModel]="domain()" (ngModelChange)="domain.set($event)" aria-controls="activity-list">
+            <option value="">All domains</option>
+            @for (group of stats.groups; track group.id) { <option [value]="group.id">{{group.label}}</option> }
+            @if (domain() && !domainName()) { <option [value]="domain()">Domain unavailable</option> }
+          </select>
+          <label class="order">
+            <app-icon name="sort"/>
+            <select aria-label="Sort exercises" [ngModel]="order()" (ngModelChange)="order.set($event)" aria-controls="activity-list">
+              <option value="priority">Priority</option>
+              <option value="name">Name A–Z</option>
+              <option value="clock">Latest time</option>
+            </select>
+          </label>
+        </div>
+        <div role="status" [class.caption]="filtered()" [class.sr-only]="!filtered()">
+          <span>{{filterLabels[filter()]}} @if (domain()) { · {{domainName() ?? 'Domain unavailable'}} }
+            · {{visible().length}} {{visible().length===1?'result':'results'}}</span>
+          @if (filtered()) {
+            <button class="quiet" type="button" (click)="choose('all')"><app-icon name="close"/>Clear filter</button>
           }
         </div>
-        @if (visible().length) {
-          <div class="activity-row fields" aria-hidden="true">
-            <span>Exercise</span><span>Time (UTC)</span><span>Feed</span><span>Reports</span>
-          </div>
-          <ul>
-            @for (item of shown(); track item.row.id) {
-              @let row = item.row;
-              <li class="activity-row">
-                <div class="identity">
-                  <div class="thumb" aria-hidden="true"><app-exercise-preview [scene]="item.brief.illustration" [name]="row.name"/></div>
-                  <div>
-                    @if(item.open){
-                      <a [routerLink]="['/dt/exercises',row.id,'twin']" [queryParams]="{generation:row.generation}">{{row.name}}</a>
-                    } @else {<strong>{{row.name}}</strong>}
-                    <small>{{domains[item.brief.domain]}} · {{row.code}}</small>
+        <div id="activity-list">
+          @if (visible().length) {
+            <div class="activity-row fields" aria-hidden="true">
+              <span>Exercise</span><span class="objective">Objective</span><span>Time (UTC)</span><span>Feed</span><span>Reports</span>
+            </div>
+            <ul>
+              @for (item of shown(); track item.row.id) {
+                @let row = item.row;
+                <li class="activity-row">
+                  <div class="identity">
+                    <div class="thumb" aria-hidden="true"><app-exercise-preview [scene]="item.brief.illustration" [name]="row.name"/></div>
+                    <div>
+                      @if(item.open){
+                        <a [routerLink]="['/dt/exercises',row.id,'twin']" [queryParams]="{generation:row.generation}">{{row.name}}</a>
+                      } @else {<strong>{{row.name}}</strong>}
+                      <small>{{domains[item.brief.domain]}} · {{row.code}}</small>
+                    </div>
                   </div>
+                  <span class="objective">{{item.brief.objective}}</span>
+                  <span class="clock"><app-icon name="clock"/><span class="sr-only">Exercise time </span>
+                    <time [attr.datetime]="row.clock_xt" [title]="row.clock_xt">{{row.clock_xt | xt}}</time><span class="mobile-label">UTC</span>
+                  </span>
+                  <span class="feed" [class.running]="item.running" [class.issue]="item.alert">{{item.state}}</span>
+                  <div class="reports">
+                    @if(!item.open) { <span>Closed</span> }
+                    @else {
+                      @let missing = item.incomplete || item.stale || item.unreported;
+                      <a [class.gaps]="missing" [routerLink]="['/dt/exercises',row.id,'picture']" [queryParams]="{generation:row.generation}">
+                        <app-icon [name]="missing?'alertCircle':'checkCircle'"/>
+                        <span class="sr-only">{{row.name}} reports </span>
+                        <span>
+                          @if (item.incomplete) { Unavailable }
+                          @else if(missing){
+                            @if(item.stale){<span>{{item.stale}} stale</span>}
+                            @if(item.unreported){<span>{{item.unreported}} unreported</span>}
+                          } @else { No gaps }
+                        </span>
+                        <app-icon class="go" name="right"/>
+                      </a>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+            @if (visible().length>pageSize) {
+              <div class="paging">
+                <span aria-live="polite">{{start()+1}}–{{end()}} of {{visible().length}}</span>
+                <div>
+                  <button type="button" [disabled]="!page()" (click)="page.set(page()-1)"><app-icon name="right"/>Previous</button>
+                  <button type="button" [disabled]="end()===visible().length" (click)="page.set(page()+1)">Next<app-icon name="right"/></button>
                 </div>
-                <span class="clock"><span class="mobile-label">Exercise time </span><time>{{row.clock_xt | xt}}</time><span class="mobile-label"> UTC</span></span>
-                <span class="feed" [class.running]="item.running" [class.issue]="item.alert">{{item.state}}</span>
-                <div class="reports">
-                  @if(!item.open) { <span>Closed</span> }
-                  @else {
-                    <a [routerLink]="['/dt/exercises',row.id,'picture']" [queryParams]="{generation:row.generation}">
-                      <span class="sr-only">{{row.name}} reports </span>
-                      @if (item.incomplete) { Unavailable }
-                      @else if(item.stale || item.unreported){
-                        @if(item.stale){<span>{{item.stale}} stale</span>}
-                        @if(item.unreported){<span>{{item.unreported}} unreported</span>}
-                      } @else { No gaps }
-                    </a>
-                  }
-                </div>
-              </li>
-            }
-          </ul>
-          @if (visible().length>pageSize) {
-            <div class="paging">
-              <span>{{start()+1}}–{{end()}} of {{visible().length}}</span>
-              <div>
-                <button class="quiet" type="button" [disabled]="!page()" (click)="page.set(page()-1)">Previous</button>
-                <button class="quiet" type="button" [disabled]="end()===visible().length" (click)="page.set(page()+1)">Next</button>
               </div>
+            }
+          } @else {
+            <div class="blank">
+              <app-icon name="search"/>
+              <h3>{{query().trim() || domain()?'No matching exercises':filter()==='running'?'No feeds running':filter()==='review'?'No exercises need review':'No open exercises'}}</h3>
+              <p>Clear the filter to see all your assignments.</p>
             </div>
           }
-        } @else {
-          <div class="blank">
-            <h3>{{filter()==='running'?'No feeds running':filter()==='review'?'No exercises need review':'No matching exercises'}}</h3>
-            <p>Choose another filter to see more exercises.</p>
-          </div>
-        }
+        </div>
       </section>
       <div class="insights">
-        <section class="panel" aria-labelledby="quality">
-          <h2 id="quality">Report quality</h2>
-          <p>Across all open exercises</p>
-          <dl>
-            <div><dt>Stale records</dt><dd>{{stats.stale ?? 'Unknown'}}</dd></div>
-            <div><dt>Unreported records</dt><dd>{{stats.unreported ?? 'Unknown'}}</dd></div>
-            <div><dt>Feed alerts</dt><dd>{{stats.alerts}}</dd></div>
-          </dl>
-          <p class="hint">Needs review includes feed alerts and missing, stale or unverified data.</p>
-        </section>
         <section class="panel" aria-labelledby="domain-heading">
           <h2 id="domain-heading">Exercises by domain</h2>
           <p>Choose a domain to filter activity.</p>
-          @for (group of stats.groups; track group.id) {
-            <button type="button" class="domain" aria-controls="activity" [attr.aria-pressed]="domain()===group.id"
-              (click)="chooseDomain(group.id)">
-              <span>{{group.label}}</span><strong>{{group.count}}</strong>
-              <progress aria-hidden="true" [value]="group.count" [max]="stats.total"></progress>
-            </button>
-          }
+          <div class="breakdown">
+            <div class="ring" aria-hidden="true" [style.background-image]="ring()">
+              <strong>{{stats.total}}</strong>Total
+            </div>
+            <div class="legend">
+              @for (group of stats.groups; track group.id) {
+                <button type="button" class="domain" aria-controls="activity" [attr.aria-pressed]="domain()===group.id"
+                  (click)="chooseDomain(group.id)" [style.--marker]="colors[group.id]">
+                  <span>{{group.label}}</span><strong>{{group.count}}</strong>
+                </button>
+              }
+            </div>
+          </div>
+        </section>
+        <section class="panel quality" aria-labelledby="quality">
+          <h2 id="quality">Report quality</h2>
+          @if (stats.open) {
+            <div class="health" [class.warn]="stats.review">
+              <app-icon [name]="stats.review?'alertCircle':'checkCircle'"/>
+              <strong>{{stats.open - stats.review}} of {{stats.open}} open {{stats.open===1?'exercise':'exercises'}} clear</strong>
+            </div>
+          } @else { <p>No open exercises to check.</p> }
+          <dl>
+            <div><dt><app-icon name="clock"/>Stale records</dt><dd>{{stats.stale ?? 'Unknown'}}</dd></div>
+            <div><dt><app-icon name="layers"/>Unreported records</dt><dd>{{stats.unreported ?? 'Unknown'}}</dd></div>
+            <div><dt><app-icon name="pulse"/>Feed alerts</dt><dd>{{stats.alerts}}</dd></div>
+          </dl>
+          <p class="hint">Needs review includes feed alerts and missing, stale or unverified data.</p>
         </section>
       </div>
     </div>
