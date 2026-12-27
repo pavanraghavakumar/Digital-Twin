@@ -156,8 +156,9 @@ def test_repeated_subject_uses_bounded_lookups_and_preserves_every_version(demo,
     lookups = []
 
     @contextmanager
-    def trace(path, pool=None):
-        with opened(path, pool) as db:
+    def trace(path, pool=None, *, bulk=False):
+        with opened(path, pool, bulk=bulk) as db:
+            assert bulk and db.execute("PRAGMA cache_size").fetchone()[0] == -16384
 
             def count(sql):
                 if sql.lstrip().upper().startswith("SELECT") and any(

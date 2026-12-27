@@ -112,7 +112,7 @@ def admission(request, *, timeout=12.0):
             WRITERS.notify_all()
 
 
-def _prepare(main_path, stack, pool=None):
+def _prepare(main_path, stack, pool=None, *, bulk=False):
     path = path_for(main_path)
     if path.is_symlink() or path.resolve() == Path(main_path).resolve():
         raise Problem(503, "INFORMATION_STORAGE", "Check the independent information store.")
@@ -127,13 +127,17 @@ def _prepare(main_path, stack, pool=None):
     elif version != 2:
         raise Problem(503, "INFORMATION_STORAGE", "Unsupported information store revision.")
     db.execute("PRAGMA journal_size_limit=16777216")
-    if pool is not None:
+    if bulk:
+        # Consecutive large submissions can keep their working set. Shrinking
+        # and immediately growing the cache again evicts warm index pages.
+        db.execute("PRAGMA cache_size=-16384")
+    elif pool is not None:
         db.execute("PRAGMA cache_size=-2000")
     return db
 
 
 @contextmanager
-def opened(main_path, pool=None):
+def opened(main_path, pool=None, *, bulk=False):
     # Simultaneous first readers can race to switch an empty journal to WAL.
     # SQLite may return BUSY immediately during that transition, even with a
     # busy timeout. Discard the connection and retry setup only. Never replay
@@ -143,7 +147,7 @@ def opened(main_path, pool=None):
     while True:
         try:
             with ExitStack() as setup:
-                db = _prepare(main_path, setup, pool)
+                db = _prepare(main_path, setup, pool, bulk=bulk)
                 lease = setup.pop_all()
             break
         except sqlite3.OperationalError as exc:
@@ -159,9 +163,9 @@ def opened(main_path, pool=None):
         yield db
 
 
-def request_journal(request):
+def request_journal(request, *, bulk=False):
     pool = request.scope.get("state", {}).get("information_journal")
-    return opened(request.app.state.db_path, pool)
+    return opened(request.app.state.db_path, pool, bulk=bulk)
 
 
 def authorise(main, request, xid, permission=READ, *, touch=False):
@@ -284,7 +288,8 @@ def write(request, xid, permission, topic, body, callback, guard=None):
         if not key.strip() or len(key) > 128:
             raise invalid("Idempotency-Key", "Provide a unique request key.")
         try:
-            with admission(request), request_journal(request) as db:
+            bulk = len(payload.get("reports", ())) >= 100
+            with admission(request), request_journal(request, bulk=bulk) as db:
                 if authorise(main, request, xid, permission) != scope:
                     raise missing()
                 db.execute("PRAGMA busy_timeout=1500")
@@ -296,9 +301,6 @@ def write(request, xid, permission, topic, body, callback, guard=None):
                     # Keep a foreground fallback close to the existing 16 MiB
                     # journal reuse limit. This never changes synchronous=FULL.
                     db.execute("PRAGMA wal_autocheckpoint=4000")
-                # A bulk upload may temporarily need a larger connection-local page cache.
-                if len(payload.get("reports", ())) >= 100:
-                    db.execute("PRAGMA cache_size=-16384")
                 db.execute("BEGIN IMMEDIATE")
                 try:
                     j = Journal(db, main, request, scope, payload=payload)

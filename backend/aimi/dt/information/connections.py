@@ -3,10 +3,11 @@
 import logging
 import sqlite3
 import stat
+import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager, closing, contextmanager
 from pathlib import Path
-from threading import Lock
+from threading import Condition, Lock
 
 from aimi.core.db import StorageError, connect
 
@@ -71,10 +72,14 @@ class JournalConnections(StoreConnections):
 
     def __init__(self, path):
         super().__init__(path)
+        self.maintenance = StoreConnections(path)
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="information-checkpoint")
         self.work = 0
         self.pending = None
         self.stopping = False
+        self.changed = Condition(self.lock)
+        self.last_commit = 0
+        self.bulk = False
 
     def after_commit(self, changes):
         # Never build an unbounded maintenance queue. A slow checkpoint,
@@ -83,6 +88,10 @@ class JournalConnections(StoreConnections):
         with self.lock:
             if self.stopping:
                 return
+            self.last_commit = time.monotonic()
+            if changes >= 100:
+                self.bulk = True
+                self.changed.notify()
             self.work = min(16, self.work + max(1, changes))
             if self.work < 16 or (self.pending is not None and not self.pending.done()):
                 return
@@ -94,8 +103,22 @@ class JournalConnections(StoreConnections):
                 self.work = 0
 
     def _checkpoint(self):
+        # Small interactive writes tend to arrive in bursts. Give them 150 ms
+        # to settle, but cap the delay at one second even under continuous
+        # traffic. Bulk uploads, shutdown and SQLite's own fallback do not wait.
+        with self.changed:
+            deadline = time.monotonic() + 1
+            while not self.stopping and not self.bulk:
+                delay = min(self.last_commit + 0.15, deadline) - time.monotonic()
+                if delay <= 0:
+                    break
+                self.changed.wait(delay)
+            self.bulk = False
+            self.work = 0
         try:
-            with self.borrow() as db:
+            # Never take the only warm writer handle out of circulation while
+            # copying WAL pages. This lease also rechecks the file identity.
+            with self.maintenance.borrow() as db:
                 # PASSIVE never waits for a reader to release its snapshot.
                 # Any pages still pinned can be copied during a later pass.
                 return db.execute("PRAGMA wal_checkpoint(PASSIVE)").fetchone()
@@ -106,7 +129,9 @@ class JournalConnections(StoreConnections):
     def close(self):
         with self.lock:
             self.stopping = True
+            self.changed.notify()
         self.executor.shutdown(wait=True, cancel_futures=True)
+        self.maintenance.close()
         super().close()
 
 

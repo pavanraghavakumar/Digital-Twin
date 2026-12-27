@@ -1,6 +1,11 @@
 name: Information and recovery trials
 on:
   workflow_dispatch:
+    inputs:
+      endurance:
+        description: Also run the 30-minute mixed workload on a separate machine
+        type: boolean
+        default: false
 permissions:
   contents: read
 
@@ -8,7 +13,11 @@ jobs:
   measure:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        trial: ${{ fromJSON(inputs.endurance && '["measurements","endurance"]' || '["measurements"]') }}
     env:
       PYTHONUTF8: "1"
       NG_CLI_ANALYTICS: "false"
@@ -38,6 +47,7 @@ jobs:
           Set-Content measurements/revision.txt $env:GITHUB_SHA
           "PYTHONPATH=$PWD\backend;$PWD\tools" >> $env:GITHUB_ENV
       - name: Measure Chrome and Edge sequentially
+        if: matrix.trial == 'measurements'
         env:
           AIMI_PROFILE_SYNC: "1"
           AIMI_PROFILE_SAMPLES: "250"
@@ -66,7 +76,7 @@ jobs:
           }
           if ($failed.Count) { throw "Strict synchronization checks failed for $failed" }
       - name: Reconcile 100100 entities and measure one minute of offered load
-        if: "!cancelled() && steps.build.outcome == 'success'"
+        if: "!cancelled() && steps.build.outcome == 'success' && matrix.trial == 'measurements'"
         shell: pwsh
         run: |
           backend/.venv/Scripts/python.exe tools/scale_information.py --entities 100100 --restart-midway --burst --seconds 60 --out artifacts/capacity.json
@@ -78,19 +88,40 @@ jobs:
           "$($data.burst.durable) of $($data.burst.scheduled) scheduled. Rate including drain $($data.burst.durable_per_second) per second." >> $env:GITHUB_STEP_SUMMARY
           if (!$data.burst.met_offered_rate) { throw 'The offered rate was not sustained' }
       - name: Rehearse signed installation and encrypted recovery
-        if: "!cancelled() && steps.build.outcome == 'success'"
+        if: "!cancelled() && steps.build.outcome == 'success' && matrix.trial == 'measurements'"
         shell: pwsh
         run: |
+          # uv sync can install from a lock without populating the registry
+          # metadata needed by a fresh offline target. Prime the builder only.
+          $requirements = Join-Path $env:RUNNER_TEMP 'offline-locked.txt'
+          $target = Join-Path $env:RUNNER_TEMP 'build-cache-primer'
+          uv export --directory backend --locked --offline --no-dev --no-emit-project -o $requirements > $null
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          uv pip install --python backend/.venv/Scripts/python.exe --require-hashes --link-mode copy --target $target -r $requirements
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # The rehearsal still prepares from the offline cache and gives the
+          # disconnected client empty caches, no network and no builder key.
           $scratch = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'private-restore')
           backend/.venv/Scripts/python.exe tools/rehearse_disconnected.py $scratch.FullName > artifacts/recovery.json
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $data = Get-Content -Raw artifacts/recovery.json | ConvertFrom-Json
           if ($data.verified_stores -ne 2 -or $data.unexpected_socket_denials -ne 0) { throw 'Incomplete recovery check' }
           Copy-Item -LiteralPath artifacts/recovery.json -Destination measurements/recovery.json
+      - name: Run 30 minutes of paired submissions, conflict checks and a restart
+        if: matrix.trial == 'endurance'
+        shell: pwsh
+        run: |
+          backend/.venv/Scripts/python.exe tools/soak_information.py --seconds 1800 --out artifacts/endurance.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $data = Get-Content -Raw artifacts/endurance.json | ConvertFrom-Json
+          if (!$data.reopened -or $data.verified_receipts -ne 90000 -or $data.replayed -ne 25) { throw 'Incomplete mixed intake or recovery evidence' }
+          Copy-Item -LiteralPath artifacts/endurance.json -Destination measurements/endurance.json
+          "### Mixed endurance" >> $env:GITHUB_STEP_SUMMARY
+          "$($data.verified_receipts) verified after restart. Late cycles $($data.late_cycles). HTTP retries $($data.retries)." >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         if: "!cancelled() && steps.build.outcome == 'success'"
         with:
-          name: information-measurements
+          name: information-${{ matrix.trial }}
           path: measurements/
           if-no-files-found: error
           retention-days: 14

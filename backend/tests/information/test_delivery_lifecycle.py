@@ -78,6 +78,52 @@ def test_passive_copy_keeps_full_commits_and_pinned_snapshots(tmp_path):
         assert reopened.execute("SELECT id FROM probe").fetchone()[0] == 1
 
 
+@pytest.mark.skipif(sqlite3.threadsafety != 3, reason="Serialized SQLite only")
+def test_checkpoint_does_not_take_the_warm_writer_or_evict_the_next_bulk_cache(tmp_path):
+    main = tmp_path / "primary.sqlite"
+    with closing(JournalConnections(storage.path_for(main))) as journal:
+        with storage.opened(main, journal, bulk=True) as first:
+            first.execute("CREATE TABLE probe(id INTEGER)")
+            first.execute("INSERT INTO probe VALUES(1)")
+            assert first.execute("PRAGMA cache_size").fetchone()[0] == -16384
+            trace = []
+            first.set_trace_callback(trace.append)
+        journal.after_commit(16)
+        # An arriving upload also wakes a waiting small-write checkpoint.
+        journal.after_commit(1000)
+        assert journal.pending.result(timeout=5)[0] == 0
+        assert journal.maintenance.idle[0][1] is not first
+        with storage.opened(main, journal, bulk=True) as second:
+            assert first is second
+            assert second.execute("PRAGMA cache_size").fetchone()[0] == -16384
+            assert not any("cache_size=-2000" in q or "wal_checkpoint" in q for q in trace)
+            check_pragmas(second)
+        with storage.opened(main, journal) as normal:
+            assert normal.execute("PRAGMA cache_size").fetchone()[0] == -2000
+    assert journal.maintenance.closed and not journal.maintenance.idle
+
+
+def test_small_checkpoint_has_a_finite_deadline_even_for_a_continuous_stream(tmp_path, monkeypatch):
+    from aimi.dt.information import connections
+
+    with closing(JournalConnections(tmp_path / "missing.sqlite3")) as journal:
+        clock = [1.0]
+        journal.last_commit = clock[0]
+        waits = []
+
+        def more_data(delay):
+            assert 0 < delay <= 0.151 and len(waits) < 10
+            waits.append(delay)
+            clock[0] += delay
+            journal.last_commit = clock[0]
+
+        with monkeypatch.context() as patch:
+            patch.setattr(connections, "time", type("Clock", (), {"monotonic": lambda: clock[0]}))
+            patch.setattr(journal.changed, "wait", more_data)
+            assert journal._checkpoint() is None
+        assert sum(waits) == pytest.approx(1.0)
+
+
 def test_checkpoint_work_is_bounded_and_unavailable_worker_cannot_fail_commit(tmp_path, monkeypatch, caplog):
     proceed = Event()
     with closing(JournalConnections(tmp_path / "missing.sqlite3")) as journal:
