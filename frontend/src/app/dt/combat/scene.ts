@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {canvasViewport} from '../../shared/webgl-viewport';
 import { craft } from '../encounters/models';
 import { separateLabels, sightlines, vehicleLabel } from './framing';
 import { valleySurface } from './ground-detail';
@@ -238,6 +239,7 @@ export class CombatScene {
     const w=Math.max(this.canvas.clientWidth,1),h=Math.max(this.canvas.clientHeight,1);
     this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5,(this.light?720:2048)/Math.max(w,h)));
     this.renderer.setSize(w,h,false);
+    canvasViewport(this.renderer);
     this.camera.aspect=w/h;
     this.camera.updateProjectionMatrix();
     if(!this.manual) this.view(this.mode);

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {canvasViewport} from '../../shared/webgl-viewport';
 import { renderContext } from '../render-context';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { airborne, naval, pose, sea, seedOf, terrain, town, trajectory, water, type Simulation } from './battles';
@@ -109,6 +110,7 @@ export class Viewer {
     this.lens.aspect=w/h;this.lens.updateProjectionMatrix();
     if(this.renderer){
       this.renderer.setDrawingBufferSize(w,h,ratio);
+      canvasViewport(this.renderer);
     }else{this.canvas.width=w;this.canvas.height=h;}
     this.dirty=true;
   }

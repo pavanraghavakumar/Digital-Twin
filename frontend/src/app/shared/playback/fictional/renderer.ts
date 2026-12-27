@@ -1,5 +1,6 @@
 /** Offline, instanced 3D stage. All animation is an absolute sample of the shared player cursor. */
 import * as T from 'three';
+import {canvasViewport} from '../../webgl-viewport';
 import type { Frame, Instance, Piece } from './story';
 
 export interface ScreenName {label:string;x:number;y:number;kind:string}
@@ -130,6 +131,7 @@ export class BasinRenderer {
     const width=Math.max(1,this.surface.clientWidth),height=Math.max(1,this.surface.clientHeight);
     if(this.width!==width||this.height!==height){
       this.width=width;this.height=height;this.gl.setSize(width,height,false);
+      canvasViewport(this.gl);
     }
     const [x,y,span]=frame.camera;
     const aspect=width/height;

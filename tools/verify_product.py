@@ -128,7 +128,13 @@ def scenes():
         for stage in ("before", "after"):
             png = (folder / f"{stage}-{name}").read_bytes()
             assert png.startswith(b"\x89PNG\r\n\x1a\n") and struct.unpack(">II", png[16:24]) == (774, 485)
-    data = load("scene-cycles-be3ee17")
+    print(len(names), "matched image pairs")
+    for trial in ("scene-cycles-be3ee17", "scene-cycles-fcbe4aa", "scene-cycles-viewport"):
+        check_scene_cycles(trial)
+
+
+def check_scene_cycles(trial):
+    data = load(trial)
     cycles = data["cycles"]
     assert not data["errors"] and len(cycles) == 4
     counts = []
@@ -144,8 +150,7 @@ def scenes():
             counts.append(visit["within_budget"])
     growth = 100 * (cycles[-1]["heap"] / cycles[1]["heap"] - 1)
     print(
-        len(names),
-        "image pairs,",
+        trial,
         sum(counts),
         "of 720 intervals in budget,",
         round(growth, 2),
@@ -156,7 +161,9 @@ def scenes():
 def integrated():
     # Keep failed attempts as separate trials. Never turn a good percentile
     # into an assertion that every subscriber met the deadline.
-    for label, trials in (("before", 20), ("notify", 20), ("directory", 20), ("repeat", 100)):
+    for label, trials in (
+        ("before", 20), ("notify", 20), ("directory", 20), ("repeat", 100), ("viewport", 100),
+    ):
         name = f"information-latency-flow-{label}"
         profile(name)
         data = load(name)

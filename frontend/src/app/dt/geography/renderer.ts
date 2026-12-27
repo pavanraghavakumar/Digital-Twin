@@ -1,6 +1,7 @@
 /** Local-only procedural geometry. One canvas, one shared geometry pool and a second minimap viewport. */
 import { drop, environment, normal, rotorTime, type Appearance } from './environment';
 import * as T from 'three';
+import {canvasViewport} from '../../shared/webgl-viewport';
 import type {Detail, Part, Point, Pose, Preset, Visual} from './playback';
 import { CameraGesture, focusFrame, mapInset, modelCentre, overview, sceneLens } from './viewport';
 import { AdaptiveDetail, assignDetails, limits, type Metrics } from './quality';
@@ -425,11 +426,11 @@ export class YardRenderer {
       mesh.boundingSphere=null;
     }
     gl.info.reset();
-    gl.setScissorTest(false);gl.setViewport(0,0,this.width,this.height);
+    gl.setScissorTest(false);canvasViewport(gl);
     gl.clear();gl.render(this.world,this.camera);
     const {w,h,x,y}=mapInset(this.width);
     Object.assign(this.panel,{x,y,w,h});
-    gl.setScissorTest(true);gl.setScissor(x,y,w,h);gl.setViewport(x,y,w,h);
+    gl.setScissorTest(true);canvasViewport(gl,{x,y,w,h});
     gl.clear();gl.render(this.inset,this.map);gl.setScissorTest(false);
     const renderBytes=this.canvas.width*this.canvas.height*8*4;
     const metrics:Metrics={preset:this.quality.preset,calls:gl.info.render.calls,triangles:gl.info.render.triangles,

@@ -68,6 +68,23 @@ test('planner sidebar opens 3D combat, plays two turns and reviews a previous re
   await nav.getByRole('link',{name:'Exercises',exact:true}).click();
   await page.locator('.exercise-row').filter({hasText:'Glass Yard'}).getByRole('link',{name:'Training areas'}).click();
   await expect(page.getByRole('img',{name:/Interactive local 3D/})).toBeVisible();
+  // The mobile link must follow the newly selected exercise. Opening the
+  // previous exercise or the unscoped gallery would lose scoped results.
+  const yard=new URL(page.url());
+  expect(yard.pathname).toMatch(/^\/dt\/exercises\/[^/]+\/geography$/);
+  const generation=yard.searchParams.get('generation');
+  expect(generation).toBeTruthy();
+  await button('Open navigation').click();
+  const gallery=nav.getByRole('link',{name:'3D Combat',exact:true});
+  await expect(gallery).toBeVisible();
+  await gallery.focus();
+  await expect(gallery).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(url=>url.origin===yard.origin &&
+    url.pathname===yard.pathname.replace(/\/geography$/,'/combat') &&
+    url.searchParams.get('generation')===generation);
+  await expect(page.locator('app-combat .choice:enabled').first()).toBeVisible();
+  await expect(page.locator('app-combat .history button')).toHaveCount(0);
   expect(errors).toEqual([]);
   expect(writes).toEqual([]);
 });

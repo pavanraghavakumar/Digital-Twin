@@ -1,7 +1,7 @@
 {
-  "started_utc": "2026-12-27T12:12:31.144334+00:00",
-  "finished_utc": "2026-12-27T12:13:52.213021+00:00",
-  "release_manifest_sha256": "73c4a81486c9a51db84a55aaea8411411f705c5ad61de7981bad8fa97b6c6998",
+  "started_utc": "2026-12-27T12:40:53.260745+00:00",
+  "finished_utc": "2026-12-27T12:42:09.560749+00:00",
+  "release_manifest_sha256": "73c47800c903e3182c9cbcec0a2b7b4df0307f86a16607175d95d19d5d6c0a68",
   "signed_files": 1680,
   "schema": "v24_analysis",
   "verified_stores": 2,
@@ -11,8 +11,8 @@
     "feed": "paused",
     "routes": 120,
     "assets": 113,
-    "entry_sha256": "fa14dd07da599579c8fa10cd59392840526f948a5d1276197bf5b3c14bcd3233",
-    "assets_sha256": "f21f0dbddb1ec20588e9c55913fc780d999bba4f88a26d91a7d02aa347b5baf0"
+    "entry_sha256": "48769fdedc1d48c10762d1a933f3cc2e2b6e57fa1274580e240afaa1c6155bda",
+    "assets_sha256": "af736fd8122bf210396bc14fa8b0dad655a1369bf405e99bc34fa859c2f26c84"
   },
   "records": 12,
   "sequence": 13,

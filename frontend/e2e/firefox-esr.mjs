@@ -236,9 +236,24 @@ try {
       await checkLayout();
       assert.equal(await run("return document.querySelector('app-geography .actions select').value"), '1');
       await openNavigation();
-      await run("document.querySelector('nav.areas a[href=\"/dt/combat\"]').focus()");
+      // A selected exercise must carry its generation into the gallery.
+      // Looking for the unscoped route would miss the real workspace link.
+      const sceneUrl = new URL(await run('return location.href'));
+      const combat = "document.querySelector('nav.areas a[aria-label=\"3D Combat\"]')";
+      await waitFor(combat + '?.getClientRects().length');
+      const target = new URL(await run('return ' + combat + '.href'));
+      assert.equal(target.origin, sceneUrl.origin);
+      assert.match(sceneUrl.pathname, /^\/dt\/exercises\/[^/]+\/geography$/);
+      assert.equal(target.pathname, sceneUrl.pathname.replace(/\/geography$/, '/combat'));
+      const generation = sceneUrl.searchParams.get('generation');
+      assert(generation);
+      assert.deepEqual(target.searchParams.getAll('generation'), [generation]);
+      await run(combat + '.focus()');
+      assert(await run('return document.activeElement === ' + combat), '3D Combat did not receive focus');
       await press('\uE007');
       await waitFor("document.querySelector('app-combat .choice:enabled')");
+      assert.equal(await run('return location.pathname'), target.pathname);
+      assert.equal(await run("return new URL(location.href).searchParams.get('generation')"), generation);
       await checkLayout();
       await run("document.querySelector('app-combat summary').focus()");
       await press('\uE007');

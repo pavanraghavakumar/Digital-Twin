@@ -8,6 +8,15 @@ describe('local 3D rendering profile',()=>{
   });
   const canvas=(getContext:unknown)=>({getContext} as HTMLCanvasElement);
 
+  it('uses the standard renderer when informative and still detects a masked software device',()=>{
+    const gl={...adapter('llvmpipe'),RENDERER:2,getExtension:vi.fn(()=>({UNMASKED_RENDERER_WEBGL:1}))};
+    expect(renderContext(canvas(()=>gl))?.light).toBe(true);
+    expect(gl.getExtension).not.toHaveBeenCalled();
+    gl.getParameter.mockReturnValueOnce('WebKit WebGL');
+    expect(renderContext(canvas(()=>gl))?.light).toBe(true);
+    expect(gl.getExtension).toHaveBeenCalledWith('WEBGL_debug_renderer_info');
+  });
+
   it('preserves full detail when accelerated WebGL is available, including private browsers',()=>{
     for(const name of ['Hardware graphics',null]){
       const gl=adapter(name),getContext=vi.fn(()=>gl);

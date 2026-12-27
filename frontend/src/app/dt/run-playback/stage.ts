@@ -1,6 +1,7 @@
 import { AmbientLight, BoxGeometry, Color, CylinderGeometry, DirectionalLight, Group, Mesh,
   MeshStandardMaterial, OrthographicCamera, Scene, SphereGeometry, WebGLRenderer } from 'three';
 import type { Projection } from './projection';
+import {canvasViewport} from '../../shared/webgl-viewport';
 
 /** Generic station diagrams only. No coordinates or movement here represent ground observations. */
 export class ProjectedStage {
@@ -70,7 +71,9 @@ export class ProjectedStage {
     const half=Math.max(4.6,(this.teams.length*2.35+1.3)/aspect);
     this.camera.left=-half*aspect;this.camera.right=half*aspect;this.camera.top=half;this.camera.bottom=-half;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(width,height,false);this.renderer.render(this.scene,this.camera);
+    this.renderer.setSize(width,height,false);
+    canvasViewport(this.renderer);
+    this.renderer.render(this.scene,this.camera);
   }
   render(rows:Projection[]){
     this.teams.forEach((team,i)=>{
