@@ -315,7 +315,13 @@ export class AnalysisPageComponent {
       head?{kind:'headcount',people:v}:{kind:'duration',code:this.activity,minutes:v}
     ]}))}:{name,seed:this.seed,count:this.count,ranges:[range]};
     this.submit.run(this.api.post<CreateCaseSetResponse>(fixed?'/case-sets':'/case-sets/sample',body),result=>{
-      this.sets.refresh();this.caseId=result.id;this.caseName='';this.message='Case set saved. All selected options will use the same realised inputs.';
+      // The scoped create response already contains the committed cases. Keep
+      // them selectable while the full, possibly paginated, list is in flight.
+      this.sets.value.update(sets=>[...(sets??[]).filter(s=>s.id!==result.id),result]);
+      this.caseId=result.id;
+      this.caseName='';
+      this.sets.refresh();
+      this.message='Case set saved. All selected options will use the same realised inputs.';
     });
   }
   launch(type:Study){

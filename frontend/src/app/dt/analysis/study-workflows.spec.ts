@@ -138,6 +138,44 @@ describe('study setup, recovery and access',()=>{
     expect(component.catalogue.problem()?.code).toBe('INVALID_RESPONSE');
     expect(host.querySelector('app-run-inputs')).toBeNull();
   });
+  it('starts the new study from the saved response while its directory refresh is pending',()=>{
+    const {component,fixture,post,get}=workspace({query:entry});
+    const original=component.currentSet()!;
+    const saved={...original,id:'draws',name:'New draws',count:12,method:'seeded' as const,generation:'g'};
+    const refresh=new Subject<{items:(typeof original)[];next_cursor:null;total:number;generation:string}>();
+    get.mockReturnValueOnce(refresh);
+    post.mockReturnValueOnce(of(saved)).mockReturnValueOnce(new Subject());
+    Object.assign(component,{caseName:saved.name,caseMode:'sample',activity:'INSPECT',count:12});
+    component.create();
+    fixture.detectChanges();
+    expect(component.sets.busy()).toBe(true);
+    expect(component.currentSet()).toEqual(saved);
+    expect(component.message).toContain('Case set saved');
+    component.launch('batches');
+    expect(post).toHaveBeenLastCalledWith('/batches',expect.objectContaining({case_set_id:'draws'}));
+    // Completing the read must preserve a subsequent operator selection.
+    component.caseId=original.id;
+    refresh.next({items:[saved,original],next_cursor:null,total:2,generation:'g'});
+    refresh.complete();
+    fixture.detectChanges();
+    expect(component.currentSet()).toEqual(original);
+    expect(component.sets.value()?.map(item=>item.id)).toEqual(['draws',original.id]);
+  });
+  it('never submits a saved set after access to its directory is denied',()=>{
+    const {component,post,get,fixture,host}=workspace({query:entry});
+    const saved={...component.currentSet()!,id:'new',name:'New cases',generation:'g'};
+    get.mockReturnValueOnce(throwError(()=>new HttpErrorResponse({status:403})));
+    post.mockReturnValueOnce(of(saved));
+    Object.assign(component,{caseName:saved.name,activity:'INSPECT'});
+    component.create();
+    fixture.detectChanges();
+    expect(component.sets.state()).toBe('denied');
+    expect(component.currentSet()).toBeUndefined();
+    const run=Array.from(host.querySelectorAll('button')).find(button=>button.textContent?.trim()==='Run paired cases');
+    expect(run?.disabled).toBe(true);
+    component.launch('batches');
+    expect(post).toHaveBeenCalledTimes(1);
+  });
   it('keeps invalid case distributions and unsafe seeds out of the request',()=>{
     const {component,post}=workspace();
     Object.assign(component,{caseName:'Samples',caseMode:'sample',activity:'INSPECT'});

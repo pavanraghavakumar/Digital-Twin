@@ -365,8 +365,8 @@
           </details>
         }
         <div class="actions">
-          <button class="primary" [disabled]="submit.busy()||!input()||!caseId||!selected.length" (click)="launch('batches')">Run paired cases</button>
-          <button class="quiet" [disabled]="submit.busy()||!input()||!caseId||selected.length<2" (click)="launch('recommendations')">Get local AI recommendation</button>
+          <button class="primary" [disabled]="submit.busy()||!input()||!currentSet()||!selected.length" (click)="launch('batches')">Run paired cases</button>
+          <button class="quiet" [disabled]="submit.busy()||!input()||!currentSet()||selected.length<2" (click)="launch('recommendations')">Get local AI recommendation</button>
         </div>
         <p class="secondary">The local model learns from simulated examples. Scores are unvalidated for real operations. Approval stays with the decision owner.</p>
       </section>
