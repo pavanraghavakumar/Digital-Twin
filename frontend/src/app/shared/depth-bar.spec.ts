@@ -15,18 +15,20 @@ describe('projected chart bars',()=>{
     for(const max of [0,-1,NaN,Infinity]) expect(barPercent(1,max)).toBe(0);
   });
 
-  it('preserves the front face width when toggled and removes all filled faces at zero',()=>{
+  it('scales the front face after an update and removes all filled faces at zero',()=>{
     const fixture=TestBed.createComponent(DepthBarComponent);
     const host:HTMLElement=fixture.nativeElement;
     fixture.componentRef.setInput('value',25);
     fixture.detectChanges();
     expect(host.getAttribute('aria-hidden')).toBe('true');
-    expect(host.classList.contains('flat')).toBe(false);
+    expect(host.querySelector('button')).toBeNull();
     expect(host.querySelector<HTMLElement>('.measure')?.style.width).toBe('25%');
-    fixture.componentRef.setInput('flat',true);
+    fixture.componentRef.setInput('max',50);
     fixture.detectChanges();
-    expect(host.classList.contains('flat')).toBe(true);
-    expect(host.querySelector<HTMLElement>('.measure')?.style.width).toBe('25%');
+    expect(host.querySelector<HTMLElement>('.measure')?.style.width).toBe('50%');
+    fixture.componentRef.setInput('value',50);
+    fixture.detectChanges();
+    expect(host.querySelector<HTMLElement>('.measure')?.style.width).toBe('100%');
     fixture.componentRef.setInput('value',0);
     fixture.detectChanges();
     expect(host.querySelector('.measure')).toBeNull();

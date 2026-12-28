@@ -1,16 +1,11 @@
 import { Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import type { ECharts } from 'echarts/core';
 import type { Fixture } from '../core/openapi';
-import { ChartModeComponent } from './chart-mode';
 
 @Component({
   selector: 'app-effort-chart',
-  imports: [ChartModeComponent],
   styles: `
-    .effort-heading {
-      display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
-      gap:8px 16px; padding:14px clamp(14px,2vw,22px) 0;
-    }
+    .effort-heading { padding:14px clamp(14px,2vw,22px) 0; }
     .effort-heading h3 { margin:0; font-size:16px; font-weight:600; }
     .effort-heading p { font-size:13px; color:var(--muted); }
     .stamp { margin-inline:clamp(14px,2vw,22px); }
@@ -18,11 +13,8 @@ import { ChartModeComponent } from './chart-mode';
   template: `
     @if (visible().length && !message()) {
       <div class="effort-heading">
-        <div>
-          <h3>Staff effort</h3>
-          <p>{{ visible().length }} of {{ records().length }} records on this page have a value</p>
-        </div>
-        <app-chart-mode label="Staff effort view" [(flat)]="flatCharts"/>
+        <h3>Staff effort</h3>
+        <p>{{ visible().length }} of {{ records().length }} records on this page have a value</p>
       </div>
     }
     <div class="chart" #plot aria-hidden="true" [hidden]="!!message()" [style.height.px]="height()"></div>
@@ -37,7 +29,6 @@ import { ChartModeComponent } from './chart-mode';
 })
 export class EffortChartComponent {
   readonly records = input.required<Fixture[]>();
-  readonly flatCharts = signal(false);
   readonly visible = computed(() => this.records().filter(
     (row): row is Fixture & { staff_minutes: number } => row.staff_minutes !== null,
   ));
@@ -51,7 +42,6 @@ export class EffortChartComponent {
     destroy.onDestroy(() => { observer.disconnect(); this.chart?.dispose(); });
     effect((cleanup) => {
       const rows = this.visible();
-      const depth = !this.flatCharts();
       const target = this.plot().nativeElement;
       observer.disconnect();
       this.chart?.dispose();
@@ -62,7 +52,7 @@ export class EffortChartComponent {
       cleanup(() => { obsolete = true; });
       void import('./plot').then(({ createPlot }) => {
         if (obsolete || destroy.destroyed) return;
-        this.chart = createPlot(target, rows, depth);
+        this.chart = createPlot(target, rows);
         observer.observe(target);
       }).catch(() => {
         if (!obsolete && !destroy.destroyed) this.message.set('The chart is unavailable. Select Table for the full list.');

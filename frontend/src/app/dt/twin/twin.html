@@ -37,10 +37,9 @@
             <strong>{{s.total}} {{s.total===1?'record':'records'}}</strong>
             <span [class.gap]="s.freshness['stale']">{{s.freshness['stale']}} stale</span>
             <span [class.gap]="s.freshness['unreported']">{{s.freshness['unreported']}} unreported</span>
-            @if(s.total){<app-chart-mode label="Availability view" [(flat)]="flat"/>}
           </div>
           @if(s.total){
-            <div class="availability-band" [class.projected]="!flat()" aria-hidden="true">
+            <div class="availability-band" aria-hidden="true">
               @for(state of states;track state[0]){
                 <span [attr.data-state]="state[0]" [style.flex-grow]="s.counts[state[0]]"></span>
               }

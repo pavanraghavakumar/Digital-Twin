@@ -43,12 +43,10 @@ test('Dashboard shows the assigned directory and keeps links within the current 
     await expect(field).toHaveCSS('outline-color',await field.evaluate(el=>getComputedStyle(el).borderColor));
   }
   await captureScreen(page,'status-focus');
-  const mode=root.getByRole('group',{name:'Dashboard charts view'});
+  await expect(root.getByRole('button',{name:/^[23]D$/})).toHaveCount(0);
   await expect(root.locator('.ring .surface')).toHaveCount(2);
-  await mode.getByRole('button',{name:'2D',exact:true}).click();
-  await expect(root.locator('.ring')).toHaveCSS('background-image',/conic-gradient/);
-  await mode.getByRole('button',{name:'3D',exact:true}).click();
-  await expect(root.locator('.ring .surface')).toHaveCount(2);
+  await expect(root.locator('.ring path[fill="url(#domain-side)"]')).toHaveCount(2);
+  await expect(root.locator('.ring')).toHaveCSS('background-image','none');
   await expect(status).toHaveValue('all');
   await status.selectOption('open');
   await expect(root.getByRole('button',{name:'Clear filter'})).toBeVisible();

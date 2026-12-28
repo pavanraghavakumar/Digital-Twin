@@ -80,7 +80,6 @@
         @switch (view) {
           @case ('activity') {
             <h2>{{ byAction() ? 'Events by action' : 'Events by UTC day' }}</h2>
-            <app-chart-mode label="Activity trends view" [(flat)]="flat"/>
             <label>Group by
               <select #bucket [value]="byAction() ? 'action' : 'day'" (change)="byAction.set(bucket.value==='action')">
                 <option value="day">UTC day</option>
@@ -119,7 +118,7 @@
                 <strong>{{ group.title }}</strong>
                 @switch (view) {
                   @case ('activity') {
-                    <app-depth-bar [value]="group.events.length" [max]="rows().length" [flat]="flat()"/>
+                    <app-depth-bar [value]="group.events.length" [max]="rows().length"/>
                   }
                   @case ('exercises') { <span>Generation · {{ group.generation || 'Not recorded' }}</span> }
                   @case ('actors') { <span>Roles · {{ group.roles.join(', ') || 'No recorded role' }}</span> }

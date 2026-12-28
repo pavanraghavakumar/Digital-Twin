@@ -170,18 +170,16 @@ for(const [index,[slug,domain]] of scenarios.entries()){
     await expect(study).toContainText('5 sampled readiness cases',{timeout:50_000});
     await expect(study).toContainText('95% interval');
     if(!index){
-      const mode=study.getByRole('group',{name:'Analysis view'});
+      await expect(study.getByRole('button',{name:/^[23]D$/})).toHaveCount(0);
       const graph=study.locator('app-depth-bar.frequency').first();
       await expect(graph).toBeVisible();
-      await expect(graph).not.toHaveClass(/flat/);
       await study.locator('details summary').filter({hasText:'Completion minutes'}).first().click();
-      await expect(study.locator('.bucket app-depth-bar').first()).toBeVisible();
+      const bucket=study.locator('.bucket app-depth-bar .measure').first();
+      await expect(bucket).toBeVisible();
+      expect(await bucket.evaluate(el=>['::before','::after'].every(face=>getComputedStyle(el,face).clipPath.startsWith('polygon(')))).toBe(true);
       await captureScreen(page,'collection-monte-carlo');
-      await mode.getByRole('button',{name:'2D',exact:true}).click();
-      await expect(graph).toHaveClass(/flat/);
       await expect(study.locator('.bucket meter').first()).toHaveAttribute('value',/.+/);
-      await mode.getByRole('button',{name:'3D',exact:true}).click();
-      await expect(graph).not.toHaveClass(/flat/);
+      await expect(graph).toBeVisible();
     }
     await link(study,'New study').click();
     await choose();

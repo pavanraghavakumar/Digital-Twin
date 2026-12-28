@@ -1,6 +1,5 @@
 import { ObjectiveOutcomePipe } from '../runs/objective';
-import { ChartModeComponent } from '../../shared/chart-mode';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
 import { toObservable, toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { auditTime, forkJoin, of, skip } from 'rxjs';
@@ -19,7 +18,7 @@ import { DtSimulationService } from '../runs/service';
 
 @Component({
   selector:'app-digital-twin', host:{class:'planning'},
-  imports:[ChartModeComponent,RouterLink, IconComponent, ObjectiveOutcomePipe,XtPipe, LabelPipe, EffortPipe, BasisLabelComponent, QueryStatusComponent, PlaybackLauncherComponent],
+  imports:[RouterLink, IconComponent, ObjectiveOutcomePipe,XtPipe, LabelPipe, EffortPipe, BasisLabelComponent, QueryStatusComponent, PlaybackLauncherComponent],
   templateUrl:'./twin.html', styleUrl:'./twin.css',
 })
 export class DigitalTwinPageComponent {
@@ -33,7 +32,6 @@ export class DigitalTwinPageComponent {
   private readonly params=toSignal(inject(ActivatedRoute).queryParamMap,{requireSync:true});
   readonly pinned=computed(()=>this.params().getAll('run'));
   readonly states=availability;
-  readonly flat=signal(false);
   readonly summary=new View(()=>this.picture.summary(),()=>'',true);
   readonly evidence=new View(()=>forkJoin({
     baselines:this.simulation.baselines(), runs:this.simulation.runs(),

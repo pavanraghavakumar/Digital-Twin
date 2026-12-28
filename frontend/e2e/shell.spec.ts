@@ -30,15 +30,21 @@ test('local health and API examples, keyboard, charts and focus restoration', as
   }
   await page.getByRole('button',{name:'Chart'}).click();
   await expect(page.locator('canvas')).toBeVisible();
-  const chart=page.getByRole('group',{name:'Staff effort view'});
-  await expect(chart.getByRole('button',{name:'3D',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByRole('button',{name:/^[23]D$/})).toHaveCount(0);
+  const effort=page.locator('app-effort-chart');
+  const canvas=effort.locator('canvas');
+  await expect(canvas).toHaveCount(1);
+  await expect(effort.locator('li').first()).toContainText('75 staff-minutes');
+  await expect(effort.locator('li').nth(1)).toContainText('120 staff-minutes');
+  // Verify that the projected end face is painted on the actual canvas.
+  await expect.poll(()=>canvas.evaluate((c:HTMLCanvasElement)=>{
+    const pixels=c.getContext('2d')!.getImageData(0,0,c.width,c.height).data;
+    for(let i=0;i<pixels.length;i+=4){
+      if(pixels[i]===6 && pixels[i+1]===71 && pixels[i+2]===102 && pixels[i+3]===255)return true;
+    }
+    return false;
+  })).toBe(true);
   await captureScreen(page,'staff-effort-3d');
-  const plotted=async()=>page.locator('canvas').first().evaluate((c:HTMLCanvasElement)=>c.toDataURL());
-  const projected=await plotted();
-  await chart.getByRole('button',{name:'2D',exact:true}).press('Enter');
-  await expect(chart.getByRole('button',{name:'2D',exact:true})).toHaveAttribute('aria-pressed','true');
-  await expect.poll(async()=>await plotted()!==projected).toBe(true);
-  await expect(page.locator('canvas')).toHaveCount(1);
   await page.getByRole('button',{name:'Table'}).click();
   await page.getByRole('button',{name:'Next'}).click();
   await expect(page.getByText('Contract example 006', { exact:true })).toBeVisible();

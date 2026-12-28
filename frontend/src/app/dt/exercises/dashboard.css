@@ -94,16 +94,12 @@ li.activity-row:is(:hover,:focus-within) { background:#f7fbff; }
 .insights .panel { padding:18px var(--pad); container-type:inline-size; }
 .breakdown { display:grid; grid-template-columns:40% 1fr; gap:5%; align-items:center; margin-top:12px; }
 .ring {
-  position:relative; isolation:isolate; border-radius:50%; aspect-ratio:1;
+  position:relative; isolation:isolate; aspect-ratio:240/214; padding-top:2%;
   display:grid; justify-items:center; align-content:center; color:var(--muted); font-size:13px;
-  width:100%; max-width:156px; justify-self:center;
+  width:100%; max-width:205px; justify-self:center;
 }
-.chart-header {display:flex; align-items:center; gap:6px 10px; justify-content:space-between; flex-wrap:wrap}
-.ring.projected {max-width:205px; aspect-ratio:240/214; padding-top:2%}
-.ring.projected strong {font-size:clamp(17px,6.6cqi,29px); line-height:1.1}
 .report-share {margin-top:12px; --bar-color:#097f72; --bar-height:10px}
-.ring:not(.projected)::before { content:""; position:absolute; inset:12%; border-radius:50%; background:white; z-index:-1; }
-.ring strong { color:var(--ink); font-size:28px; font-weight:650; line-height:1.2; letter-spacing:-.04em; }
+.ring strong { color:var(--ink); font-size:clamp(17px,6.6cqi,29px); font-weight:650; line-height:1.1; letter-spacing:-.04em; }
 .domain {
   display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; width:100%; text-align:start;
   padding:4px 5px; font-size:13px; line-height:1.35; background:transparent; font-weight:500; min-height:30px;
@@ -214,7 +210,7 @@ li.activity-row:is(:hover,:focus-within) { background:#f7fbff; }
 }
 @container (max-width:270px) {
   .breakdown { grid-template-columns:1fr; gap:10px; }
-  .ring, .ring.projected { max-width:148px; }
+  .ring { max-width:148px; }
 }
 @media (max-height:800px) and (min-width:1150px) {
   .banner { padding-block:13px; }
@@ -223,7 +219,7 @@ li.activity-row:is(:hover,:focus-within) { background:#f7fbff; }
   .metrics li { padding-block:11px; }
 }
 @media (forced-colors: active) {
-  .ring, .chart-header app-chart-mode { display:none; }
+  .ring { display:none; }
   .breakdown { grid-template-columns:1fr; }
   button[aria-pressed=true] { outline:2px solid Highlight; outline-offset:-4px; }
 }

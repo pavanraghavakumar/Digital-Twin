@@ -104,10 +104,10 @@ for (const role of ['manager','auditor'] as const) {
         await captureScreen(page,'password-validation');
       }
       if(path==='/admin/audit/activity'){
-        const view=page.getByRole('group',{name:'Activity trends view'});
-        await view.getByRole('button',{name:'2D',exact:true}).click();
-        await expect(page.locator('main app-depth-bar.flat').first()).toBeVisible();
-        await view.getByRole('button',{name:'3D',exact:true}).click();
+        await expect(page.getByRole('button',{name:/^[23]D$/})).toHaveCount(0);
+        const bar=page.locator('main app-depth-bar .measure').first();
+        await expect(bar).toBeVisible();
+        expect(await bar.evaluate(el=>['::before','::after'].every(face=>getComputedStyle(el,face).clipPath.startsWith('polygon(')))).toBe(true);
         const group=page.locator('main details').first();
         await group.locator('summary').press('Enter');
         await group.getByRole('button',{name:/Inspect event/}).first().click();

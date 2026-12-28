@@ -10,7 +10,7 @@ export function barPercent(value:number|null|undefined, max:number) {
 @Component({
   selector:'app-depth-bar',
   changeDetection:ChangeDetectionStrategy.OnPush,
-  host:{'aria-hidden':'true','[class.flat]':'flat()'},
+  host:{'aria-hidden':'true'},
   template:`
     <div class="track">
       @if (percent()>0) {
@@ -40,9 +40,6 @@ export function barPercent(value:number|null|undefined, max:number) {
       clip-path:polygon(0 4px,100% 0,100% calc(100% - 4px),0 100%);
       background:color-mix(in srgb,currentColor 74%,#0a253d);
     }
-    :host(.flat) { padding-block:2px; }
-    :host(.flat) div { border-radius:3px; }
-    :host(.flat) div::before, :host(.flat) div::after { content:none; }
     @media(forced-colors:active) {
       .track, .measure { forced-color-adjust:none; }
       .track { color:Canvas; outline:1px solid CanvasText; outline-offset:-1px; }
@@ -54,6 +51,5 @@ export function barPercent(value:number|null|undefined, max:number) {
 export class DepthBarComponent {
   readonly value=input.required<number|null|undefined>();
   readonly max=input(100);
-  readonly flat=input(false);
   readonly percent=computed(()=>barPercent(this.value(),this.max()));
 }

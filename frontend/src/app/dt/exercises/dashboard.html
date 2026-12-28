@@ -148,14 +148,11 @@
       </section>
       <div class="insights">
         <section class="panel" aria-labelledby="domain-heading">
-          <div class="chart-header">
-            <h2 id="domain-heading">Exercises by domain</h2>
-            <app-chart-mode label="Dashboard charts view" [(flat)]="flatCharts"/>
-          </div>
+          <h2 id="domain-heading">Exercises by domain</h2>
           <p>Choose a domain to filter activity.</p>
           <div class="breakdown">
-            <div class="ring" [class.projected]="!flatCharts()" aria-hidden="true" [style.background-image]="flatCharts() ? ring() : null">
-              @if (!flatCharts()) { <app-domain-chart [data]="slices()"/> }
+            <div class="ring" aria-hidden="true">
+              <app-domain-chart [data]="slices()"/>
               <strong>{{stats.total}}</strong>Total
             </div>
             <div class="legend">
@@ -175,7 +172,7 @@
               <app-icon [name]="stats.review?'alertCircle':'checkCircle'"/>
               <strong>{{stats.open - stats.review}} of {{stats.open}} open {{stats.open===1?'exercise':'exercises'}} clear</strong>
             </div>
-            <app-depth-bar class="report-share" [max]="stats.open" [value]="stats.open-stats.review" [flat]="flatCharts()"/>
+            <app-depth-bar class="report-share" [max]="stats.open" [value]="stats.open-stats.review"/>
           } @else { <p>No open exercises to check.</p> }
           <dl>
             <div><dt><app-icon name="clock"/>Stale records</dt><dd>{{stats.stale ?? 'Unknown'}}</dd></div>

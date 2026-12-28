@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { captureScreen } from './screen-capture';
+import type { ListRunsResponse } from '../src/app/core/openapi';
 
 test.skip(!!process.env['AIMI_BASE_URL'], 'Requires disposable identities and exercise packages.');
 test.use({ trace:'off', screenshot:'off', video:'off', reducedMotion:'reduce' });
@@ -9,6 +10,48 @@ const viewports = [
   // CSS viewport equivalents of a 1280 × 720 display at 125%, 150% and 200%.
   [1024,576],[853,480],[640,360],[360,800],
 ] as const;
+
+async function checkComparisonReadiness(page: Page) {
+  // North Hall may be fresh or already contain runs from the planning workflow.
+  // Determine eligibility independently from the signed-in user's paged API data.
+  const current = new URL(page.url());
+  const generation = current.searchParams.get('generation');
+  if (!generation) throw new Error('Comparison route has no exercise generation');
+  const path = '/api/v1' + current.pathname.replace(/\/comparisons$/, '/runs');
+  const rows: ListRunsResponse['items'] = [];
+  const cursors = new Set<string>();
+  let cursor: string | null = null;
+  do {
+    const response = await page.request.get(path, {
+      headers: { 'X-Generation': generation }, params: cursor ? {cursor} : {},
+    });
+    expect(response.status()).toBe(200);
+    const data: ListRunsResponse = await response.json();
+    expect(data.generation).toBe(generation);
+    rows.push(...data.items);
+    cursor = data.next_cursor ?? null;
+    if (cursor) {
+      expect(cursors.has(cursor)).toBe(false);
+      cursors.add(cursor);
+    } else expect(rows).toHaveLength(data.total);
+  } while (cursor);
+  const choices = page.getByRole('region', {name:'Available projections'});
+  await expect(choices).toBeVisible();
+  const completed = rows.filter(row=>row.status==='succeeded'||row.status==='failed');
+  await expect(choices.getByRole('checkbox')).toHaveCount(rows.length);
+  await expect(choices.getByRole('checkbox',{disabled:false})).toHaveCount(completed.length);
+  const save = page.getByRole('button',{name:'Save comparison'});
+  const review = page.getByRole('link',{name:'Review simulation runs'});
+  if (completed.length < 2 || !completed.some(row=>row.status==='succeeded')) {
+    await expect(save).toBeDisabled();
+    await expect(review).toBeVisible();
+    await expect(review).toHaveAttribute('href',/\/runs\?generation=/);
+  } else {
+    await expect(save).toBeEnabled();
+    await expect(review).toHaveCount(0);
+    await expect(page.getByRole('link',{name:'All runs',exact:true})).toBeVisible();
+  }
+}
 
 async function inspect(page:Page, name:string) {
   if(name==='overview') {
@@ -27,10 +70,7 @@ async function inspect(page:Page, name:string) {
     await expect(page.locator('.archives table')).toBeVisible();
   }
   if(name==='runs') await expect(page.locator('app-runs .run-row,app-runs .empty').first()).toBeVisible();
-  if(name==='comparisons') {
-    await expect(page.getByRole('button',{name:'Save comparison'})).toBeDisabled();
-    await expect(page.getByRole('link',{name:'Review simulation runs'})).toBeVisible();
-  }
+  if(name==='comparisons') await checkComparisonReadiness(page);
   if(name==='adversary') {
     await expect(page.locator('main .provenance')).toBeVisible();
   }

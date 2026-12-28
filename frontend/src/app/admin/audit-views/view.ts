@@ -1,4 +1,3 @@
-import { ChartModeComponent } from '../../shared/chart-mode';
 import { DepthBarComponent } from '../../shared/depth-bar';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -16,7 +15,7 @@ import {
 
 @Component({
   selector:'app-audit-view',
-  imports:[ChartModeComponent, DepthBarComponent, DatePipe, IconComponent, LoadStatusComponent, NgTemplateOutlet, ReactiveFormsModule, RouterLink],
+  imports:[DepthBarComponent, DatePipe, IconComponent, LoadStatusComponent, NgTemplateOutlet, ReactiveFormsModule, RouterLink],
   templateUrl:'./view.html',
   styleUrls:['../page-heading.css','./view.css'],
 })
@@ -32,7 +31,6 @@ export class AuditViewComponent {
   readonly events=new Results(filters=>this.api.audit(filters));
   readonly records=this.events.snapshot;
   readonly byAction=signal(false);
-  readonly flat=signal(false);
   readonly rangeError=signal(false);
   readonly rows=computed(()=>pageEvents(this.view,this.records.value()?.items ?? []));
   readonly totals=computed(()=>pageCounts(this.view,this.rows()));

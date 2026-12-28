@@ -1,10 +1,10 @@
 import { graphic, init, use } from 'echarts/core';
-import { BarChart, CustomChart, type CustomSeriesOption } from 'echarts/charts';
+import { CustomChart, type CustomSeriesOption } from 'echarts/charts';
 import { GridComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import type { Fixture } from '../core/openapi';
 
-use([BarChart, CustomChart, GridComponent, CanvasRenderer]);
+use([CustomChart, GridComponent, CanvasRenderer]);
 
 // Oblique projection in canvas pixels. The front face keeps the exact axis length.
 // Cap the extrusion on short bars so depth never overwhelms the measured amount.
@@ -64,7 +64,7 @@ function prisms(values: number[], fontFamily: string, ink: string): CustomSeries
   };
 }
 
-export function createPlot(target: HTMLDivElement, rows: (Fixture & { staff_minutes: number })[], depth = true) {
+export function createPlot(target: HTMLDivElement, rows: (Fixture & { staff_minutes: number })[]) {
   const style = getComputedStyle(target);
   const token = (name: string) => style.getPropertyValue(name).trim();
   const ink = token('--ink');
@@ -85,10 +85,7 @@ export function createPlot(target: HTMLDivElement, rows: (Fixture & { staff_minu
         axisTick: { show: false }, axisLine: { lineStyle: { color: token('--control') } },
         axisLabel: { color: ink, fontSize: 13, fontWeight: 600, interval: 0, margin: 12 },
       },
-      series: [depth ? prisms(values, style.fontFamily, ink) : {
-        type: 'bar', silent: true, barMaxWidth: 32, itemStyle: { color: token('--aqua') },
-        label: { show: true, position: 'right', distance: 8, color: ink, fontWeight: 600, fontSize: 13 }, data: values,
-      }],
+      series: [prisms(values, style.fontFamily, ink)],
     });
     return plot;
   } catch (error) {

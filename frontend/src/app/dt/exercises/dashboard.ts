@@ -1,6 +1,5 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { DomainChartComponent } from './domain-chart';
-import { ChartModeComponent } from '../../shared/chart-mode';
 import { DepthBarComponent } from '../../shared/depth-bar';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -19,7 +18,7 @@ const colors:Record<Domain,string> = {
 
 @Component({
   selector:'app-exercise-dashboard',
-  imports:[ChartModeComponent, DomainChartComponent, DepthBarComponent, FormsModule, RouterLink, IconComponent, XtPipe, LoadStatusComponent, ExercisePreview],
+  imports:[DomainChartComponent, DepthBarComponent, FormsModule, RouterLink, IconComponent, XtPipe, LoadStatusComponent, ExercisePreview],
   templateUrl:'./dashboard.html', styleUrl:'./dashboard.css',
 })
 export class ExerciseDashboardComponent {
@@ -28,7 +27,6 @@ export class ExerciseDashboardComponent {
   readonly summary = computed(() => overview(this.records.value() ?? []));
   readonly domains = domains;
   readonly colors = colors;
-  readonly flatCharts=signal(false);
   readonly slices=computed(()=>this.summary().groups.map(({id,count})=>({id,count,color:colors[id]})));
   readonly filterLabels = {all:'All exercises', open:'Open exercises', running:'Running feeds', review:'Needs review'};
   readonly filter = signal<ActivityFilter>('all');
@@ -44,21 +42,6 @@ export class ExerciseDashboardComponent {
   readonly start = computed(() => this.page()*this.pageSize);
   readonly end = computed(() => Math.min(this.start()+this.pageSize,this.visible().length));
   readonly shown = computed(() => this.visible().slice(this.start(),this.end()));
-
-  // The ring and its keyboard-accessible legend always describe the same full directory.
-  readonly ring = computed(() => {
-    const {total,groups} = this.summary();
-    if (!total) return 'none';
-    let count = 0;
-    const stops = groups.map(group => {
-      const start = count * 360 / total;
-      count += group.count;
-      const end = count * 360 / total;
-      const gap = groups.length===1 ? 0 : Math.min(1.5,(end-start)/8);
-      return colors[group.id]+' '+start+'deg '+(end-gap)+'deg, transparent '+(end-gap)+'deg '+end+'deg';
-    });
-    return 'conic-gradient('+stops.join(',')+')';
-  });
 
   ngOnInit() { this.refresh(); }
   ngOnDestroy() { this.records.clear(); }

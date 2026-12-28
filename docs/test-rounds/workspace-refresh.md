@@ -62,7 +62,7 @@ The management and audit totals describe the retrieved page before local filteri
 
 ## Reading the graphs
 
-Use **3D** to see the projected chart and **2D** for a flat comparison. Both choices use the same source data. Neither mode changes filters, samples or saved decisions. The visual depth carries no numerical meaning.
+Charts always show a 3D projection. Read the front face or top ring against the exact values in the legend, accessible labels and table. The shaded faces show depth and carry no additional quantity. Use the filters or the domain legend to narrow the activity list. The KPI cards only display totals. The table and missing-data messages remain available when a graph cannot render.
 
 | Graph | Reading the display |
 | --- | --- |
@@ -78,23 +78,40 @@ The app uses the locally installed IBM Plex Sans face for headings, data, contro
 
 The responsive checks cover 1920×1080, 1536×864, 1366×768, 1280×720, 1024×768, 768×1024, 1024×576, 853×480, 640×360 and 360×800. The three short desktop viewports approximate zoom by changing the CSS viewport. Browser-native zoom is a separate check.
 
-## Verification record
+## Current verification · 3D charts
+
+The served entry file has SHA-256 `5c555b754d57aa3708e2f07a707fc01b070d3697dc933675486ec3929a22293e`. The build uses the API and worker sources from `381c3be`. The checks used temporary stores and authorized sessions. The local service check visited existing accounts and signed out without editing exercises.
+
+| Check | Result |
+| --- | --- |
+| Production frontend | Build, Angular lint and type checks passed. 407 tests passed in 56 files. The chart mode component and the flat series were removed. |
+| Chart and role checks in Chrome | 7 passed. They check the visible SVG surfaces, projected sides, actual bar painting, exact numbers and absence of chart mode controls. They also cover loading, permission boundaries and interrupted refresh. |
+| Exercise collection in Chrome | 13 passed. Includes the dashboard, ten exercise workflows, histogram projection, keyboard use, playback, approval and review. |
+| Firefox ESR | Both local checks passed. Includes all three zoom levels, the six-domain chart, filters, keyboard sign-in, role permissions, practice and playback. The headless browser produced internal graphics and teardown diagnostics. |
+| Six live accounts in Chrome | 31 visits passed on rerun after an initial sign-in timeout. No unexpected HTTP responses, external requests or uncaught page errors were observed. |
+| Concurrency | Five Chrome sessions produced one update and four version conflicts. An earlier build had one inconclusive group of archive response codes after revocation. The new build rejected the revoked account and retained the other four. All 250 follow-up archive requests in 50 concurrent groups returned the expected status. The earlier mismatch was not reproduced. |
+| [Signed installation and restore](../measurements/disconnected-charts.json) | Both stores and the restored service were checked. The running local service matched all 146 web assets, 120 API routes and the expected schema. |
+| Comparison regression | The initial full run exposed a layout test that assumed an empty run history. It now checks eligible runs against the signed-in user's complete paginated API response. The standalone layout case and the case after the Fast 1 planning flow passed. The prerequisite notice and disabled button are required when a valid pair is unavailable. |
+
+Independent reviewer sign-off, accelerated presentation hardware, security approval, model validation and the performance targets remain open. Disconnected software rehearsal is limited to the environment described in its evidence file.
+
+## Earlier workspace checks at 718f29d
 
 The production web entry has SHA-256 `2c97944dce1d8e7444b8a08ba2e3120cdbb3a348ffc3da41440e6c8ab07acf9a`. These checks used the candidate UI over the API and fixtures from `6517496`, with the disconnected rehearsal changes in this revision. The local browser runs used installed browsers. The checks overlap in coverage.
 
 | Check | Result |
 | --- | --- |
 | Angular production build, lint and type checks | Passed. All 407 frontend tests passed across 56 files. |
-| Chrome, charts and role pages | 9 passed. Includes both projection modes, route authorization, status selection and keyboard use. |
+| Chrome, charts and role pages | 9 passed. Includes chart rendering, route authorization, status selection and keyboard use. |
 | Chrome, exercise collection | 13 passed. Three checks cover keyboard use, small screens and the dashboard. Ten workflows cover terrain, paired trials, advice, saved playback, approval and review, one per exercise. |
 | Chrome, workspace | 29 passed. Includes first-use password changes, expired sessions, revoked permissions, two-tab state, account actions, all ten layout sizes, map selection, practice playback, graphics recovery and training. |
 | Windows offline checks | 41 tests passed with one dependency deprecation warning. The [disconnected rehearsal](../measurements/disconnected-workspace.json) verified signed media, both restored stores, session revocation, duplicate receipts, denied admin access and identical served assets. The initial restart needed additional disk space. The rerun used the same free-space requirement. |
-| Installed Chrome 159.0.8154.113 on the running local service | Six successful sign-ins and sign-outs, 31 route visits. Checked menu identity, unique links, active route, overflow, dashboard controls, chart toggles and the served script. No uncaught errors, external HTTP requests or unexpected response codes were observed by this check. |
+| Installed Chrome 159.0.8154.113 on the running local service | Six successful sign-ins and sign-outs, 31 route visits. Checked menu identity, unique links, active route, overflow, dashboard controls, the charts and the served script. No uncaught errors, external HTTP requests or unexpected response codes were observed by this check. |
 | Edge | 10 passed. Includes the dashboard, digital twin, system chart, two management roles and the layout matrix. |
-| Firefox ESR 153.9.0 | Local WebDriver checks passed for keyboard navigation, planning, audit, settings, 3D practice, Yard playback and the dashboard. Both the dashboard and example table were checked at native 125%, 150% and 200% zoom. The dashboard probe originally looked for a flat gradient after switching back to 3D. The corrected probe checks the gradient while 2D is active and the six SVG surfaces in 3D. |
+| Firefox ESR 153.9.0 | Local WebDriver checks passed for keyboard navigation, planning, audit, settings, 3D practice, Yard playback and the dashboard. The dashboard and example table were checked at native 125%, 150% and 200% zoom. |
 
 Headless Firefox emitted browser-internal graphics and window teardown messages. These checks did not verify hardware acceleration. The local review gallery contains 123 current captures with 66 earlier images available for comparison. Several earlier checks timed out during machine suspension or concurrent jobs. Repeat runs passed without relaxing the assertions. These results provide engineering evidence for #103, #104, #107 and #114. They do not establish independent acceptance, hardware graphics performance, security certification, AI accuracy or the synchronization and throughput targets.
 
 ### Selected screenshots
 
-[Dashboard with ten exercises](screens/workspace/ten-exercise-dashboard-1440.png) · [Phone dashboard](screens/workspace/ten-exercise-dashboard-390.png) · [Staff effort](screens/workspace/staff-effort-3d-1440.png) · [Activity trends](screens/workspace/admin-audit-activity-1366.png) · [Exercise operations](screens/workspace/admin-exercise-operations-1366.png) · [Availability by record](screens/workspace/twin-start-1440.png) · [Land practice](screens/workspace/battle-land-1440.png) · [Sea practice](screens/workspace/battle-sea-1440.png) · [Air practice](screens/workspace/battle-air-1440.png)
+[Dashboard with ten exercises](screens/workspace/ten-exercise-dashboard-1440.png) · [Phone dashboard](screens/workspace/ten-exercise-dashboard-390.png) · [Staff effort](screens/workspace/staff-effort-3d-1440.png) · [Activity trends](screens/workspace/admin-audit-activity-1366.png) · [Exercise operations](screens/workspace/admin-exercise-operations-1366.png) · [Availability by record](screens/workspace/twin-start-1440.png) · [Monte Carlo distributions](screens/workspace/collection-monte-carlo-1440.png) · [Land practice](screens/workspace/battle-land-1440.png) · [Sea practice](screens/workspace/battle-sea-1440.png) · [Air practice](screens/workspace/battle-air-1440.png)

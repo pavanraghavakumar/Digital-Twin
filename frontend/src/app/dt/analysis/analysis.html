@@ -72,17 +72,14 @@
       </section>
     }
     @if(hasCharts()){
-      <div class="chart-heading">
-        <h2>Attainment and distributions</h2>
-        <app-chart-mode label="Analysis view" [(flat)]="flatCharts"/>
-      </div>
+      <h2 class="chart-heading">Attainment and distributions</h2>
     }
     <div class="plan-grid">
       @for(o of a.alternatives;track o.option_version_id){
         <section class="panel paper study-result">
           <h2>{{o.name}}</h2><p class="attainment">{{o.attainment.label}}</p>
           @if(o.attainment.frequency!=null){
-            <app-depth-bar class="frequency" [value]="o.attainment.frequency" [max]="1" [flat]="flatCharts"/>
+            <app-depth-bar class="frequency" [value]="o.attainment.frequency" [max]="1"/>
           }
           <p>{{o.evaluated}} evaluated · {{o.failed}} failed · {{o.incomplete}} incomplete · {{o.missing}} missing</p>
           @if(o.attainment.lower_95!=null){<p>95% interval {{o.attainment.lower_95 | percent:'1.1-1'}}–{{o.attainment.upper_95 | percent:'1.1-1'}} · {{o.attainment.method}}</p>}
@@ -103,7 +100,7 @@
                       <span>{{bucket['value']}}</span>
                       <div class="bucket-measure">
                         <meter class="sr-only" [max]="stat.count" [value]="bucket['count']" [attr.aria-label]="'Count at '+bucket['value']"></meter>
-                        <app-depth-bar [value]="bucket['count']" [max]="stat.count" [flat]="flatCharts"/>
+                        <app-depth-bar [value]="bucket['count']" [max]="stat.count"/>
                       </div>
                       <span>{{bucket['count']}}</span>
                     </div>

@@ -242,13 +242,11 @@ test('digital twin uses the selected exercise, scoped records and read-only perm
   await expect(breakdown.getByRole('listitem')).toHaveText(['7 Available','0 Limited','2 Unavailable','1 Unknown']);
   await expect(breakdown.locator('a,button,[tabindex]')).toHaveCount(0);
   await expect(twin.locator('.availability-band span[data-state=known_available]')).toHaveCSS('flex-grow','7');
-  const chart=twin.getByRole('group',{name:'Availability view'});
-  await expect(twin.locator('.availability-band.projected')).toBeVisible();
-  await chart.getByRole('button',{name:'2D',exact:true}).click();
-  await expect(twin.locator('.availability-band.projected')).toHaveCount(0);
-  await expect(twin.locator('.availability-band span[data-state=known_available]')).toHaveCSS('flex-grow','7');
-  await chart.getByRole('button',{name:'3D',exact:true}).click();
-  await expect(twin.locator('.availability-band.projected')).toBeVisible();
+  await expect(twin.getByRole('button',{name:/^[23]D$/})).toHaveCount(0);
+  await expect(twin.locator('.availability-band')).toBeVisible();
+  const available=twin.locator('.availability-band span[data-state=known_available]');
+  await expect(available).toHaveCSS('flex-grow','7');
+  expect(await available.evaluate(el=>['::before','::after'].every(face=>getComputedStyle(el,face).transform!=='none'))).toBe(true);
   await expect(twin).toContainText('No saved baseline yet');
   await expect(twin.getByRole('link',{name:'Prepare a baseline'})).toBeVisible();
   await expect(twin.locator('app-playback-launcher')).toHaveCount(0);
