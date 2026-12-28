@@ -97,6 +97,31 @@ def realised(data, dataset, case):
     )
 
 
+def queue_batch(db, g, actor, now, body, dataset, plans, submitted):
+    """Freeze one workload and queue one leased simulation per option and case."""
+    freeze_set(db, g, dataset, now)
+    key = str(uuid4())
+    db.execute(
+        """INSERT INTO dt_batch(id,exercise_id,baseline_id,objective_id,case_set_id,horizon_xt,
+                 created_by,created_at) VALUES(?,?,?,?,?,?,?,?)""",
+        (
+            key,
+            g,
+            body.baseline_id,
+            body.objective_id,
+            body.case_set_id,
+            plans[0]["conditions"]["horizon_xt"],
+            actor,
+            now,
+        ),
+    )
+    db.executemany("INSERT INTO dt_batch_option VALUES(?,?)", [(key, v) for v in body.option_version_ids])
+    for case in dataset["cases"]:
+        for plan in plans:
+            submit(db, g, actor, now, realised(plan, dataset, case), submitted, batch_id=key)
+    return summary(db, g, key)
+
+
 @router.post("/batches", operation_id="createBatch", status_code=202)
 def create_batch(request: Request, xid: str, body: m.BatchInput) -> m.Batch:
     submitted = time.monotonic_ns()
@@ -109,27 +134,7 @@ def create_batch(request: Request, xid: str, body: m.BatchInput) -> m.Batch:
         g = s.generation
         if g != workload["generation"]:
             raise Conflict("STALE_GENERATION", s.correlation_id)
-        freeze_set(db, g, dataset, now)
-        key = str(uuid4())
-        db.execute(
-            """INSERT INTO dt_batch(id,exercise_id,baseline_id,objective_id,case_set_id,horizon_xt,
-                     created_by,created_at) VALUES(?,?,?,?,?,?,?,?)""",
-            (
-                key,
-                g,
-                body.baseline_id,
-                body.objective_id,
-                body.case_set_id,
-                plans[0]["conditions"]["horizon_xt"],
-                s.actor,
-                now,
-            ),
-        )
-        db.executemany("INSERT INTO dt_batch_option VALUES(?,?)", [(key, v) for v in body.option_version_ids])
-        for case in dataset["cases"]:
-            for plan in plans:
-                submit(db, g, s.actor, now, realised(plan, dataset, case), submitted, batch_id=key)
-        return summary(db, g, key)
+        return queue_batch(db, g, s.actor, now, body, dataset, plans, submitted)
 
     return write(request, xid, "dt.batch.created", payload, save, queue=True)
 
@@ -154,6 +159,14 @@ def cancel(request: Request, xid: str, id: str, body: m.Cancel) -> m.Batch:
             raise Conflict("BATCH_FINAL", s.correlation_id)
         now = request.app.state.now()
         db.execute("INSERT INTO dt_batch_cancellation VALUES(?,?,?,?,?)", (id, g, s.actor, now, body.reason))
+        # Automatic model tasks share this batch. Invalidate an active lease as
+        # well as unclaimed work, without altering any published advice.
+        db.execute(
+            """UPDATE core_task SET status='failed',error='BATCH_CANCELLED',lease_token=NULL,
+                   lease_until_at=NULL,finished_at=?,version=version+1 WHERE exercise_id=? AND kind='dt.advice'
+                   AND status IN ('queued','running') AND json_extract(payload_json,'$.batch_id')=?""",
+            (now, g, id),
+        )
         db.execute(
             """UPDATE core_task SET status='failed',error='BATCH_CANCELLED',lease_token=NULL,
                    lease_until_at=NULL,finished_at=?,version=version+1 WHERE exercise_id=? AND kind='dt.run'

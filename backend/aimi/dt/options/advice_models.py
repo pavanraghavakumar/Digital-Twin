@@ -2,6 +2,7 @@
 
 from aimi.core.http import Strict
 
+from ..batches.models import Frequency
 from ..simulation.models import Meta
 
 
@@ -14,6 +15,16 @@ class ResourceSlot(Strict):
     status: str
     required_refs: list[str]
     delay_cause: str | None
+
+
+class PairedOutlook(Strict):
+    attainment: Frequency
+    distinct_inputs: int
+    finished: int
+    median_effort: float
+    seed: int
+    generator_version: str
+    sample_sha256: str
 
 
 class Prediction(Strict):
@@ -33,6 +44,7 @@ class Prediction(Strict):
     deadline_margin_min: float | None
     staff_margin_min: int | None
     reasons: list[str]
+    outlook: PairedOutlook | None = None
 
 
 class Validation(Strict):

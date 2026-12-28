@@ -92,6 +92,7 @@ OPERATIONS = {
             "/summary",
             "/baselines",
             "/baselines/preview",
+            "/journey",
             "/baselines/{bid}",
             "/updates",
             "/objectives",
@@ -102,6 +103,7 @@ OPERATIONS = {
             "/runs",
             "/runs/{id}",
             "/runs/{id}/playback",
+            "/runs/{id}/automatic-study",
             "/comparisons",
             "/comparisons/{id}",
             "/decisions",
@@ -117,6 +119,7 @@ OPERATIONS = {
             "/information/sources",
             "/information/records",
             "/information/snapshot",
+            "/information/mappings",
             "/information/records/{rid}/evidence",
             "/information/sources/{sid}/history",
             "/information/quarantine",
@@ -165,6 +168,7 @@ OPERATIONS = {
             "/objectives",
             "/runs",
             "/runs/{id}/repeat",
+            "/runs/{id}/automatic-study",
             "/adversary/runs",
             "/case-sets",
             "/case-sets/sample",
@@ -177,6 +181,7 @@ OPERATIONS = {
             "/rehearsals/{id}/revision",
             "/information/sources",
             "/information/reports",
+            "/information/mappings",
             "/information/records/{rid}/resolutions",
             "/adversary/runs/{rid}/repeat",
             "/adversary/runs/{rid}/cancel",
@@ -569,6 +574,7 @@ def exercise_matrix(client, db, role, csrf):
         "/executions": {"decision_id": "foreign", "reason": "Approved new attempt."},
         "/objectives": {"name": "Test goal", "completion": ["TEST"], "deadline_xt": "1970-01-01T01:00:00Z"},
         "/runs": dict(conditions, option_version_id="foreign"),
+        "/automatic-study": dict(study_key="0" * 64),
         "/recommendations": dict(conditions, case_set_id="foreign", option_version_ids=["foreign", "other"]),
         "/injections": dict(
             event_template_id="foreign",
@@ -661,6 +667,9 @@ def exercise_matrix(client, db, role, csrf):
                 options["json"] = {"reason": "Cancel this study."}
             if origin == "operational":
                 options["json"] = {
+                    "mappings": dict(
+                        exercise_ref="REF", record_id="foreign", version=1, previous_seq=0, enabled=True
+                    ),
                     "sources": dict(code="OFFICE", name="Operator records", adapter="operator_v1"),
                     "foreign": dict(enabled=False, reason="Withdrawn source"),
                     "reports": dict(

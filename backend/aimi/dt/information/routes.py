@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 
-from . import fusion, queries
+from . import fusion, mappings, queries
 from . import models as m
 from .storage import MANAGE, RESOLVE, WRITE, read, write
 from .stream import stream
@@ -38,6 +38,16 @@ def _filters(
 Page = Annotated[tuple, Depends(_page)]
 Filters = Annotated[dict, Depends(_filters)]
 AsOf = Annotated[int | None, Query(ge=0, le=2**63 - 1)]
+
+
+@router.get("/mappings", operation_id="getPlanningMappings")
+def planning_mappings(request: Request, xid: str, baseline_id: m.Code | None = None) -> m.PlanningMappings:
+    return read(request, xid, lambda j: mappings.dashboard(j, baseline_id))
+
+
+@router.post("/mappings", operation_id="mapAvailability")
+def map_availability(request: Request, xid: str, body: m.AvailabilityMapping) -> m.MappingReceipt:
+    return write(request, xid, MANAGE, mappings.TOPIC, body, lambda j: mappings.configure(j, body))
 
 
 @router.get("/actors", operation_id="listInformationActors")

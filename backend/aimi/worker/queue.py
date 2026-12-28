@@ -260,6 +260,13 @@ def finish(
                     raise ValueError("Expected a stable publication error code")
                 status, error = "failed", outcome
                 detail["error"] = error
+        elif job.kind == "dt.advice":
+            from aimi.dt.options.automatic import publish_advice
+
+            denial = publish_advice(c, job, result, stamp)
+            if denial:
+                status, error = "failed", denial
+                detail["error"] = denial
         elif job.kind == "probe" and type(result) is int:
             detail["result"] = result
             detail["data_origin"] = "synthetic"

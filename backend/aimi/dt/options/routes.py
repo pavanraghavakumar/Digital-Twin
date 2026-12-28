@@ -15,10 +15,12 @@ from ..simulation import models as m
 from ..simulation.http import Paging, page, view, write
 from ..simulation.inputs import one, plan_steps, prepare, templates, wire_plan
 from .advice import router as advice_router
+from .automatic import router as automatic_router
 from .search import search
 
 router = APIRouter(prefix="/dt/exercises/{xid}", tags=["Options"])
 router.include_router(advice_router)
+router.include_router(automatic_router)
 
 
 def _manual(reason):
@@ -38,6 +40,7 @@ def _version(db, g, r):
     saved = db.execute(
         """SELECT b.id AS baseline_id,b.content_sha256 AS baseline_sha256,
                   z.id AS generation_id,z.objective_id,
+                  json_extract(z.inputs_json,'$.conditions') AS original,
                   json_extract(z.inputs_json,'$.reference_version_id') AS reference_version_id
         FROM dt_option o JOIN dt_generation z ON o.generation_id=z.id AND z.exercise_id=o.exercise_id
         JOIN dt_baseline b ON b.id=z.baseline_id AND b.exercise_id=z.exercise_id
@@ -45,8 +48,24 @@ def _version(db, g, r):
         WHERE o.id=? AND o.exercise_id=?""",
         (r["option_id"], g),
     ).fetchone()
+    evidence = dict(saved) if saved else None
+    original = json.loads(evidence.pop("original") or "{}") if evidence else {}
+    inputs = None
+    # Only expose validated run inputs. Frozen generation evidence also contains
+    # library, scene and engine details that are not run submission parameters.
+    if (
+        evidence
+        and original.get("baseline_id") == evidence["baseline_id"]
+        and original.get("objective_id") == evidence["objective_id"]
+        and original.get("horizon_xt")
+    ):
+        inputs = {field: original.get(field) for field in m.Conditions.model_fields}
+        for field in ("deadline_xt", "horizon_xt"):
+            if isinstance(inputs[field], int):
+                inputs[field] = iso(inputs[field])
     return dict(
-        evidence=dict(saved) if saved else None,
+        evidence=evidence,
+        generated_inputs=inputs,
         id=r["id"],
         option_id=r["option_id"],
         version_no=r["version_no"],

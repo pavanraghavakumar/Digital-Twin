@@ -373,6 +373,37 @@ def current(db, g, body):
     return workload
 
 
+def store_advice(db, g, actor, now, body, dataset, inputs, result, fitted):
+    """One immutable recommendation format for interactive and leased studies."""
+    freeze_set(db, g, dataset, now)
+    key = str(uuid4())
+    db.execute(
+        """INSERT INTO dt_recommendation(id,exercise_id,baseline_id,objective_id,case_set_id,
+           inputs_json,result_json,model_json,model_sha256,input_sha256,result_sha256,created_by,created_at)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (
+            key,
+            g,
+            body.baseline_id,
+            body.objective_id,
+            body.case_set_id,
+            encoded(inputs),
+            encoded(result),
+            encoded(fitted),
+            checksum(fitted),
+            checksum(inputs),
+            checksum(result),
+            actor,
+            now,
+        ),
+    )
+    db.executemany(
+        "INSERT INTO dt_recommendation_option VALUES(?,?,?)",
+        [(key, v, i) for i, v in enumerate(body.option_version_ids)],
+    )
+    return saved(db, g, key)
+
+
 @router.post("/recommendations", operation_id="createRecommendation")
 def recommend(request: Request, xid: str, body: BatchInput) -> Recommendation:
     payload = body.model_dump()
@@ -394,33 +425,7 @@ def recommend(request: Request, xid: str, body: BatchInput) -> Recommendation:
         if checksum(current(db, g, payload)["plans"]) != checksum(inputs["plans"]):
             raise Conflict("ADVICE_INPUTS_CHANGED", s.correlation_id)
         now = request.app.state.now()
-        freeze_set(db, g, dataset, now)
-        key = str(uuid4())
-        db.execute(
-            """INSERT INTO dt_recommendation(id,exercise_id,baseline_id,objective_id,case_set_id,
-               inputs_json,result_json,model_json,model_sha256,input_sha256,result_sha256,created_by,created_at)
-               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (
-                key,
-                g,
-                body.baseline_id,
-                body.objective_id,
-                body.case_set_id,
-                encoded(inputs),
-                encoded(result),
-                encoded(fitted),
-                checksum(fitted),
-                checksum(inputs),
-                checksum(result),
-                s.actor,
-                now,
-            ),
-        )
-        db.executemany(
-            "INSERT INTO dt_recommendation_option VALUES(?,?,?)",
-            [(key, v, i) for i, v in enumerate(body.option_version_ids)],
-        )
-        return saved(db, g, key)
+        return store_advice(db, g, s.actor, now, body, dataset, inputs, result, fitted)
 
     return change(request, xid, "dt.run.execute", "dt.recommendation.created", payload, publish)
 

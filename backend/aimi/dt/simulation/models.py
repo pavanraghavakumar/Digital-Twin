@@ -93,6 +93,15 @@ class Rationale(Strict):
     staff_min: int | None
 
 
+class Conditions(Strict):
+    baseline_id: Name
+    objective_id: Name
+    horizon_xt: str
+    max_staff_min: Positive | None = None
+    max_concurrent_staff: Positive | None = None
+    deadline_xt: str | None = None
+
+
 class OptionEvidence(Strict):
     generation_id: str
     baseline_id: str
@@ -103,6 +112,7 @@ class OptionEvidence(Strict):
 
 class OptionVersion(Strict):
     evidence: OptionEvidence | None = None
+    generated_inputs: Conditions | None = None
     id: str
     option_id: str
     version_no: int
@@ -132,16 +142,8 @@ class OptionDetail(Option, Meta):
     pass
 
 
-class Conditions(Strict):
-    baseline_id: Name
-    objective_id: Name
-    horizon_xt: str
-    max_staff_min: Positive | None = None
-    max_concurrent_staff: Positive | None = None
-    deadline_xt: str | None = None
-
-
 class RunInput(Conditions):
+    automatic_study: bool = False
     option_version_id: Name
     case_id: Name | None = None
     injection_id: Name | None = None

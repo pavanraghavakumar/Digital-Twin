@@ -1344,6 +1344,148 @@ export type AuditEvent = {
 };
 
 /**
+ * AutomaticRequest
+ */
+export type AutomaticRequest = {
+    /**
+     * Action
+     */
+    action?: 'start' | 'retry_advice';
+    /**
+     * Run Ids
+     */
+    run_ids?: Array<string>;
+    /**
+     * Study Key
+     */
+    study_key: string;
+};
+
+/**
+ * AutomaticStudy
+ */
+export type AutomaticStudy = {
+    /**
+     * Advice Status
+     */
+    advice_status?: 'idle' | 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+    /**
+     * Baseline Id
+     */
+    baseline_id: string;
+    /**
+     * Batch Id
+     */
+    batch_id?: string | null;
+    /**
+     * Batch Version
+     */
+    batch_version?: number | null;
+    /**
+     * Cancelled
+     */
+    cancelled?: number;
+    /**
+     * Case Set Id
+     */
+    case_set_id?: string | null;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Evaluated
+     */
+    evaluated?: number;
+    /**
+     * Failed
+     */
+    failed?: number;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Objective Id
+     */
+    objective_id: string;
+    /**
+     * Option Id
+     */
+    option_id: string;
+    /**
+     * Option Version Id
+     */
+    option_version_id: string;
+    /**
+     * Option Version Ids
+     */
+    option_version_ids: Array<string>;
+    /**
+     * Pending
+     */
+    pending?: number;
+    /**
+     * Recommendation Id
+     */
+    recommendation_id?: string | null;
+    /**
+     * Run Id
+     */
+    run_id: string;
+    /**
+     * Run Ids
+     */
+    run_ids: Array<string>;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * State
+     */
+    state: 'unsupported' | 'waiting' | 'ready' | 'running' | 'complete' | 'partial' | 'cancelled';
+    /**
+     * Study Key
+     */
+    study_key?: string | null;
+    /**
+     * Total
+     */
+    total?: number;
+};
+
+/**
+ * AvailabilityMapping
+ */
+export type AvailabilityMapping = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Exercise Ref
+     */
+    exercise_ref: string;
+    /**
+     * Previous Seq
+     */
+    previous_seq: number;
+    /**
+     * Record Id
+     */
+    record_id: string;
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
  * BaselineDetail
  */
 export type BaselineDetail = {
@@ -1455,6 +1597,10 @@ export type BaselineInput = {
      * Assumption Ids
      */
     assumption_ids: Array<string>;
+    /**
+     * Business Inputs
+     */
+    business_inputs?: Array<BusinessSelection>;
     /**
      * Committed Seq
      */
@@ -1590,6 +1736,20 @@ export type BusinessReport = {
      */
     source_id: string;
     values: BusinessValues;
+};
+
+/**
+ * BusinessSelection
+ */
+export type BusinessSelection = {
+    /**
+     * Exercise Ref
+     */
+    exercise_ref: string;
+    /**
+     * Fingerprint
+     */
+    fingerprint: string;
 };
 
 /**
@@ -3724,6 +3884,58 @@ export type Interval = {
 };
 
 /**
+ * Journey
+ */
+export type Journey = {
+    /**
+     * Available
+     */
+    available: boolean;
+    baseline?: StepEvidence | null;
+    /**
+     * Comparison Id
+     */
+    comparison_id?: string | null;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Decision Id
+     */
+    decision_id?: string | null;
+    /**
+     * Execution State
+     */
+    execution_state?: string | null;
+    /**
+     * Generation
+     */
+    generation: string;
+    option?: StepEvidence | null;
+    /**
+     * Review Notes
+     */
+    review_notes?: number;
+    /**
+     * Run Id
+     */
+    run_id?: string | null;
+    /**
+     * Run Status
+     */
+    run_status?: string | null;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Version Id
+     */
+    version_id?: string | null;
+};
+
+/**
  * LanternEnding
  */
 export type LanternEnding = {
@@ -4379,6 +4591,91 @@ export type ManagementExercise = {
 };
 
 /**
+ * MappedAvailability
+ */
+export type MappedAvailability = {
+    /**
+     * Blocked
+     */
+    blocked: string | null;
+    /**
+     * Business Key
+     */
+    business_key: string;
+    /**
+     * Captured
+     */
+    captured: string | null;
+    /**
+     * Changed
+     */
+    changed: boolean;
+    /**
+     * Exercise Ref
+     */
+    exercise_ref: string;
+    /**
+     * Fingerprint
+     */
+    fingerprint: string;
+    /**
+     * Mapping Seq
+     */
+    mapping_seq: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Record Id
+     */
+    record_id: string;
+    /**
+     * Source
+     */
+    source: string;
+    status: Winner | null;
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
+ * MappingReceipt
+ */
+export type MappingReceipt = {
+    /**
+     * Data Origin
+     */
+    data_origin?: 'operational';
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Operation Id
+     */
+    operation_id: string;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Server At
+     */
+    server_at: string;
+};
+
+/**
  * Mode
  */
 export type Mode = {
@@ -4880,6 +5177,7 @@ export type OptionVersion = {
      */
     derived_from_id: string | null;
     evidence?: OptionEvidence | null;
+    generated_inputs?: Conditions | null;
     /**
      * Id
      */
@@ -5361,6 +5659,37 @@ export type Pair = {
      * Reference Version Id
      */
     reference_version_id: string;
+};
+
+/**
+ * PairedOutlook
+ */
+export type PairedOutlook = {
+    attainment: Frequency;
+    /**
+     * Distinct Inputs
+     */
+    distinct_inputs: number;
+    /**
+     * Finished
+     */
+    finished: number;
+    /**
+     * Generator Version
+     */
+    generator_version: string;
+    /**
+     * Median Effort
+     */
+    median_effort: number;
+    /**
+     * Sample Sha256
+     */
+    sample_sha256: string;
+    /**
+     * Seed
+     */
+    seed: number;
 };
 
 /**
@@ -6285,6 +6614,70 @@ export type PictureSummary = {
 };
 
 /**
+ * PlanningMappings
+ */
+export type PlanningMappings = {
+    /**
+     * Baseline Id
+     */
+    baseline_id: string | null;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'operational';
+    /**
+     * Detached
+     */
+    detached: Array<string>;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Items
+     */
+    items: Array<MappedAvailability>;
+    /**
+     * Operation Id
+     */
+    operation_id: string;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Server At
+     */
+    server_at: string;
+    /**
+     * Targets
+     */
+    targets: Array<PlanningTarget>;
+};
+
+/**
+ * PlanningTarget
+ */
+export type PlanningTarget = {
+    /**
+     * Availability
+     */
+    availability: string;
+    /**
+     * Exercise Ref
+     */
+    exercise_ref: string;
+    /**
+     * Mapping Seq
+     */
+    mapping_seq: number;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
  * Point
  */
 export type Point = {
@@ -6368,6 +6761,7 @@ export type Prediction = {
      * Option Version Id
      */
     option_version_id: string;
+    outlook?: PairedOutlook | null;
     /**
      * Reasons
      */
@@ -8135,6 +8529,10 @@ export type Run = {
  */
 export type RunInput = {
     /**
+     * Automatic Study
+     */
+    automatic_study?: boolean;
+    /**
      * Baseline Id
      */
     baseline_id: string;
@@ -8543,6 +8941,20 @@ export type Step = {
 };
 
 /**
+ * StepEvidence
+ */
+export type StepEvidence = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
  * Strict
  */
 export type Strict = {
@@ -8890,6 +9302,7 @@ export type VersionDetail = {
      */
     derived_from_id: string | null;
     evidence?: OptionEvidence | null;
+    generated_inputs?: Conditions | null;
     /**
      * Generation
      */
@@ -15671,6 +16084,183 @@ export type ListInformationActorsResponses = {
 
 export type ListInformationActorsResponse = ListInformationActorsResponses[keyof ListInformationActorsResponses];
 
+export type GetPlanningMappingsData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: {
+        /**
+         * Baseline Id
+         */
+        baseline_id?: string | null;
+    };
+    url: '/api/v1/dt/exercises/{xid}/information/mappings';
+};
+
+export type GetPlanningMappingsErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetPlanningMappingsError = GetPlanningMappingsErrors[keyof GetPlanningMappingsErrors];
+
+export type GetPlanningMappingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlanningMappings;
+};
+
+export type GetPlanningMappingsResponse = GetPlanningMappingsResponses[keyof GetPlanningMappingsResponses];
+
+export type MapAvailabilityData = {
+    body: AvailabilityMapping;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/information/mappings';
+};
+
+export type MapAvailabilityErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type MapAvailabilityError = MapAvailabilityErrors[keyof MapAvailabilityErrors];
+
+export type MapAvailabilityResponses = {
+    /**
+     * Successful Response
+     */
+    200: MappingReceipt;
+};
+
+export type MapAvailabilityResponse = MapAvailabilityResponses[keyof MapAvailabilityResponses];
+
 export type ListInformationQuarantineData = {
     body?: never;
     headers?: {
@@ -16847,6 +17437,99 @@ export type CreateInjectionResponses = {
 };
 
 export type CreateInjectionResponse = CreateInjectionResponses[keyof CreateInjectionResponses];
+
+export type GetExerciseJourneyData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+    };
+    query?: {
+        /**
+         * Kind
+         */
+        kind?: 'workspace' | 'baseline' | 'option' | 'version' | 'run' | 'comparison' | 'decision';
+        /**
+         * Key
+         */
+        key?: string | null;
+    };
+    url: '/api/v1/dt/exercises/{xid}/journey';
+};
+
+export type GetExerciseJourneyErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetExerciseJourneyError = GetExerciseJourneyErrors[keyof GetExerciseJourneyErrors];
+
+export type GetExerciseJourneyResponses = {
+    /**
+     * Successful Response
+     */
+    200: Journey;
+};
+
+export type GetExerciseJourneyResponse = GetExerciseJourneyResponses[keyof GetExerciseJourneyResponses];
 
 export type ListObjectivesData = {
     body?: never;
@@ -20042,6 +20725,191 @@ export type GetRunResponses = {
 };
 
 export type GetRunResponse = GetRunResponses[keyof GetRunResponses];
+
+export type GetAutomaticStudyData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: {
+        /**
+         * Members
+         */
+        members?: string;
+    };
+    url: '/api/v1/dt/exercises/{xid}/runs/{id}/automatic-study';
+};
+
+export type GetAutomaticStudyErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetAutomaticStudyError = GetAutomaticStudyErrors[keyof GetAutomaticStudyErrors];
+
+export type GetAutomaticStudyResponses = {
+    /**
+     * Successful Response
+     */
+    200: AutomaticStudy;
+};
+
+export type GetAutomaticStudyResponse = GetAutomaticStudyResponses[keyof GetAutomaticStudyResponses];
+
+export type StartAutomaticStudyData = {
+    body: AutomaticRequest;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/runs/{id}/automatic-study';
+};
+
+export type StartAutomaticStudyErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type StartAutomaticStudyError = StartAutomaticStudyErrors[keyof StartAutomaticStudyErrors];
+
+export type StartAutomaticStudyResponses = {
+    /**
+     * Successful Response
+     */
+    202: AutomaticStudy;
+};
+
+export type StartAutomaticStudyResponse = StartAutomaticStudyResponses[keyof StartAutomaticStudyResponses];
 
 export type GetRunPlaybackData = {
     body?: never;

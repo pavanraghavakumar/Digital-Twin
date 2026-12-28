@@ -5,6 +5,10 @@ import json
 
 def evaluate(kind: str, payload_json: str) -> int | dict:
     """Execute the frozen payload without opening the store in a child process."""
+    if kind == "dt.advice":
+        from aimi.dt.options.automatic import evaluate as advise
+
+        return advise(payload_json)
     if kind == "dt.adversary":
         from aimi.dt.adversary.jobs import evaluate as model
 

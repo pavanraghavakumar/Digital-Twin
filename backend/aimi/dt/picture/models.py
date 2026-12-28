@@ -219,10 +219,16 @@ class RecordEvidence(PicturePage[EvidenceItem]):
     conflicts: list[PictureConflict]
 
 
+class BusinessSelection(Strict):
+    exercise_ref: str = Field(min_length=1, max_length=128)
+    fingerprint: str = Field(pattern="^[0-9a-f]{64}$")
+
+
 class BaselineInput(Strict):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
     assumption_ids: list[str]
     committed_seq: int | None = Field(default=None, ge=0)
+    business_inputs: list[BusinessSelection] = Field(default_factory=list, max_length=200)
 
 
 class PreviewChoice(Strict):

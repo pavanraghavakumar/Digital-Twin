@@ -1,4 +1,4 @@
-"""Business data is never accepted by, or presented as, the synthetic exercise pipeline."""
+"""Operational data contracts, including explicit planner-approved status links."""
 
 import re
 from typing import Annotated, Literal
@@ -255,3 +255,45 @@ class InformationEvidence(ListPage[Report]):
     resolutions: list[Resolution]
     as_of_seq: int
     as_of_at: str
+
+
+class AvailabilityMapping(Strict):
+    exercise_ref: str = Field(min_length=1, max_length=128)
+    record_id: Code
+    version: int = Field(ge=1)
+    previous_seq: int = Field(ge=0)
+    enabled: bool
+
+
+class MappingReceipt(Operational):
+    id: str
+    enabled: bool
+
+
+class PlanningTarget(Strict):
+    exercise_ref: str
+    name: str
+    availability: str
+    mapping_seq: int
+
+
+class MappedAvailability(Strict):
+    exercise_ref: str
+    record_id: str
+    name: str
+    business_key: str
+    source: str
+    version: int
+    mapping_seq: int
+    status: Winner | None
+    blocked: str | None
+    fingerprint: str
+    captured: str | None
+    changed: bool
+
+
+class PlanningMappings(Operational):
+    targets: list[PlanningTarget]
+    items: list[MappedAvailability]
+    detached: list[str]
+    baseline_id: str | None

@@ -34,7 +34,7 @@ def baselines(db, generation):
     ]
 
 
-def _snapshot(db, generation, at, selected):
+def _snapshot(db, generation, at, selected, business=None):
     records = [r for r in get_records(db, generation, at) if r["in_scope"]]
     count = db.execute(
         "SELECT count(*) FROM dt_entity WHERE exercise_id=? AND in_scope=1", (generation,)
@@ -56,6 +56,8 @@ def _snapshot(db, generation, at, selected):
     material = []
     gaps = []
     applied = set()
+    business = business or {}
+    mapped = set()
     for row in records:
         entity = row["id"]
         if row["position"] is None:
@@ -91,6 +93,14 @@ def _snapshot(db, generation, at, selected):
             chosen = next((a for a in choices if a["id"] in selected), None)
             adopted = chosen["id"] if chosen else None
             effective = chosen["value"] if chosen else field["value"]
+            live = business.get(row["exercise_ref"]) if code == "availability" else None
+            if live:
+                if chosen:
+                    raise invalid(
+                        "business_inputs", "Choose a working assumption or live availability, not both."
+                    )
+                decision = effective = live["availability"]
+                mapped.add(row["exercise_ref"])
             if adopted:
                 applied.add(adopted)
                 if code == "availability":
@@ -104,6 +114,8 @@ def _snapshot(db, generation, at, selected):
                 "placement": placement,
                 "committed_seq": sequence(db, generation),
             }
+            if live:
+                captured["business_availability"] = live
             material.append(
                 (
                     entity,
@@ -133,6 +145,8 @@ def _snapshot(db, generation, at, selected):
         )
     if applied != set(selected):
         raise invalid("assumption_ids", "A selected assumption is outside the baseline.")
+    if mapped != set(business):
+        raise invalid("business_inputs", "A mapped field is outside the baseline.")
     return sorted(children), sorted(material), gaps
 
 
@@ -173,7 +187,7 @@ def _digest(db, generation, package, at, children, fields, gaps):
     )
 
 
-def capture(db, scope, body, at, now):
+def capture(db, scope, body, at, now, *, request=None):
     generation = scope.generation
     if body.get("committed_seq") is not None and body["committed_seq"] != sequence(db, generation):
         raise Conflict("PICTURE_CHANGED", scope.correlation_id)
@@ -182,7 +196,16 @@ def capture(db, scope, body, at, now):
     ).fetchone():
         raise invalid("name", "Choose an unused baseline name.")
     package = db.execute("SELECT package_id FROM dt_exercise WHERE id=?", (generation,)).fetchone()[0]
-    children, fields, gaps = _snapshot(db, generation, at, body["assumption_ids"])
+    business = {}
+    if body.get("business_inputs"):
+        from ..information.mappings import selections
+
+        if body.get("committed_seq") is None or request is None:
+            raise invalid(
+                "committed_seq", "Review the current exercise picture before adopting availability."
+            )
+        business = selections(db, request, scope, body["business_inputs"])
+    children, fields, gaps = _snapshot(db, generation, at, body["assumption_ids"], business)
     identity = str(uuid4())
     digest = _digest(db, generation, package, at, children, fields, gaps)
     db.execute(

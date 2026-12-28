@@ -131,7 +131,7 @@ def materialize(body, library):
     return dict(inputs, input_sha256=digest, name=body["name"], cases=rows)
 
 
-def persist(db, g, actor, now, data):
+def persist(db, g, actor, now, data, *, automatic_study=None):
     existing = db.execute(
         "SELECT id FROM dt_case_set WHERE exercise_id=? AND name=?", (g, data["name"])
     ).fetchone()
@@ -152,7 +152,12 @@ def persist(db, g, actor, now, data):
             data["seed"],
             data["generator_version"],
             data["count"],
-            encoded({k: data[k] for k in ("ranges", "draw_order", "rounding", "input_sha256")}),
+            encoded(
+                {
+                    **{k: data[k] for k in ("ranges", "draw_order", "rounding", "input_sha256")},
+                    **({"automatic_study": automatic_study} if automatic_study else {}),
+                }
+            ),
             actor,
         ),
     )

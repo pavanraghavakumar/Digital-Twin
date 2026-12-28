@@ -268,7 +268,21 @@ def list_runs(request: Request, xid: str, paging: Paging) -> m.Page[m.Projection
     def lookup(db, g):
         # A frozen input can contain thousands of records. Fetch it only for
         # the selected page, never for every row in the exercise.
-        rows = db.execute("SELECT id FROM dt_run WHERE exercise_id=? ORDER BY rowid DESC", (g,))
+        # Automatic cases remain addressable via the saved analysis and individual
+        # run links. Never replace a planner's latest run with an incidental sample.
+        rows = db.execute(
+            """WITH automatic AS (
+                   SELECT min(b.rowid) AS first_batch
+                   FROM dt_batch b JOIN dt_case_set s ON b.case_set_id=s.id AND s.exercise_id=b.exercise_id
+                   WHERE b.exercise_id=? AND json_type(s.ranges_json, '$.automatic_study')='text'
+                   GROUP BY b.case_set_id
+               )
+               SELECT id FROM dt_run WHERE exercise_id=? AND
+               (batch_id IS NULL OR batch_id NOT IN (
+                   SELECT b.id FROM dt_batch b JOIN automatic a ON b.rowid=a.first_batch
+               )) ORDER BY rowid DESC""",
+            (g, g),
+        )
         return page(request, g, rows, paging, lambda r: projection(db, g, _run(db, g, r["id"])))
 
     return view(request, xid, lookup)
@@ -298,7 +312,7 @@ def create_run(request: Request, xid: str, body: m.RunInput) -> m.Run:
                WHERE id=? AND exercise_id=? AND frozen_at IS NULL""",
                 (now, frozen["conditions"]["case_set_id"], g),
             )
-        key = submit(db, g, s.actor, now, frozen, submitted)
+        key = submit(db, g, s.actor, now, frozen, submitted, automatic_study=body.automatic_study)
         return projection(db, g, _run(db, g, key))
 
     return write(request, xid, "dt.run.queued", data, save, queue=True)

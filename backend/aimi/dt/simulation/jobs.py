@@ -52,7 +52,19 @@ def _insert(db, g, actor, stamp, data, restored=None, batch_id=None, retry_of=No
     return key
 
 
-def submit(db, g, actor, stamp, data, submitted_ns, *, restored=None, batch_id=None, retry_of=None):
+def submit(
+    db,
+    g,
+    actor,
+    stamp,
+    data,
+    submitted_ns,
+    *,
+    restored=None,
+    batch_id=None,
+    retry_of=None,
+    automatic_study=False,
+):
     if data["conditions"]["engine_version"] != ENGINE:
         raise Problem(
             409,
@@ -68,6 +80,7 @@ def submit(db, g, actor, stamp, data, submitted_ns, *, restored=None, batch_id=N
         now=stamp,
         payload={
             "run_id": key,
+            **({"automatic_study": True} if automatic_study else {}),
             "submitted_ns": submitted_ns,
             "input_sha256": checksum(data),
             "data": {k: data[k] for k in ("conditions", "plan", "availability")},
@@ -186,6 +199,10 @@ def publish(db, job, result, stamp):
         raise Conflict("INVALID_PROJECTION", job.id)
     _success(db, row["id"], data, result, stamp, payload["submitted_ns"])
     _record(db, job, row, stamp, "succeeded")
+    if payload.get("automatic_study") and not row["batch_id"]:
+        from ..options.automatic import after_run
+
+        after_run(db, row, stamp)
 
 
 def failed(db, job, stamp):

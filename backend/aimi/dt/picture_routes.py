@@ -346,13 +346,16 @@ def get_baseline(request: Request, xid: str, bid: str) -> m.BaselineDetail:
 @router.post("/baselines", operation_id="createBaseline")
 def create_baseline(request: Request, xid: str, body: m.BaselineInput) -> m.BaselineDetail:
     data = body.model_dump()
+    if not data["business_inputs"]:
+        # Retain the original retry fingerprint for existing unlinked requests.
+        data.pop("business_inputs")
     return _write(
         request,
         xid,
         "dt.baseline.create",
         "dt.baseline.created",
         data,
-        lambda db, s, t, now: capture(db, s, data, t, now),
+        lambda db, s, t, now: capture(db, s, data, t, now, request=request),
     )
 
 

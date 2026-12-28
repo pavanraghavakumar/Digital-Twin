@@ -311,6 +311,12 @@ def prepare(db, g, body, *, changes=None):
         for f in r["fields"]
         if f["adopted_id"]
     ]
+    assumptions.extend(
+        f"{r['exercise_ref']} availability = {f['effective_value']} (frozen live input)"
+        for r in snap["records"]
+        for f in r["fields"]
+        if f["evidence"].get("business_availability")
+    )
     conditions = dict(
         baseline_id=snap["id"],
         baseline_sha256=snap["content_sha256"],
