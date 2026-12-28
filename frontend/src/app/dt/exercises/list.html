@@ -25,6 +25,12 @@
     </div>
   }
   <div class="actions">
+    @if(directory && records.value()?.length){
+      <a class="photo-credit text-link" href="/exercise-photos/credits.txt" target="_blank" rel="noopener"
+        aria-label="Photo credits (opens in a new tab)" title="Photo credits for the fictional exercises">
+        <app-icon name="photo"/>
+      </a>
+    }
     <button class="quiet" type="button" (click)="refresh()" [disabled]="records.busy() || !!pending()"><app-icon name="refresh"/>{{ records.problem() ? 'Retry' : 'Refresh' }}</button>
     @if (canImport()) { <button class="primary" type="button" (click)="upload()" [disabled]="!!pending()"><app-icon name="package"/>Import package</button> }
   </div>
@@ -199,9 +205,4 @@
       }
     }
   </dl>
-  @if (directory && rows.length) {
-    <p class="photo-note">Photos illustrate fictional exercises.
-      <a href="/exercise-photos/credits.txt" target="_blank" rel="noopener">Photo credits<span class="sr-only"> (opens in a new tab)</span></a>
-    </p>
-  }
 }

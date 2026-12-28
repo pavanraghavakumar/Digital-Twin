@@ -2,7 +2,7 @@ import { Component, computed, inject, signal, ViewEncapsulation } from '@angular
 import { profile } from './catalogue';
 import { UpdateQueueComponent } from '../update-queue/queue';
 import { DatePipe } from '@angular/common';
-import { ActivatedRoute, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, RouterLink, RouterOutlet } from '@angular/router';
 import { DtStreamService } from '../../core/stream';
 import { ProblemPanelComponent } from '../../shared/primitives';
 import { FeedControlComponent } from '../../shared/feed-control';
@@ -46,7 +46,7 @@ export class ExerciseStatusBarComponent {
 @Component({
   selector:'app-exercise-shell', providers:[DtStreamService],
   host:{'[style.--exercise-cover]':'cover()'},
-  imports:[RouterOutlet, RouterLink, RouterLinkActive, ProblemPanelComponent],
+  imports:[RouterOutlet, RouterLink, ProblemPanelComponent],
   styleUrl:'../planning/planning.css',encapsulation:ViewEncapsulation.None,
   template:`
     @if (stream.status.problem(); as problem) {
@@ -59,23 +59,6 @@ export class ExerciseStatusBarComponent {
             <button class="quiet" type="button" (click)="stream.sync()">Reconnect</button></div>
         }
         <router-outlet/>
-        <nav class="exercise-tabs" aria-label="Exercise views">
-          <a routerLink="twin" routerLinkActive="selected" ariaCurrentWhenActive="page" [queryParams]="{generation:x.generation}">Digital twin</a>
-          <a routerLink="picture" routerLinkActive="selected" ariaCurrentWhenActive="page" queryParamsHandling="merge" [queryParams]="{generation:x.generation}">Site picture</a>
-          @if (x.views.includes('geography')) {
-            <a routerLink="geography" routerLinkActive="selected" ariaCurrentWhenActive="page" queryParamsHandling="merge" [queryParams]="{generation:x.generation}">{{x.views.includes('training_areas') ? 'Training areas' : 'Geography'}}</a>
-          }
-          <a routerLink="unresolved" routerLinkActive="selected" ariaCurrentWhenActive="page" queryParamsHandling="merge" [queryParams]="{generation:x.generation}">Unresolved reports</a>
-          @for(tab of tabs;track tab.path) {
-            <a [routerLink]="tab.path" routerLinkActive="selected" ariaCurrentWhenActive="page"
-              [queryParams]="{generation:x.generation}">{{tab.name}}</a>
-          }
-          @if (x.code !== 'EX-LANTERN-01') {
-            <a routerLink="analysis" routerLinkActive="selected" ariaCurrentWhenActive="page" [queryParams]="{generation:x.generation}">Analysis</a>
-            <a routerLink="adversary" routerLinkActive="selected" ariaCurrentWhenActive="page" [queryParams]="{generation:x.generation}">Adversary model</a>
-            <a routerLink="information" [queryParams]="{generation:x.generation}">Live information</a>
-          }
-        </nav>
       } @else { <p class="empty">This exercise is closed. <a routerLink="/dt/exercises">Return to exercises</a></p> }
     } @else if (stream.status.busy()) { <p class="empty" role="status">Checking exercise access…</p> }
     @else { <button class="quiet" (click)="stream.sync()" type="button">Retry exercise status</button> }`,
@@ -89,9 +72,4 @@ export class ExerciseShellComponent {
     const illustration=row && profile(row).illustration;
     return illustration && illustration!=='other' ? 'url("/exercise-photos/'+illustration+'.jpg")' : null;
   });
-  readonly tabs=[
-    {path:'baselines',name:'Baselines'},{path:'options',name:'Options'},
-    {path:'runs',name:'Runs'},{path:'comparisons',name:'Comparisons'},
-    {path:'decisions',name:'Decisions'},{path:'review',name:'Review'},
-  ];
 }

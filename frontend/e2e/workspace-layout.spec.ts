@@ -92,6 +92,7 @@ async function inspect(page:Page, name:string) {
   expect.soft(styles,name+' uses the sign-in typography and primary button colour')
     .toEqual({fonts:['"IBM Plex Sans"'],otherFills:[]});
   await expect(page.locator('.page > footer')).toHaveCount(0);
+  await expect(page.locator('app-exercise-shell .exercise-tabs')).toHaveCount(0);
   await expect(page.locator('app-exercise-status-bar')).toHaveCount(name==='picture' ? 1 : 0);
   await expect(page.locator('.status-strip')).toHaveCount(name==='picture' ? 1 : 0);
   await expect(page.locator('.page > header')).not.toContainText('SYNTHETIC DATA');
@@ -101,9 +102,21 @@ async function inspect(page:Page, name:string) {
     if(name==='exercises') {
       await expect(page.locator('.workspace-title')).toHaveText('Exercise library');
       await expect(page.locator('.current-exercise')).toContainText('North Hall readiness');
+      await expect(page.locator('.current-exercise .selected-exercise')).toHaveText('Selected');
+      await expect(page.locator('.current-exercise')).toHaveCSS('border-top-color','rgb(223, 227, 232)');
+      const banner=page.locator('.directory-heading');
+      const filters=page.getByRole('search',{name:'Exercise filters'});
+      await expect(banner.getByRole('link',{name:/Photo credits/})).toHaveAttribute('href','/exercise-photos/credits.txt');
+      await expect(page.locator('.photo-note')).toHaveCount(0);
+      const [header,toolbar]=await Promise.all([banner.boundingBox(),filters.boundingBox()]);
+      expect(toolbar!.y).toBeGreaterThan(header!.y+header!.height);
+      await expect(page.locator('.results-title h2')).toHaveCSS('content','none',{pseudo:'before'});
+      await expect(page.locator('.catalogue-summary')).toHaveCSS('content','none',{pseudo:'after'});
     }
-    await expect(page.locator('.page')).toHaveCSS('background-color',
-      name==='exercises' || name==='dashboard' ? 'rgb(247, 248, 250)' : 'rgb(255, 255, 255)');
+    await expect(page.locator('.page')).toHaveCSS('background-color','rgb(247, 248, 250)');
+    await expect(page.locator('body')).toHaveCSS('background-color','rgb(247, 248, 250)');
+    await expect(page.locator('.page > main')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+    await expect(page.locator('.topbar app-workspace-tools')).toBeVisible();
     await expect(page.locator('.page > header')).toHaveCSS('background-color','rgb(255, 255, 255)');
     await expect(page.locator('aside.side')).toHaveCSS('background-color','rgb(0, 24, 49)');
     await expect(page.locator('nav.areas a[href="/account/password"]')).toHaveCount(0);
@@ -181,7 +194,7 @@ for(const [actor, screens] of [
     for(const path of screens) {
       if(path.startsWith('/')) await page.goto(path);
       else if(path!=='picture') {
-        await page.locator('.exercise-tabs a[href*="/'+path+'?"]').click();
+        await page.locator('nav.areas a[href*="/'+path+'?"]').click();
       }
       await expect(page).toHaveURL(new RegExp('/'+path.replace(/^\//,'')+'([?]|$)'));
       await inspect(page,path==='/'?'overview':path.replace(/^\//,'').replaceAll('/','-'));

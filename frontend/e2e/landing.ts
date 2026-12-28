@@ -12,3 +12,17 @@ export async function openAssignedExercises(page:Page) {
   await expect(page).toHaveURL(/\/dt\/exercises$/);
   await expect(page.locator('app-exercises')).toBeVisible();
 }
+
+// The sidebar is shared by the desktop rail and the mobile navigation drawer.
+export async function exerciseLink(page:Page, label:string) {
+  const open=page.getByRole('button',{name:'Open navigation',exact:true});
+  if(await open.isVisible())await open.click();
+  const destination=page.locator('nav.areas').getByRole('link',{name:label+' ·'});
+  await expect(destination).toBeVisible();
+  return destination;
+}
+
+export async function openExercisePage(page:Page, label:string) {
+  const link=await exerciseLink(page,label);
+  await link.click();
+}

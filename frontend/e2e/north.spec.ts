@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openAssignedExercises } from './landing';
+import { openAssignedExercises, openExercisePage } from './landing';
 import { AxeBuilder } from '@axe-core/playwright';
 import { captureScreen } from './screen-capture';
 import { randomUUID } from 'node:crypto';
@@ -214,10 +214,10 @@ test('North Hall through 09:30, live report latency, selection, evidence and the
   await expect(controls(page)).toContainText('Feed Paused');
   await expect(assumption).toContainText(note);
   await expect(metrics(page)).toHaveText(['6','1','2','1']);
-  await link(page,'Unresolved reports').click();
+  await openExercisePage(page,'Report conflicts');
   await expect(page.getByRole('heading',{name:'Unresolved reports'})).toBeVisible();
   await expect(page.getByRole('button',{name:/link report/i})).toHaveCount(0);
-  await link(page,'Site picture').click();
+  await openExercisePage(page,'Site picture');
   await expect(assumption).toContainText(note);
   await expect(clock(page)).toHaveText('09:30:00');
 });
@@ -315,8 +315,8 @@ test('silent exercise clock refreshes SV-07 at the freshness boundary and freeze
   const paused=status.clock_xt.slice(11,19);
   await expect(clock(page)).toHaveText(paused);
   await expect(row(page,'SV-07')).toContainText('Stale');
-  await link(page,'Unresolved reports').click();
-  await link(page,'Site picture').click();
+  await openExercisePage(page,'Report conflicts');
+  await openExercisePage(page,'Site picture');
   await expect(clock(page)).toHaveText(paused);
   await expect(controls(page)).toContainText('Feed Paused');
 });

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { openAssignedExercises } from '../landing';
+import { openAssignedExercises, openExercisePage } from '../landing';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -45,7 +45,7 @@ export async function start(page:Page,origin:Origin,username='story-viewer'){
   const review=origin==='Review';
   await page.locator('.exercise-row').filter({hasText:review?'EX-NORTH-01':'EX-YARD-01'})
     .getByRole('link',{name:review?'Open picture':'Training areas'}).click();
-  if(review)await page.getByRole('navigation',{name:'Exercise views'}).getByRole('link',{name:'Review',exact:true}).click();
+  if(review)await openExercisePage(page,'Decision review');
   return ()=>{expect(outside).toEqual([]);expect(changes).toEqual([]);expect(exceptions).toEqual([]);};
 }
 

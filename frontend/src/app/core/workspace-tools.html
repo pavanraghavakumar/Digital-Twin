@@ -1,0 +1,83 @@
+@let searching = panel()==='search';
+@let alerts = panel()==='notifications';
+<button type="button" #mobileButton class="mobile-search" aria-label="Search workspace"
+  [attr.aria-expanded]="searching" (click)="searching ? close() : focusSearch()">
+  <app-icon name="search"/>
+</button>
+<div class="search" [class.expanded]="searching">
+  <div class="search-input">
+    <app-icon name="search"/>
+    <input #field type="text" role="combobox" aria-autocomplete="list" autocomplete="off" spellcheck="false"
+      maxlength="120" aria-label="Search workspace" aria-keyshortcuts="Control+k Meta+k"
+      [placeholder]="operator() ? 'Search pages or exercises' : 'Search pages'"
+      [attr.aria-expanded]="searching" [attr.aria-controls]="searching ? 'workspace-matches' : null"
+      [attr.aria-activedescendant]="searching && active()>=0 ? 'jump-'+active() : null"
+      [value]="query()" (focus)="search()" (click)="search()" (input)="search(); query.set(field.value)" (keydown)="keys($event)">
+    @if(searching){
+      <button type="button" aria-label="Close search" (click)="close(true)"><app-icon name="close"/></button>
+    } @else { <kbd aria-hidden="true">Ctrl K</kbd> }
+  </div>
+  @if(searching){
+    <div class="popup choices">
+      <div class="caption" role="status">
+        @if(query().trim()){ {{results().length}} {{results().length===1 ? 'result' : 'results'}} }
+        @else{ Go to }
+      </div>
+      <div id="workspace-matches" role="listbox" aria-label="Workspace results">
+        @for (item of results(); track $index) {
+          <button type="button" role="option" tabindex="-1" [id]="'jump-'+$index"
+            [attr.aria-selected]="active()===$index" class="result" (click)="go(item)">
+            <app-icon [name]="item.icon"/>
+            <span><strong>{{item.label}}</strong><small>{{item.detail}}</small></span>
+            <app-icon name="arrow"/>
+          </button>
+        }
+      </div>
+      @if(!results().length){ <p class="hint">No matches. Try a page name{{operator() ? ' or exercise code' : ''}}.</p> }
+    </div>
+  }
+</div>
+<button #bell type="button" class="bell" aria-label="Notifications" title="Notifications"
+  [attr.aria-expanded]="alerts" aria-describedby="notification-count" (click)="toggleBell()">
+  <app-icon name="bell"/>
+</button>
+@if(unread()){ <span class="badge" aria-hidden="true">{{unread()>99?'99+':unread()}}</span> }
+<span id="notification-count" class="sr-only">{{unread()}} unread</span>
+@if(alerts){
+  <section class="popup notices" aria-label="Workspace notifications">
+    <div class="heading">
+      <h2>Notifications</h2>
+      <button type="button" aria-label="Refresh notifications" title="Refresh" [disabled]="busy()" (click)="refresh()">
+        <app-icon name="refresh"/>
+      </button>
+      <button type="button" aria-label="Close notifications" (click)="close(true)"><app-icon name="close"/></button>
+    </div>
+    <div class="notice-info">
+      <span role="status">
+        @if(busy()){Checking…}
+        @else if(problem()){Refresh failed}
+        @else if(checked()){Checked {{checked() | date:'HH:mm:ss':'UTC'}} UTC}
+      </span>
+      @if(notifications().length) {
+        <button type="button" class="quiet" [disabled]="!unread()" (click)="markRead()">Mark all as read</button>
+      }
+    </div>
+    @if(problem()){
+      <p class="warning hint">Some updates could not be verified. Refresh to try again.</p>
+    }
+    @for(item of notifications(); track item.key) {
+      <a class="result" [class.unread]="!read().has(item.key)" [routerLink]="item.commands"
+        [queryParams]="item.generation ? {generation:item.generation} : null" (click)="markRead(item); close()">
+        <app-icon [name]="item.icon"/>
+        <span>@if(!read().has(item.key)){ <span class="sr-only">Unread · </span> }
+          <strong>{{item.label}}</strong><small>{{item.detail}}</small>
+        </span>
+        <app-icon name="right"/>
+      </a>
+    } @empty {
+      @if(!busy() && !problem()) {
+        <p class="hint caught-up"><app-icon name="checkCircle"/> No notifications need your attention.</p>
+      }
+    }
+  </section>
+}

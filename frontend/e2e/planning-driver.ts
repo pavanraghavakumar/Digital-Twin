@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { openAssignedExercises } from './landing';
+import { openAssignedExercises, exerciseLink } from './landing';
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { Run } from '../src/app/core/openapi';
 
@@ -31,7 +31,7 @@ export async function login(page:Page,username:string){
 
 export async function reset(page:Page){
   await page.setViewportSize({width:1440,height:900});
-  if(!await page.locator('app-picture').count())await press(link(page.locator('.exercise-tabs'),'Site picture'));
+  if(!await page.locator('app-picture').count())await press(await exerciseLink(page,'Site picture'));
   await button(page,'Reset this exercise').click();
   await button(dialog(page),'Reset this exercise').click();
   await expect(page).toHaveURL(/\/dt\/exercises$/);

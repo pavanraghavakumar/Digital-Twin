@@ -30,6 +30,7 @@
           @for (page of menu.pages(); track page.path; let j = $index) {
             @if (page.group !== menu.pages()[j-1]?.group) { <div class="section-label">{{ page.group }}</div> }
             <a [routerLink]="['/dt/exercises',current.id,page.route]" [queryParams]="{generation:current.generation}"
+              [queryParamsHandling]="keepSelection(page.route) ? 'merge' : 'replace'"
               [class.selected]="activeSection()===page.route" [attr.aria-current]="activeSection()===page.route ? 'page' : null"
               [title]="page.label + ' · ' + current.name" [attr.aria-label]="page.label + ' · ' + current.name"
               (click)="closeMenu()">
@@ -96,6 +97,9 @@
             </div>
             <span class="workspace-title" [title]="workspaceTitle()">{{ workspaceTitle() }}</span>
           </div>
+          @if (!user.forced) {
+            <app-workspace-tools [areas]="areas()"/>
+          }
           <button type="button" class="profile-trigger" [cdkMenuTriggerFor]="accountMenu" [cdkMenuPosition]="profilePosition">
             <span class="sr-only">Profile menu for </span>
             <span class="avatar" aria-hidden="true">{{ initials(user.displayName || user.username || '') }}</span>

@@ -6,6 +6,7 @@ import type { AdversaryCatalogue, AdversaryInput, AdversaryResult, AdversaryRun,
 import { LabelPipe, part, XtPipe } from '../api';
 import { Action, collect, exact, QueryStatusComponent, SubmitProblemComponent, View, Workspace } from '../planning/state';
 import { DtSimulationService } from '../runs/service';
+import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
 import { actionNames, checkedModel, checkedStatus, checkedTrace } from './checks';
 
 const runs='/adversary/runs';
@@ -14,7 +15,7 @@ const positive=(min:number,max:number)=>[Validators.required,Validators.min(min)
 
 @Component({
   selector:'app-adversary',host:{class:'planning'},
-  imports:[ReactiveFormsModule, RouterLink, LabelPipe, XtPipe, QueryStatusComponent, SubmitProblemComponent],
+  imports:[ReactiveFormsModule, RouterLink, LabelPipe, XtPipe, QueryStatusComponent, SubmitProblemComponent, PlanTotalsComponent],
   templateUrl:'./adversary.html',styleUrl:'./adversary.css'
 })
 export class AdversaryPageComponent {
@@ -36,6 +37,18 @@ export class AdversaryPageComponent {
     map(data=>({...data,model:data.model?checkedModel(data.model):null}))));
   readonly library=new View(()=>this.baselines.baselines());
   readonly history=new View(()=>collect<AdversaryStatus>(this.api,runs).pipe(map(items=>items.map(checkedStatus))),()=>'',true);
+  readonly totals=computed<PlanTotal[]>(()=>{
+    const rows=this.history.value();
+    if(!rows?.length)return [];
+    const completed=rows.filter(r=>r.status==='succeeded').length;
+    const pending=rows.filter(r=>r.status==='running'||r.status==='queued').length;
+    return [
+      {label:'Saved simulations',count:rows.length,icon:'flask'},
+      {label:'Completed',count:completed,icon:'checkCircle',tone:'green'},
+      {label:'Queued or running',count:pending,icon:'clock',tone:'violet'},
+      {label:'Failed or cancelled',count:rows.length-completed-pending,icon:'alertCircle',tone:'amber'},
+    ];
+  });
   readonly current=new View(()=>{
     const id=this.selected();
     return id?this.api.get<AdversaryRun>(path(id)).pipe(exact<AdversaryRun>(id),map(checkedStatus)):of(null);
@@ -59,6 +72,13 @@ export class AdversaryPageComponent {
   });
   readonly frame=computed(()=>this.trace()?.trace[this.minute()]);
   constructor(){
+    // History is newest first. Open a verified, read-only replay without starting another job.
+    // Polling must never replace the operator's selection or reset an active replay.
+    effect(()=>{
+      if(this.selected() || this.history.state()!=='ready')return;
+      const saved=this.history.value()?.find(row=>row.status==='succeeded');
+      if(saved)untracked(()=>this.open(saved.id));
+    });
     effect(onCleanup=>{
       const row=this.row();
       if(!row||!['queued','running'].includes(row.status))return;

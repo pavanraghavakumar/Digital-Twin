@@ -13,6 +13,7 @@ import { OriginalReportDialogComponent } from '../fusion/report';
 import { DtDecisionService } from '../decisions/service';
 import { DtSimulationService } from '../runs/service';
 import { QueryStatusComponent, View, Workspace, timeChange, effortChange, atUTC } from '../planning/state';
+import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
 import { DtReviewService } from './service';
 import { NoteTarget, ReviewNoteDialogComponent } from './note';
 import { DeadlineAxisComponent } from '../comparisons/deadline-axis';
@@ -53,7 +54,7 @@ export function minutesRemaining(value:number|null) {
 
 @Component({
   selector:'app-review-page',host:{class:'planning'},
-  imports:[JsonPipe,RouterLink,LabelPipe,ObjectiveOutcomePipe,XtPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,FictionalEntryComponent,DeadlineAxisComponent],
+  imports:[JsonPipe,RouterLink,LabelPipe,ObjectiveOutcomePipe,XtPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,FictionalEntryComponent,DeadlineAxisComponent,PlanTotalsComponent],
   templateUrl:'./review.html',
   styles:`
     .review-rows {max-height:27rem;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:4px 8px 4px 4px}
@@ -125,6 +126,7 @@ export class ReviewPageComponent {
   readonly primary=computed(()=>this.review.value()?.decision.primary_run_id??'');
   readonly projection=new View(()=>this.primary()?this.simulation.run(this.primary()):of(null),this.primary);
   readonly notes=new View(()=>this.service.notes(),undefined,true);
+  readonly visibleNotes=computed(()=>this.notes.value()?.filter(note=>!note.decision_id || note.decision_id===this.id()));
   readonly timeline=new View(()=>this.service.timeline(),undefined,true);
   readonly kind=signal('');
   readonly from=signal('');
@@ -132,7 +134,7 @@ export class ReviewPageComponent {
   readonly skipped=signal(false);
   readonly at=signal<number|null>(null);
   readonly filterKinds=['report','event','decision','execution','outcome','assumption','note'];
-  readonly first=computed(()=>Math.min(...(this.timeline.value()??[]).map(item=>Date.parse(item.receipt_xt)),this.last()));
+  readonly first=computed(()=>(this.timeline.value()??[]).reduce((first,row)=>Math.min(first,Date.parse(row.receipt_xt)),this.last()));
   readonly last=computed(()=>Date.parse(this.stream.status.value()?.clock_xt??''));
   readonly bounds=computed(()=>timelineBounds(this.from(),this.to()));
   readonly filtered=computed(()=>{
@@ -146,6 +148,18 @@ export class ReviewPageComponent {
   readonly cursor=computed(()=>this.at()??(this.review.value()?Date.parse(this.review.value()!.decision.decided_xt):this.last()));
   readonly instant=computed(()=>new Date(this.cursor()).toISOString());
   readonly picture=new View(()=>this.service.replay(this.instant()),this.instant,true);
+  readonly totals=computed<PlanTotal[]>(()=>{
+    const snapshot=this.picture.value();
+    // Never label the previous cursor's counts with the newly selected time.
+    if(!snapshot || Date.parse(snapshot.at)!==this.cursor())return [];
+    const records=snapshot.records;
+    return [
+      {label:'Known records',count:records.length,icon:'layers'},
+      {label:'Current',count:records.filter(row=>row['freshness']==='current').length,icon:'checkCircle',tone:'green'},
+      {label:'Stale',count:records.filter(row=>row['freshness']==='stale').length,icon:'clock',tone:'amber'},
+      {label:'Unreported',count:records.filter(row=>row['freshness']==='unreported').length,icon:'alertCircle',tone:'violet'},
+    ];
+  });
   readonly rows=computed(()=>this.picture.value()?.records.map(record=>({record,fields:sourceFields(record)}))??[]);
   readonly chartStart=computed(()=>Date.parse(this.projection.value()?.baseline_xt??''));
   readonly chartEnd=computed(()=>{

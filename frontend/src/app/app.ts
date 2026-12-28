@@ -11,12 +11,13 @@ import { timeout, type Observable, type Subscription } from 'rxjs';
 import { AuthService } from './core/session';
 import { accountPages, auditPages, managementPages } from './core/pages';
 import { ExerciseMenu } from './core/exercise-menu';
+import { WorkspaceTools } from './core/workspace-tools';
 import { DtExerciseService } from './dt/api';
 import { ProblemHandler } from './core/api';
 
 @Component({
   selector: 'app-root', imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent, NgTemplateOutlet,
-    CdkMenu, CdkMenuItem, CdkMenuTrigger, DatePipe],
+    CdkMenu, CdkMenuItem, CdkMenuTrigger, DatePipe, WorkspaceTools],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -48,6 +49,10 @@ export class AppComponent {
     this.dashboard() ? 'Workspace overview' :
     this.exerciseLibrary() ? 'Exercise library' : this.workspaceExercise()?.name || 'Tactical Digital Twin');
   readonly initials = initials;
+  keepSelection(next:string) {
+    const related=['picture','geography','unresolved'];
+    return related.includes(this.activeSection() ?? '') && related.includes(next);
+  }
   readonly compact = signal(false);
   private readonly narrow = window.matchMedia('(max-width: 960px)');
   readonly mobile = signal(this.narrow.matches);

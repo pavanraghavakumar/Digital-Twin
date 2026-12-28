@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openAssignedExercises } from './landing';
+import { openAssignedExercises, exerciseLink } from './landing';
 import { captureScreen } from './screen-capture';
 
 test.skip(!!process.env['AIMI_BASE_URL'], 'Only use the local disposable yard and test accounts.');
@@ -149,7 +149,7 @@ test('A committed Yard feed supplies time-bounded track replay for two movers',a
   await page.getByRole('button',{name:/GY-TNK-01/}).first().click();
   await expect(page.locator('app-exercise-status-bar')).toHaveCount(0);
   const picture=await page.context().newPage();
-  const href=await page.locator('.exercise-tabs').getByRole('link',{name:'Site picture',exact:true})
+  const href=await (await exerciseLink(page,'Site picture'))
     .evaluate((a:HTMLAnchorElement)=>a.href);
   await picture.goto(href);
   await button(picture,'4×').click();

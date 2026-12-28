@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openAssignedExercises } from './landing';
+import { openAssignedExercises, openExercisePage } from './landing';
 import { captureScreen } from './screen-capture';
 
 test.skip(!!process.env['AIMI_BASE_URL'], 'Requires the local synthetic worker and disposable role accounts.');
@@ -8,7 +8,6 @@ const click=async(page:Page,name:string)=>{
   const button=page.getByRole('button',{name,exact:true});
   await expect(button).toBeEnabled();await button.press('Enter');
 };
-const tab=(page:Page,name:string)=>page.locator('.exercise-tabs').getByRole('link',{name,exact:true}).click();
 async function open(page:Page,role:'planner'|'viewer'){
   await page.goto('/login');
   await page.getByLabel('Username').fill('planning-'+role);
@@ -16,6 +15,7 @@ async function open(page:Page,role:'planner'|'viewer'){
   await click(page,'Sign in');
   await openAssignedExercises(page);
   await page.getByRole('link',{name:'Open picture',exact:true}).click();
+  await expect(page.locator('app-picture')).toBeVisible();
 }
 test('AI-01 • local queue, decision branch, sealed repeat and read-only replay',async({page,browser})=>{
   test.setTimeout(100000);
@@ -28,7 +28,7 @@ test('AI-01 • local queue, decision branch, sealed repeat and read-only replay
     return route.continue();
   });
   await open(page,'planner');
-  await tab(page,'Baselines');
+  await openExercisePage(page,'Baselines');
   await click(page,'Capture baseline');
   const box=page.getByRole('dialog');
   await box.getByLabel('Baseline name').fill('Service desk '+Date.now());
@@ -37,7 +37,7 @@ test('AI-01 • local queue, decision branch, sealed repeat and read-only replay
   await box.getByRole('button',{name:'Save baseline'}).click();
   const baseline=await (await response).json();
   await expect(box).toHaveCount(0);
-  await tab(page,'Adversary model');
+  await openExercisePage(page,'Adversary model');
   await page.getByLabel('Sealed baseline').selectOption(baseline.id);
   const requests=page.getByLabel('Initial requests');
   await requests.fill('-1');
@@ -81,7 +81,12 @@ test('AI-01 • local queue, decision branch, sealed repeat and read-only replay
   const viewer=await browser.newPage();
   try{
     await open(viewer,'viewer');
-    await tab(viewer,'Adversary model');
+    await openExercisePage(viewer,'Adversary model');
+    await expect(viewer.getByText('Read-only replay',{exact:true})).toBeVisible();
+    await expect(viewer.getByText('Run '+id,{exact:true})).toBeVisible();
+    const count=await viewer.locator('.history-row').count();
+    expect(count).toBeGreaterThanOrEqual(3);
+    await expect(viewer.locator('app-plan-totals dd').first()).toHaveText(String(count));
     await viewer.locator('.history-row').filter({hasText:id}).click();
     await expect(viewer.locator('.decision h3')).toContainText(/Request|Wait/);
     await expect(viewer.getByRole('button',{name:/Run model|Cancel run|Repeat frozen inputs/})).toHaveCount(0);

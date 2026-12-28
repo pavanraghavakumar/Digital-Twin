@@ -7,13 +7,16 @@ import { DtStreamService } from '../../core/stream';
 import { XtPipe } from '../api';
 import { DtFusionService } from './service';
 import { OriginalReportDialogComponent } from './report';
+import { SiteEvidenceComponent } from '../picture/site-evidence';
 
 @Component({
-  selector:'app-unresolved',imports:[ReactiveFormsModule,XtPipe,LoadStatusComponent,PagerComponent],
+  selector:'app-unresolved',imports:[ReactiveFormsModule,XtPipe,LoadStatusComponent,PagerComponent,SiteEvidenceComponent],
+  styles:'app-site-evidence {margin-bottom:16px}',
   template:`
     <div class="intro"><div><div class="eyebrow">Situation · Recorded evidence</div><h1>Report conflicts</h1>
       <p class="subtitle">Check why a report could not be linked to a record and inspect its original source.</p>
     </div></div>
+    <app-site-evidence/>
     <section class="panel">
       <div class="panel-heading">
         <h2>Unresolved reports</h2>

@@ -14,7 +14,14 @@
       </select></label>
     </div>
     <app-query-status [view]="attempts" label="attempts"/>
-  }@else{<p class="notice">No decisions recorded yet. Browse the exercise timeline below.</p>}
+  }@else{
+    <section class="panel paper">
+      <h2>Review the evidence before approval</h2>
+      <p>No decisions recorded yet. Check the reports available at each point in the exercise, then
+        <a [routerLink]="ws.link('comparisons')" [queryParams]="ws.query">review the saved comparisons</a>.
+        Once a decision owner approves a plan, its projection and recorded outcomes will appear here.</p>
+    </section>
+  }
 }
 <app-query-status [view]="review" label="review"/>
 @if(review.value();as r){
@@ -98,6 +105,7 @@
     </p>
     @if(newer()){<p class="warning" role="status">Newer information is available. This view is pinned to the selected time.</p>}</div>
     <button class="quiet" type="button" (click)="at.set(last())">Latest evidence</button></header>
+  @if(totals().length){<app-plan-totals [items]="totals()"/>}
   <input aria-label="Evidence time" class="at" type="range" [min]="first()" [max]="last()" step="1000"
     [value]="cursor()" [attr.aria-valuetext]="cursor()|xt:true" (input)="at.set($any($event.target).valueAsNumber)"/>
   <div class="bar-labels"><span>{{first()|xt}}</span><strong>{{cursor()|xt:true}}</strong><span>{{last()|xt}}</span></div>
@@ -127,7 +135,13 @@
             @if(row.report_id){<button type="button" class="quiet" (click)="report(row.report_id)">Open report</button>}
             @if(canWrite() && row.kind==='event' && row.entity_id){<button type="button" class="quiet" (click)="annotate(row)">Add event note</button>}
           </article>
-        }@empty{@if(bounds()){<p>No events in this range.</p>}}
+        }@empty{@if(bounds() && timeline.value()){
+          @if(kind() || from() || to()){
+            <p>No events in this range. Clear the filters or choose a different time.</p>
+          }@else{
+            <p>The timeline starts when the exercise receives its first report or event.</p>
+          }
+        }}
       </div>
     </div>
     <div><h3>Known picture · {{cursor()|xt}}</h3>
@@ -160,9 +174,12 @@
                 @if(row['position']){<details><summary>Position details</summary><code>{{row['position']|json}}</code></details>}
               </details>
             </article>
-          }
+          }@empty{<p>No records were known at this time. Select a later entry to check for new reports.</p>}
         </div>
         <details><summary>Assumptions, decisions, outcomes and notes at {{snap.at|xt}}</summary>
+          @if(!snap.assumptions.length && !snap.decisions.length && !snap.outcomes.length && !snap.notes.length){
+            <p>Only the exercise records are available at this time.</p>
+          }
           @for(a of snap.assumptions;track $index){<p><app-basis-label basis="assumed"/> {{a['value']}} · {{a['reason']}} · {{a['current']?'Current':'Superseded'}}</p>}
           @for(d of snap.decisions;track d.id){<p>{{d.plan_name}} · {{d.rationale}}</p>}
           @for(o of snap.outcomes;track $index){<p>{{o['activity_code']}} · {{o['staff_min']}} staff-minutes · {{string(o['completed_xt'])|xt}}</p>}
@@ -179,8 +196,8 @@
     }}
   </header>
   <app-query-status [view]="notes" label="notes"/>
-  @for(n of notes.value();track n.id){
-    @if(!n.decision_id || n.decision_id===id()){
+  @if(visibleNotes();as entries){
+    @for(n of entries;track n.id){
       <article class="note"><strong>{{n.kind|label}} · {{n.current?'Current':'Superseded'}}</strong>
         <p class="narrative">{{n.body}}</p><p>{{n.created_by}} · {{n.created_xt|xt}} EX · {{n.created_at}}</p>
         @if(n.event_entity_id){<p>Event {{n.event_entity_id}}</p>}
@@ -188,6 +205,12 @@
         @if(n.supersedes_id){<p>Corrects {{n.supersedes_id}}</p>}
         @if(canWrite() && n.current){<button class="quiet" type="button" (click)="correct(n)">Correct note</button>}
       </article>
+    }@empty{
+      <p class="muted">
+        @if(canWrite() && review.value()){Use Add review note to record a lesson or assign a follow-up for this revision.}
+        @else if(canWrite()){Choose an exercise event in the timeline to add a note, or select an approved decision when available.}
+        @else{Reviewers can attach lessons and follow-ups to an exercise event or a decision. They will appear here.}
+      </p>
     }
   }
 </section>

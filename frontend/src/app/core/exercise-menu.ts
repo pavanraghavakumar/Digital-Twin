@@ -2,11 +2,15 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SessionStore } from './session';
 import type { Exercise, Management } from '../dt/api';
+import { activity } from '../dt/exercises/activity';
 
-// Keep only the navigation fields from verified directory and status responses.
-type Entry = Pick<Exercise, 'id' | 'name' | 'code' | 'generation' | 'status' | 'views'>;
-function entry({id, name, code, generation, status, views}: Exercise): Entry {
-  return {id, name, code, generation, status, views};
+// Keep only navigation fields and a short review summary, never the raw feed.
+type Entry = Pick<Exercise, 'id' | 'name' | 'code' | 'generation' | 'status' | 'views'> & {review:string};
+function entry(row:Exercise): Entry {
+  const {id, name, code, generation, status, views} = row;
+  const {alert, state, review, stale, unreported} = activity(row);
+  const reason = [alert && state, stale && stale+' stale', unreported && unreported+' unreported'].filter(Boolean).join(' · ');
+  return {id, name, code, generation, status, views, review:review ? reason || 'Report counts unavailable' : ''};
 }
 
 export const exercisePages = ([
@@ -76,9 +80,11 @@ export class ExerciseMenu {
   status(row: Exercise) {
     this.entries.update(rows => {
       const old = rows?.find(item => item.id === row.id && item.generation === row.generation);
-      if (!rows || !old || (old.status === row.status && old.name === row.name &&
-          old.code === row.code && old.views.join() === row.views.join())) return rows;
-      return rows.map(item => item === old ? entry(row) : item);
+      if (!rows || !old) return rows;
+      const next=entry(row);
+      if (old.status === row.status && old.name === row.name && old.review === next.review &&
+          old.code === row.code && old.views.join() === row.views.join()) return rows;
+      return rows.map(item => item === old ? next : item);
     });
   }
 }

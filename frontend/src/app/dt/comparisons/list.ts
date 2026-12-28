@@ -5,7 +5,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FieldErrorComponent, requiredText } from '../../shared/validation';
 import { LabelPipe,XtPipe } from '../api';
 import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace, toggle } from '../planning/state';
-import { DtComparisonService } from './service';
+import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
+import { DtComparisonService, type Comparison } from './service';
 import { DtSimulationService, Run } from '../runs/service';
 import { matchingPlans } from '../runs/selection';
 
@@ -16,10 +17,32 @@ export function searchRuns(rows:Run[],term:string){
     .some(value=>value?.toLowerCase().includes(q)));
 }
 
+export function comparisonSummary(rows:readonly Comparison[]){
+  const runs=new Set<string>();
+  const cards=rows.map(row=>{
+    for(const item of row.runs)runs.add(item.run_id);
+    return {
+      row,
+      reference:row.runs.find(item=>item.run_id===row.reference_run_id)?.plan_name,
+      mixed:row.runs.some(item=>!item.matched),
+    };
+  });
+  // Conditions are relative to each comparison's own reference. A projection can
+  // legitimately appear in several comparisons, but counts once in Distinct runs.
+  const mixed=cards.filter(card=>card.mixed).length;
+  const totals:PlanTotal[]=[
+    {label:'Saved comparisons',count:rows.length,icon:'panel'},
+    {label:'Distinct runs',count:runs.size,icon:'flask',tone:'violet'},
+    {label:'All inputs matched',count:rows.length-mixed,icon:'checkCircle',tone:'green'},
+    {label:'Mixed inputs',count:mixed,icon:'alertCircle',tone:'amber'},
+  ];
+  return {cards,totals};
+}
+
 @Component({
   selector:'app-comparison-list',host:{class:'planning'},
   styles:'.run-choices{max-height:min(420px,55dvh);overflow-y:auto;padding:6px;scroll-padding:6px}',
-  imports:[DatePipe,RouterLink,XtPipe,LabelPipe,ReactiveFormsModule,QueryStatusComponent,SubmitProblemComponent,FieldErrorComponent],
+  imports:[DatePipe,RouterLink,XtPipe,LabelPipe,ReactiveFormsModule,QueryStatusComponent,SubmitProblemComponent,FieldErrorComponent,PlanTotalsComponent],
   template:`
     <div class="intro">
       <div><div class="eyebrow">Planning · Saved evidence</div><h1>Compare results</h1>
@@ -29,13 +52,28 @@ export function searchRuns(rows:Run[],term:string){
     </div>
     <app-query-status [view]="list" label="comparisons"/>
     @if(list.value();as rows){
+      @if(rows.length){<app-plan-totals [items]="summary().totals"/>}
       <div class="plan-grid">
-        @for(row of rows;track row.id){
+        @for(card of summary().cards;track card.row.id){
+          @let row=card.row;
           <article class="panel paper comparison-card">
             <h2><a [routerLink]="ws.link('comparisons',row.id)" [queryParams]="ws.query">{{row.name}}</a></h2>
+            <div class="wide-link">
+              @if(card.reference){<span>Reference · <strong>{{card.reference}}</strong></span>}
+              <span class="state-pill" [class.attention]="card.mixed">{{card.mixed?'Mixed inputs':'Inputs matched'}}</span>
+            </div>
             <p class="soft"><span class="badge">{{row.runs.length}} projections</span> · {{row.created_by}} · {{row.created_at|date:'medium'}} local</p>
           </article>
-        } @empty {<p class="panel plan-empty muted">No comparisons have been saved.</p>}
+        } @empty {
+          <section class="panel plan-empty">
+            <h2>No comparisons have been saved.</h2>
+            @if(ws.can('dt.run.execute')){
+              <p>Use the same baseline, objective and limits for each plan to compare ranked results. Runs with different inputs stay unranked.</p>
+            } @else {
+              <p>A planner can save a comparison. Open All runs to review individual projections and their assumptions.</p>
+            }
+          </section>
+        }
       </div>
     }
     @if(ws.can('dt.run.execute')){
@@ -113,6 +151,7 @@ export class ComparisonListPageComponent {
   private match=this.params.get('match')==='plans' && !!this.initial;
   readonly prefill=signal('');
   readonly list=new View(()=>this.api.list(),()=>'',true);
+  readonly summary=computed(()=>comparisonSummary(this.list.value() ?? []));
   readonly runs=new View(()=>this.simulation.runs(),()=>'',true);
   readonly hasReferencePair=computed(()=>{
     const rows=this.runs.value()??[];

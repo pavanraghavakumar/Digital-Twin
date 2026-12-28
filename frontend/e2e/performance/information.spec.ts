@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import { openAssignedExercises } from '../landing';
+import { openAssignedExercises, openExercisePage } from '../landing';
 import {writeFileSync,mkdirSync,readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {cpus,platform,release,totalmem} from 'node:os';
@@ -70,7 +70,8 @@ async function instrument(page:Page,user:string) {
   const token=(await (await login).json()).csrf_token;
   await openAssignedExercises(page);
   await page.getByRole('link',{name:'Open picture',exact:true}).click();
-  await page.getByRole('link',{name:'Live information',exact:true}).click();
+  await expect(page.locator('app-picture')).toBeVisible();
+  await openExercisePage(page,'Live records');
   await expect(page.locator('.info-stream')).toHaveAttribute('data-live','true');
   return token as string;
 }

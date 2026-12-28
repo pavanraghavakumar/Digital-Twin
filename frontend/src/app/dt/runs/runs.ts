@@ -10,7 +10,7 @@ import { DtOptionService, Option, Version } from '../options/service';
 import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace } from '../planning/state';
 import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
 import { RunInputsComponent } from './inputs';
-import { Catalog, DtSimulationService } from './service';
+import { Catalog, DtSimulationService, type Run } from './service';
 import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
 
 @Component({
@@ -84,6 +84,22 @@ export class RunSetupComponent implements OnInit {
   }
 }
 
+export function runSummary(rows:readonly Pick<Run,'status'|'objective_met'>[]){
+  const completed=rows.filter(row=>row.status==='succeeded');
+  const totals:PlanTotal[]=[
+    {label:'Successful runs',count:completed.length,icon:'flask'},
+    {label:'Objective met',count:completed.filter(row=>row.objective_met===true).length,icon:'checkCircle',tone:'green'},
+    {label:'Objective missed',count:completed.filter(row=>row.objective_met===false).length,icon:'clock',tone:'violet'},
+    {label:'Failed runs',count:rows.filter(row=>row.status==='failed').length,icon:'alertCircle',tone:'amber'},
+  ];
+  return {
+    totals,
+    queued:rows.filter(row=>row.status==='queued').length,
+    running:rows.filter(row=>row.status==='running').length,
+    unevaluated:completed.filter(row=>row.objective_met==null).length,
+  };
+}
+
 @Component({
   selector:'app-runs',host:{class:'planning'},
   imports:[RunSetupComponent,ObjectiveOutcomePipe,DatePipe,XtPipe,LabelPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,RouterLink,PlanTotalsComponent],
@@ -93,6 +109,14 @@ export class RunSetupComponent implements OnInit {
     </div>
       @if((runs.value()?.length ?? 0)>1){<a [routerLink]="ws.link('comparisons')" [queryParams]="ws.query">Compare plans</a>}
     </div>
+    <app-query-status [view]="runs" label="runs"/>
+    @if(runs.value()?.length){
+      @let stats=summary();
+      <app-plan-totals [items]="stats.totals"/>
+      @if(stats.queued || stats.running || stats.unevaluated){
+        <p class="notice" role="status">{{stats.queued}} queued · {{stats.running}} running · {{stats.unevaluated}} completed without an objective evaluation</p>
+      }
+    }
     @if(ws.can('dt.run.execute')){
       <app-query-status [view]="inputs" label="run setup"/>
       @if(inputs.value();as data) {
@@ -107,9 +131,7 @@ export class RunSetupComponent implements OnInit {
       }
     }
     <div class="intro"><h2>Run history @if(runs.value();as list){<span class="view-count">{{list.length}}</span>}</h2><button class="quiet" type="button" (click)="runs.refresh()">Refresh runs</button></div>
-    <app-query-status [view]="runs" label="runs"/>
     @if(runs.value();as list){
-      @if(list.length){<app-plan-totals [items]="totals()"/>}
       <section class="panel">
         @for(r of list;track r.id){
           <div class="run-row">
@@ -120,7 +142,17 @@ export class RunSetupComponent implements OnInit {
             @else { {{r.error_code || r.progress}} }
             <span class="small-code">{{r.id}}</span>
           </div>
-        } @empty {<p class="empty">No runs have been submitted.</p>}
+        } @empty {
+          <div class="plan-empty empty">
+            <h3>No runs have been submitted.</h3>
+            @if(ws.can('dt.run.execute')){
+              <p>Choose a plan version and a baseline, check the objective and time limits, then select Run projection.</p>
+            } @else {
+              <p>When a planner runs a projection, its status, finish time and objective result appear here.</p>
+            }
+            <a [routerLink]="ws.link('options')" [queryParams]="ws.query">Review plan options</a>
+          </div>
+        }
       </section>
     }`,
 })
@@ -129,16 +161,7 @@ export class RunListPageComponent {
   private api=inject(DtSimulationService);
   private options=inject(DtOptionService);
   readonly runs=new View(()=>this.api.runs(),()=>'',true);
-  readonly totals=computed<PlanTotal[]>(()=>{
-    const rows=this.runs.value() ?? [];
-    const completed=rows.filter(row=>row.status==='succeeded');
-    return [
-      {label:'Successful runs',count:completed.length,icon:'flask'},
-      {label:'Objective met',count:completed.filter(row=>row.objective_met===true).length,icon:'checkCircle',tone:'green'},
-      {label:'Objective missed',count:completed.filter(row=>row.objective_met===false).length,icon:'clock',tone:'violet'},
-      {label:'Failed runs',count:rows.filter(row=>row.status==='failed').length,icon:'alertCircle',tone:'amber'},
-    ];
-  });
+  readonly summary=computed(()=>runSummary(this.runs.value() ?? []));
   readonly inputs=new View(()=>this.ws.can('dt.run.execute')?
     forkJoin({catalog:this.api.catalog(),options:this.options.list()}):of(null),()=>'',true);
 }

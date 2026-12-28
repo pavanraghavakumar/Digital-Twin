@@ -24,6 +24,7 @@
     }
     <app-info-intake/>
   }
+  @if(emptyJournal()){<app-site-evidence [journal]="true"/>}
   <section class="panel paper" aria-label="Filter live records">
     <form class="toolbar" (ngSubmit)="apply()">
       <label>Business key<input name="key" [(ngModel)]="search" maxlength="128" placeholder="Find a record" /></label>
@@ -51,10 +52,12 @@
           <button class="quiet" type="submit" [disabled]="sequence==null || sequence%1!==0 || sequence<0 || sequence>data.seq">Replay receipt</button>
         </form>
       </div>
-      <div class="info-summary">
-        @for(s of statuses;track s){<div class="measure" [attr.data-status]="s">{{s|label}}<strong>{{data.counts[s] || 0}}</strong></div>}
-        <div class="measure">Stale<strong>{{data.stale}}</strong></div><div class="measure">Conflicts<strong>{{data.conflicts}}</strong></div>
-      </div>
+      @if(!emptyJournal()){
+        <div class="info-summary">
+          @for(s of statuses;track s){<div class="measure" [attr.data-status]="s">{{s|label}}<strong>{{data.counts[s] || 0}}</strong></div>}
+          <div class="measure">Stale<strong>{{data.stale}}</strong></div><div class="measure">Conflicts<strong>{{data.conflicts}}</strong></div>
+        </div>
+      }
       @if(data.areas.length){
         <div class="actions"><span class="soft">Filter by area</span>
           @for(a of data.areas;track a.area){<button type="button" class="quiet" (click)="areaFilter=a.area;apply()">{{a.area}} · {{a.total}}</button>}
@@ -112,7 +115,7 @@
             <p class="soft">{{points().length}} mapped on this page · X east, Y north in metres · ! conflict. Select a marker or use the record list for exact coordinates.</p>
           </section>
         </div>
-      } @else {
+      } @else if(!emptyJournal()) {
         <div class="info-empty" role="status">
           <strong>No records match.</strong>
           @if (replay()!==null) { <p>Clear the filters or return to live records to check newer reports.</p> }

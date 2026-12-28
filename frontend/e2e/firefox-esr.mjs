@@ -225,13 +225,13 @@ try {
       await waitFor("document.querySelector('.evidence-stack')?.innerText.includes('TF-02')");
       await checkLayout();
       for (const [label, page] of [
-        ['Baselines', 'app-baselines'], ['Options', 'app-option-list'], ['Runs', 'app-runs'],
-        ['Comparisons', 'app-comparison-list'], ['Decisions', 'app-decision-list'],
-        ['Review', 'app-review-page'],
+        ['Baselines', 'app-baselines'], ['Plan options', 'app-option-list'], ['Simulation runs', 'app-runs'],
+        ['Compare results', 'app-comparison-list'], ['Decisions', 'app-decision-list'],
+        ['Decision review', 'app-review-page'],
       ]) {
-        // The closed mobile drawer can contain an identically named shortcut.
-        const link = "[...document.querySelectorAll('main nav.exercise-tabs a')].find(e => e.getClientRects().length && e.innerText.trim() === " +
-          JSON.stringify(label) + ")";
+        await openNavigation();
+        const link = "[...document.querySelectorAll('nav.areas a')].find(e => e.getClientRects().length && e.getAttribute('aria-label')?.startsWith(" +
+          JSON.stringify(label + " ·") + "))";
         await waitFor(link);
         await run(link + '.focus()');
         assert(await run('return document.activeElement === ' + link), 'Keyboard focus did not reach ' + label);

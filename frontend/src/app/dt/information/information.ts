@@ -9,6 +9,7 @@ import { InvalidPayload } from '../../core/identity';
 import type { GetInformationSnapshotResponse, Record as Entry } from '../../core/openapi';
 import { LabelPipe, Query } from '../api';
 import { QueryStatusComponent, View } from '../planning/state';
+import { SiteEvidenceComponent } from '../picture/site-evidence';
 import { EvidenceComponent } from './evidence';
 import { IntakeComponent } from './intake';
 import { olderThan, project, verifiedSnapshot } from './projection';
@@ -17,7 +18,7 @@ export { project, verifiedSnapshot } from './projection';
 
 @Component({
   selector:'app-information',providers:[InformationApi],
-  imports:[FormsModule,DatePipe,NgTemplateOutlet,RouterLink,ScrollingModule,LabelPipe,QueryStatusComponent,EvidenceComponent,IntakeComponent],
+  imports:[FormsModule,DatePipe,NgTemplateOutlet,RouterLink,ScrollingModule,LabelPipe,QueryStatusComponent,SiteEvidenceComponent,EvidenceComponent,IntakeComponent],
   templateUrl:'./information.html',styleUrls:['../planning/planning.css','./information.css'],
   encapsulation:ViewEncapsulation.None,host:{class:'planning information'},
 })
@@ -45,6 +46,8 @@ export class InformationPageComponent {
     }));
   },
     ()=>JSON.stringify(this.query()));
+  readonly emptyJournal=computed(()=>this.api.active() && !this.view.problem() && this.replay()===null &&
+    !this.cursor() && !Object.keys(this.filter()).length && this.view.value()?.total===0);
   readonly channel=new InformationChannel(this.api,()=>this.replay()===null ? this.view.value()?.seq??null : null,event=>{
     this.api.changed(event);
     // The live stream is external to Angular. Render a complete, accepted

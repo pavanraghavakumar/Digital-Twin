@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openAssignedExercises } from './landing';
+import { openAssignedExercises, openExercisePage } from './landing';
 import { captureScreen } from './screen-capture';
 import { AxeBuilder } from '@axe-core/playwright';
 
@@ -16,7 +16,8 @@ async function enter(page:Page,role:'planner'|'viewer'){
   await button(page,'Sign in').click();
   await openAssignedExercises(page);
   await page.getByRole('link',{name:'Open picture',exact:true}).click();
-  await page.getByRole('link',{name:'Live information',exact:true}).click();
+  await expect(page.locator('app-picture')).toBeVisible();
+  await openExercisePage(page,'Live records');
   await expect(page.locator('.info-stream')).toHaveAttribute('data-live','true');
   await expect(page.locator('body')).not.toContainText('SYNTHETIC DATA');
 }
@@ -48,6 +49,11 @@ test('operational reports reconcile across sessions, replay at receipt, respect 
   try{
     for(const page of [writer,viewer])page.on('pageerror',e=>errors.push(e.name+': '+e.message.slice(0,180)));
     await enter(writer,'planner');await enter(viewer,'viewer');
+    if(!suffix){
+      await expect(viewer.locator('app-site-evidence li')).toHaveCount(3);
+      await expect(viewer.locator('app-site-evidence')).toContainText('synthetic exercise data');
+      await expect(viewer.locator('[data-information-seq] app-site-evidence')).toHaveCount(0);
+    }
     const verified = viewer.locator('app-information app-load-status time').first();
     await expect(verified).toHaveAttribute('datetime',/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
     expect(await verified.evaluate(el => {
@@ -73,6 +79,7 @@ test('operational reports reconcile across sessions, replay at receipt, respect 
     await expect(writer.getByText(/1 accepted/)).toBeVisible();
     await expect(row(viewer)).toHaveAttribute('data-status','available');
     await expect(marker(viewer)).toHaveAttribute('data-status','available');
+    await expect(viewer.locator('app-site-evidence')).toHaveCount(0);
     await row(viewer).click();
     await expect(viewer.locator('.info-detail')).toContainText('A-001');
     await captureScreen(viewer,'information-evidence');
@@ -174,8 +181,9 @@ test('a viewer disconnected during reset must reselect the new generation and ca
     const snapshots=[];
     for(const page of [reader,writer]){
       await page.getByRole('link',{name:'Open picture',exact:true}).click();
+      await expect(page.locator('app-picture')).toBeVisible();
       const fresh=page.waitForResponse(r=>r.url().includes('/information/snapshot?')&&r.status()===200);
-      await page.getByRole('link',{name:'Live information',exact:true}).click();
+      await openExercisePage(page,'Live records');
       await expect(page.locator('.info-stream')).toHaveAttribute('data-live','true');
       const {generation,seq,items,total,counts,areas}=await (await fresh).json();
       expect(generation).toBeTruthy();

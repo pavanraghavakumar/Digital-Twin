@@ -21,8 +21,9 @@
   --ice: #70edff;
   --gutter: clamp(24px, 2.6vw, 48px);
 
-  /* White workspaces with blue controls, including dialogs and mobile layouts. */
+  /* A common canvas behind white panels, fields and dialogs. */
   color-scheme: light;
+  --page-bg: #f7f8fa;
   --bg: #f2f6fb;
   --surface: #fff;
   --field: #f9fafc;

@@ -1,8 +1,9 @@
-import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
 import { LabelPipe, XtPipe } from '../api';
 import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace, effortChange, timeChange, formatAssumption } from '../planning/state';
+import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
 import { RunInputsComponent } from '../runs/inputs';
 import { Catalog, DtSimulationService } from '../runs/service';
 import { DtOptionService, Option, Search, Shortfall } from './service';
@@ -124,9 +125,18 @@ export class OptionCardComponent {
   readonly effort=effortChange;
 }
 
+export function optionTotals(rows:readonly Option[]):PlanTotal[]{
+  return [
+    {label:'Candidate plans',count:rows.filter(row=>row.status==='candidate').length,icon:'layers'},
+    {label:'Generated plans',count:rows.filter(row=>row.generation_id!=null).length,icon:'sliders',tone:'green'},
+    {label:'Revised plans',count:rows.filter(row=>row.head.version_no>1).length,icon:'edit',tone:'violet'},
+    {label:'Dismissed plans',count:rows.filter(row=>row.status==='dismissed').length,icon:'disabled',tone:'amber'},
+  ];
+}
+
 @Component({
   selector:'app-option-list',host:{class:'planning'},
-  imports:[RouterLink,OptionGeneratorComponent,OptionCardComponent,QueryStatusComponent],
+  imports:[RouterLink,OptionGeneratorComponent,OptionCardComponent,QueryStatusComponent,PlanTotalsComponent],
   template:`
     <div class="intro">
       <div><div class="eyebrow">Planning · Alternatives</div><h1>Plan options</h1>
@@ -134,6 +144,7 @@ export class OptionCardComponent {
       </div>
       @if(ws.can('dt.option.edit')){<a class="minor" [routerLink]="ws.link('options','new')" [queryParams]="ws.query">Create option</a>}
     </div>
+    @if(list.value()?.length){<app-plan-totals [items]="totals()"/>}
     <div class="plan-stack">
       @if(ws.can('dt.option.edit')){
         <app-query-status [view]="catalog" label="planning inputs"/>
@@ -149,10 +160,24 @@ export class OptionCardComponent {
       }
       <div><h2>Saved options @if(list.value();as values){<span class="view-count">{{values.length}}</span>}</h2><app-query-status [view]="list" label="options"/></div>
       @if(list.value();as values){
-        @if(!hasReference(values)){<p class="warning">No current reference. Changes against a reference are unavailable.</p>}
+        @if(values.length && !hasReference(values)){
+          <p class="warning">No current reference. Changes against a reference are unavailable.
+            @if(ws.can('dt.option.edit')){Create or inspect a candidate and choose Set as reference.}
+          </p>
+        }
         <div class="plan-grid option-grid">
           @for(option of values;track option.id){<app-option-card [option]="option" [baseline]="baseline()"/>}
-          @empty {<p class="panel plan-empty empty">No options have been saved.</p>}
+          @empty {
+            <section class="panel plan-empty">
+              <h2>No options have been saved.</h2>
+              @if(ws.can('dt.option.edit')){
+                <p>Choose Create option to set staffing and activity order, or generate alternatives from a baseline.</p>
+              } @else {
+                <p>When a planner saves an option, you can inspect its activities, staffing and supporting evidence here.</p>
+              }
+              <a [routerLink]="ws.link('baselines')" [queryParams]="ws.query">Review baseline evidence</a>
+            </section>
+          }
         </div>
       }
     </div>`,
@@ -166,6 +191,7 @@ export class OptionListPageComponent {
   readonly generator=viewChild(OptionGeneratorComponent);
   readonly catalog=new View(()=>this.simulation.catalog(),()=>'',true);
   readonly list=new View(()=>this.service.list(),()=>'',true);
+  readonly totals=computed(()=>optionTotals(this.list.value() ?? []));
   hasReference(options:Option[]){return options.some(o=>o.is_reference);}
   generated(result:Search){
     if(result.options.length) this.baseline.set(this.generator()?.inputs().form.controls.baseline_id.value ?? '');

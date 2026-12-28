@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Locator, type Browser } from '@playwright/test';
-import { openAssignedExercises } from './landing';
+import { openAssignedExercises, exerciseLink, openExercisePage } from './landing';
 import { AxeBuilder } from '@axe-core/playwright';
 import { captureScreen } from './screen-capture';
 import type { Run } from '../src/app/core/openapi';
@@ -10,7 +10,6 @@ test.use({trace:'off',screenshot:'off',video:'off',actionTimeout:12_000});
 type Role='planner'|'viewer'|'owner'|'reviewer';
 const button=(page:Page|Locator,name:string)=>page.getByRole('button',{name,exact:true});
 const link=(page:Page,name:string)=>page.getByRole('link',{name,exact:true});
-const tab=(page:Page,name:string)=>page.locator('.exercise-tabs').getByRole('link',{name,exact:true});
 const field=(page:Page|Locator,name:string)=>page.locator('[formcontrolname="'+name+'"]');
 const dialog=(page:Page)=>page.getByRole('dialog');
 const clock=(page:Page)=>page.locator('.status-strip .clock');
@@ -33,7 +32,7 @@ async function inspect(page:Page,role:Role){
   await expect(page.locator('.picture-table tbody tr')).toHaveCount(10);
 }
 async function reset(page:Page){
-  if(!await page.locator('app-picture').count()) await tab(page,'Site picture').click();
+  if(!await page.locator('app-picture').count()) await openExercisePage(page,'Site picture');
   await button(page,'Reset this exercise').click();
   await button(dialog(page),'Reset this exercise').click();
   await expect(page).toHaveURL(/\/dt\/exercises$/);
@@ -81,7 +80,7 @@ async function prepare(page:Page){
   await time(page,'09:30');
 }
 async function capture(page:Page,include:boolean){
-  const baselines=tab(page,'Baselines');
+  const baselines=await exerciseLink(page,'Baselines');
   const destination=new URL((await baselines.getAttribute('href'))!,page.url());
   await baselines.click();
   // Returning from the first saved baseline clears its query selection. Wait
@@ -113,7 +112,7 @@ async function capture(page:Page,include:boolean){
   return data.id as string;
 }
 async function generate(page:Page,baseline:string){
-  await tab(page,'Options').click();
+  await openExercisePage(page,'Plan options');
   await field(page,'baseline_id').selectOption(baseline);
   await expect(field(page,'horizon')).toHaveValue('60');
   await expect(field(page,'effort')).toHaveValue('2.5');
@@ -127,7 +126,7 @@ async function generate(page:Page,baseline:string){
   await captureScreen(page,'generated-options');
 }
 async function project(page:Page,baseline:string,name:string,end:string,effort:number|null){
-  await tab(page,'Runs').click();
+  await openExercisePage(page,'Simulation runs');
   // Both the generator and the run setup have a baseline selector. Wait for the lazy route.
   const setup=page.locator('app-run-setup');
   await field(setup,'baseline_id').selectOption(baseline);
@@ -155,7 +154,7 @@ async function project(page:Page,baseline:string,name:string,end:string,effort:n
   return saved;
 }
 async function compare(page:Page,runs:Run[],name:string,fromTwin=false){
-  if(!fromTwin)await tab(page,'Comparisons').click();
+  if(!fromTwin)await openExercisePage(page,'Compare results');
   else {
     await expect(page.locator('app-comparison-list input[type=checkbox]:checked')).toHaveCount(runs.length);
     for(const run of runs)await expect(page.getByRole('checkbox',{name:new RegExp(run.id)})).toBeChecked();
@@ -262,12 +261,12 @@ for (const rehearsal of ['Fast 1','Fast 2','Lean'] as const) test('DR-05.T1 · N
   expect(new URL(page.url()).searchParams.get('generation')).not.toBe(prior);
   // Check the empty-state contract on a guaranteed fresh generation, even
   // when later tests leave completed runs for the workspace layout checks.
-  await tab(page,'Comparisons').click();
+  await openExercisePage(page,'Compare results');
   await expect(page.getByText('Submit at least two runs before saving a comparison.')).toBeVisible();
   await expect(button(page,'Save comparison')).toBeDisabled();
   await expect(link(page,'Review simulation runs')).toBeVisible();
   await expect(link(page,'Review simulation runs')).toHaveAttribute('href',/\/runs\?generation=/);
-  await tab(page,'Decisions').click();
+  await openExercisePage(page,'Decisions');
   await expect(page.locator('app-decision-list')).toContainText('No decision recorded');
   if(rehearsal==='Lean'){
     const staleRun=new URL(page.url());
@@ -278,7 +277,7 @@ for (const rehearsal of ['Fast 1','Fast 2','Lean'] as const) test('DR-05.T1 · N
     await expect(page.locator('app-playback-launcher')).toHaveCount(0);
     await link(page,'Follow latest run').click();
     await expect(page.locator('app-digital-twin')).toContainText('No saved baseline yet');
-    await tab(page,'Decisions').click();
+    await openExercisePage(page,'Decisions');
     await verifyPreparedUpdate(page);
   }
   expect(errors).toEqual([]);
@@ -400,14 +399,14 @@ async function approveAndExecute(browser:Browser,planner:Page,url:string,primary
     await ownerContext.close();
     await inspect(reviewer,'reviewer');
     if(!fast){
-      await tab(reviewer,'Digital twin').click();
+      await openExercisePage(reviewer,'Digital twin');
       const twin=reviewer.locator('app-digital-twin');
       await expect(twin).toContainText('Current exercise decision · Lean');
       await expect(twin.getByRole('link',{name:'Set up a simulation'})).toHaveCount(0);
       await expect(twin.getByRole('link',{name:'Compare matching plans'})).toHaveCount(0);
       await link(reviewer,'Review projected and recorded results').click();
       await expect(reviewer).toHaveURL(new RegExp('decision='+approval.id));
-    } else await tab(reviewer,'Review').click();
+    } else await openExercisePage(reviewer,'Decision review');
     const review=reviewer.locator('app-review-page');
     await expect(review).toContainText('No outcome observed');
     await expect(review).toContainText('Showing what was known at 09:30');
@@ -415,19 +414,19 @@ async function approveAndExecute(browser:Browser,planner:Page,url:string,primary
     await expect(tf).toContainText('Known Limited');
     await expect(tf).not.toContainText('09:26');
     if(!fast){
-      await tab(planner,'Digital twin').click();
+      await openExercisePage(planner,'Digital twin');
       await link(planner,'Open exercise controls').click();
       await expect(planner.locator('.control-toggle')).toHaveAttribute('aria-expanded','true');
-    } else await tab(planner,'Site picture').click();
+    } else await openExercisePage(planner,'Site picture');
     await button(planner,'Start').click();
     const end=fast?'09:54':'09:59';
     await expect(review).toContainText(fast?'136 staff-minutes':'83 staff-minutes',{timeout:55_000});
     await expect(review).toContainText(end);
     await expect(review).toContainText(fast?'6 min remaining':'1 min remaining');
     if(!fast){
-      await tab(planner,'Digital twin').click();
+      await openExercisePage(planner,'Digital twin');
       await expect(planner.locator('.outcomes.review dd')).toHaveText(['09:55 · 75 staff-minutes','09:59 · 83 staff-minutes']);
-      await tab(planner,'Site picture').click();
+      await openExercisePage(planner,'Site picture');
     }
     await expect(review).toContainText('Showing what was known at 09:30');
     const slider=reviewer.getByLabel('Evidence time');
@@ -495,20 +494,20 @@ async function checkReadOnly(browser:Browser,url:string){
     await viewer.goto(url);
     await expect(viewer.locator('app-comparison')).toContainText('Fast saves');
     await expect(viewer.locator('app-decision-form')).toHaveCount(0);
-    await tab(viewer,'Options').click();
+    await openExercisePage(viewer,'Plan options');
     await expect(link(viewer,'Inspect Fast')).toBeVisible();
     await expect(button(viewer,'Generate options')).toHaveCount(0);
-    await tab(viewer,'Runs').click();
+    await openExercisePage(viewer,'Simulation runs');
     await expect(viewer.locator('app-runs')).toContainText('Readiness 09:30');
     await expect(button(viewer,'Run projection')).toHaveCount(0);
-    await tab(viewer,'Review').click();
+    await openExercisePage(viewer,'Decision review');
     await expect(viewer.locator('app-review-page')).toContainText('Recorded');
     await expect(button(viewer,'Add review note')).toHaveCount(0);
   }finally{await viewerContext.close();}
 }
 
 async function editOption(page:Page,baseline:string){
-  await tab(page,'Options').click();
+  await openExercisePage(page,'Plan options');
   await link(page,'Inspect Fast').click();
   const editor=page.locator('app-plan-editor');
   const inspectStep=editor.locator('fieldset').filter({has:page.locator('select[formcontrolname="code"] option[value="INSPECT"]:checked')});
@@ -543,7 +542,7 @@ async function editOption(page:Page,baseline:string){
 
 
 async function verifyPreparedUpdate(page:Page){
-  await tab(page,'Site picture').click();
+  await openExercisePage(page,'Site picture');
   const queue=page.locator('app-update-queue');
   await queue.locator('summary').click();
   await expect(queue).toContainText('Equipment register check');
@@ -577,7 +576,7 @@ test('Analysis · shared cases, Monte Carlo, fitted advice and matched rehearsal
     await area.getByRole('checkbox',{name:/Lean/}).check();
     await area.getByLabel('Shared case set').selectOption({index:1});
   };
-  await tab(page,'Analysis').click();
+  await openExercisePage(page,'Scenario analysis');
   await choose();
   await button(area,'Run paired cases').click();
   await expect(area).toContainText('Met in 5 of 5 tested cases',{timeout:45000});

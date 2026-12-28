@@ -24,10 +24,9 @@
   padding:0;
 }
 .directory-tools {
-  background:var(--surface); padding:12px clamp(10px,1.3cqi,16px); border:1px solid #e1ddd5;
-  border-radius:14px; box-shadow:0 4px 14px #302b2209,0 1px 2px #302b220d;
+  background:var(--surface); padding:12px clamp(10px,1.3cqi,16px); border:1px solid #dfe3e8;
+  border-radius:14px; box-shadow:0 2px 6px #1e293b08;
 }
-.directory-heading + .directory-tools { border-top:0; border-radius:0 0 15px 15px; }
 .catalogue-filters label { gap:5px; font-size:13px; font-weight:600; }
 .catalogue-filters :is(input,select) { background:var(--surface); }
 .catalogue-search .search-control { position:relative; }
@@ -57,28 +56,25 @@
 }
 .results-title { display:flex; flex-wrap:wrap; gap:3px 14px; align-items:center; }
 .results-title h2 {
-  display:flex; align-items:center; gap:12px; margin:0;
+  margin:0;
   font-size:23px; line-height:1.24; letter-spacing:-.027em; font-weight:650; color:#182c3e;
 }
-.results-title h2::before {
-  content:""; flex:none; width:4px; height:1em; border-radius:3px; background:#167a78;
+.directory-heading .photo-credit {
+  width:38px; min-height:38px; border-radius:9px; color:white; background:#041f3c99; border:1px solid #ffffff69;
 }
-.directory-tools + .catalogue-summary::after {
-  content:""; height:1px; flex:1; background:#d8d4cb;
-}
-.photo-note { margin:10px 0 0; color:var(--muted); font-size:13px; text-align:right; }
-.photo-note a { margin-left:4px; }
+.directory-heading .photo-credit:hover { background:#0c4864; }
+.directory-heading .photo-credit:focus-visible { outline-color:var(--ice); }
 .empty-result { text-align:center; grid-column:1/-1; }
 .layout-switch {
-  order:1; flex:none; display:inline-flex; align-items:center; padding:4px; gap:2px;
-  border:1px solid #dedad3; border-radius:12px; background:#eae6de;
+  flex:none; display:inline-flex; align-items:center; padding:4px; gap:2px;
+  border:1px solid #dfe3e8; border-radius:12px; background:#eceff2;
 }
 .layout-switch button {
   min-height:36px; border-radius:8px; padding:6px 15px; font-size:14px; font-weight:550;
   --icon-size:17px; gap:7px; color:#4e5b67; line-height:1.2;
 }
 .layout-switch button[aria-pressed=true] {
-  color:#143943; background:var(--surface); font-weight:650; box-shadow:0 1px 4px #463a2821;
+  color:#143943; background:var(--surface); font-weight:650; box-shadow:0 1px 4px #1e293b1c;
 }
 .layout-switch button[aria-pressed=true] app-icon { color:#06716b; }
 .layout-switch button[aria-pressed=false]:hover { background:#ffffff99; color:var(--ink); }
@@ -96,15 +92,12 @@
   grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr auto auto auto;
   grid-template-areas:"photo" "brief" "flags" "facts" "actions";
   gap:0; padding:0; align-items:stretch; min-width:0;
-  background:var(--surface); border:1px solid #dedbd5; border-radius:14px;
-  box-shadow:0 1px 3px #302b220a,0 4px 16px #29231408;
-}
-.records.exercise-list.directory-cards > .current-exercise {
-  border-color:#0876ba; box-shadow:0 0 0 1px #0876ba,0 5px 16px #075c9d1a;
+  background:var(--surface); border:1px solid #dfe3e8; border-radius:14px;
+  box-shadow:0 1px 3px #18223109,0 4px 16px #18223107;
 }
 @media (hover:hover) {
-  .records.exercise-list.directory-cards > .exercise-row:not(.current-exercise):hover {
-    border-color:#98b5ce; box-shadow:0 5px 18px #14355718;
+  .records.exercise-list.directory-cards > .exercise-row:hover {
+    box-shadow:0 5px 18px #18223114;
   }
 }
 .exercise-identity {
@@ -308,13 +301,14 @@
   .catalogue-filters select { padding-inline:8px; }
   .catalogue-summary { margin-top:8px; }
   .directory-tools + .catalogue-summary { margin:12px 0; gap:8px; }
-  .directory-tools + .catalogue-summary::after { display:none; }
-  .results-title h2 { font-size:clamp(18px,5.4cqi,21px); gap:8px; }
-  .results-title [role=status] { margin-left:12px; font-size:12px; }
+  .results-title h2 { font-size:clamp(18px,5.4cqi,21px); }
+  .results-title [role=status] { font-size:12px; }
   .layout-switch button { width:38px; min-height:36px; padding:5px; }
   .layout-switch button span { display:none; }
 }
 @container (max-width:340px) {
+  .intro.directory-heading { grid-template-areas:"title title" "subtitle subtitle" "verified tools"; }
+  .directory-heading .directory-checked { padding:3px 6px; }
   .catalogue-filters { grid-template-columns:minmax(0,1fr); }
   .directory-tools button { grid-area:1 / 1; }
 }

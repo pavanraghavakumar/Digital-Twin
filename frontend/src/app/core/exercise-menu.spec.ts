@@ -16,6 +16,24 @@ function setup() {
 }
 
 describe('exercise sidebar',()=>{
+  it('updates review notices only for the assigned generation and drops details on access loss',()=>{
+    const {menu,store}=setup();
+    const exercise={...row('a'),stale:2,unreported:1,feed:{
+      state:'paused',generation:'active',error:null,not_responding:false,
+    }} as Exercise;
+    menu.directory([exercise,{...exercise,id:'unauthorised'}]);
+    expect(menu.choices().map(choice=>choice.review)).toEqual(['2 stale · 1 unreported']);
+    expect(menu.current()).not.toHaveProperty('feed');
+    menu.status({...exercise,generation:'earlier',stale:9});
+    expect(menu.current()?.review).toBe('2 stale · 1 unreported');
+    const resolved={...exercise,stale:0,unreported:0};
+    menu.status(resolved);
+    expect(menu.current()?.review).toBe('');
+    menu.status({...resolved,feed:{...resolved.feed,not_responding:true}});
+    expect(menu.current()?.review).toBe('No response');
+    store.clear();
+    expect(menu.choices()).toEqual([]);
+  });
   it('uses the first verified assignment on entry and remembers a deliberate switch within the session',()=>{
     const {menu,store}=setup();
     const yard=row('b',['picture','geography','training_areas']);

@@ -30,6 +30,7 @@
 @if(action.problem();as issue){
   @if(issue.code.startsWith('MODEL_')){<p role="alert">The pinned model or its original evidence is unavailable. Restore the verified revision and refresh.</p>}
 }
+@if(totals().length){<app-plan-totals [items]="totals()"/>}
 <div class="workspace">
   <div class="plan-stack">
     @if(canPlan()){

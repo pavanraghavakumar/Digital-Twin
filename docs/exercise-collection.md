@@ -2,7 +2,7 @@
 
 Sign in to the [local demo](http://127.0.0.1:8765/login) as a planner, decision owner, reviewer or viewer. You start on **Dashboard**. Choose **View exercises** or [Exercises](http://127.0.0.1:8765/dt/exercises) in the sidebar. Search by code, name, objective, domain or role. Domain and status combine with the search. **Clear filters** restores all authorised rows.
 
-Choose **Cards** for large previews or **List** to compare more exercises at once. Switching layouts keeps your filters, the selected exercise and the same authorised links. A check mark identifies the selected exercise. Each built-in exercise shows a local reference photo. A generic landscape is used for unfamiliar packages or a missing photo. A drawing remains available if neither image loads.
+Choose **Cards** for photo previews or **List** to compare more exercises at once. Switching layouts keeps your filters, the selected exercise and the same authorised links. A check mark identifies the selected exercise. Each built-in exercise shows a local reference photo. A generic landscape is used for unfamiliar packages or a missing photo. A drawing remains available if neither image loads.
 
 The **Status** filter includes **Running feeds** and **Needs review**. These use the same criteria as the Dashboard totals. An exercise can appear in both groups. **Open** means you can enter an exercise, even when its feed is paused. **Refresh** checks the assignments and their latest status.
 
@@ -10,7 +10,41 @@ The **Status** filter includes **Running feeds** and **Needs review**. These use
 - **Open digital twin** opens the workspace. **Picture** opens the site picture and **3D** opens the map when available. Wider cards show the full labels **Open picture** and **Explore in 3D**. Training packages offer **Training areas**.
 - If you manage the exercise, the three-dot **Manage** button on the photo opens **Replace package** and **Close**. Escape dismisses the menu. Closed exercises have **Package details** and, for managers, **Reopen**.
 
-The ten scenarios are synthetic civilian exercises. Data, decision history, trial inputs and runs stay scoped to the selected exercise and its current generation. The photos show similar real settings. They provide visual context only. The exercise data, 3D terrain and local models describe fictional scenarios. See **Photo credits** below the cards for the [authors, sources and licences](../frontend/public/exercise-photos/credits.txt). The exercises use no sensor, network map, hardware device or military protocol.
+The ten scenarios are synthetic civilian exercises. Data, decision history, trial inputs and runs stay scoped to the selected exercise and its current generation. The photos show similar real settings. They provide visual context only. The exercise data, 3D terrain and local models describe fictional scenarios. The **Photo credits** icon beside **Refresh** in the Exercises header opens the [authors, sources and licences](../frontend/public/exercise-photos/credits.txt). The exercises use no sensor, network map, hardware device or military protocol.
+
+## Search and notifications
+
+Press **Ctrl+K** or **⌘+K**, or select the magnifying glass on a phone. Enter a page name, exercise name or exercise code. Use the arrow keys and Enter to open a result. Escape closes the suggestions. Search covers permitted pages, the selected exercise’s tools and open assignments. The separate toolbar under **Exercises** filters the cards or list without changing pages.
+
+Open the bell to check notifications. Select an exercise alert to review its site picture. A feed problem, stale reports or missing reports can trigger an alert. The bell also shows a session expiry warning when applicable. Accounts with system management or audit access can check service problems or failed sign-ins from the last 24 hours. Refresh checks the permitted sources again.
+
+**Mark all as read** clears the unread count for the current browser session. It leaves active issues visible and does not change any exercise records. Reloading the page or signing out clears the read markers.
+
+Use the sidebar to move between exercise pages. On a small screen, use **Open navigation**. Moving between **Site picture**, **Area map** and **Report conflicts** keeps the selected record. Opening a planning page clears that selection.
+
+## Explore saved examples
+
+Open **River crossing**, then **Baselines**. The snapshot named **Demo · River crossing snapshot** contains the reports available at capture time. **Plan options** shows the reference and alternative. **Simulation runs** shows whether each job succeeded and whether it met its objective. Those are separate measurements. The summary cards show totals and do not filter the list.
+
+Open **Compare results** to inspect the two projections on the same snapshot. Under **Scenario analysis**, open a saved batch, recommendation or rehearsal. Each example batch uses the same 12 seeded delay draws for both options. This small sample illustrates the workflow and cannot establish model accuracy. The **Adversary model** shows a separate local queue simulation with its own validation status.
+
+**Decisions** links to the available comparisons before an owner records the first decision. **Decision review** lets you inspect the timeline and counts at the selected exercise time. Approvals, execution and observed outcomes require actual actions. **Live records** keeps the authorised business journal separate from the labelled training snapshot. **Report conflicts** distinguishes conflicting evidence attached to a record from reports that could not be linked.
+
+### Prepare examples on a local demo
+
+With the API and worker running on the local demo at port 8765, use the backend virtual environment from the repository root. The tool prompts privately for the planner password. The default command inspects eligibility without creating examples.
+
+```powershell
+.\backend\.venv\Scripts\python.exe tools\prepare_examples.py --username planner
+.\backend\.venv\Scripts\python.exe tools\prepare_examples.py --username planner --code EX-BRIDGE-01 --apply
+.\backend\.venv\Scripts\python.exe tools\prepare_examples.py --username planner --code EX-BRIDGE-01 --extended --apply
+```
+
+Omit `--code` to prepare all eligible assigned examples. Replace the username with the authorised planner's local login if needed. The tool uses the same scoped API and audited jobs as the UI. It supports the ten guided scenarios and North Hall, skips running feeds and existing planning work, and leaves Glass Yard as a recorded tour. It never advances the exercise clock, edits an existing plan, creates an availability assumption, submits an operational report or records an approval. North Hall receives a separate parallel staffing option if it only has a reference plan. A recorded constraint can leave both projections short of their objective.
+
+The optional `--extended` study reuses the recorded baseline and tests a smaller staff limit. It runs the option generator, compares the original plans with any feasible alternatives, then varies staffing and the second activity's delay across 12 shared cases. The guided exercises also rehearse a temporary staff reduction. The model page opens the latest completed replay without submitting a new job. The second queue example uses a higher arrival rate and a longer time window.
+
+The tool saves a named comparison after successful processing. A repeat run skips completed examples. If interrupted, check worker health and rerun promptly with the same account to reuse the original requests. A partial example more than 23 hours old is left for review before the server's retry period expires. Prepare both studies in the same session if possible. Do not reset the exercise to resume setup.
 
 ## Check assigned exercises
 

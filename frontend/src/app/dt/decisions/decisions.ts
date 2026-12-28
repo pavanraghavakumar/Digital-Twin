@@ -1,19 +1,24 @@
 import { Component, computed, effect, inject } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { forkJoin, from, map, mergeMap, reduce, switchMap } from 'rxjs';
+import { forkJoin, from, map, mergeMap, of, reduce, switchMap } from 'rxjs';
 import { DtStreamService } from '../../core/stream';
 import { LabelPipe, XtPipe } from '../api';
 import { DtDecisionService, Execution } from './service';
+import { DtComparisonService } from '../comparisons/service';
+import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
 import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace } from '../planning/state';
 
 @Component({
-  selector:'app-decision-list',host:{class:'planning'},imports:[RouterLink,QueryStatusComponent,XtPipe],
+  selector:'app-decision-list',host:{class:'planning'},imports:[RouterLink,QueryStatusComponent,XtPipe,DatePipe,PlanTotalsComponent],
   template:`<header class="intro"><div><div class="eyebrow">Planning · Approvals</div><h1>Decisions</h1><p>Every approval keeps its exact projection and supporting evidence.</p></div>
     <a [routerLink]="ws.link('comparisons')" [queryParams]="ws.query">Open comparisons</a></header>
     <app-query-status [view]="data" label="decisions"/>
-    @if(data.value();as rows){<div class="plan-stack">
+    @if(data.value();as rows){
+    @if(totals().length){<app-plan-totals [items]="totals()"/>}
+    <div class="plan-stack">
     @for(d of rows;track d.id){
       <article class="panel paper decision-card" [class.selected-card]="d.current">
         <div class="secondary"><strong class="state-pill" [class.neutral]="!d.current">{{d.current?'Current':'Superseded'}}</strong> · {{d.decided_xt|xt}} EX · {{d.decided_by}}</div>
@@ -22,12 +27,73 @@ import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace }
         <p class="reconsider"><strong>Reconsider if</strong> {{d.reconsider_condition}}</p>
         <a [routerLink]="ws.link('review')" [queryParams]="{generation:ws.scope.generation,decision:d.id}">Review this decision</a>
       </article>
-    } @empty {<p class="notice">No decision recorded. A decision owner can approve an option from a saved comparison.</p>}</div>}`
+    } @empty {
+      <section class="panel paper">
+        <h2>No decision recorded</h2>
+        @if(ws.can('dt.decision.record')){
+          <p>Review the timing, effort and assumptions in a saved comparison. Choose an eligible projection and record why you chose it and when to reconsider.</p>
+        }@else{
+          <p>A decision owner can approve an option from a saved comparison. Check the projected results and
+            <a [routerLink]="ws.link('review')" [queryParams]="ws.query">inspect the exercise timeline</a> before approval.</p>
+        }
+        @if(comparisons.problem()){
+          <app-query-status [view]="comparisons" label="comparisons"/>
+        }@else if(!comparisons.value()){
+          <p class="muted" role="status">Checking saved comparisons…</p>
+        }
+        @if(comparisons.value();as evidence){
+          @if(evidence.length){
+            <h3 class="section-rule">Recent comparisons</h3>
+            @for(item of recent();track item.id){
+              <div class="run-row">
+                <div class="wide-link">
+                  <a [routerLink]="ws.link('comparisons',item.id)" [queryParams]="ws.query">{{item.name}}</a>
+                  <span>{{item.runs.length}} projections · {{item.created_at|date:'medium'}} local</span>
+                </div>
+              </div>
+            }
+          }@else{
+            <h3 class="section-rule">Prepare a comparison</h3>
+            <div class="task-sequence">
+              <p>Check the <a [routerLink]="ws.link('baselines')" [queryParams]="ws.query">baseline</a> for gaps in the reports.</p>
+              <p>Compare the current plan with an alternative using the same objective and
+                <a [routerLink]="ws.link('runs')" [queryParams]="ws.query">simulation settings</a>.</p>
+              <p>A planner can save the comparison once both runs finish.</p>
+            </div>
+          }
+        }
+      </section>
+    }</div>}`
 })
 export class DecisionListPageComponent {
   readonly ws=new Workspace();
   private readonly service=inject(DtDecisionService);
   readonly data=new View(()=>this.service.list(),undefined,true);
+  private readonly evidence=inject(DtComparisonService);
+  private readonly preparing=computed(()=>this.data.value()?.length===0);
+  // An unavailable comparison must never prevent the decision history from loading.
+  readonly comparisons=new View(()=>this.preparing()?this.evidence.list():of(null),
+    ()=>this.preparing()?'preparing':'',true);
+  readonly recent=computed(()=>(this.comparisons.value()??[]).slice()
+    .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)).slice(0,3));
+  readonly totals=computed<PlanTotal[]>(()=>{
+    const rows=this.data.value();
+    if(rows?.length)return [
+      {label:'Approvals',count:rows.length,icon:'checkCircle',tone:'green'},
+      {label:'Superseded',count:rows.filter(row=>!row.current).length,icon:'history'},
+      {label:'Linked projections',count:new Set(rows.flatMap(row=>row.run_ids)).size,icon:'flask',tone:'violet'},
+      {label:'Current assumptions',count:rows.find(row=>row.current)?.outstanding_assumptions.length??0,icon:'alertCircle',tone:'amber'},
+    ];
+    const comparisons=this.comparisons.value();
+    if(!comparisons?.length)return [];
+    const runs=comparisons.flatMap(item=>item.runs);
+    return [
+      {label:'Saved comparisons',count:comparisons.length,icon:'panel'},
+      {label:'Compared runs',count:new Set(runs.map(run=>run.run_id)).size,icon:'flask',tone:'green'},
+      {label:'Plan versions',count:new Set(runs.map(run=>run.option_version_id)).size,icon:'layers',tone:'violet'},
+      {label:'Approvals',count:rows?.length??0,icon:'checkCircle',tone:'amber'},
+    ];
+  });
 }
 
 @Component({
