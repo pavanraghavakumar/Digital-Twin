@@ -2,6 +2,8 @@
 
 ### Connected exercise and after-action workflow
 
+Use the current signed training generation for the exercise directory and scene. Retain archived records with their original provenance. Pin explicit stores levels, review generated site names and distinguish illustrative movements from calculated times. Include approval time in the review range even when observations start later. Follow the [defence catalogue verification](../docs/test-rounds/defence-catalogue.md).
+
 For a generated exercise, read the approved brief for the assigned generation in the directory, guide and workspace. Show the planner the proposed effort limit before publication. Use the verified inspection delay for matching automatic studies and retain earlier studies under their original identities. The [Winter Stores example and verification steps](../docs/test-rounds/winter-stores.md) distinguish aggregate trials, replayable cases, recommendations, approvals and field observations.
 
 Use the [implementation and verification record](../docs/test-rounds/connected-mvp.md) alongside #119–#122. In Wave 6, carry an authorised exercise generation and immutable evidence references through live information, optional baseline capture, plan generation, simulation, paired analysis, projection playback, comparison, approval, execution and review. Preserve separate permissions for managing sources, planning, recording decisions, writing notes and inspecting audit evidence. A study, a recommendation or a report must never approve a plan.

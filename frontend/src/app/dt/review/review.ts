@@ -155,7 +155,12 @@ export class ReviewPageComponent {
   readonly skipped=signal(false);
   readonly at=signal<number|null>(null);
   readonly filterKinds=['report','event','decision','execution','outcome','assumption','note'];
-  readonly first=computed(()=>(this.timeline.value()??[]).reduce((first,row)=>Math.min(first,Date.parse(row.receipt_xt)),this.last()));
+  // The decision and timeline arrive independently. A range first rendered
+  // with min=max=now clamps an earlier approval to "now". Expanding the
+  // bounds later doesn't restore its unchanged bound value in the browser.
+  private readonly firstReceipt=computed(()=>(this.timeline.value()??[]).reduce(
+    (first,row)=>Math.min(first,Date.parse(row.receipt_xt)),this.last()));
+  readonly first=computed(()=>Math.min(this.firstReceipt(),this.cursor()));
   readonly last=computed(()=>Date.parse(this.stream.status.value()?.clock_xt??''));
   readonly bounds=computed(()=>timelineBounds(this.from(),this.to()));
   readonly filtered=computed(()=>{

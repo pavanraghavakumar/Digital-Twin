@@ -2,13 +2,33 @@ import * as T from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import {canvasViewport} from '../../shared/webgl-viewport';
 import { craft } from '../encounters/models';
-import { separateLabels, sightlines, vehicleLabel } from './framing';
+import { addInstallations, type Installation } from '../encounters/installations';
+import { Scenery, eyeHeight } from '../encounters/scenery';
+import { separateLabels, vehicleLabel } from './framing';
 import { valleySurface } from './ground-detail';
 import { renderContext } from '../render-context';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { cues, heightField, position, units, type Exchange } from './scenario';
 
 export type Viewpoint = 'Valley' | 'Overhead' | 'Blue' | 'Red';
+
+// Leave the six driving lanes and the bends of both tracks open.
+const range:Installation[]=[
+  {x:-29,z:-32,facing:0,facility:'workshop'},
+  {x:-20,z:-32,facing:0,facility:'stores'},
+  {x:-11,z:-32,facing:0,facility:'checkpoint'},
+  {x:13,z:-32,facing:0,facility:'tower'},
+  {x:23,z:-32,facing:0,facility:'workshop'},
+  {x:35,z:-32,facing:0,facility:'stores'},
+  {x:-34,z:31,facing:Math.PI,facility:'tower'},
+  {x:31,z:31,facing:Math.PI,facility:'checkpoint'},
+];
+const shoulders=[-9,8];
+const reserved=(x:number,z:number)=>
+  Math.abs(z-1.8*Math.sin(x*.08))<4.4||
+  Math.abs(x-4*Math.sin(z*.07))<(shoulders.some(centre=>Math.abs(z-centre)<2.4)?5.8:4.4)||
+  units.some(u=>Math.abs(u.lane-z)<2.65)||
+  range.some(site=>Math.abs(site.x-x)<4&&Math.abs(site.z-z)<4);
 
 // A whorl of tapered boughs. Different tip lengths, lifted inner branches
 // and a darker underside keep the silhouette readable from overhead.
@@ -32,17 +52,14 @@ function pineWhorl(){
 
 // Group repeated shapes into a single draw per material and shape. The terrain,
 // buildings and vehicles are original geometry with no network assets.
-function shapes(parent:T.Object3D) {
-  type Part={mesh:T.InstancedMesh;index:number;matrix:T.Matrix4};
-  type Cluster={centre:T.Vector3;radius:number;hidden:boolean;parts:Part[]};
-  const clusters:Cluster[]=[];
+function shapes(parent:T.Object3D,scenery:Scenery) {
+  type Cluster=ReturnType<Scenery['cluster']>;
   let cluster:Cluster|undefined;
   function group(x:number,y:number,z:number,radius:number){
-    cluster={centre:new T.Vector3(x,y,z),radius,hidden:false,parts:[]};
-    clusters.push(cluster);
+    cluster=scenery.cluster(x,y,z,radius);
   }
   const batches = new Map<T.BufferGeometry,{matrix:T.Matrix4;paint:T.Color;cluster?:Cluster}[]>();
-  const box=new T.BoxGeometry(), wheel=new T.CylinderGeometry(.5,.5,1,9),
+  const box=new T.BoxGeometry(),wheel=new T.CylinderGeometry(.5,.5,1,9),
     rock=new T.DodecahedronGeometry(.5), crown=new T.IcosahedronGeometry(.5,0),pine=pineWhorl();
   const part = (shape:T.BufferGeometry, paint:string, x:number,y:number,z:number,
                 w:number,h:number,d:number, rx=0,ry=0,rz=0) => {
@@ -58,27 +75,13 @@ function shapes(parent:T.Object3D) {
       const mesh = new T.InstancedMesh(shape,paint,parts.length);
       parts.forEach(({matrix,paint,cluster},i)=>{
         mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,paint);
-        cluster?.parts.push({mesh,index:i,matrix});
+        cluster?.(mesh,i,matrix);
       });
       mesh.castShadow=mesh.receiveShadow=true;
       mesh.computeBoundingSphere();
       parent.add(mesh);
     });
-    const buried=new T.Matrix4().makeTranslation(0,-600,0);
-    return (eye:T.Vector3,vehicles:T.Group[])=>{
-      const blocked=sightlines(eye,vehicles.map(vehicle=>vehicle.position));
-      const changed=new Set<T.InstancedMesh>();
-      for(const item of clusters){
-        const hidden=blocked(item.centre,item.radius);
-        if(hidden===item.hidden)continue;
-        item.hidden=hidden;
-        for(const {mesh,index,matrix} of item.parts){
-          mesh.setMatrixAt(index,hidden?buried:matrix);
-          changed.add(mesh);
-        }
-      }
-      changed.forEach(mesh=>mesh.instanceMatrix.needsUpdate=true);
-    };
+    return (eye:T.Vector3,vehicles:T.Group[])=>scenery.clear(eye,vehicles.map(vehicle=>vehicle.position));
   }
   return {box,wheel,rock,crown,pine,part,finish,group,ungroup:()=>{cluster=undefined;}};
 }
@@ -122,7 +125,8 @@ function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aeri
   const dome=new T.Mesh(sky,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false}));
   dome.name='valley-sky';
   world.add(dome);
-  const {box,wheel,crown,pine,rock,part,finish,group,ungroup}=shapes(world);
+  const scenery=new Scenery();
+  const {box,wheel,crown,pine,rock,part,finish,group,ungroup}=shapes(world,scenery);
   for(let i=0;i<(light?420:1650);i++) {
     const x=(random()-.5)*260,z=(random()-.5)*230;
     if((Math.abs(x)<62 && Math.abs(z)<39)||Math.abs(x-4*Math.sin(z*.07))<6||Math.abs(z)<6) continue;
@@ -141,42 +145,32 @@ function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aeri
       }
     }
   }
-  for(const [x,z] of [[-21,-29],[15,-33],[26,-31],[-36,30],[39,30],[-9,-25]] as const) {
-    const y=elevation(x,z);
-    const roof=x%2===0?'#46494b':x<0?'#84422e':'#654438';
-    group(x,y+3,z,6.6);
-    part(box,x%2===0?'#a3957c':'#c5af8a',x,y+2.05,z,7.4,4.7,5.7);
-    part(box,'#605a4e',x,y+.03,z,7.55,1.08,5.85);
-    part(box,'#4b3931',x,y+5.99,z,8.44,.26,.36);
-    for(const side of [-1,1]) {
-      part(box,roof,x,y+5.2,z+side*1.55,8.3,.26,3.82,side*.48);
-      // Narrow raised roof seams catch the low sun in the valley view.
-      for(let rib=-7;rib<=7;rib++){
-        part(box,roof,x+rib*.54,y+5.33,z+side*1.62,.054,.065,3.78,side*.48);
-      }
-      for(const dx of [-2.35,0,2.35]){
-        part(box,'#1e2e37',x+dx,y+2.5,z+side*2.86,1.12,1.6,.1);
-        for(const offset of [-.78,.78])
-          part(box,'#434b40',x+dx+offset,y+2.5,z+side*2.89,.37,1.66,.1);
-      }
+  // Mark the checkpoint on the shoulders of the curved track, between the
+  // vehicle lanes. Sample both ends so the feet sit on the local grade.
+  for(const z of shoulders)for(const side of [-1,1]){
+    const x=4*Math.sin(z*.07)+side*4.65;
+    const yaw=Math.atan(.28*Math.cos(z*.07));
+    const dx=Math.sin(yaw),dz=Math.cos(yaw);
+    const near=elevation(x-dx*1.7,z-dz*1.7),far=elevation(x+dx*1.7,z+dz*1.7);
+    const y=(near+far)*.5,pitch=Math.atan2(near-far,3.4);
+    group(x,y+.4,z,1.9);
+    part(box,'#77786c',x,y+.09,z,.8,.36,3.6,pitch,yaw);
+    part(box,'#b1ac99',x,y+.46,z,.46,.5,3.56,pitch,yaw);
+    for(let i=-3;i<=3;i++){
+      const offset=i*.5;
+      part(box,i%2?'#30393a':'#f0b44e',x+dx*offset,y+.76-Math.sin(pitch)*offset,z+dz*offset,
+        .48,.19,.495,pitch,yaw);
     }
-    for(const side of [-1,1]){
-      part(box,'#685848',x+side*3.71,y+1.34,z,.12,2.72,1.58);
-      part(box,'#d6bf93',x+side*3.79,y+2.84,z,.42,.15,1.95);
-      for(const dx of [-2.35,0,2.35]){
-        part(box,'#c2ad8e',x+dx,y+1.64,z+side*2.93,1.44,.12,.28);
-        part(box,'#b2a68c',x+dx,y+2.5,z+side*2.927,.066,1.56,.045);
-        part(box,'#b2a68c',x+dx,y+2.7,z+side*2.927,1.12,.075,.045);
-      }
-      part(box,'#695a48',x,y+4.28,z+side*3.12,8.12,.2,.15);
-    }
-    part(box,'#645849',x-2.6,y+5.4,z,.9,3,.9);
-    part(box,'#443e37',x-2.6,y+6.88,z,1.11,.21,1.11);
   }
   ungroup();
+  addInstallations(world,scenery,range,(x,z)=>{
+    let top=elevation(x,z);
+    for(const dx of [-3,0,3])for(const dz of [-3,0,3])top=Math.max(top,elevation(x+dx,z+dz));
+    return top;
+  });
   for(let i=0;i<(light?170:680);i++) {
     const x=(random()-.5)*125,z=(random()-.5)*86;
-    if(Math.abs(x)<5||Math.abs(z)<4||units.some(u=>Math.abs(u.lane-z)<2.6)) continue;
+    if(reserved(x,z))continue;
     const size=random()*.85+.09;
     part(rock,random()<.5?'#726b4d':'#867c57',x,elevation(x,z),z,size,size*.58,size*.73,random(),random());
   }
@@ -184,8 +178,7 @@ function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aeri
   // the crossing and the six moving lanes clear, including both road bends.
   for(let i=0;i<(light?190:640);i++){
     const x=(random()-.5)*123,z=(random()-.5)*78;
-    if(Math.abs(z-1.8*Math.sin(x*.08))<4.4||Math.abs(x-4*Math.sin(z*.07))<4.4||
-       units.some(u=>Math.abs(u.lane-z)<2.65))continue;
+    if(reserved(x,z))continue;
     const h=.12+random()*.36;
     for(let j=-1;j<=1;j++){
       const px=x+j*h*.7,pz=z+(random()-.5)*h;
@@ -231,7 +224,7 @@ export class CombatScene {
     this.renderer.shadowMap.type=T.PCFShadowMap;
     this.world.background=new T.Color('#adcfdf');
     this.renderer.toneMapping=T.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure=.96;
+    this.renderer.toneMappingExposure=1;
     // Keep contrast on the near models, with haze beyond the clearing.
     this.world.fog=new T.Fog('#c4d7e2',85,245);
     const key=new T.DirectionalLight('#ffe5c2',3.14);
@@ -242,7 +235,9 @@ export class CombatScene {
     key.shadow.mapSize.set(1536,1536);
     key.shadow.normalBias=.045;
     key.shadow.bias=-.00025;
-    this.world.add(new T.HemisphereLight('#dceaff','#92785e',this.light?1.25:.99),key,this.effects,...this.vehicles);
+    const fill=new T.DirectionalLight('#b5d8ff',this.light?.72:.39);
+    fill.position.set(55,28,-68);
+    this.world.add(new T.HemisphereLight('#dceaff','#92785e',this.light?1.1:.9),key,fill,this.effects,...this.vehicles);
     this.aerial=new T.Texture(photo);
     this.aerial.colorSpace=T.SRGBColorSpace;
     this.aerial.anisotropy=this.light?1:Math.min(4,this.renderer.capabilities.getMaxAnisotropy());
@@ -359,6 +354,16 @@ export class CombatScene {
       this.controls.update();
     }
     if(this.dirty||this.lastTurn!==turn||this.lastTime!==time){
+      const eye=this.camera.position;
+      const height=eyeHeight(eye,this.controls.target,elevation);
+      if(height>eye.y){eye.y=height;this.controls.update();}
+      // A portrait viewport backs the camera away. Keep the six vehicles
+      // on the near side of the haze across changes in viewport shape.
+      if(this.world.fog instanceof T.Fog){
+        const distance=eye.distanceTo(this.controls.target);
+        this.world.fog.near=Math.max(85,distance*.94);
+        this.world.fog.far=Math.max(245,distance+115);
+      }
       this.clearView(this.camera.position,this.vehicles);
       this.lastTurn=turn;this.lastTime=time;
     }
@@ -388,12 +393,12 @@ export class CombatScene {
       const base=cue?point(cue.to,.4):i<22?point({x:-17,z:-40},0):point({x:28,z:-43},0);
       const n=i%22;
       const p=impact?Math.min(1,age*.28+n*.017):((reduced?0:age*.12)+n/22)%1;
-      const glow=p<.21;
-      puff.position.set(base.x+p*6+Math.sin(i*9)*(.42+p*2),base.y+p*(impact?10:16)+.6,
+      const glow=impact&&p<.21;
+      puff.position.set(base.x+p*6+Math.sin(i*9)*(.42+p*2),base.y+p*(impact?10:3)+.6,
         base.z+Math.sin(i*7)*(.6+p*2));
       puff.scale.setScalar((glow?2.3:3.8)+p*(impact?7:4));
-      puff.material.color.set(glow?(n%2?'#ff9a2d':'#ffe68e'):'#373937');
-      puff.material.opacity=(glow?.95:.72)*(1-p)*(impact?Math.min(1,(2.45-age)*2):.34);
+      puff.material.color.set(glow?(n%2?'#ff9a2d':'#ffe68e'):impact?'#373937':'#e2cfac');
+      puff.material.opacity=(glow?.95:.72)*(1-p)*(impact?Math.min(1,(2.45-age)*2):.09);
     });
     this.renderer.render(this.world,this.camera);
     this.dirty=false;

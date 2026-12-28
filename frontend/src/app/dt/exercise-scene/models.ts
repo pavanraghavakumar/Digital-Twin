@@ -1,244 +1,326 @@
-import { amber, charcoal, Kit, light, navy, ocean, orange, pool, steel, white } from './kit';
-import { landscapes, type Asset, type Landscape, type Site } from './locations';
+import { cargo } from './grounds';
+import { amber, charcoal, Kit, light, orange, steel, white } from './kit';
+import type { Landscape, Site } from './locations';
+import { transportModel } from './transport';
+export { rosterModel } from './transport';
 
-const signalRed=0xc04430;
-export const tones={working:0x33c9fc,ready:0x35d9a4,warning:0xffab38,pending:0xd7e0eb,unknown:0x9eb4c6};
+const olive=0x586448,canvas=0xa59c72,concrete=0xaeb3a4,slate=0x516773;
+const glass=0x203f4d,interior=0x1f3034,oxide=0xac5535;
 
-/** Roster details share one instanced kit. One unit represents ten local metres. */
-export function rosterModel(k:Kit,area:Landscape,p:Site,s:number) {
-  if(p.resource==='team'){
-    for(const [x,z] of [[-.26,.13],[.26,.13],[0,-.29]] as const) {
-      k.post(x*s,z*s,.31*s,.52*s,0,navy);
-      k.post(x*s,z*s,.36*s,.23*s,.28*s,orange);
-      k.post(x*s,z*s,.31*s,.24*s,.53*s,amber);
-    }
-    return .77*s;
-  }
-  if(p.resource==='waypoint'){
-    k.post(0,0,.74*s,.13*s,0,charcoal);
-    k.post(0,0,.1*s,1.35*s,.1*s,steel);
-    k.box(.26*s,0,.56*s,.08*s,.4*s,1.01*s,amber);
-    return 1.45*s;
-  }
-  if(area==='REEF'||area==='ISLAND'){
-    k.box(0,0,.65*s,1.36*s,.21*s,0,navy);
-    k.box(0,0,.59*s,1.19*s,.09*s,.21*s,white);
-    k.box(0,-.12*s,.4*s,.53*s,.26*s,.3*s,ocean);
-    k.box(0,-.12*s,.48*s,.62*s,.075*s,.56*s,white);
-    return .635*s;
-  }
-  if(area==='LIFT'){
-    k.box(0,0,.46*s,1.19*s,.35*s,.12*s,white);
-    k.box(0,-.29*s,.48*s,.42*s,.26*s,.14*s,ocean);
-    k.post(0,0,.1*s,.25*s,.46*s,navy);
-    for(const yaw of [0,Math.PI/2])k.box(0,0,1.55*s,.075*s,.05*s,.71*s,charcoal,yaw);
-    return .76*s;
-  }
-  k.box(0,0,.74*s,1.43*s,.24*s,.05*s,charcoal);
-  k.box(0,.21*s,.75*s,.92*s,.39*s,.28*s,white);
-  k.box(0,-.45*s,.72*s,.37*s,.31*s,.29*s,ocean);
-  k.box(0,-.45*s,.73*s,.44*s,.08*s,.6*s,amber);
-  return .68*s;
-}
-
-function vehicle(k:Kit,type:Asset){
-  const van=type==='shuttle'||type==='rescue', length=van?4.5:6.6, width=van?2.3:2.65;
-  const front=1.03-length/2, paint=type==='rescue'?orange:type==='shuttle'?amber:type==='van'?white:navy;
-  k.shadow(0,0,width*1.45,length*1.26);
-  k.box(0,0,width,length,.55,.4,charcoal);
-  k.box(0,front,width,1.94,.82,.85,paint);
-  k.box(0,front+.08,width-.1,1.7,.7,1.65,navy);
-  k.box(0,front+.08,width,1.77,.13,2.35,paint);
-  k.box(0,front-.91,.15,.12,.8,1.6,steel);
-  k.box(0,front,1.12,.32,.23,2.48,type==='rescue'?pool:amber);
-  if(type==='tanker'){
-    k.part('drum',0,.87,2.32,2.32,1.75,.87,orange);
-    for(const z of [-.2,2.03]){
-      k.post(0,z,2.4,1.77,.9,orange);k.post(0,z,2.43,.3,1.71,white);
-    }
-  }else{
-    k.box(0,1,width,length-2.1,1.7,.9,van?paint:type==='van'?white:0x899772);
-    k.box(0,1,width+.03,length-2.08,.38,1.7,van?navy:ocean);
-    if(type==='van')k.box(0,-.24,1.5,.93,.42,2.6,steel);
-  }
-  for(const s of [-1,1]){
-    k.box(s*.81,-length/2,.53,.11,.24,1.02,white);
-    for(const z of [front,length/2-.98]){
-      k.part('drum',s*width*.49,z,1.05,1.05,.28,.39,0x142933,0,Math.PI/2);
-      k.part('drum',s*(width*.49+.15),z,.47,.47,.07,.49,light,0,Math.PI/2);
-    }
-  }
-}
-
-function rotorcraft(k:Kit){
-  k.part('rock',0,-.6,2.7,4.5,2.4,.48,white);
-  k.part('rock',0,-1.48,2.53,2.7,1.86,.92,navy);
-  k.box(0,2.6,.4,4.65,.52,1.35,orange);
-  k.box(0,4.46,2.12,.58,.12,1.66,white);
-  k.box(0,4.66,.15,.9,1.38,1.51,orange);
-  k.post(0,-.25,.33,.95,2.42,charcoal);
-  for(const s of [-1,1]){
-    for(const z of [-1.23,.61])k.post(s*.79,z,.12,1.1,.04,steel);
-    k.box(s*.79,-.36,.16,3.8,.13,.01,charcoal);
-  }
-  for(const angle of [.44,.44+Math.PI/2])k.at(0,-.25,3.38,angle,()=>{
-    k.box(0,0,8.65,.24,.08,0,charcoal);
-    for(const s of [-1,1])k.box(s*4.16,0,.35,.25,.1,0,amber);
-  });
-}
-
-function aeroplane(k:Kit){
-  k.box(0,.2,1.38,8.6,1.06,.68,white);
-  k.part('rock',0,-3.55,1.58,2.76,1.43,.49,white);
-  k.box(0,-2.77,1.44,1.4,.78,1.25,navy);
-  k.box(0,-.53,11.4,1.47,.24,1.91,white);
-  k.box(0,3.6,4,.97,.18,1.55,white);
-  k.box(0,3.75,.22,1.31,1.5,1.5,orange);
-  for(const s of [-1,1]){
-    k.box(s*5.4,-.53,.64,1.49,.28,1.9,orange);
-    k.box(s*2.12,-.71,.86,1.92,.78,1.3,steel);
-    k.box(s*2.12,-1.69,.12,.11,2.3,.49,charcoal);
-    k.post(s*.58,.8,.15,1.1,.05,steel);
-    k.box(s*.58,.8,.26,.65,.53,0,charcoal);
-  }
-}
-
-function vessel(k:Kit,type:Asset){
-  const ferry=type==='ferry', cargo=type==='skiff';
-  const w=ferry?4.15:3.1,d=ferry?9:6.35;
-  k.box(0,0,w,d,.95,.03,navy);
-  k.box(0,0,w+.07,d+.08,.24,.86,orange);
-  k.box(0,0,w*.94,d,.2,1.1,light);
-  k.part('rock',0,-d*.43,w*1.12,d*.65,1.27,.14,navy);
-  k.box(0,-d*.19,w*.82,d*.35,.71,1.3,white);
-  k.box(0,-d*.19,w*.79,d*.33,.59,2.01,navy);
-  k.box(0,-d*.19,w*.89,d*.38,.24,2.6,white);
-  k.post(0,-d*.19,.12,1.23,2.82,steel);
-  k.box(.25,-d*.19,.55,.1,.36,3.66,amber);
-  for(const s of [-1,1]){
-    k.box(s*w*.44,.13,.08,d*.89,.32,1.27,white);
-    if(ferry||cargo)k.box(s*w*.21,d*.25,w*.32,d*.32,.76,1.31,s>0?ocean:amber);
-  }
-}
-
+// The exported structures share the same ground plane as the terrain props.
+// Fixed sites lift them onto a slab and leave the front apron free for replay.
 export function shelter(k:Kit,x:number,z:number,paint:number){
-  k.box(x,z,3.95,2.75,1.46,.26,white);
-  k.part('roof',x,z,4.28,3.06,.95,1.71,paint);
-  k.box(x+.51,z+1.4,.82,.12,1.29,.28,navy);
-  k.box(x-.78,z+1.42,1.03,.11,.51,.94,ocean);
-}
-
-export function warehouse(k:Kit,x:number,z:number,paint:number){
-  k.box(x,z,6.1,4.6,2.32,.24,light);
-  k.box(x,z,6.38,4.88,.4,2.56,paint);
-  for(let i=-2;i<=2;i++)k.box(x+i,z,.095,4.84,.08,2.96,white);
-  for(const i of [-1,1]){
-    k.box(x+i*1.44,z+2.34,2.08,.16,1.87,.25,navy);
-    for(let j=0;j<3;j++)k.box(x+i*1.44,z+2.46,1.84,.08,.13,.73+j*.42,steel);
-    k.box(x+i*1.44,z-1.52,1.12,.8,.4,2.97,light);
+  k.box(x,z,3.96,2.76,1.49,0,paint);
+  k.box(x,z,3.45,2.76,.24,1.48,paint);
+  k.box(x,z,2.97,3.02,.16,1.71,paint);
+  for(const side of [-1,1]){
+    k.part('block',x+side*1.75,z,.77,3.02,.14,1.53,paint,0,-side*.62);
+    for(const t of [-1,1])k.box(x+side*1.93,z+t*1.37,.16,.15,1.47,0,charcoal);
+    k.box(x+side*1.98,z,.09,1.26,.44,.71,glass);
   }
+  for(const i of [-1,0,1])k.box(x+i*.99,z,.09,3.06,.08,1.86,concrete);
+  k.box(x+.68,z+1.4,1.04,.1,1.39,0,interior);
+  k.box(x+.68,z+1.45,1.17,.16,.19,1.29,canvas);
+  k.box(x-.87,z+1.4,1.22,.09,.5,.7,glass);
+  k.box(x-.87,z+1.44,.09,.06,.5,.7,concrete);
+  return 1.94;
 }
 
-export function pad(k:Kit,x:number,z:number){
-  k.post(x,z,7.45,.19,.18,charcoal);
-  k.part('ring',x,z,6.31,6.31,.01,.39,white);
-  for(const s of [-1,1])k.box(x+s*.93,z,.49,3.25,.02,.41,amber);
-  k.box(x,z,2.17,.56,.02,.41,amber);
+// Recessed maintenance floor, rear wall, one shutter and one open service bay.
+export function warehouse(k:Kit,x:number,z:number,paint:number){
+  k.box(x,z,6.21,4.57,.12,0,slate);
+  k.box(x,z-2.13,5.91,.23,2.69,.09,interior);
+  k.box(x,z,6.13,4.47,.19,2.62,concrete);
+  k.box(x,z,4.4,4.47,.18,2.81,concrete);
+  k.box(x,z,2.32,4.47,.19,2.99,concrete);
+  for(const side of [-1,1]){
+    k.box(x+side*2.91,z,.25,4.45,2.57,.1,concrete);
+    k.box(x+side*3.04,z,.08,3.87,.47,1.88,glass);
+    for(const i of [-2,-1,0,1,2])k.box(x+side*3.04,z+i*1.07,.15,.14,2.59,.1,paint);
+    k.part('block',x+side*1.56,z,3.26,4.88,.18,2.88,paint,0,-side*.19);
+    for(const i of [-2,-1,0,1,2])k.part('block',x+side*1.56,z+i*1.09,3.26,.08,.07,3.06,light,0,-side*.19);
+    for(const t of [-1,1])k.box(x+side*1.41+t*1.27,z+1.53,.1,1.46,.03,.12,amber);
+  }
+  k.box(x,z,.43,4.88,.18,3.19,steel);
+  k.box(x,z+2.15,.24,.25,2.69,.1,paint);
+  k.box(x,z+2.19,5.91,.24,.36,2.38,paint);
+  k.box(x-1.46,z+2.08,2.74,.13,2.28,.12,slate);
+  for(let j=0;j<5;j++)k.box(x-1.46,z+2.16,2.67,.07,.12,.42+j*.4,steel);
+  k.box(x+1.43,z-1.58,2.26,.85,1.04,.12,olive);
+  k.box(x+1.43,z-1.58,2.35,.9,.13,1.16,canvas);
+  return 3.45;
+}
+
+export function pad(k:Kit,x:number,z:number,d=7.45){
+  k.post(x,z,d,.15,0,slate);
+  k.part('ring',x,z,d*.81,d*.81,.01,.17,white);
+  for(const side of [-1,1])k.box(x+side*d*.12,z,d*.07,d*.43,.02,.17,amber);
+  k.box(x,z,d*.23,d*.08,.02,.17,amber);
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;
+    k.post(x+d*.46*Math.sin(a),z+d*.46*Math.cos(a),.21,.11,.15,light);
+  }
+  return .26;
 }
 
 export function tower(k:Kit,x:number,z:number){
-  k.box(x,z,2.25,2.22,4.5,.25,light);
-  k.box(x,z,3.57,3.57,.48,4.72,white);
-  k.box(x,z,3.35,3.35,1.33,5.21,navy);
-  k.box(x,z,3.66,3.66,.23,6.55,orange);
-  for(const s of [-1,1])for(const t of [-1,1])k.post(x+s*1.58,z+t*1.58,.17,1.34,5.18,white);
-  k.post(x,z,.11,1.87,6.78,steel);
-  k.post(x,z,.21,.24,8.61,signalRed);
+  k.box(x,z,2.78,2.78,.43,0,slate);
+  k.box(x,z,2.19,2.19,4.36,.4,concrete);
+  k.box(x,z+1.11,.9,.15,1.68,.42,glass);
+  for(const side of [-1,1]){
+    k.box(x+side*1.09,z,.12,.65,4.23,.4,slate);
+    for(const h of [2.36,3.49])k.box(x,z+side*1.09,1.28,.1,.48,h,glass);
+  }
+  k.box(x,z,3.14,3.14,.38,4.37,slate);
+  k.box(x,z,3.76,3.76,.2,4.75,light);
+  k.box(x,z,3.22,3.22,.45,4.94,steel);
+  k.box(x,z,3.29,3.29,1.1,5.38,glass);
+  for(const i of [-1,0,1])for(const j of [-1,0,1]){
+    if(i||j)k.box(x+i*1.64,z+j*1.64,.13,.13,1.12,5.38,light);
+  }
+  k.box(x,z,3.76,3.76,.21,6.47,slate);
+  k.box(x,z,2.62,2.62,.24,6.67,steel);
+  k.post(x,z,.13,1.41,6.91,light);
+  k.post(x,z,.25,.25,8.3,orange);
+  return 8.55;
 }
 
 export function crane(k:Kit,x:number,z:number){
   for(const side of [-1,1]){
-    k.box(x+side*1.17,z,.42,3.52,.55,.28,charcoal);
-    for(const t of [-1,1])k.box(x+side*1.17,z+t*1.28,.36,.38,4.93,.72,amber);
-    k.box(x,z+side*1.28,3.05,.4,.35,5.31,amber);
+    k.box(x+side*1.23,z,.56,3.51,.49,0,charcoal);
+    for(const t of [-1,1]){
+      k.part('block',x+side*1.12,z+t*1.28,.31,.39,4.92,.41,amber,0,side*.06);
+      k.part('block',x+side*1.12,z+t*.64,.14,.14,3.47,.29,oxide,Math.PI/2,t*.37);
+    }
+    k.box(x,z+side*1.28,3.09,.42,.33,5.24,amber);
+    k.box(x-.37,z+side*3.39,.73,.51,.47,5.76,oxide);
   }
-  k.box(x,z,3.15,2.72,.35,5.63,amber);k.box(x-.41,z,.62,7.34,.5,6.07,amber);
-  k.box(x+1.08,z-.92,1.14,1.28,.97,5.98,navy);k.post(x-.41,z+3.36,.085,2.66,3.49,charcoal);
-  k.box(x-.41,z+3.36,1.81,.83,.74,2.83,orange);
+  k.box(x,z,3.16,2.86,.22,5.55,slate);
+  k.box(x-.37,z,.61,7.34,.48,5.76,amber);
+  k.box(x+1.01,z-.87,1.21,1.23,.87,5.76,glass);
+  k.box(x+1.01,z-.87,1.31,1.36,.14,6.62,amber);
+  for(const s of [-1,1])k.post(x-.37+s*.24,z+3.17,.07,2.49,3.32,charcoal);
+  k.box(x-.37,z+3.17,1.71,.83,.22,3.24,slate);
+  k.box(x-.37,z+3.17,1.64,.79,.73,2.51,canvas);
+  return 6.77;
 }
 
-function stores(k:Kit,x:number,z:number){
-  for(let j=0;j<3;j++){
-    k.box(x+j*1.22-1.22,z,1.16,2.96,1.12,.26,[orange,navy,amber][j]!);
-    k.box(x+j*1.22-1.22,z,1.12,2.96,.086,1.38,light);
-  }
+function caseRack(k:Kit,x:number,z:number,paint:number){
+  k.box(x,z,1.85,1.27,.16,0,slate);
+  k.box(x,z,1.72,1.21,.75,.16,paint);
+  k.box(x,z,1.81,1.26,.16,.91,paint);
+  for(const side of [-1,1])k.box(x+side*.52,z,.14,1.28,.95,.14,charcoal);
 }
 
-function facility(k:Kit,area:Landscape,n:number){
-  const paint=[ocean,orange,navy,amber,navy,steel][n-1]!;
-  switch(area){
-    case 'LIFT': case 'RUNWAY':
-      if(area==='RUNWAY'&&n===4){tower(k,0,0);return 8.9;}
-      if(area==='LIFT'&&(n===3||n===6)){pad(k,0,0);return .6;}
-      if(area==='RUNWAY'&&n===3){
-        for(let i=-2;i<3;i++){k.post(i*1.45,0,.21,1.9,.25,steel);k.post(i*1.45,0,.42,.31,2.15,amber);}
-        return 2.5;
-      }
-      break;
-    case 'REEF': case 'ISLAND':
-      if(area==='ISLAND'&&n===1){pad(k,0,0);return .6;}
-      if(area==='REEF'&&n===2){
-        k.post(0,0,2.26,4.83,.23,white);
-        for(const h of [1.1,2.85])k.post(0,0,2.29,.71,h,signalRed);
-        k.post(0,0,3.17,.34,5.04,navy);k.post(0,0,1.48,1.05,5.38,amber);
-        k.part('canopy',0,0,2.52,2.52,1.09,6.43,orange);return 7.6;
-      }
-      if(n===3||n===6){crane(k,0,0);return 6.8;}
-      break;
-    case 'DOCK':
-      if(n===3){crane(k,0,0);return 6.8;}
-      if(n===1){stores(k,0,0);return 1.6;}
-      break;
-    case 'DEPOT':
-      if(n===1||n===6){
-        for(const x of [-1.64,1.64]){
-          k.post(x,0,2.93,3.9,.22,white);k.post(x,0,2.95,.7,2.84,ocean);
-          k.post(x,0,1.4,.23,4.12,steel);
-        }
-        return 4.4;
-      }
-      break;
-    case 'FLOOD': case 'FIRE':
-      if(n===2&&area==='FIRE'){
-        k.post(0,0,4.02,3.21,.2,steel);k.post(0,0,4.05,.74,2.55,pool);
-        k.post(0,0,3.46,.1,3.42,ocean);return 3.6;
-      }
-      if(n===4||(area==='FIRE'&&n===6)){
-        shelter(k,-2.17,0,white);shelter(k,2.17,0,white);
-        k.box(0,0,2.6,1.03,.17,2.74,signalRed);k.box(0,0,1.04,2.42,.17,2.74,signalRed);return 2.94;
-      }
-      break;
-    case 'TRAIL': case 'BRIDGE':
-      if(n===1){tower(k,0,0);return 8.9;}
-      if(n===2){stores(k,0,0);return 1.6;}
-  }
-  if(n===1||n===4||n===6){
-    shelter(k,0,0,paint);k.post(-2.91,0,.13,4.22,.2,steel);k.box(-2.39,0,1.05,.11,.51,3.8,paint);
-    return 4.51;
-  }
-  warehouse(k,0,0,paint);return 3.49;
+function pennant(k:Kit,x:number,z:number,paint:number){
+  k.post(x,z,.52,.37,0,slate);
+  k.post(x,z,.11,4.52,.33,steel);
+  k.box(x+.63,z,1.28,.09,.66,4.18,paint);
+  k.box(x+.35,z,.15,.11,.66,4.18,light);
 }
+
+// Stepped duty building with a glazed upper storey and a stores annex.
+function command(k:Kit,paint:number){
+  k.box(-1.04,-.51,4.7,3.99,.29,0,slate);
+  k.box(-1.04,-.51,4.48,3.74,1.72,.29,concrete);
+  k.box(-1.04,-.51,4.83,4.07,.19,1.99,paint);
+  k.box(-1.32,-.79,3.91,3.19,.45,2.17,concrete);
+  k.box(-1.32,-.79,3.91,3.19,.75,2.62,glass);
+  k.box(-1.32,-.79,4.33,3.55,.23,3.36,paint);
+  k.box(-1.32,-.79,3.79,3.04,.07,3.59,concrete);
+  k.box(-2.02,-1.18,1.34,1.15,.38,3.65,steel);
+  k.post(-2.02,-1.18,.74,.09,4.03,charcoal);
+  for(const side of [-1,1]){
+    for(let i=0;i<4;i++)k.box(-3.24+i*1.28,-.79+side*1.57,.12,.15,.79,2.61,concrete);
+    k.box(-1.32+side*1.92,-.79,.15,.14,.79,2.61,concrete);
+    k.box(-2.05+side*.64,1.38,.95,.1,.69,.83,glass);
+    k.box(.32+side*.61,1.8,.13,.13,1.77,.14,paint);
+    k.box(.32,1.74-side*.19,1.36,.39,.15,side>0 ? .15 : 0,concrete);
+  }
+  k.box(.32,1.39,1.05,.14,1.6,.29,glass);
+  k.box(.32,1.73,1.68,.94,.17,1.84,paint);
+  k.box(2.33,-.74,2.32,2.86,1.95,0,paint);
+  k.box(2.33,-.74,2.57,3.09,.2,1.94,slate);
+  k.box(2.33,.71,1.75,.12,1.59,.05,steel);
+  caseRack(k,2.74,1.74,canvas);
+  pennant(k,-3.76,2.27,paint);
+  return 4.85;
+}
+
+function office(k:Kit,paint:number){
+  shelter(k,-1.73,-.89,paint);
+  k.box(1.94,-.86,3.16,3.25,.18,2.05,slate);
+  for(const s of [-1,1]){
+    for(const t of [-1,1])k.post(1.94+s*1.39,-.86+t*1.43,.14,2.06,0,steel);
+    caseRack(k,1.94,-.86+s*.67,s<0?canvas:olive);
+  }
+  for(const x of [-2.69,2.56])caseRack(k,x,1.82,paint);
+  return 2.23;
+}
+
+function store(k:Kit,paint:number){
+  k.at(-1.5,-1.23,0,0,()=>cargo(k,oxide));
+  k.at(-1.5,-1.23,1.79,0,()=>cargo(k,paint));
+  k.at(-1.5,1.06,0,0,()=>cargo(k,canvas));
+  k.at(2.55,-.29,0,Math.PI/2,()=>cargo(k,olive));
+  return 3.58;
+}
+
+// Open sides keep the lift rails, recessed floor and striped posts visible.
+function inspection(k:Kit,paint:number){
+  k.box(0,0,6.86,5.47,.06,0,slate);
+  k.box(0,.01,1.89,5.06,.045,.06,interior);
+  for(const side of [-1,1]){
+    k.box(side*1.19,.01,.5,5.06,.09,.06,steel);
+    k.box(side*1.5,.01,.09,5.06,.03,.06,amber);
+    for(const t of [-1,1]){
+      const x=side*2.36,z=t*2.14;
+      k.box(x,z,.27,.28,3.07,.06,slate);
+      k.box(x,z,.35,.38,1.29,.06,amber);
+      for(const h of [.33,.87])k.box(x,z,.37,.39,.25,h,charcoal);
+    }
+    k.box(side*2.36,0,.31,4.94,.37,2.89,paint);
+    k.part('block',side*1.42,0,2.95,5.22,.21,3.21,paint,0,-side*.12);
+    for(const z of [-2.24,-1.12,0,1.12,2.24])
+      k.part('block',side*1.42,z,2.95,.11,.11,3.42,concrete,0,-side*.12);
+    k.box(side*3.25,-.68,.83,1.94,1.2,.06,paint);
+    k.box(side*3.25,-.68,.86,1.97,.12,1.26,canvas);
+  }
+  k.box(0,.92,4.78,.4,.31,2.65,amber);
+  return 3.71;
+}
+
+function chiller(k:Kit,x:number,paint:number){
+  k.box(x,-.13,3.1,4.63,.36,0,slate);
+  k.box(x,-.13,2.97,4.43,2.5,.35,light);
+  k.box(x,-.13,3.07,4.53,.23,2.84,paint);
+  k.box(x,2.1,2.36,.12,1.91,.52,steel);
+  for(let i=0;i<5;i++)k.box(x,2.19,2.13,.1,.12,.81+i*.31,charcoal);
+  for(const z of [-1.12,.86]){
+    k.post(x,z,1.86,.14,3.06,concrete);
+    k.post(x,z,1.63,.09,3.19,slate);
+    for(const a of [0,Math.PI/3,-Math.PI/3])k.box(x,z,1.49,.21,.06,3.27,steel,a);
+    k.post(x,z,.39,.14,3.27,light);
+  }
+  return 3.41;
+}
+
+function coolingBay(k:Kit,paint:number){
+  chiller(k,-1.81,paint);
+  return chiller(k,1.81,paint);
+}
+
+function coldStore(k:Kit,paint:number){
+  shelter(k,-1.93,-.96,paint);
+  for(const x of [-2.95,-.88])caseRack(k,x,1.56,canvas);
+  return chiller(k,2.12,slate);
+}
+
+function pumpYard(k:Kit,paint:number){
+  for(const s of [-1,1]){
+    const x=s*1.9;
+    k.post(x,-.86,3.02,2.49,0,steel);
+    k.post(x,-.86,3.05,.44,1.63,paint);
+    k.post(x,-.86,3.09,.14,2.47,light);
+    k.post(x,-.86,1.16,.19,2.61,slate);
+    k.box(x,1.99,2.88,1.49,.21,0,slate);
+    k.box(x-.39,1.99,1.43,1.22,.93,.21,paint);
+    for(const z of [1.42,2.55])k.part('drum',x+.68,z,.98,.98,.13,.62,slate,Math.PI/2,Math.PI/2);
+    k.part('drum',x+.68,1.99,.77,.77,1.15,.12,amber,Math.PI/2,Math.PI/2);
+  }
+  return 2.8;
+}
+
+function quay(k:Kit,paint:number){
+  k.at(.62,0,0,Math.PI/2,()=>crane(k,0,0));
+  k.at(-2.96,0,0,Math.PI/2,()=>cargo(k,paint));
+  return 6.77;
+}
+
+function berth(k:Kit,paint:number){
+  shelter(k,-1.22,-.92,paint);
+  k.at(2.48,0,0,Math.PI/2,()=>cargo(k,canvas));
+  for(const x of [-3.39,-1.47,.44]){
+    k.post(x,1.79,.41,.71,0,charcoal);
+    k.post(x,1.79,.6,.16,.7,amber);
+  }
+  return 1.94;
+}
+
+function mooring(k:Kit,paint:number){
+  k.at(-1.57,-1.32,0,0,()=>cargo(k,paint));
+  k.post(2.48,-1.11,2.17,.51,0,slate);
+  k.post(2.48,-1.11,1.38,2.45,.5,light);
+  for(const y of [.98,2.14])k.post(2.48,-1.11,1.41,.48,y,oxide);
+  k.post(2.48,-1.11,1.84,.21,2.94,slate);
+  k.post(2.48,-1.11,.81,.76,3.14,amber);
+  k.post(2.48,-1.11,1.09,.15,3.9,paint);
+  for(let i=-2;i<=2;i++){
+    const x=i*1.57;
+    k.post(x,1.72,.68,.93,0,charcoal);
+    k.post(x,1.72,.74,.19,.52,amber);
+    k.post(x,1.72,.89,.17,.93,slate);
+  }
+  return 4.06;
+}
+
+function landing(k:Kit){
+  pad(k,0,0,6.32);
+  pennant(k,-3.85,-2.53,orange);
+  return 4.85;
+}
+
+function apron(k:Kit,paint:number){
+  pad(k,-1.1,0,5.48);
+  k.at(2.97,-.69,0,Math.PI/2,()=>cargo(k,paint));
+  caseRack(k,2.97,2.37,canvas);
+  return 1.79;
+}
+
+function lighting(k:Kit,paint:number){
+  shelter(k,-1.5,-1.08,paint);
+  caseRack(k,2.12,-.92,slate);
+  for(let i=-2;i<=2;i++){
+    const x=i*1.47;
+    k.post(x,1.98,.55,.22,0,slate);
+    k.post(x,1.98,.17,1.27,.22,steel);
+    k.post(x,1.98,.5,.4,1.45,amber);
+    k.post(x,1.98,.55,.13,1.84,slate);
+  }
+  return 1.97;
+}
+
+type Building=(k:Kit,paint:number)=>number;
+const workshop:Building=(k,paint)=>warehouse(k,0,0,paint);
+const control:Building=k=>tower(k,0,0);
+
+// These are silhouettes for sites 1–4 and 6. Their names, status and task
+// assignments still come exclusively from the selected exercise or snapshot.
+const buildings:Record<Landscape,{paint:number;sites:[Building,Building,Building,Building,Building]}>={
+  TRAIL: {paint:olive,sites:[inspection,store,office,command,workshop]},
+  BRIDGE:{paint:olive,sites:[control,office,inspection,command,workshop]},
+  LIFT:  {paint:slate,sites:[command,workshop,landing,office,apron]},
+  RUNWAY:{paint:slate,sites:[inspection,workshop,lighting,control,office]},
+  REEF:  {paint:slate,sites:[command,store,quay,berth,mooring]},
+  DOCK:  {paint:steel,sites:[berth,store,quay,command,mooring]},
+  ISLAND:{paint:steel,sites:[apron,store,quay,command,mooring]},
+  DEPOT: {paint:olive,sites:[coolingBay,command,inspection,workshop,coldStore]},
+  FLOOD: {paint:olive,sites:[command,inspection,workshop,office,pumpYard]},
+  FIRE:  {paint:oxide,sites:[command,pumpYard,inspection,office,workshop]},
+};
 
 export function model(k:Kit,area:Landscape,site:Site){
-  const type=landscapes[area].asset;
-  if(site.index===5){
-    if(type==='helicopter'){rotorcraft(k);return 3.5;}
-    if(type==='aircraft'){aeroplane(k);return 3.15;}
-    if(type==='ferry'||type==='launch'||type==='skiff'){vessel(k,type);return 4.1;}
-    vehicle(k,type);return 2.91;
-  }
-  k.box(0,0,9.2,8.7,.31,-.1,0xa8b7af);
-  k.box(0,-.28,8.83,7.78,.04,.21,0x7b9190);
-  k.shadow(0,0,8.5,7.3,.26);
-  return facility(k,area,site.index);
+  if(site.index===5)return transportModel(k,area);
+  const {paint,sites}=buildings[area];
+  const draw=sites[site.index===6?4:site.index-1]!;
+  k.box(0,0,9.2,8.7,.31,-.1,concrete);
+  k.box(0,0,8.86,8.32,.04,.21,0x858f89);
+  k.shadow(0,-.84,8.02,7.13,.26);
+  // The work cart spans local z = 2.72 to 3.66. Its entire lane stays level.
+  for(const z of [2.58,3.8])k.box(0,z,8.56,.09,.02,.25,white);
+  for(const x of [-4.1,4.1])for(let i=-2;i<=2;i++)
+    k.box(x,3.2+i*.21,.29,.1,.015,.25,amber,.42);
+  let height=0;
+  k.at(0,-.69,.25,0,()=>{height=draw(k,paint);});
+  return height+.25;
 }

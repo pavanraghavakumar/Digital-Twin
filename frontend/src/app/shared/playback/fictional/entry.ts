@@ -13,7 +13,7 @@ export interface EntryScope {exercise:string;generation:string;origin:string;ori
   @if (target()) {
     <div class="entry">
       <button type="button" aria-haspopup="dialog" [attr.aria-disabled]="opening()" (click)="open()">Lantern Basin</button>
-      <span>{{label}} · SYNTHETIC DATA · FICTIONAL SCENARIO</span>
+      <span>Optional joint muster · Separate scripted training story · {{label}}</span>
     </div>
   }
   @if(error()){ <p role="alert">The optional chapter is unavailable. Your current view is unchanged.</p> }

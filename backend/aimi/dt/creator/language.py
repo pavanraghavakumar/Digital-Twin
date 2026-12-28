@@ -43,6 +43,7 @@ _WORDS = "zero one two three four five six seven eight nine ten eleven twelve th
 _NUMBER_WORD = "|".join(_WORDS)
 _NUMBER = rf"(?:[0-9]+|{_NUMBER_WORD})"
 _MINUTES = r"min(?:ute)?s?"
+_QUALIFIER = rf"(?!(?:and|or|with|{_NUMBER}|{_MINUTES})\b)[a-z-]+\s+"
 _OBJECTIVE_LIMIT = 121
 _COUNTS = {
     "places": (
@@ -117,15 +118,16 @@ def _constraints(description):
     for name, (noun, low, high) in _COUNTS.items():
         # Permit role qualifiers such as 'two emergency rescue teams', but
         # never skip another quantity, a list separator or a conjunction.
-        qualifier = rf"(?!(?:and|or|with|{_NUMBER}|{_MINUTES})\b)[a-z-]+\s+"
-        match = re.search(rf"\b({_NUMBER})\s+(?:{qualifier}){{0,3}}(?:{noun})\b", description)
+        match = re.search(rf"\b({_NUMBER})\s+(?:{_QUALIFIER}){{0,3}}(?:{noun})\b", description)
         if match:
             raw = match[1]
             value = int(raw) if raw.isdigit() else _WORDS.index(raw)
             if not low <= value <= high:
                 raise ValueError(f"Use between {low} and {high} {name} in this exercise.")
             limits[name] = value
-    match = re.search(r"\b(limited|ample|normal)\s+supplies\b", description)
+    # Spare parts draw on the same supply record as general stores. Bind
+    # explicit stock levels before generation so the model cannot reverse them.
+    match = re.search(r"\b(limited|ample|normal)\s+(?:supplies|spare[ -]parts|spares|stocks?)\b", description)
     if match:
         limits["supplies"] = match[1]
     limits.update(_timings(description))
@@ -230,6 +232,13 @@ _ENTRY_STARTS = {
 def _task_label(raw):
     """Keep the model's first action when a constrained label ends mid-clause."""
     label = re.sub(r"^\w+\s+\d+\s*:\s*(?=[A-Za-z])", "", defence_text(raw)).rstrip(" .,:;")
+    # The task grammar has a 50-character tail after the opening verb.
+    # At that exact boundary, keep a complete action over a clipped second verb.
+    _, _, tail = raw.partition(" ")
+    if len(tail) == 50 and not _PROMPT_ECHO.search(label):
+        first, split, last = label.rpartition(" and ")
+        if split and re.search(r"\bby \w+ing\b", first, re.I) and len(last.split()) == 1:
+            label = first
     # Small models sometimes append an unfinished sub-list at the field limit.
     # Keep real parenthesised quantities such as "(5 vehicles)" intact.
     label = re.split(r"\s+\(?[a-z]\)\s*", label, maxsplit=1, flags=re.I)[0].rstrip()
@@ -252,6 +261,8 @@ def _task_label(raw):
 def _objective_sentence(raw):
     """Keep the main objective when the local grammar cuts off a secondary task."""
     text = defence_text(raw)
+    if not _PROMPT_ECHO.search(text) and len(text.split()) >= 6:
+        text = re.sub(r"\s+to (?:ensure|assess)\.?$", ".", text, flags=re.I)
     if len(raw) == _OBJECTIVE_LIMIT and not text.endswith((".", "!", "?")):
         parts = re.split(r",\s+and to(?:\s+|$)", text, maxsplit=1, flags=re.I)
         if len(parts) == 2 and len(parts[0].split()) >= 4 and not _PROMPT_ECHO.search(text):
@@ -290,6 +301,9 @@ _PROMPT_ECHO = re.compile(
     r"plain English JSON|short noun phrase|invented proper names|output only these keys)\b",
     re.I,
 )
+_RESOURCE_COUNT = re.compile(
+    rf"{_NUMBER}\s+(?:{_QUALIFIER}){{0,3}}(?:{_COUNTS['teams'][0]}|{_COUNTS['vehicles'][0]})", re.I
+)
 
 
 def _incomplete(text):
@@ -304,6 +318,12 @@ def _check_generated(draft, fields, limits):
             raise ValueError
         prose = key in {"description", "objective", "events", "instructions"}
         for text in value if isinstance(value, list) else (value,):
+            # Reject a resource tally copied into a place name. Numbered base
+            # names such as "Pier 2" remain valid, including on regeneration.
+            if key == "places" and _RESOURCE_COUNT.fullmatch(text):
+                raise ValueError
+            if key == "instructions" and re.search(r"\bwith the \d+\.(?:\s|$)", text, re.I):
+                raise ValueError
             if isinstance(text, str) and (_PROMPT_ECHO.search(text) or prose and _incomplete(text)):
                 raise ValueError
 
@@ -319,9 +339,10 @@ def _local(system, user, fields, limits):
     # the text prompt can cause smaller models to copy its prose into the draft.
     system = (
         "Write the fictional military readiness drill itself in plain English JSON. "
-        "Use a short noun phrase for the title and invented proper names for the bases. "
+        "Use a short noun phrase for the title. In places write one invented base name per item. "
+        "Never list resources as place names. "
         "State one short, measurable objective for the military handover. Name the item in each action. "
-        "Describe changes in weather, resources and access in one short sentence each. "
+        "Describe changes in weather, resources and access. "
         "Keep all quantities exact. Exclude real locations, operational tactics and simulation results. "
         "Address participants directly. Specify what to check and which criteria to compare."
         + (" Revise only the requested part of the existing drill." if len(fields) == 1 else "")

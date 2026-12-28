@@ -1,6 +1,7 @@
 /** Local-only procedural geometry. One canvas, one shared geometry pool and a second minimap viewport. */
 import { drop, environment, groundShadow, normal, rotorTime, type Appearance } from './environment';
 import { footprintGeometry, footprintMaterial } from './contact-shadow';
+import { siteTrim } from './site-trim';
 import * as T from 'three';
 import {canvasViewport} from '../../shared/webgl-viewport';
 import type {Detail, Part, Point, Pose, Preset, Visual} from './playback';
@@ -10,7 +11,7 @@ import { AdaptiveDetail, assignDetails, limits, type Metrics } from './quality';
 export function enu(p:Point|Pose) { return new T.Vector3(p[0],p[2],-p[1]); }
 const color=new T.Color(), up=new T.Vector3(0,1,0);
 const order:Detail[]=['near','medium','far','proxy'];
-type Shape=Part['shape']|'shadow'|'ring'|'marker'|'canopy'|'cutaway';
+type Shape=Part['shape']|'shadow'|'ring'|'bracket'|'marker'|'canopy'|'cutaway';
 const rad=Math.PI/180;
 
 const scale=(x:number,y:number,z:number)=>new T.Vector3(x,z,y);
@@ -99,7 +100,10 @@ export class YardRenderer {
     batch('cutaway',new T.BoxGeometry(),1,
       new T.MeshBasicMaterial({transparent:true,opacity:.38,depthWrite:false}));
     batch('shadow',footprintGeometry(),180,shadow);
-    batch('ring',new T.RingGeometry(.478,.5,64).rotateX(-Math.PI/2),20,plain);
+    // The small white ring denotes the reported fix during interpolation.
+    // Only the selected object's own frame uses the amber corner marks.
+    batch('ring',new T.RingGeometry(.478,.5,64).rotateX(-Math.PI/2),1,plain);
+    batch('bracket',new T.PlaneGeometry().rotateX(-Math.PI/2),8,plain);
     batch('marker',new T.CircleGeometry(.5,8).rotateX(-Math.PI/2),350,plain);
     this.geometryBytes=bytes;
     const signal=this.listeners.signal;
@@ -132,7 +136,7 @@ export class YardRenderer {
     const mini=x>=p.x&&x<=p.x+p.w&&y>=p.y&&y<=p.y+p.h;
     const uv=mini?new T.Vector2(2*(x-p.x)/p.w-1,2*(y-p.y)/p.h-1):new T.Vector2(2*x/r.width-1,2*y/r.height-1);
     this.cast.setFromCamera(uv,mini?this.map:this.camera);
-    const batches=[...this.batches.entries()].filter(([key])=>mini?key==='marker':!['marker','ring','shadow','cutaway'].includes(key));
+    const batches=[...this.batches.entries()].filter(([key])=>mini?key==='marker':!['marker','ring','bracket','shadow','cutaway'].includes(key));
     for(const hit of this.cast.intersectObjects(batches.map(([,b])=>b.mesh),false)) {
       const entry=batches.find(([,b])=>b.mesh===hit.object)?.[1].keys[hit.instanceId??-1];
       if(entry){this.pick(entry,this.room&&entry===this.selected);return;}
@@ -207,6 +211,21 @@ export class YardRenderer {
   }
 
 
+  private corners(v:Visual,world:T.Vector3){
+    const [lo,hi]=v.model.bounds;
+    const pixel=2*Math.tan(this.camera.fov*rad/2)*world.distanceTo(this.camera.position)/this.height;
+    const stroke=T.MathUtils.clamp(pixel*1.85,.026,.43);
+    const span=(i:0|1)=>Math.max(.78,Math.min(1.85,pixel*6),(hi[i]-lo[i])/2+.19+stroke);
+    const w=span(0),d=span(1),x=(hi[0]+lo[0])/2,z=-(hi[1]+lo[1])/2;
+    const arm=Math.min(w*.62,d*.62,Math.max(stroke*5,.21));
+    // The package's quay and shore stand above the sea-level origin.
+    const y=['pier','dry-dock','base','office','warehouse','observation'].includes(v.model.model_key)?.97:.13;
+    for(const u of [-1,1])for(const t of [-1,1]){
+      this.put('bracket',new T.Vector3(x+u*(w-arm/2),y,z+t*d),scale(arm+stroke,stroke,1),'#ffe253');
+      this.put('bracket',new T.Vector3(x+u*w,y,z+t*(d-arm/2)),scale(stroke,arm+stroke,1),'#ffe253');
+    }
+  }
+
   private draw(v:Visual,level:Detail,t:number) {
     if(!v.pose)return;
     const {actor,model,state,pose}=v;
@@ -258,10 +277,7 @@ export class YardRenderer {
       const footprint=new T.Vector3(...groundShadow(pose,this.air.sunPosition));
       this.put('shadow',footprint,scale(w*1.16,d*1.16,1),'#142638',yaw,true);
     }
-    if(selected&&!this.room&&model.model_key!=='terrain') {
-      const diameter=Math.max(w,d,1.5)*1.36;
-      this.put('ring',new T.Vector3(0,.084,0),scale(diameter,diameter,1),'#ffe253');
-    }
+    if(selected&&!this.room&&(model.category!=='scenery'||model.model_key==='bridge'))this.corners(v,world);
     if(level==='proxy'){
       this.put('box',new T.Vector3(0,lo[2]+h/2,0),scale(Math.max(.55,w*.8),Math.max(.48,d*.8),h),actor.tint);
       this.put('ball',new T.Vector3(0,h+.12,0),scale(.45,.45,.45),ink);return;
@@ -332,6 +348,17 @@ export class YardRenderer {
       if(model.category==='vehicle'&&move&&!['roll','steer','track'].includes(part.joint))p.y+=.025*Math.sin(dist*3);
       if(this.quality.reduction>=4&&model.category==='scenery'&&part.detail==='near')continue;
       this.put(part.shape,p,s,paint,q);
+    }
+    // These details use the package actor's own transform, visibility and
+    // category. No independent objects are added to the list or minimap.
+    const trim=siteTrim.get(model.model_key);
+    if(trim&&!this.room&&this.quality.reduction<4){
+      if(model.category==='scenery')this.active='';
+      for(const part of trim){
+        if(part.fine&&(level==='far'||this.quality.reduction>=3))continue;
+        this.put('box',part.at,part.size,part.color);
+      }
+      this.active=actor.actor_key;
     }
     if(model.model_key==='coast'){
       const glints=this.quality.reduction<1?96:24;

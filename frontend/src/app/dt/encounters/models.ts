@@ -337,12 +337,20 @@ export function craft(unit:Unit) {
   } else {
     const tracked=kind==='tank', truck=kind==='transport', paint=blue?'#596d54':'#977352';
     p.hull(paint,[[-3.18,1.4,.59,1.78],[2,1.5,.65,1.76],[3.53,1.25,.64,1.14]]);
+    const wheels=tracked?[-3.06,-2.04,-1.02,0,1.02,2.04,3.06]:truck?[-2.38,-1.04,2.07]:[-2.04,2.04];
+    // Recess the chassis and link both wheels at each axle. These details
+    // stay inside the original wheelbase and the existing single hull draw.
+    p.box('#333830',-.1,.66,0,5.74,.48,1.96);
+    if(!tracked)for(const x of wheels){
+      p.box('#252a28',x,.58,0,.29,.24,2.38);
+      p.box('#303731',x,.59,0,.54,.43,.59);
+    }
     for(const side of [-1,1]) {
       const z=side*1.39;
       if(tracked){
         p.box('#191a16',0,.63,z,6.18,.99,.71);
         for(let j=-14;j<=14;j++){
-          for(const level of [.08,1.141])p.box('#383932',j*.217,level,z,.181,.115,.791);
+          for(const level of [.058,1.141])p.box('#383932',j*.217,level,z,.181,.115,.791);
         }
         for(const end of [-1,1])for(let i=-5;i<=5;i++){
           const angle=i*Math.PI/11;
@@ -362,7 +370,6 @@ export function craft(unit:Unit) {
         p.tube('#151917',-3.419,1.265,side*.834,.147,.036,'x');
         for(let i=0;i<6;i++)p.box('#2a2c21',-3.187,1.03+i*.111,side*.41,.068,.043,.72);
       }
-      const wheels=tracked?[-3.06,-2.04,-1.02,0,1.02,2.04,3.06]:truck?[-2.38,-1.04,2.07]:[-2.04,2.04];
       for(const x of wheels) {
         p.tube(dark,x,.6,z,.59,.71,'z');
         p.tube('#596055',x,.6,z+side*.38,.39,.09,'z');

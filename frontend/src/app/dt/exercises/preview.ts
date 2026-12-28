@@ -1,7 +1,7 @@
 import { Component, computed, input, linkedSignal } from '@angular/core';
 import type { Illustration } from './catalogue';
 
-// Only catalogue profiles can select a local photo. A replacement package
+// Only catalogue profiles can select a local scene. A replacement package
 // gets a generic landscape, even when it reuses a supplied code.
 @Component({
   selector: 'app-exercise-preview',

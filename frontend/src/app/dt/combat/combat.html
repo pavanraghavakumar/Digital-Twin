@@ -2,7 +2,7 @@
   <div>
     <p class="eyebrow">3D Combat · Six-turn practice</p>
     <h2>Valley crossing</h2>
-    <p class="subtitle">You play Blue. Choose a move each turn and lead on points after six turns. This fictional game runs independently of the selected exercise.</p>
+    <p class="subtitle">You play Blue on a fictional military training range. Choose a move each turn and lead on points after six turns. This game runs independently of the selected exercise.</p>
   </div>
   @if (history().length) {
     <button type="button" class="outline" (click)="restart()"><app-icon name="refresh"/>Restart</button>
@@ -34,7 +34,7 @@
     </div>
     @if(screenProblem()){<p role="status">{{screenProblem()}}</p>}
     <div class="stage">
-      <canvas #battle tabindex="0" (keydown)="aim($event)" aria-describedby="combat-camera-help" role="img" aria-label="3D simulation with three Blue and three Red armoured vehicles at a crossing" [hidden]="!ready() || simplified()"></canvas>
+      <canvas #battle tabindex="0" (keydown)="aim($event)" aria-describedby="combat-camera-help" role="img" aria-label="3D simulation with three Blue and three Red armoured vehicles at a crossing on a fictional training range" [hidden]="!ready() || simplified()"></canvas>
       @if (simplified()) {
         <app-area-relief [items]="models()" [boundary]="bounds" [selected]="focus()" [photo]="photo" (picked)="focus.set($event)"/>
       }

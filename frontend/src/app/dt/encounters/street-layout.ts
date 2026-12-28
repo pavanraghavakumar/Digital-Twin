@@ -1,4 +1,5 @@
 import { town, type Battle } from './battles';
+import type { Facility, Installation } from './installations';
 
 // Match the five streets reserved by markFor. A shot or a camera sightline
 // can cross every median, so the whole central rectangle must stay open.
@@ -9,20 +10,34 @@ export const streetEnd=82;
 export const buildingHalfWidth=3.38; // includes the roof overhang
 
 export function settlementLots(b:Battle){
-  const lots:{x:number;z:number;depth:number}[]=[];
+  const lots:(Installation&{depth:number})[]=[];
+  const add=(x:number,z:number,facility:Facility,end=false)=>{
+    const facing=end?-Math.sign(x)*Math.PI/2:z<0?0:Math.PI;
+    lots.push({x,z,depth:3.3,facility,facing});
+  };
   for(const side of [-1,1]){
     if(town(b)){
-      // End blocks sit beyond the cross streets and the follow cameras.
-      for(const z of [-37,-27,-17,-7,7,17,27,37]){
-        lots.push({x:side*89,z,depth:3.2},{x:side*99,z,depth:3.4});
-      }
-      // Leave room for the helicopter's full turn and swept rotor, even
-      // when viewed from above. Keep the riverbanks clear in Iron bridge.
-      for(const bank of [-1,1])for(let i=0;i<8;i++){
-        lots.push({x:bank*(17+i*9),z:side*(72+i%3),depth:3.3});
+      // Base entrances face the service lanes. Keep the full rotor sweep
+      // clear, including the outer bank of the river in Iron bridge.
+      for(const bank of [-1,1]){
+        add(side*89,bank*7,'checkpoint',true);
+        add(side*89,bank*17,'workshop',true);
+        add(side*89,bank*27,'stores',true);
+        add(side*89,bank*37,'tower',true);
+        add(bank*17,side*72,'tower');
+        add(bank*26,side*73,'workshop');
+        add(bank*35,side*74,'stores');
+        add(bank*62,side*74,'checkpoint');
       }
     }else if(b.id==='outpost'||b.id==='runway'){
-      for(let i=0;i<5;i++)lots.push({x:side*(13+i*10),z:side*(60+i%2*2),depth:3.3});
+      const facilities:Facility[]=['tower','checkpoint','stores','workshop',b.id==='outpost'?'stores':'workshop'];
+      facilities.forEach((facility,i)=>add(side*(13+i*10),side*(60+i%2*2),facility));
+    }else if(b.domain==='Land'){
+      // Stage the outer perimeter beyond the longest convoy and independent
+      // saved activity lanes, even when all actors are waiting at the start.
+      add(side*76,side*11,'checkpoint',true);
+      add(side*76,side*21,b.id==='ridge'||b.id==='snow'?'stores':'workshop',true);
+      add(side*76,side*31,'tower',true);
     }
   }
   return lots;

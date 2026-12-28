@@ -68,7 +68,7 @@ export class ExerciseStatusBarComponent {
 export class ExerciseShellComponent {
   readonly stream = inject(DtStreamService);
   // Never build a URL from the incoming exercise code. Only a matched catalogue
-  // profile can select a local reference photo for the workspace header.
+  // profile can select a local training scene for the workspace header.
   readonly cover = computed(() => {
     const row=this.stream.status.value();
     const illustration=row && profile(row).illustration;

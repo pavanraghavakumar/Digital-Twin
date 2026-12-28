@@ -6,12 +6,16 @@
   @if(options.state()!=='ready'){<app-query-status [view]="options" label="replay"/>}
   @if(run();as r){
     <header class="intro">
-      <div><app-basis-label basis="projected"/> <strong>{{r.option_name}} · v{{r.version_no}}</strong>
+      <div class="run-summary">
+        <div class="run-heading">
+          <span><app-basis-label basis="projected"/> <strong>{{r.option_name}} · v{{r.version_no}}</strong></span>
+          <p>{{r.baseline_name}} · {{conditions(r)}} · {{r.package_version}}</p>
+        </div>
         @if(sample;as s){
           <p class="sample">{{s.method==='seeded'?'Monte Carlo':'Shared case'}} · {{s.title}} · Case {{s.cell.case_no}} · {{s.cell.name}}
             @if(s.rank){ · {{s.rank}} for {{s.plan}} }</p>
         }
-        <p>{{r.baseline_name}} · {{conditions(r)}} · {{r.package_version}}</p></div>
+      </div>
       @if(r.activities.length && r.status==='succeeded'){
         <label class="scene-select">3D scene
           <select #settingChoice [value]="areaView()?'area':(scene()?.id??'stations')" (change)="setting.set(settingChoice.value)">
@@ -28,7 +32,7 @@
         </label>
       }
       @if((options.value()?.length??0)>1){
-        <label>Compare at this time<select [disabled]="options.busy()" [value]="selected()" (change)="change($any($event.target).value)">
+        <label class="compare-select">Compare at this time<select [disabled]="options.busy()" [value]="selected()" (change)="change($any($event.target).value)">
           @for(choice of options.value();track choice.id){
             <option [value]="choice.id" [selected]="choice.id===selected()">{{choice.option_name}} · v{{choice.version_no}} · {{conditions(choice)}} · {{choice.id.slice(0,8)}}</option>
           }
@@ -122,10 +126,15 @@
             }
             @for(row of rows();track row.activity.activity_code){
               @let a=row.activity;
-              <article class="phase" [class.done]="row.finished" [class.active]="row.state==='In progress'"><strong>{{a.activity_code}} · {{row.state}}</strong>
-                @if(row.remaining!==null){<p>{{row.remaining}} min remaining</p>}
-                <p>{{a.staff}} staff · {{a.staff_min|effort}}</p>
-                <p>{{a.start_xt?(a.start_xt|xt):'No start'}} → {{a.end_xt?(a.end_xt|xt):'No finish'}}</p>
+              <article class="phase" [class.done]="row.finished" [class.active]="row.state==='In progress'">
+                <div class="phase-line">
+                  <strong>{{a.activity_code}} · {{row.state}}</strong>
+                  @if(row.remaining!==null){<p>{{row.remaining}} min remaining</p>}
+                </div>
+                <div class="phase-line">
+                  <p>{{a.staff}} staff · {{a.staff_min|effort}}</p>
+                  <p>{{a.start_xt?(a.start_xt|xt):'No start'}} → {{a.end_xt?(a.end_xt|xt):'No finish'}}</p>
+                </div>
                 @if(a.delay_cause){<p class="warning">{{a.delay_cause}}</p>}
                 @if(!a.binding){<p>{{scene()?'No location binding · illustrative path only':'Unmapped activity · list only'}}</p>}
                 @if(a.status==='completed' || (a.status==='incomplete' && row.percent>0)){

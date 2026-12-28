@@ -1,7 +1,7 @@
 @let code = scene();
 @if (photo(); as src) {
   <img class="exercise-preview photo" [attr.data-scene]="code"
-    [src]="src" [alt]="(src===landscape ? 'Reference landscape for ' : 'Reference photo for ') + name()"
+    [src]="src" [alt]="(src===landscape ? 'Training landscape for ' : 'Illustrative training scene for ') + name()"
     loading="lazy" decoding="async" (error)="recover()">
 } @else {
 <svg class="exercise-preview" [class]="light()" role="img" [attr.aria-label]="'Illustration of ' + name()"
@@ -135,12 +135,13 @@
     } @else {
       @for(x of [18,105,295,362];track x){
         <g [attr.transform]="'translate('+x+' '+(x%30)+')'">
-          <path d="M0 119V78h72v41z" fill="#efe7c8"/>
-          <path d="M-7 79l22-20h42l21 20z" fill="#ae633e"/>
-          <path d="M10 88h14v14H10zm35 0h16v30H45z" fill="#305568"/>
+          <path d="M0 119V78h72v41z" fill="#6d7c62"/>
+          <path d="M-2 79v-6h76v6zM10 93h51v26H10z" fill="#243e4c"/>
+          <path d="M10 96h51m-51 6h51m-51 6h51m-51 6h51" stroke="#58737b" stroke-width="2"/>
+          <path d="M4 117v-13m64 13v-13" stroke="#ffc65c" stroke-width="3"/>
         </g>
       }
-      <path d="M76 157h139l-35 18H96z" fill="#f49039"/>
+      <path d="M76 157h139l-35 18H96z" fill="#354c40"/>
       <path d="M65 179h118l-24 5H36z" fill="#e7f7f8"/>
       <path d="M126 155v-18h45l10 18z" fill="#edf3ee"/>
       <path d="M133 142h32l7 8h-39z" fill="#23536b"/>

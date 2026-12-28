@@ -52,7 +52,7 @@ export const fields=groups.flatMap(group=>group.fields);
 const clean=(s:string)=>s.normalize('NFC').trim().replace(/\s+/g,' ');
 
 export function trainingIssue(value:string,context=true):string {
-  const excluded=/\b(civilian\w*|non[- ]?(military|defen[cs]e)|commercial|municipal|public health|touris\w*|commuters?|villag\w*|community|retail|passenger\w*|festival\w*|real[- ]world operations?|live fire|target selection|strike plans?|weapon targeting)\b/i;
+  const excluded=/\b(civilian\w*|non[- ]?(military|defen[cs]e)|commercial|municipal|public[- ](?:health|transit|transport|hospitals?|schools?)|supermarkets?|shopping (?:centres?|centers?|malls?)|residential (?:areas?|blocks?|districts?)|hotels?|theme parks?|airlines?|cruise ships?|bus stations?|school bus(?:es)?|private (?:clinics?|hospitals?)|city (?:clinics?|hospitals?)|refugees?|concerts?|touris\w*|commuters?|villag\w*|community|retail|passenger\w*|festival\w*|real[- ]world operations?|live fire|target selection|strike plans?|weapon targeting)\b/i;
   const service=/\b(defen[cs]e|military|armed forces|army|navy|naval|air force|airbase|garrison|battalion|squadron|regiment|barracks|quartermaster|joint services?|service personnel)\b/i;
   const text=clean(value);
   if(excluded.test(text))return 'Use only fictional military readiness and support tasks.';

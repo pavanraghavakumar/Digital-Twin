@@ -34,7 +34,7 @@
   <div class="playback" role="region" aria-label="Scene playback" [inert]="expanded()">
     <details class="instructions" (toggle)="guide.open && playing.set(false)" #guide>
       <summary>Scene guide <span aria-live="polite">{{error()?'Retry graphics or use the map':!ready()?'Preparing the scene…':end()?'Review the score or replay':playing()?'Pause to inspect the map':recovering()?'Graphics changed. Press Play to continue.':'Paused. Press Play or choose a phase.'}}</span></summary>
-      <p class="notice">SYNTHETIC DATA · FICTIONAL SCENARIO</p>
+      <p class="notice">SYNTHETIC DATA · FICTIONAL SCENARIO · MILITARY TRAINING AREA</p>
       <ol>
         <li><b>Follow the objective.</b> {{battle().objective}} The caption names the current phase. The map and model share one clock.</li>
         <li><b>Watch an exchange.</b> Next exchange pauses during the next shot. Press Play to see the result. Director frames the action. The gold track on the blueprint follows the same shot.</li>

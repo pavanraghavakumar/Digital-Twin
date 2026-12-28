@@ -5,7 +5,9 @@ permissions:
 jobs:
   verify:
     runs-on: windows-latest
-    timeout-minutes: 40
+    # The full catalogue and three dedicated worker rehearsals share a Windows
+    # runner. Keep the final review checks when earlier suites take longer.
+    timeout-minutes: 65
     env:
       PYTHONUTF8: "1"
       NG_CLI_ANALYTICS: "false"

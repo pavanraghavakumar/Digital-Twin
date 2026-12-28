@@ -2,6 +2,8 @@
 
 ### Connected MVP
 
+The [defence catalogue test record](../docs/test-rounds/defence-catalogue.md) covers all 15 supplied packages and one saved AI exercise, a second offline Navy prompt and the Case 20 replay. Keep the external provider and independent release checks open.
+
 The [Winter Stores Chrome walkthrough](../docs/test-rounds/winter-stores.md) traces #119–#124 from a locally generated brief to an after-action report. It records the distinct trial and replay counts, the plan trade-off, approval by a separate demo account and the observed variance. The business-record restart check is documented separately from the exercise feed.
 
 The [29 December workflow and recovery record](../docs/test-rounds/queue-review.md) covers replay, human approval, concurrent review, signed evidence handling and disconnected recovery. Historical evaluation and independent release review remain open.

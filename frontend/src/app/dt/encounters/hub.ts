@@ -100,7 +100,7 @@ import { BattlePlayerComponent } from './player';
         </div>
         @if(practising()){
           <div id="scene-help" class="library-guide" [hidden]="!helpOpen()">
-            <p><strong>Play a battle</strong>Pick Land, Sea or Air and open a scene. Press Play to watch all four phases, or use Next exchange to jump to the action.</p>
+            <p><strong>Play a battle</strong>Pick Land, Sea or Air and open a fictional training area. Press Play to watch all four phases, or use Next exchange to jump to the action.</p>
             <p><strong>Follow the action</strong>The blueprint tracks both teams. Select a unit to follow it in 3D. For a turn-based game, choose Six-turn practice.</p>
             @if(ws){
               <p><strong>Review a plan</strong>Choose a saved projection in Scene source to follow its activities. These replays are separate from fictional battles.

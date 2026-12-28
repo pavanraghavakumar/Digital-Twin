@@ -11,11 +11,105 @@ const vector=(x:number,y:number,z:number)=>new T.Vector3(x,z,-y);
 const scale=(x:number,y:number,z:number)=>new T.Vector3(x,z,y);
 const tint=new T.Color();
 
+// Fixture colours apply only to the set. Keep the four cast palettes intact.
+const surfaces:Record<string,string>={
+  '#9aae86':'#71805c','#c3af8f':'#606966','#b8a582':'#646b69',
+  '#d6c9ac':'#929283','#c6b997':'#898c7e','#467758':'#365842','#699057':'#566c44',
+};
+
+// A single static batch in the story's east, north, up coordinates. Keep
+// the two Sunbird routes, the arch passage and both walking lanes clear.
+function trainingBase(material:T.Material){
+  const boxes:{matrix:T.Matrix4;color:string}[]=[];
+  const box=(color:string,x:number,y:number,z:number,w:number,d:number,h:number,angle=0,slope=0)=>{
+    boxes.push({color,matrix:new T.Matrix4().compose(vector(x,y,z),rotation(0,angle,slope),scale(w,d,h))});
+  };
+  const steel='#364744',roof='#586863',olive='#6b7354',paint='#dec079',lamp='#ffe096';
+  box('#5e7051',44,30,-.7,260,260,.32);
+  // Split the fence at the vehicle entrances. The lowest rail sits above
+  // the verge, below all the moving labels in the foreground.
+  const fence=(x:number,y:number,length:number,angle=0)=>{
+    const n=Math.ceil(length/3.6),dx=Math.cos(angle),dy=Math.sin(angle);
+    for(let i=0;i<=n;i++)box(steel,x+dx*length*i/n,y+dy*length*i/n,.93,.16,.16,1.9);
+    for(const z of [.46,1.55])box('#6a756c',x+dx*length/2,y+dy*length/2,z,length,.1,.11,angle);
+  };
+  fence(1,4,86);fence(1,58,32);fence(51,58,36);
+  fence(87,4,54,Math.PI/2);fence(1,33,25,Math.PI/2);
+
+  // Glass Yard service bay and Lantern Hall. Both hangars have ribbed
+  // roofs, shutter slats, clerestory glass and painted protective posts.
+  for(const [x,y,w,d] of [[9,46,13.4,21],[77,26,15,12]] as const){
+    const front=y-d/2;
+    box(olive,x,y,3,w,d,6);
+    box(steel,x,y,.42,w+.16,d+.16,.84);
+    box(steel,x,front-.11,2.4,9.6,.3,4.8);
+    for(let j=0;j<8;j++)box('#6e7974',x,front-.29,.33+j*.55,9.1,.14,.5);
+    for(let j=-3;j<=3;j++)box('#284750',x+j*1.77,front-.06,5.31,1.48,.17,.63);
+    for(const side of [-1,1]){
+      box(roof,x+side*w/4,y,6.48,w/2+.7,d+.63,.29,0,-side*.13);
+      for(let j=1;j<=6;j++){
+        const offset=w*j/12;
+        box('#77847b',x+side*offset,y,6.66+(w/4-offset)*.13,.11,d+.62,.12);
+      }
+      box(paint,x+side*5.25,front-.7,.81,.31,.31,1.62);
+      box(steel,x+side*5.25,front-.7,1.13,.33,.33,.33);
+      box(lamp,x+side*5.3,front-.22,4.41,.93,.34,.21);
+    }
+    box(steel,x,y,7.08,.45,d+.66,.24);
+    box('#424d49',x+2.6,y+2,6.99,2.4,2.5,.69);
+    for(let j=-2;j<=2;j++)box('#89948a',x+2.6,y+2+j*.43,7.36,2.11,.2,.12);
+  }
+  // Retain the painted arch as the story landmark. Its narrow overhead
+  // beam leaves the approaching Dusk vehicles visible from the high view.
+  for(const x of [34,50]){
+    box(steel,x,52,.54,2.4,2.6,1.08);
+    box('#994d3a',x,52,2.76,1.38,1.64,4.64);
+    for(const z of [1.43,3.92])box('#d9c9a6',x,52,z,1.42,1.68,.39);
+    box(lamp,x,52,5.68,.48,.48,.48);
+  }
+  box('#a65b43',42,52,5.14,18.5,1.21,.52);
+  box(steel,42,52,5.45,19,1.45,.16);
+  for(const x of [35.8,48.2])box(paint,x,49,.07,.17,25,.038);
+  for(let i=0;i<6;i++)box('#e5ddc1',42,35+i*4.7,.085,.19,2.24,.025);
+  // Leave openings between the shelter blocks for both walking groups.
+  for(const y of [17,24]){
+    box('#b5b5a4',24,y,.68,.95,1.41,1.32);
+    for(let j=-1;j<=1;j++)box(j?'#cb803e':steel,24,y+j*.45,1.35,.97,.44,.08);
+  }
+  const approach=Math.atan2(6,54);
+  box('#717773',49,11,.012,55,5.8,.085,approach);
+  for(const side of [-1,1])box(paint,49,11+side*2.64,.075,53,.13,.027,approach);
+  box('#85887c',78,14,.013,16,10,.09);
+  for(let j=0;j<4;j++)box('#d9cdac',73+j*3.4,10.7,.08,.15,2.75,.028);
+  box('#83877b',71,46,.015,30,20,.09);
+  for(const y of [37,55])box(paint,71,y,.096,28,.19,.03);
+  for(let i=0;i<40;i++){
+    const a=i*Math.PI/20;
+    box(paint,65+6.5*Math.cos(a),46+6.5*Math.sin(a),.098,.29,1.06,.029,a);
+  }
+  for(const x of [63.4,66.6])box('#e3e4d1',x,46,.095,.87,6,.03);
+  box('#e3e4d1',65,46,.095,2.4,.83,.03);
+  // Fixed equipment lies beyond the cast's paths on the two service pads.
+  for(const [x,y,color] of [[79,41,'#52655a'],[79,47,'#7d6447'],[23,53,olive],[23,48,steel]] as const){
+    box(color,x,y,1.45,8.5,3.51,2.9);
+    for(let j=-5;j<=5;j++){
+      box(color,x+j*.71,y,2.93,.18,3.38,.12);
+      box(color,x+j*.71,y-1.79,1.44,.18,.12,2.64);
+    }
+    for(const side of [-1,1])box(steel,x+side*4.17,y-1.78,1.46,.17,.22,2.92);
+  }
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),material,boxes.length);
+  boxes.forEach(({matrix,color},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,tint.set(color));});
+  mesh.castShadow=mesh.receiveShadow=true;
+  return mesh;
+}
+
 export class BasinRenderer {
   private readonly stage=new T.Scene();
   private readonly eye=new T.OrthographicCamera(-48,48,32,-32,.1,400);
   private readonly gl:T.WebGLRenderer;
   private readonly meshes=new Map<Shape,T.InstancedMesh>();
+  private readonly fixtures:T.InstancedMesh;
   private readonly base=new T.Matrix4();
   private readonly matrix=new T.Matrix4();
   private readonly listeners=new AbortController();
@@ -26,12 +120,21 @@ export class BasinRenderer {
     const gl=this.gl=new T.WebGLRenderer({canvas:surface,powerPreference:'low-power',antialias:true});
     gl.setPixelRatio(Math.min(1.25,devicePixelRatio||1));
     this.stage.background=new T.Color('#b7cfca');
-    const sun=new T.DirectionalLight('#ffe1bc',2.8);
-    sun.position.set(12,36,18);
-    this.stage.add(sun,new T.HemisphereLight('#e7ffff','#9ca888',1.65));
+    const sun=new T.DirectionalLight('#ffebce',2.66);
+    sun.position.copy(vector(7,-6,71));
+    sun.target.position.copy(vector(44,30,0));
+    gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFShadowMap;
+    sun.castShadow=true;
+    Object.assign(sun.shadow.camera,{left:-61,right:61,top:61,bottom:-61,near:1,far:172});
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.049;sun.shadow.bias=-.0004;
+    this.stage.add(sun,sun.target,new T.HemisphereLight('#deefff','#ad9676',1.46));
     const standard=new T.MeshStandardMaterial({flatShading:true,roughness:.9});
+    this.fixtures=trainingBase(standard);
+    this.stage.add(this.fixtures);
     const register=(key:Shape,geometry:T.BufferGeometry,count:number,material:T.Material=standard)=>{
       const batch=new T.InstancedMesh(geometry,material,count);
+      batch.castShadow=batch.receiveShadow=key!=='shadow';
       batch.frustumCulled=false;batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
       batch.setColorAt(0,tint);batch.count=0;
       this.meshes.set(key,batch);this.stage.add(batch);
@@ -60,8 +163,15 @@ export class BasinRenderer {
     this.base.compose(vector(pose[0],pose[1],pose[2]+(vehicle?.06:0)),rotation(0,yaw(pose[3])),new T.Vector3(1,1,1));
     if(!actor.parent&&(vehicle||person))this.put('shadow',vector(.32,-.15,.1),
       vehicle?scale(3.6,5.9,1):scale(1.45,1,1),'#273835');
+    const set=actor.model_key==='Set';
     for(const p of model.parts){
-      if(wide&&(p.level==='near'||this.width<650&&p.level==='medium'))continue;
+      if(set){
+        // Re-clad only the fixed structures at their scripted locations.
+        const [x,y]=p.at;
+        if((x<17&&y>34&&y<58)||(x>=69&&y>=19&&y<34)||
+           (x>=32&&x<=50&&y>=50&&y<=53)||(x>=23.5&&x<=24&&y>=10&&y<=24))continue;
+      }
+      if(wide&&(p.level==='near'||this.width<650&&p.level==='medium'&&p.color!=='#795b43'))continue;
       if(p.joint==='whole'&&item.damaged||p.joint==='dent'&&!item.damaged)continue;
       const pos=vector(...p.at),size=scale(...p.size);
       let q=rotation();
@@ -94,7 +204,7 @@ export class BasinRenderer {
           }
         }
       }
-      this.put(p.shape,pos,size,p.color,q);
+      this.put(p.shape,pos,size,set?surfaces[p.color]??p.color:p.color,q);
     }
     if(flash>0){
       const size=(vehicle?1.2:.67)*flash;
@@ -184,10 +294,11 @@ export class BasinRenderer {
     if(this.disposed)return;
     this.disposed=true;this.listeners.abort();
     const materials=new Set<T.Material>();
-    for(const mesh of this.meshes.values()){
+    for(const mesh of [this.fixtures,...this.meshes.values()]){
       mesh.geometry.dispose();mesh.dispose();
       for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material])materials.add(m);
     }
+    for(const light of this.stage.children)if(light instanceof T.DirectionalLight)light.shadow.dispose();
     materials.forEach(m=>m.dispose());this.meshes.clear();this.stage.clear();this.gl.dispose();
   }
 }

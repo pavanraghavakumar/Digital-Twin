@@ -3,7 +3,7 @@ import { canvasViewport } from '../../shared/webgl-viewport';
 import { CameraGesture } from '../geography/viewport';
 import { amber, charcoal, discard, Kit, Materials, navy, white } from './kit';
 import { arrangePins, distinctSites, type Landscape, type Site, type Tag } from './locations';
-import { model, rosterModel, tones } from './models';
+import { model, rosterModel } from './models';
 import { east, landscape, south, surface } from './terrain';
 
 export type Move='overview'|'above'|'focus'|'left'|'right'|'closer'|'farther';
@@ -25,6 +25,7 @@ export class ExerciseRenderer {
   private camera=new T.OrthographicCamera(-64,64,40,-40,.2,550);
   private palette=new Materials();
   private renderer:T.WebGLRenderer;
+  private sun=new T.DirectionalLight(0xffefd7,2.4);
   private terrain:ReturnType<typeof surface>;
   private furniture=new T.Group();
   private buildings=new T.Group();
@@ -42,8 +43,8 @@ export class ExerciseRenderer {
   private width=0;
   private height=0;
   private zoom=1;
-  private yaw=.2;
-  private pitch=.86;
+  private yaw=.14;
+  private pitch=.73;
   private dirty=true;
   private disposed=false;
   private frame=0;
@@ -55,11 +56,23 @@ export class ExerciseRenderer {
     if(!context)throw new Error('WebGL 2 unavailable');
     const gl=this.renderer=new T.WebGLRenderer({canvas,context,antialias:!low,powerPreference:'low-power'});
     gl.setPixelRatio(low?1:Math.min(1.5,devicePixelRatio));
-    const light=new T.DirectionalLight(0xfff4dc,2.24);
-    light.position.set(-55,100,42);
+    const light=this.sun;
+    light.position.set(-68,96,47);
     this.terrain=surface(area,this.palette,low);
+    if(!low){
+      // Cache the static installation. Replaying a task moves only its cart.
+      gl.shadowMap.enabled=true;
+      gl.shadowMap.type=T.PCFShadowMap;
+      gl.shadowMap.autoUpdate=false;
+      light.castShadow=this.terrain.receiveShadow=true;
+      light.shadow.mapSize.set(1024,1024);
+      Object.assign(light.shadow.camera,{left:-74,right:74,top:66,bottom:-66,near:1,far:230});
+      light.shadow.camera.updateProjectionMatrix();
+      light.shadow.bias=-.00035;
+      light.shadow.normalBias=.085;
+    }
     this.scene.background=new T.Color(0x8fb9ba);
-    this.scene.add(light,new T.HemisphereLight(0xe9f6fa,0xbec8b3,1.66),this.terrain);
+    this.scene.add(light,new T.HemisphereLight(0xe5f4ff,0xb8c2ad,low?1.66:1.42),this.terrain);
     this.resize=new ResizeObserver(()=>this.request());
     this.resize.observe(canvas);
     const signal=this.controller.signal;
@@ -100,11 +113,11 @@ export class ExerciseRenderer {
   move(action:Move){
     const station=this.markers.get(this.selected??'');
     switch(action){
-      case 'overview':this.zoom=1;this.yaw=.2;this.pitch=.86;this.centre.set(0,0,0);break;
+      case 'overview':this.zoom=1;this.yaw=.14;this.pitch=.73;this.centre.set(0,0,0);break;
       case 'above':this.pitch=Math.PI/2-.001;this.yaw=0;break;
       case 'focus':
         if(!station)return;
-        this.zoom=3.8;this.pitch=.68;
+        this.zoom=3.8;this.pitch=.54;
         this.centre.copy(station.centre).addScaledVector(up,station.height*.43);
         break;
       case 'closer':case 'farther':
@@ -197,29 +210,49 @@ export class ExerciseRenderer {
       const station:Station={centre,height,size};
       if(p.activity){
         const rider=new Kit(this.palette);
-        rider.box(0,3.19,1.42,.81,.38,.34,navy);
-        rider.box(-.28,3.19,.75,.73,.76,.72,amber);
-        rider.box(.43,3.19,.5,.74,.4,.74,white);
+        rider.shadow(-.31,2.86,1.85,.94,.28);
+        rider.box(0,3.19,1.42,.81,.28,.43,navy);
+        rider.box(-.29,3.19,.75,.73,.23,.71,amber);
+        rider.box(-.29,3.19,.65,.68,.46,.94,0x45636e);
+        rider.box(-.29,3.19,.79,.79,.09,1.4,amber);
+        rider.box(.43,3.19,.5,.74,.4,.72,white);
+        for(const z of [2.85,3.53])rider.box(.14,z,.07,.07,.88,.71,charcoal);
         for(const x of [-.46,.46])for(const z of [2.79,3.59])
-          rider.part('drum',x,z,.46,.46,.14,.39,charcoal,Math.PI/2,Math.PI/2);
+          rider.part('drum',x,z,.46,.46,.14,.41,charcoal,Math.PI/2,Math.PI/2);
         station.cart=rider.finish();station.cart.scale.setScalar(size);this.scene.add(station.cart);
       }
       this.markers.set(p.key,station);
     }
     if(locations.length>fixed.length)this.buildings.add(roster.finish());
     this.scene.add(this.buildings);
+    if(!this.low){
+      for(const group of [this.furniture,this.buildings])group.traverse(mesh=>{
+        if(mesh instanceof T.InstancedMesh && mesh.material===this.palette.paint)
+          mesh.castShadow=mesh.receiveShadow=true;
+      });
+      this.renderer.shadowMap.needsUpdate=true;
+    }
   }
 
+  showMarkers(visible:boolean){this.flags.visible=visible;this.request(false);}
+
   private indicate(){
+    const visible=this.flags.visible;
     discard(this.flags);
     const k=new Kit(this.palette);
-    for(const p of this.points){
+    const p=this.points.find(site=>site.key===this.selected);
+    if(p){
       const {centre,size}=this.markers.get(p.key)!;
-      const d=(p.index===5?11.6:13.1)*size;
-      k.part('ring',centre.x,centre.z,d,d,.015,centre.y+.17,tones[p.tone]);
-      if(p.key===this.selected)k.part('ring',centre.x,centre.z,d*1.13,d*1.13,.015,centre.y+.21,0xffdb71);
+      // Leave the apron and access lanes visible, including at close range.
+      const half=(p.index===5?4.2:4.75)*size,arm=1.25*size,stroke=.22*size;
+      for(const a of [-1,1])for(const b of [-1,1]){
+        const x=centre.x+a*half,z=centre.z+b*half,y=centre.y+.19;
+        k.box(x-a*(arm-stroke)/2,z,arm,stroke,.06,y,0xffcd49);
+        k.box(x,z-b*arm/2,stroke,arm-stroke,.06,y,0xffcd49);
+      }
     }
     this.flags=k.finish();
+    this.flags.visible=visible;
     this.scene.add(this.flags);
   }
 
@@ -274,7 +307,7 @@ export class ExerciseRenderer {
     for(const m of this.markers.values())if(m.cart)discard(m.cart);
     this.markers.clear();
     for(const group of [this.buildings,this.furniture,this.flags])discard(group);
-    this.terrain.geometry.dispose();this.palette.dispose();this.scene.clear();
+    this.sun.shadow.dispose();this.terrain.geometry.dispose();this.palette.dispose();this.scene.clear();
     this.renderer.dispose();this.renderer.forceContextLoss();
   }
 }

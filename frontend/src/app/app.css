@@ -100,7 +100,10 @@ aside.side { position:sticky; top:0; flex-shrink:0; }
 .saved-links { display:flex; flex-wrap:wrap; gap:6px 18px; padding-top:10px; }
 .saved-links a { font-size:var(--label-size); --icon-size:15px; }
 .operations .skyline {display:none;}
-.skyline { margin:auto -10px 0; flex:0 1 210px; min-height:0; background:url('/district.svg') center bottom / 100% auto no-repeat; }
+.skyline { margin:auto -10px 0; flex:0 1 190px; min-height:0;
+  background:linear-gradient(180deg,var(--nav-bg,#011b32),transparent 55%),
+    url('/mountain-convoy.png') center / cover no-repeat;
+  mask-image:linear-gradient(transparent,#000 40%);opacity:.78; }
 .session-actions { padding:10px var(--rail-inset); border-top:1px solid #ffffff20; }
 .sign-out { width:100%; }
 @media (min-width:961px) and (max-height:900px) {

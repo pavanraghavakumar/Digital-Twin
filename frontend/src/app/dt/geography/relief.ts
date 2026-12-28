@@ -119,7 +119,7 @@ export function reliefProjection(
         <span>{{items().length}} of {{total()}} located · {{locations().points.length}} {{locations().points.length===1?'position':'positions'}}</span>
         @if(locations().here.length>1){
           <div class="co-located" role="group" aria-label="Records at this position">
-            <span>Same position</span>
+            <span>Same position · Select one of {{locations().here.length}} reports</span>
             @for(row of locations().here;track row.key){
               <button type="button" [attr.aria-pressed]="selected()===row.key" [title]="row.label" (click)="picked.emit(row.key)">{{row.key}}</button>
             }
@@ -238,12 +238,16 @@ export class AreaReliefComponent {
           }
           face(top,paint);
         };
-        if(this.records()){
-          const selected=row.key===this.selected();
+        if(this.records() && row.key===this.selected()){
+          const half=Math.max(22,size*(row.kind==='site'?9:6.4));
+          const arm=Math.min(15,half*.4);
           ctx.save();ctx.translate(row.u,row.ground);
-          ctx.scale(1,groundScale);ctx.beginPath();ctx.arc(0,0,Math.max(22,size*9.4),0,Math.PI*2);
-          ctx.fillStyle=selected?'#3dcebe20':'#8aa5cd22';ctx.fill();
-          ctx.lineWidth=selected?2.2:1.2;ctx.strokeStyle=selected?'#6ff4dc':'#afd5ff';ctx.stroke();
+          ctx.lineWidth=2.2;ctx.strokeStyle='#70efdd';
+          for(const x of [-1,1])for(const y of [-1,1]){
+            const dx=x*half,dy=y*half*groundScale;
+            ctx.beginPath();ctx.moveTo(dx-arm*x,dy);ctx.lineTo(dx,dy);
+            ctx.lineTo(dx,dy-arm*y);ctx.stroke();
+          }
           ctx.restore();
         }
         if(row.kind!=='scenery' && row.kind!=='flare'){
@@ -265,9 +269,14 @@ export class AreaReliefComponent {
           }
         }else if(row.kind==='site'||/hall|store|shelter|desk|building/i.test(row.label)){
           block(0,0,.12,15,11,.24,'#7897ab');
-          block(0,0,3,13,9,6,'#d5e1e8');block(0,0,6.3,14,10,.6,'#407c99');
-          block(0,0,6.69,12.8,8.8,.23,'#548ea9');
-          block(-3,1,7.18,3.4,2.45,.92,'#bdced6');
+          block(0,0,3,13,9,6,'#a5ae92');block(0,0,6.3,14,10,.6,'#364840');
+          block(0,0,6.69,12.8,8.8,.23,'#647968');
+          for(let x=-6;x<=6;x+=1.5)block(x,0,6.87,.17,8.8,.14,'#85967a');
+          block(-3,1,7.35,3.4,2.45,.92,'#bdced6');
+          block(-3,1,7.87,2.7,1.88,.13,'#3c5151');
+          block(4,1,8.82,.27,.27,4.1,'#293e43');
+          block(4,1,10.35,2.2,.28,.28,'#b7c7b5');
+          block(4,1,10.98,.36,.36,.36,'#ffc657');
           for(const sign of [-1,1]){
             block(0,sign*4.55,2,2.75,.25,4,'#254e69');
             block(0,sign*4.85,4.12,3.6,1,.27,'#38b6ab');
@@ -275,8 +284,12 @@ export class AreaReliefComponent {
             for(const y of [-3,0,3])block(sign*6.53,y,3.6,.15,1.6,1.55,'#32627c');
           }
         }else if(/vehicle|truck|car|transport/i.test(row.label)){
-          block(0,0,.8,5,10,1.6,'#222b30');block(0,0,2.1,5.2,9.5,1.8,'#566859');
-          block(0,2.7,3.6,4.7,3,1.5,'#344759');block(0,2.7,4.5,5,3.4,.35,'#86947b');
+          block(0,0,1.2,4.5,10,1.2,'#222b30');block(0,0,2.1,5.2,9.5,1.8,'#566859');
+          for(const sign of [-1,1])for(const y of [-3.6,-1.1,3.1])
+            block(sign*2.38,y,1.01,.94,1.95,1.98,'#222b30');
+          block(0,-1.79,3.82,4.96,5.74,1.67,'#788057');
+          for(const y of [-4.4,-2.5,-.63,.8])block(0,y,3.87,5.03,.17,1.75,'#4b5844');
+          block(0,2.96,3.6,4.7,3,1.5,'#344759');block(0,2.96,4.5,5,3.4,.35,'#86947b');
         }else{
           block(0,0,1.6,5,4,3.2,'#be8146');block(0,0,3.4,5.2,4.2,.4,'#e9cd8d');
         }

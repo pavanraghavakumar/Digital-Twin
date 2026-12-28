@@ -14,6 +14,10 @@ describe('AI draft editor',()=>{
     for(const change of [
       {title:' '},{objective:'x'.repeat(151)},{domain:'other'},{teams:16},{vehicles:NaN},{delay_minutes:1.5},
       {description:'Set up a consumer fair'},{domain:'emergency'},{events:['Military transport delayed','Civilian tour']},
+      {objective:'Army training at a shopping mall'},
+      {objective:'Navy replenishment of a cruise ship'},
+      {objective:'Army transfer for a school bus'},
+      {objective:'Air Force drill at a public hospital'},
       {staff_limit:1},{supplies:'more'},{events:['Rain']},{events:['Rain',' ']},{activities:['one','two']},
       {activities:['Prepare','  prepare  ','Finish']},{places:['White   Bay','white bay']},
       {places:['Café','Cafe\u0301']},{weather:['Invalid']},{description:null},{events:['Rain',' rain ']},

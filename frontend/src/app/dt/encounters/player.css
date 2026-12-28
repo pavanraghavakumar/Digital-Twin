@@ -34,6 +34,7 @@ section{border:1px solid var(--line);border-radius:9px;padding:.7rem .82rem;back
 :host button{min-height:initial}:host .chapters button{display:block}:host .actions button{justify-content:stretch}:host .actions{display:grid;grid-auto-flow:row}:host .actions button .row{width:100%}
 :host .teams progress{appearance:none;background:#243a59;border:0;border-radius:4px;overflow:hidden}:host .teams progress::-webkit-progress-bar{background:#243a59}:host .teams progress::-webkit-progress-value{background:currentColor}:host .teams progress::-moz-progress-bar{background:currentColor}
 .title small b{color:#93e6e3}
+.view button.tag{min-width:30px;min-height:24px;font-size:12px;box-shadow:0 1px 5px #09162570}
 .instructions .notice{margin:0 .9rem .45rem;color:#a9c7de;font-size:.7rem;letter-spacing:.04em}
 header [role=status]{flex-basis:100%;color:#ffda93}
 header:has([role=status]){flex-wrap:wrap}

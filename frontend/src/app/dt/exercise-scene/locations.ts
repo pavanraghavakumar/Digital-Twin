@@ -7,16 +7,16 @@ import type { Run } from '../runs/service';
 // are shared by old packages, readiness exercises and creator drafts, so the
 // terrain label must never assign a new exercise title to saved evidence.
 export const landscapes = {
-  TRAIL: { title:'Mountain vehicle park', asset:'truck', feature:'Workshop sites and mountain road' },
-  BRIDGE: { title:'Bridge grounds', asset:'shuttle', feature:'River span and access ramps' },
-  LIFT: { title:'Aviation valley', asset:'helicopter', feature:'Mountain landing pads' },
-  RUNWAY: { title:'Airfield', asset:'aircraft', feature:'Runway and taxiway' },
-  REEF: { title:'Coastal basin', asset:'launch', feature:'Reef and coastal stations' },
-  DOCK: { title:'Dockyard', asset:'ferry', feature:'Harbour and cargo cranes' },
-  DEPOT: { title:'Supply depot', asset:'van', feature:'Temperature-controlled stores' },
-  FLOOD: { title:'Riverside grounds', asset:'rescue', feature:'Water channel and equipment sites' },
-  FIRE: { title:'Fire service grounds', asset:'tanker', feature:'Forest and water supply' },
-  ISLAND: { title:'Island stations', asset:'skiff', feature:'Airfield, shoreline and transfer points' },
+  TRAIL: { title:'Mountain vehicle park', asset:'truck', feature:'Motor pool and mountain service road' },
+  BRIDGE: { title:'Bridge grounds', asset:'shuttle', feature:'Engineer checkpoint and bridge approaches' },
+  LIFT: { title:'Aviation valley', asset:'helicopter', feature:'Army aviation pads and hangars' },
+  RUNWAY: { title:'Airfield', asset:'aircraft', feature:'Airbase runway and maintenance apron' },
+  REEF: { title:'Coastal basin', asset:'launch', feature:'Naval training stations and launch berths' },
+  DOCK: { title:'Dockyard', asset:'ferry', feature:'Naval supply berths and cargo cranes' },
+  DEPOT: { title:'Supply depot', asset:'van', feature:'Defence stores and inspection bays' },
+  FLOOD: { title:'Riverside grounds', asset:'rescue', feature:'Engineer pump stations and river channel' },
+  FIRE: { title:'Fire service grounds', asset:'tanker', feature:'Airfield fire crews and equipment bays' },
+  ISLAND: { title:'Island stations', asset:'skiff', feature:'Joint air station and naval landing' },
 } as const;
 export type Landscape = keyof typeof landscapes;
 export type Asset = typeof landscapes[Landscape]['asset'];

@@ -37,7 +37,10 @@ _DEFENCE = re.compile(
     re.I,
 )
 _OUT_OF_SCOPE = re.compile(
-    r"\b(?:civilian\w*|non[- ]?(?:military|defen[cs]e)|commercial|municipal|public health|"
+    r"\b(?:civilian\w*|non[- ]?(?:military|defen[cs]e)|commercial|municipal|public[- ](?:health|transit|transport|hospitals?|schools?)|"
+    r"supermarkets?|shopping (?:centres?|centers?|malls?)|residential (?:areas?|blocks?|districts?)|"
+    r"hotels?|theme parks?|airlines?|cruise ships?|bus stations?|school bus(?:es)?|"
+    r"private (?:clinics?|hospitals?)|city (?:clinics?|hospitals?)|refugees?|concerts?|"
     r"touris\w*|commuters?|villag\w*|community|retail|passenger\w*|festival\w*|"
     r"real[- ]world operations?|live fire|target selection|strike plans?|weapon targeting)\b",
     re.I,

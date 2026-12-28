@@ -23,6 +23,7 @@ export class ExerciseScene {
   readonly suspended=output<void>();
   readonly state=signal<'loading'|'ready'|'fallback'>('loading');
   readonly tags=signal<Tag[]>([]);
+  readonly markers=signal(true);
   readonly profile=computed(()=>landscapes[this.area()]);
   readonly choice=computed(()=>this.sites().find(p=>p.key===this.selected()));
   readonly byKey=computed(()=>new Map(this.sites().map(p=>[p.key,p])));
@@ -57,6 +58,7 @@ export class ExerciseScene {
         this.painter=new ExerciseRenderer(canvas,area,low,tags=>{
           if(!retired){this.tags.set(tags);this.state.set('ready');}
         },key=>this.picked.emit(key),failure);
+        this.painter.showMarkers(this.markers());
         this.paint();
       }).catch(failure);
       clear(()=>{retired=true;this.painter?.dispose();this.painter=undefined;});
@@ -71,6 +73,10 @@ export class ExerciseScene {
     }
   }
   move(cmd:Move){this.painter?.move(cmd);}
+  toggleMarkers(){
+    this.markers.update(value=>!value);
+    this.painter?.showMarkers(this.markers());
+  }
   retry(){this.attempt.update(count=>count+1);}
   shortcut(event:KeyboardEvent){
     const action=keys[event.code];

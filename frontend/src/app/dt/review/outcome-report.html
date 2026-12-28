@@ -47,7 +47,7 @@
         </dl>
         <h4>Decision rationale</h4>
         <p class="report-text">{{d.rationale}}</p>
-        <p><b>Reconsider if</b> {{d.reconsider_condition}}</p>
+        <p><b>Reconsideration condition</b> · {{d.reconsider_condition}}</p>
         @if(d.revision_reason){<p>Revision reason · {{d.revision_reason}}</p>}
         @for(assumption of d.outstanding_assumptions;track $index){<p>Outstanding assumption · {{assumption}}</p>}
         <h4>Activity evidence</h4>

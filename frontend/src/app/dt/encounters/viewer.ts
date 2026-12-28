@@ -5,7 +5,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { airborne, mountPose, naval, pose, sea, seedOf, terrain, town, trajectory, water, type Simulation } from './battles';
 import { craft } from './models';
 import { directorFrame } from './action-view';
-import { riverHalfWidth, settlementLots, streetCentres, streetEnd, streetHalfWidth } from './street-layout';
+import { eyeHeight } from './scenery';
+import { riverHalfWidth, streetCentres, streetEnd, streetHalfWidth } from './street-layout';
 import { horizon } from './world';
 
 export type Camera = 'Director'|'Overview'|'Follow'|'Overhead';
@@ -14,6 +15,29 @@ export interface Tag {
   bounds?:{left:number;right:number;top:number;bottom:number};
 }
 const vec=(p:{x:number;y:number;z:number})=>new T.Vector3(p.x,p.y,p.z);
+
+// Project all model envelopes before placing a badge. In Overhead, adding
+// height in world space used to position the label on top of the model.
+function practiceTags(tags:Tag[],sim:Simulation,time:number,focus:number,width:number,height:number){
+  const placed:Tag[]=[];
+  const boxes=tags.map(({id,bounds})=>({
+    id,left:bounds!.left*width/100,right:bounds!.right*width/100,
+    top:bounds!.top*height/100,bottom:bounds!.bottom*height/100,
+  }));
+  for(const box of boxes.sort((a,b)=>Number(b.id===focus)-Number(a.id===focus))){
+    if(time>=sim.units[box.id]!.lost)continue;
+    const mid=(box.left+box.right)*.5,level=(box.top+box.bottom)*.5;
+    const candidates=[[mid,box.top-17],[mid,box.bottom+17],[box.left-21,level],[box.right+21,level]] as const;
+    for(const [x,y] of candidates){
+      if(x<19||x>width-19||y<15||y>height-49)continue;
+      if(boxes.some(b=>x+18>b.left&&x-18<b.right&&y+14>b.top&&y-14<b.bottom))continue;
+      if(placed.some(p=>Math.abs(p.x*width/100-x)<39&&Math.abs(p.y*height/100-y)<29))continue;
+      placed.push({id:box.id,x:100*x/width,y:100*y/height});
+      break;
+    }
+  }
+  return placed;
+}
 
 export class Viewer {
   private readonly world=new T.Scene();
@@ -28,6 +52,7 @@ export class Viewer {
   private readonly glow:T.Sprite[]=[];
   private readonly lines:T.Mesh[]=[];
   private readonly wakes=new Map<number,T.Mesh>();
+  private readonly contacts=new Map<number,T.PlaneGeometry>();
   private readonly light=new T.PointLight('#ff8d33',0,24);
   private readonly observer:ResizeObserver;
   private readonly abort=new AbortController();
@@ -37,7 +62,6 @@ export class Viewer {
   private mode:Camera='Director';
   private tracking=0;
   private readonly relative=new T.Vector3();
-  private readonly lots:ReturnType<typeof settlementLots>;
   dirty=true;
   private sizeChanged=true;
   private width=0;
@@ -47,7 +71,6 @@ export class Viewer {
 
   constructor(private readonly canvas:HTMLCanvasElement,sim:Simulation,lost:()=>void,forceCPU=false,
               private readonly wake?:()=>void){
-    this.lots=settlementLots(sim.battle);
     const context=forceCPU?null:renderContext(canvas);
     this.lightProfile=!!context?.light;
     if(context) {
@@ -93,10 +116,13 @@ export class Viewer {
       if(!this.landscape||airborne(kind)||naval(kind))return;
       // Contact shading remains available on systems with shadow maps disabled.
       const foot=kind==='patrol';
-      const shade=new T.Mesh(new T.PlaneGeometry(foot?5.8:10.3,foot?6.2:5.9),
+      const deck=town(sim.battle);
+      const footprint=new T.PlaneGeometry(foot?5.8:10.3,foot?6.2:5.9,deck?1:8,deck?1:5)
+        .rotateX(-Math.PI/2).translate(foot?-.83:-.18,.03,0);
+      const shade=new T.Mesh(footprint,
         new T.MeshBasicMaterial({map:this.landscape.mist,color:0x160f08,transparent:true,
-          depthWrite:false,opacity:foot?.36:.58,polygonOffset:true,polygonOffsetFactor:-1}));
-      shade.rotation.x=-Math.PI/2;shade.position.set(foot?-.83:-.18,.052,0);
+          depthWrite:false,opacity:foot?.41:.66,polygonOffset:true,polygonOffsetFactor:-1}));
+      if(!deck)this.contacts.set(i,footprint);
       model.group.add(shade);
     });
     this.controls=new OrbitControls(this.lens,canvas);
@@ -122,6 +148,7 @@ export class Viewer {
     if(this.width===w && this.height===h && (!this.renderer || this.renderer.getPixelRatio()===ratio))return;
     this.width=w;this.height=h;
     this.lens.aspect=w/h;this.lens.updateProjectionMatrix();
+    this.controls.maxDistance=Math.min(340,Math.max(220,220/this.lens.aspect));
     if(this.renderer){
       this.renderer.setDrawingBufferSize(w,h,ratio);
       canvasViewport(this.renderer);
@@ -167,7 +194,7 @@ export class Viewer {
       const dist=subject.kind==='carrier'?39:subject.kind==='frigate'?23:subject.kind==='bomber'?24:
         subject.kind==='patrol'?7.3:subject.kind==='rover'?11.2:afloat?15:flying?16.5:14.6;
       if(this.mode==='Follow'||chapter===0){
-        // Look along the street in town. Elsewhere, keep the foreground clear
+        // Look along the paved training lanes. Elsewhere, keep the foreground clear
         // by looking across a lane from above the height of the adjacent model.
         const street=town(sim.battle)&&!flying;
         const lift=street?.38:flying?.32:afloat?.49:.61;
@@ -207,7 +234,7 @@ export class Viewer {
           const size=Math.max((Math.abs(x-target.x)+r)/this.lens.aspect,Math.abs(z-target.z)+r);
           height=Math.max(height,y+size*1.19/slope);
         }
-        this.relative.set(0,Math.min(216,height)/ratio,.4);
+        this.relative.set(0,Math.min(this.controls.maxDistance-2,height)/ratio,.4);
       }
       else if(this.mode==='Director'&&!reduced){
         const angle=.28*Math.cos(t*.113)+(seaFight?.34:0);
@@ -215,30 +242,25 @@ export class Viewer {
       }else this.relative.set(6,air?65:81,air?108:104);
       this.lens.position.copy(target).addScaledVector(this.relative,ratio);
     }
-    const floor=terrain(sim.battle,this.lens.position.x,this.lens.position.z);
-    this.lens.position.y=Math.max(floor+2.5,this.lens.position.y);
-    // A low orbit behind a street block can hide the entire scene. Constrain
-    // only the eye, leaving the tracked subject and the simulation untouched.
-    if(this.lots.length && this.lens.position.y<30){
-      const eye=this.lens.position,dx=eye.x-target.x,dz=eye.z-target.z;
-      const length=dx*dx+dz*dz;
-      if(length>1)for(const lot of this.lots){
-        const t=Math.min(1,((lot.x-target.x)*dx+(lot.z-target.z)*dz)/length);
-        if(t<=0 || Math.hypot(target.x+t*dx-lot.x,target.z+t*dz-lot.z)>6)continue;
-        const edge=Math.max(.1,t-6/Math.sqrt(length));
-        const roof=terrain(sim.battle,lot.x,lot.z)+(town(sim.battle)?16:10);
-        eye.y=Math.max(eye.y,roof,target.y+(roof-target.y)/edge);
-      }
+    const eye=this.lens.position;
+    eye.y=eyeHeight(eye,target,(x,z)=>{
+      if(sim.battle.id==='harbour'&&Math.abs(x)<76&&Math.abs(Math.abs(z)-55)<10)return 15.5;
+      return this.landscape?.groundHeight(x,z)??terrain(sim.battle,x,z);
+    });
+    this.controls.update();this.lens.updateMatrixWorld();
+    if(this.landscape){
+      const subjects=this.objects.filter(o=>o.group.visible).map(o=>o.group.position);
+      this.landscape.scenery.clear(eye,subjects,.9,this.mode==='Follow'?4.4:3);
     }
     if(this.world.fog instanceof T.FogExp2){
       const b=sim.battle;
       const strength=b.id==='fog'?.014:b.id==='storm'?.009:b.light==='Night'?.0064:.0042;
       // Distance changes with the aspect ratio. Preserve visibility across
       // camera cuts without losing the scene's relative weather conditions.
-      const scale=scene?Math.min(.85,55/this.lens.position.distanceTo(target)):1;
-      this.world.fog.density=this.mode==='Overhead'?strength*.35:strength*scale;
+      const reach=this.mode==='Overhead'?32:55;
+      const scale=Math.min(this.mode==='Overhead'?.35:scene?.85:1,reach/eye.distanceTo(target));
+      this.world.fog.density=strength*scale;
     }
-    this.controls.update();this.lens.updateMatrixWorld();
   }
   private puff(p:T.Vector3,size:number,c:string,opacity:number,width=1){
     const sprite=this.glow[this.count];
@@ -284,6 +306,19 @@ export class Viewer {
       }
       model.group.position.set(p.x,p.y,p.z);
       model.group.rotation.set(p.bank,p.yaw,p.pitch,'YZX');
+      const contact=this.contacts.get(u.id);
+      if(contact&&this.landscape){
+        // Bend the shadow over the rendered soil without altering the pose,
+        // the activity clock or the projected bounds of the model.
+        model.group.updateMatrix();
+        const matrix=model.group.matrix,point=new T.Vector3();
+        const vertices=contact.getAttribute('position');
+        for(let i=0;i<vertices.count;i++){
+          point.set(vertices.getX(i),0,vertices.getZ(i)).applyMatrix4(matrix);
+          vertices.setY(i,(this.landscape.groundHeight(point.x,point.z)+.024-point.y)/matrix.elements[5]);
+        }
+        vertices.needsUpdate=true;
+      }
       if(model.mount&&!motion){
         const mount=mountPose(sim,u,local);
         model.mount(mount.angle,reduced?0:mount.recoil);
@@ -388,32 +423,20 @@ export class Viewer {
     this.dirty=false;
     const labels:Tag[]=[];
     if(!includeLabels)return labels;
-    if(motion){
-      // Saved activities have their own layout pass. Include all visible models
-      // as obstacles, even those too near another model to display their name.
-      const pv=new T.Matrix4().multiplyMatrices(this.lens.projectionMatrix,this.lens.matrixWorldInverse);
-      const clip=new T.Matrix4(),box=new T.Box3();
-      for(const {id} of sim.units){
-        const group=this.objects[id]!.group;
-        if(!group.visible)continue;
-        box.copy(this.modelBoxes[id]!).applyMatrix4(clip.multiplyMatrices(pv,group.matrixWorld));
-        const {min,max}=box;
-        if(min.z<=-1 || min.z>=1 || max.x<-1 || min.x>1 || max.y<-1 || min.y>1)continue;
-        const left=50+50*min.x,right=50+50*max.x,top=50-50*max.y,bottom=50-50*min.y;
-        labels.push({id,x:(left+right)/2,y:top,bounds:{left,right,top,bottom}});
-      }
-      return labels;
+    // Saved activities have their own layout pass. Include all visible models
+    // as obstacles, even those too near another model to display their name.
+    const pv=new T.Matrix4().multiplyMatrices(this.lens.projectionMatrix,this.lens.matrixWorldInverse);
+    const clip=new T.Matrix4(),box=new T.Box3();
+    for(const {id} of sim.units){
+      const group=this.objects[id]!.group;
+      if(!group.visible)continue;
+      box.copy(this.modelBoxes[id]!).applyMatrix4(clip.multiplyMatrices(pv,group.matrixWorld));
+      const {min,max}=box;
+      if(min.z<=-1 || min.z>=1 || max.x<-1 || min.x>1 || max.y<-1 || min.y>1)continue;
+      const left=50+50*min.x,right=50+50*max.x,top=50-50*max.y,bottom=50-50*min.y;
+      labels.push({id,x:(left+right)/2,y:top,bounds:{left,right,top,bottom}});
     }
-    for(const u of sim.units){
-      if(t>=u.lost)continue;
-      const v=this.objects[u.id]!.group.position.clone();
-      // A vehicle-height label sits above the frame when following a foot patrol.
-      v.y+=naval(u.kind)?5.6:airborne(u.kind)||u.kind==='patrol'?2.5:3.7;v.project(this.lens);
-      if(Math.abs(v.z)>=1||Math.abs(v.x)>.92||Math.abs(v.y)>.82)continue;
-      const x=50+v.x*50,y=50-v.y*50;
-      if(labels.every(other=>Math.abs(other.x-x)*this.width>4700||Math.abs(other.y-y)*this.height>2800))labels.push({id:u.id,x,y});
-    }
-    return labels;
+    return motion?labels:practiceTags(labels,sim,t,this.tracking,this.width,this.height);
   }
 
   // WebGL-free path projects the same 3D models through the same camera.

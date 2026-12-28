@@ -1,86 +1,22 @@
-Digital Twin — Exercise reference photographs
+AIMI Labs Digital Twin | Synthetic defence training scenes
 
-The exercises are fictional. These photographs illustrate similar settings and do not show exercise events or live conditions.
-Photographs are bundled locally from Wikimedia Commons. Each file retains the license listed below.
-The interface frames these previews to fit each card. The files are unchanged copies of the Wikimedia renditions.
-Attributions do not imply endorsement. The source and license links are provided for reference.
+All previews are original screen captures of this application's local 3D training models.
+These illustrations contain no live imagery. They do not represent actual installations,
+positions, exercise events or calculated outcomes. Refer to each record for its source.
 
-EX-AIR-01.jpg  |  Vienna International Airport from the Air Traffic Control Tower 06.jpg
-Stanislav Doronenko
-https://commons.wikimedia.org/wiki/File:Vienna_International_Airport_from_the_Air_Traffic_Control_Tower_06.jpg
-CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0
-
-EX-BRIDGE-01.jpg  |  1915 Çanakkale Bridge1.JPG
-Glabb
-https://commons.wikimedia.org/wiki/File:1915_%C3%87anakkale_Bridge1.JPG
-CC BY-SA 3.0  https://creativecommons.org/licenses/by-sa/3.0
-
-EX-DEPOT-01.jpg  |  Distribution centre (J Sainsbury's).jpg
-Nick Saltmarsh
-https://commons.wikimedia.org/wiki/File:Distribution_centre_(J_Sainsbury%27s).jpg
-CC BY 2.0  https://creativecommons.org/licenses/by/2.0
-
-EX-DOCK-01.jpg  |  SuperSpeed 2.jpg
-Color Line from Oslo, Norway
-https://commons.wikimedia.org/wiki/File:SuperSpeed_2.jpg
-CC BY-SA 2.0  https://creativecommons.org/licenses/by-sa/2.0
-
-EX-FIRE-01.jpg  |  Burnout ops on Mangum Fire McCall Smokejumpers.jpg
-Mike McMillan/USFS
-https://commons.wikimedia.org/wiki/File:Burnout_ops_on_Mangum_Fire_McCall_Smokejumpers.jpg
-Public domain
-
-EX-FLOOD-01.jpg  |  Katrina-new-orleans-flooding3-2005.jpg
-NOAA Corps — Mark Moran, Phil Eastman and Dave Demers
-https://commons.wikimedia.org/wiki/File:Katrina-new-orleans-flooding3-2005.jpg
-Public domain
-
-EX-ISLAND-01.jpg  |  Maamigili Island Raa Atoll.jpg
-Loamaresort
-https://commons.wikimedia.org/wiki/File:Maamigili_Island_Raa_Atoll.jpg
-CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0
-
-EX-LANTERN-01.jpg  |  Hong Kong Victoria Harbour Pano View from ICC 201105.jpg
-WiNG
-https://commons.wikimedia.org/wiki/File:Hong_Kong_Victoria_Harbour_Pano_View_from_ICC_201105.jpg
-CC BY-SA 3.0  https://creativecommons.org/licenses/by-sa/3.0
-
-EX-LIFT-01.jpg  |  RECCO SAR helicopter detector.jpg
-Lennart Brügge / RECCO AB
-https://commons.wikimedia.org/wiki/File:RECCO_SAR_helicopter_detector.jpg
-CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0
-
-EX-NORTH-01.jpg  |  Warehouse in New Jersey where trucks deliver granite slabs.jpg
-Tomwsulcer
-https://commons.wikimedia.org/wiki/File:Warehouse_in_New_Jersey_where_trucks_deliver_granite_slabs.jpg
-CC0  https://creativecommons.org/publicdomain/zero/1.0/deed.en
-
-EX-PORT-01.jpg  |  Port of Singapore.jpg
-Aaaatu
-https://commons.wikimedia.org/wiki/File:Port_of_Singapore.jpg
-CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0
-
-EX-REEF-01.jpg  |  Arlington-Reef-2018-aerial-view-Luka-Peternel.jpg
-Luka Peternel
-https://commons.wikimedia.org/wiki/File:Arlington-Reef-2018-aerial-view-Luka-Peternel.jpg
-CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0
-
-EX-RUNWAY-01.jpg  |  Palm Springs International Airport photo Don Ramey Logan.jpg
-Photograph by Don Ramey Logan
-https://commons.wikimedia.org/wiki/File:Palm_Springs_International_Airport_photo_Don_Ramey_Logan.jpg
-CC BY 4.0  https://creativecommons.org/licenses/by/4.0
-
-EX-TRAIL-01.jpg  |  Stelvio Pass Bolzano side 2.jpg
-kallerna
-https://commons.wikimedia.org/wiki/File:Stelvio_Pass_Bolzano_side_2.jpg
-CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0
-
-EX-YARD-01.jpg  |  APM Terminals WJ Grimes.JPG
-William Grimes
-https://commons.wikimedia.org/wiki/File:APM_Terminals_WJ_Grimes.JPG
-Public domain
-
-reference.jpg  |  Sani Pass heading into Lesotho.jpg
-Vaiz Ha
-https://commons.wikimedia.org/wiki/File:Sani_Pass_heading_into_Lesotho.jpg
-CC BY 2.0  https://creativecommons.org/licenses/by/2.0
+EX-AIR-01.jpg  |  Training model for EX-AIR-01
+EX-BRIDGE-01.jpg  |  Training model for EX-BRIDGE-01
+EX-DEPOT-01.jpg  |  Training model for EX-DEPOT-01
+EX-DOCK-01.jpg  |  Training model for EX-DOCK-01
+EX-FIRE-01.jpg  |  Training model for EX-FIRE-01
+EX-FLOOD-01.jpg  |  Training model for EX-FLOOD-01
+EX-ISLAND-01.jpg  |  Training model for EX-ISLAND-01
+EX-LANTERN-01.jpg  |  Joint training reference from the Coral island model
+EX-LIFT-01.jpg  |  Training model for EX-LIFT-01
+EX-NORTH-01.jpg  |  Garrison reference from the Winter Stores service park
+EX-PORT-01.jpg  |  Training model for EX-PORT-01
+EX-REEF-01.jpg  |  Training model for EX-REEF-01
+EX-RUNWAY-01.jpg  |  Training model for EX-RUNWAY-01
+EX-TRAIL-01.jpg  |  Training model for EX-TRAIL-01
+EX-YARD-01.jpg  |  Training model for EX-YARD-01
+reference.jpg  |  Service vehicle and stores, Winter Stores

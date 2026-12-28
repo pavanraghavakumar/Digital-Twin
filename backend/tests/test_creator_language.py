@@ -46,6 +46,24 @@ def test_quantity_constraints_and_missing_model():
         language.generate("A naval supply shortage")
 
 
+def test_naval_maintenance_preserves_limited_spares_alongside_fleet_and_timing():
+    limits = language._constraints(
+        "Prepare a fictional Navy maintenance exercise at two naval training piers with three inspection "
+        "teams, five service boats and limited spare parts. Check safety kits and hand over the equipment "
+        "within 90 minutes. Rain delays the second inspection by 12 minutes."
+    )
+    assert limits == dict(
+        places=2,
+        teams=3,
+        vehicles=5,
+        supplies="limited",
+        domain="maritime",
+        deadline_minutes=90,
+        delay_minutes=12,
+    )
+    assert "supplies" not in language._constraints("Navy crews have limited time to replenish parts.")
+
+
 def test_distinct_readiness_timings_are_pinned_in_grammar_and_provider_request():
     limits = language._constraints(LOGISTICS)
     assert limits == dict(
@@ -111,6 +129,33 @@ def test_regeneration_checks_only_the_requested_timing(monkeypatch, external):
     response["delay_minutes"] = 10
     result = language.generate(LOGISTICS, previous, "delay_minutes", external_consent=external)
     assert result.model_dump() == previous.model_dump() | {"delay_minutes": 10}
+
+
+def test_model_retries_resource_counts_instead_of_site_names(monkeypatch):
+    initial = language.Draft.model_validate(draft())
+    monkeypatch.setattr(language, "availability", lambda: (True, language.LOCAL))
+    replies = iter([["Two Naval Training Piers", "Three Inspection Teams"], ["Pier 1", "Pier 2"]])
+    monkeypatch.setattr(language, "_local", lambda *_: json.dumps({"places": next(replies)}))
+    result = language.generate("Navy drill at two piers with three teams", initial, "places")
+    assert result.model_dump() == initial.model_dump() | {"places": ["Pier 1", "Pier 2"]}
+
+
+def test_clipped_maintenance_brief_preserves_complete_actions_and_rejects_missing_units():
+    assert language._task_label("Prepare for the handover by checking safety kits and handt") == (
+        "Prepare for the handover by checking safety kits"
+    )
+    assert language._task_label("Prepare for handover by checking tools and kits") == (
+        "Prepare for handover by checking tools and kits"
+    )
+    objective = "Compare the weather with the handover criteria"
+    assert language._objective_sentence(objective + " to ensure") == objective + "."
+    assert language._objective_sentence(objective + " to ensure safety.") == objective + " to ensure safety."
+    initial = language.Draft.model_validate(draft())
+    initial.instructions = "Check the safety kits. Compare the weather with the 90."
+    with pytest.raises(ValueError):
+        language._check_generated(initial, ["instructions"], {})
+    initial.instructions = "Check the safety kits. Compare completion with the 90-minute deadline."
+    language._check_generated(initial, ["instructions"], {})
 
 
 def test_local_labels_preserve_quantities_without_numbered_instruction_spillover():

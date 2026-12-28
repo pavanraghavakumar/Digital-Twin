@@ -479,6 +479,7 @@ async function approveAndExecute(browser:Browser,planner:Page,url:string,primary
     }
     await expect(review).toContainText('Showing what was known at 09:30');
     const slider=reviewer.getByLabel('Evidence time');
+    await expect(slider).toHaveValue(String(Date.parse('2026-12-25T09:30:00Z')));
     const seek=async(hhmm:string)=>{
       await slider.evaluate((el:HTMLInputElement,t:string)=>{
         el.value=String(Date.parse('2026-12-25T'+t+':00Z'));
@@ -493,6 +494,7 @@ async function approveAndExecute(browser:Browser,planner:Page,url:string,primary
     await seek('09:45');
     await expect(tf).not.toContainText('Conflict');
     await button(reviewer,'Show evidence at approval').click();
+    await expect(slider).toHaveValue(String(Date.parse('2026-12-25T09:30:00Z')));
     await expect(tf).toContainText('Known Limited');
     await expect(tf).not.toContainText('09:26');
     await expect(review).toContainText(approval.rationale);

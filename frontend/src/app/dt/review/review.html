@@ -41,9 +41,9 @@
         <a [routerLink]="ws.link('decisions',d.id)" [queryParams]="ws.query">Approval and revisions</a></header>
       <p class="narrative">{{d.rationale}}</p>
       @for(a of d.outstanding_assumptions;track $index){<p><app-basis-label basis="assumed"/> {{a}}</p>}
-      <p><strong>Reconsider if</strong> {{d.reconsider_condition}}</p>
+      <p><strong>Reconsideration condition</strong> · {{d.reconsider_condition}}</p>
       <div class="actions">
-        <button type="button" class="quiet" (click)="at.set(parse(d.decided_xt))">Show evidence at approval</button>
+        <button type="button" class="quiet" (click)="at.set(parse(d.decided_xt)); evidenceHeading.focus()">Show evidence at approval</button>
         <a [routerLink]="ws.link('runs',d.primary_run_id)" [queryParams]="ws.query">Original projection</a>
         <a [routerLink]="ws.link('comparisons',d.comparison_id)" [queryParams]="ws.query">Comparison</a>
       </div>
@@ -106,7 +106,7 @@
   </div>
 }
 <section class="paper panel history">
-  <header class="intro"><div><h2 class="cursor">Showing what was known at {{cursor()|xt:true}} EX</h2>
+  <header class="intro"><div><h2 #evidenceHeading tabindex="-1" class="cursor">Showing what was known at {{cursor()|xt:true}} EX</h2>
     <p>Evidence appears on receipt, even when observed earlier.
       @if(review.value()){ Moving this cursor leaves the approval and outcome above unchanged. }
       @else{ Move the cursor to see which reports were available at that time. }

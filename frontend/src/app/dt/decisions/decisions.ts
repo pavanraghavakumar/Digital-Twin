@@ -24,7 +24,7 @@ import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace }
         <div class="secondary"><strong class="state-pill" [class.neutral]="!d.current">{{d.current?'Current':'Superseded'}}</strong> · {{d.decided_xt|xt}} EX · {{d.decided_by}}</div>
         <h2><a [routerLink]="ws.link('decisions',d.id)" [queryParams]="ws.query">{{d.plan_name}}</a></h2>
         <p class="narrative">{{d.rationale}}</p>
-        <p class="reconsider"><strong>Reconsider if</strong> {{d.reconsider_condition}}</p>
+        <p class="reconsider"><strong>Reconsideration condition</strong> · {{d.reconsider_condition}}</p>
         <a [routerLink]="ws.link('review')" [queryParams]="{generation:ws.scope.generation,decision:d.id}">Review this decision</a>
       </article>
     } @empty {

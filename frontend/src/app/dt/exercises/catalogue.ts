@@ -209,7 +209,7 @@ const readiness:Record<Code,TrainingBrief> = {
     objective:'Accept inspected maintenance stores at the naval dockyard.',
     change:'A damaged fender closes the secondary berth.',
     training:collection('Tern navy maintenance yard','Match sling certificates to received workshop stores.',
-      'Separate dockyard inspection teams',51,154,'Reconcile the ferry receipt with the inventory office handover.'),
+      'Separate dockyard inspection teams',51,154,'Reconcile the naval transport receipt with the inventory office handover.'),
   },
   'EX-DEPOT-01': {
     name:'Cedar defence stores',domain:'logistics',
@@ -251,7 +251,7 @@ export interface Profile {
   unavailable?: boolean;
 }
 
-// Match the creator's terrain to an existing local reference photo. Authored
+// Match the creator's terrain to an existing local training scene. Authored
 // names, codes and free text must never become paths or select a bundled guide.
 const terrain:Record<StoredBrief['domain'], Illustration> = {
   land:'EX-TRAIL-01', air:'EX-LIFT-01', maritime:'EX-REEF-01', logistics:'EX-DEPOT-01',

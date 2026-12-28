@@ -18,6 +18,13 @@
         }@else{ {{item.label}} }
       </button>
     }
+    <button class="markers" type="button" (click)="toggleMarkers()" [disabled]="state()!=='ready'"
+      [attr.aria-pressed]="markers()" aria-label="Site markers" title="Show or hide site markers">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>
+        @if(!markers()){<path d="M3 3L21 21"/>}
+      </svg>Markers
+    </button>
   }
 </div>
 <div class="view">
@@ -32,7 +39,7 @@
   }@else if(state()==='loading'){
     <span role="status" class="notice">Opening {{profile().title}}…</span>
   }@else{
-    @for(tag of tags();track tag.key){
+    @for(tag of markers() ? tags() : [];track tag.key){
       @if(byKey().get(tag.key);as p){
         <button type="button" class="pin" [attr.data-tone]="p.tone" [attr.data-key]="tag.key"
           [attr.aria-pressed]="selected()===tag.key" (click)="picked.emit(tag.key)"
@@ -52,12 +59,12 @@
       @if(site.activity && site.percent!==undefined){ · {{site.activity}} · {{site.percent}}% }
     </span>
     <span class="position">E {{site.x}} · N {{site.y}} · Z {{site.height}} m</span>
-  }@else{<span>{{profile().feature}} · Choose a numbered site to inspect it.</span>}
+  }@else{<span>{{profile().feature}} · Select a model to inspect it.</span>}
 </div>
 <p class="guide">
   @if(projected()){
     Site locations come from the saved baseline. Carts show projected task progress. Use Play or step between events above.
   }@else{
-    Positions and status follow confirmed reports. Terrain and model sizes are illustrative. Select a number or a linked item to inspect it.
+    Positions follow confirmed reports. Terrain and model sizes are illustrative. Drag to orbit. Select a model, then choose Focus.
   }
 </p>

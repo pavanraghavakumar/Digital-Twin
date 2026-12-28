@@ -2,6 +2,8 @@
 
 29 December 2026 · Waves 6 and 7 · #107, #119, #120, #121, #122, #123 and #124
 
+This page records the first rehearsal. The [defence catalogue recording](defence-catalogue.md) repeats the workflow with a new exercise, Case 20, updated 3D scenes and a corrected evidence slider.
+
 ## What this demonstrates
 
 Can a team hand over winter equipment before 09:00 if heavy rain delays an inspection? Winter Stores uses three fictional depots, two service teams, four trucks and limited supplies. The staff ceiling is ten. Each task uses a smaller crew. No live equipment, sensor or military data feed is connected.
