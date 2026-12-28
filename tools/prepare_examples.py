@@ -55,6 +55,7 @@ class Examples:
         self.base = "dt/exercises/" + row["id"]
         self.generation = row["generation"]
         self.extended = False
+        self.recovery = False
 
     def get(self, path, params=None):
         return checked(
@@ -67,7 +68,7 @@ class Examples:
 
     def add(self, path, body, *, key="", version=None):
         # Stable receipts also protect against interruption between POST and the first status read.
-        study = "staffing" if self.extended else "demo"
+        study = "recovery" if self.recovery else "staffing" if self.extended else "demo"
         token = uuid5(NAMESPACE_URL, f"{study}-v1/{self.generation}/{path}/{key}")
         headers = {"X-Generation": self.generation, "Idempotency-Key": str(token)}
         if version is not None:
@@ -90,8 +91,11 @@ class Examples:
             time.sleep(0.5)
         raise PreparationError(f"Waiting for {path} timed out. Check worker health before resuming")
 
-    def prepare(self, *, apply=False, extended=False):
+    def prepare(self, *, apply=False, extended=False, recovery=False):
+        if extended and recovery:
+            raise PreparationError("Select only one study per request")
         self.extended = extended
+        self.recovery = recovery
         row = self.row
         code = row["code"]
         if code not in SUPPORTED or row.get("data_origin") != "synthetic" or row["status"] != "open":
@@ -104,17 +108,20 @@ class Examples:
             return "skipped · feed is not paused"
         baseline_name = PREFIX + row["name"] + " snapshot"
         original = PREFIX + row["name"] + " comparison"
-        comparison_name = PREFIX + row["name"] + " staffing stress test" if extended else original
+        stress = PREFIX + row["name"] + " staffing stress test"
+        recovery_name = PREFIX + row["name"] + " delayed handover"
+        comparison_name = recovery_name if recovery else stress if extended else original
         comparisons = self.items("comparisons")
         if any(item["name"] == comparison_name for item in comparisons):
             return "already prepared"
-        if extended and not any(item["name"] == original for item in comparisons):
+        first = next((item for item in comparisons if item["name"] == original), None)
+        if (extended or recovery) and not first:
             return "skipped · prepare the original example first"
         snapshots = self.items("baselines")
-        if extended and (not snapshots or self.items("decisions")):
+        if (extended or recovery) and (not snapshots or self.items("decisions")):
             return "skipped · missing original snapshot or decision already made"
         if (
-            any(item["name"] != original for item in comparisons)
+            any(item["name"] not in (original, stress, recovery_name) for item in comparisons)
             or len(snapshots) > 1
             or (snapshots and snapshots[0]["name"] != baseline_name)
         ):
@@ -134,9 +141,9 @@ class Examples:
             return "skipped · planning inputs differ from the original exercise"
         if any(o["version"] != 1 or o["status"] != "candidate" for o in options):
             return "skipped · edited or dismissed plans"
-        if extended:
+        if extended or recovery:
             # Resume with the two original pinned versions, even if the solver has already saved alternatives.
-            existing = {item["option_version_id"] for item in comparisons[0]["runs"]}
+            existing = {item["option_version_id"] for item in first["runs"]}
             options = [item for item in options if item["head"]["id"] in existing]
             if len(options) != 2 or not options[0]["is_reference"]:
                 return "skipped · original comparison inputs changed"
@@ -170,6 +177,10 @@ class Examples:
         start = datetime.fromisoformat(base["baseline_xt"])
         horizon = (start + timedelta(minutes=meta["horizon_min"])).isoformat()
         conditions = dict(baseline_id=base["id"], objective_id=objectives[0]["id"], horizon_xt=horizon)
+        if recovery:
+            conditions["horizon_xt"] = (start + timedelta(minutes=90)).isoformat()
+            deadline = datetime.fromisoformat(objectives[0]["deadline_xt"])
+            conditions["deadline_xt"] = (deadline + timedelta(minutes=15)).isoformat()
         if code == NORTH and len(options) == 1:
             # This is a prospective staffing alternative. A reported limitation remains a limitation.
             plan = [dict(step) for step in options[0]["head"]["plan"]]
@@ -198,8 +209,10 @@ class Examples:
         ids = [run["id"] for run in runs]
         for rid in ids:
             self.wait("runs/" + rid)
-        activity = options[0]["head"]["plan"][1 if extended else 0]["code"]
-        self.analyse(conditions, versions, meta["scenario_seed"] + int(extended), activity)
+        activity = options[0]["head"]["plan"][-1 if recovery else 1 if extended else 0]["code"]
+        self.analyse(
+            conditions, versions, meta["scenario_seed"] + (2 if recovery else int(extended)), activity
+        )
         self.rehearse(conditions, versions, start)
         model = self.get("adversary/model")["model"]
         if model:
@@ -211,8 +224,8 @@ class Examples:
                     model_sha256=model["model_sha256"],
                     config=dict(
                         waiting=preview["record_count"] * (3 if extended else 1),
-                        arrivals_per_minute=3 if extended else 1,
-                        duration_min=30 if extended else 15,
+                        arrivals_per_minute=0 if recovery else 3 if extended else 1,
+                        duration_min=10 if recovery else 30 if extended else 15,
                     ),
                 ),
             )
@@ -225,6 +238,17 @@ class Examples:
 
     def analyse(self, conditions, versions, seed, activity):
         ranges = [dict(kind="duration", code=activity, unit="min", distribution="uniform", low=0, high=12)]
+        if self.recovery:
+            ranges = [
+                dict(
+                    kind="duration",
+                    code=activity,
+                    unit="min",
+                    distribution="discrete",
+                    values=[0, 5, 15, 25],
+                    weights=[0.25, 0.35, 0.25, 0.15],
+                )
+            ]
         if self.extended:
             limit = conditions["max_concurrent_staff"]
             ranges.append(
@@ -260,11 +284,12 @@ class Examples:
 
     def rehearse(self, conditions, versions, start):
         events = self.get("event-templates")["items"]
+        code = "UNAVAILABLE" if self.recovery else "REDUCED" if self.extended else None
         template = next(
             (
                 item
                 for item in events
-                if (item["code"] == "REDUCED" if self.extended else item["effect_kind"] == "delay_activity")
+                if (item["code"] == code if code else item["effect_kind"] == "delay_activity")
             ),
             None,
         )
@@ -293,7 +318,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--username", default="planner")
     parser.add_argument("--code", choices=SUPPORTED, action="append")
-    parser.add_argument(
+    study = parser.add_mutually_exclusive_group()
+    study.add_argument("--recovery", action="store_true", help="Add the delayed handover and recovery study.")
+    study.add_argument(
         "--extended", action="store_true", help="Add a staffing stress test to a prepared exercise."
     )
     parser.add_argument(
@@ -307,7 +334,9 @@ def main():
             rows = pages(lambda params: checked(client.get("dt/exercises", params=params)))
             for row in rows:
                 if row["code"] in (args.code or SUPPORTED):
-                    result = Examples(client, row).prepare(apply=args.apply, extended=args.extended)
+                    result = Examples(client, row).prepare(
+                        apply=args.apply, extended=args.extended, recovery=args.recovery
+                    )
                     print(row["code"], result, flush=True)
         finally:
             client.post("auth/logout").raise_for_status()

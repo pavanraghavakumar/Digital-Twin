@@ -62,6 +62,16 @@ def test_prepared_comparison_is_visible_and_idempotent(library, code):
         assert len(viewer.items("rehearsals")) == 2
         assert len(viewer.items("options")) > 2
     assert example.prepare(apply=True, extended=True) == "already prepared"
+    assert example.prepare(apply=True, recovery=True) == "prepared"
+    assert example.prepare(apply=True, recovery=True) == "already prepared"
+    directory = demo.http.get("dt/exercises").json()["items"]
+    selected = next(item for item in directory if item["code"] == code)
+    totals = selected["planning"]
+    assert totals["studies"] == totals["recommendations"] == totals["comparisons"] == 3
+    assert totals["plans"] == len(viewer.items("options"))
+    assert totals["completed_runs"] == len(viewer.items("runs"))
+    assert totals["rehearsals"] == len(viewer.items("rehearsals")) == 3
+    assert all("planning" not in item for item in demo.client("admin").get("admin/exercises").json()["items"])
     assert len(viewer.items("baselines")) == 1
     assert not viewer.items("decisions")
     assert viewer.get("status")["clock_xt"] == rows[code]["clock_xt"]

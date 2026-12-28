@@ -38,17 +38,22 @@ With the API and worker running on the local demo at port 8765, use the backend 
 .\backend\.venv\Scripts\python.exe tools\prepare_examples.py --username planner
 .\backend\.venv\Scripts\python.exe tools\prepare_examples.py --username planner --code EX-BRIDGE-01 --apply
 .\backend\.venv\Scripts\python.exe tools\prepare_examples.py --username planner --code EX-BRIDGE-01 --extended --apply
+.\backend\.venv\Scripts\python.exe tools\prepare_examples.py --username planner --code EX-BRIDGE-01 --recovery --apply
 ```
 
 Omit `--code` to prepare all eligible assigned examples. Replace the username with the authorised planner's local login if needed. The tool uses the same scoped API and audited jobs as the UI. It supports the ten guided scenarios and North Hall, skips running feeds and existing planning work, and leaves Glass Yard as a recorded tour. It never advances the exercise clock, edits an existing plan, creates an availability assumption, submits an operational report or records an approval. North Hall receives a separate parallel staffing option if it only has a reference plan. A recorded constraint can leave both projections short of their objective.
 
 The optional `--extended` study reuses the recorded baseline and tests a smaller staff limit. It runs the option generator, compares the original plans with any feasible alternatives, then varies staffing and the second activity's delay across 12 shared cases. The guided exercises also rehearse a temporary staff reduction. The model page opens the latest completed replay without submitting a new job. The second queue example uses a higher arrival rate and a longer time window.
 
-The tool saves a named comparison after successful processing. A repeat run skips completed examples. If interrupted, check worker health and rerun promptly with the same account to reuse the original requests. A partial example more than 23 hours old is left for review before the server's retry period expires. Prepare both studies in the same session if possible. Do not reset the exercise to resume setup.
+The optional `--recovery` study uses a 90-minute horizon and a deadline 15 minutes later. It samples final handover delays of 0, 5, 15 and 25 minutes with respective probabilities of 25%, 35%, 25% and 15%. The additional queue example simulates clearing existing requests without new arrivals. Rehearsals are available only in packages containing the relevant event template. North Hall 1.0.0 lacks those templates.
+
+The tool saves a named comparison after successful processing. A repeat run skips completed examples. If interrupted, check worker health and rerun promptly with the same account to reuse the original requests. A partial example more than 23 hours old is left for review before the server's retry period expires. Prepare the three studies in the same session if possible. Do not reset the exercise to resume setup.
 
 ## Check assigned exercises
 
 Open [Dashboard](http://127.0.0.1:8765/dt/dashboard) from the sidebar. The time beside **Last verified** is the last successful directory check in UTC. Use **Refresh** to check again. The exercise times in the list belong to the individual scenarios and can differ from that time.
+
+**Planning activity** counts saved plans, successful simulation runs (including individual Monte Carlo cases and rehearsals), batches, recommendations, comparisons and rehearsals in the current generations of your open assignments. A completed run can miss its objective. Each count measures a different kind of record, so do not add the counts together. Exercise filters leave these totals unchanged. In the activity list, exercises with completed runs show their own plan and run counts. Only the activity list links and filters navigate or change the display.
 
 - **Find an exercise.** Search for a name, code, domain or objective. Try `lift clinic`. The search uses the same catalogue as **Exercises**. Custom or replaced exercises keep their own details.
 - **Inspect a domain.** Point to a segment of the ring to read its count and share. Select a segment or its legend entry to filter. Drag the ring or use the rotation and tilt buttons to adjust the view. **Reset chart view** restores the angle and keeps your filters.

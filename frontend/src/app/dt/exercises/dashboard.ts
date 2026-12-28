@@ -1,5 +1,5 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
-import { PercentPipe } from '@angular/common';
+import { DecimalPipe, PercentPipe } from '@angular/common';
 import { DomainChartComponent } from './domain-chart';
 import { DepthBarComponent } from '../../shared/depth-bar';
 import { FormsModule } from '@angular/forms';
@@ -19,7 +19,7 @@ const colors:Record<Domain,string> = {
 
 @Component({
   selector:'app-exercise-dashboard',
-  imports:[DomainChartComponent, DepthBarComponent, FormsModule, RouterLink, IconComponent, XtPipe, LoadStatusComponent, ExercisePreview, PercentPipe],
+  imports:[DomainChartComponent, DepthBarComponent, FormsModule, RouterLink, IconComponent, XtPipe, LoadStatusComponent, ExercisePreview, PercentPipe, DecimalPipe],
   templateUrl:'./dashboard.html', styleUrl:'./dashboard.css',
 })
 export class ExerciseDashboardComponent {

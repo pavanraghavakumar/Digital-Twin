@@ -66,6 +66,19 @@ class ExerciseStatus(ManagementExercise):
     unreported: int
 
 
+class PlanningTotals(Strict):
+    plans: int
+    completed_runs: int
+    studies: int
+    recommendations: int
+    comparisons: int
+    rehearsals: int
+
+
+class AssignedExercise(ExerciseStatus):
+    planning: PlanningTotals | None = None
+
+
 class Speed(Strict):
     speed: Literal[1, 2, 4]
 

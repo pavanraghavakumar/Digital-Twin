@@ -19,7 +19,28 @@ export function activity(row: DirectoryRow) {
   const unreported = 'unreported' in row && Number.isInteger(row.unreported) && row.unreported >= 0 ? row.unreported : null;
   const incomplete = stale === null || unreported === null;
   const review = open && (!!issue || incomplete || stale > 0 || unreported > 0);
-  return {open, state, running, review, stale, unreported, incomplete, alert:open && !!issue};
+  const planning=open && current && 'planning' in row ? row.planning : null;
+  return {open, state, running, review, stale, unreported, incomplete, alert:open && !!issue, planning};
+}
+
+const measures = [
+  ['plans','Plans'],['completed_runs','Completed runs'],['studies','Batch studies'],
+  ['recommendations','Recommendations'],['comparisons','Comparisons'],['rehearsals','Rehearsals'],
+] as const;
+
+// Publish one complete snapshot. A missing page or older API must not look like zero work.
+export function planningSummary(rows:DirectoryRow[]) {
+  const totals=measures.map(([key,label])=>({key,label,count:0}));
+  for(const row of rows){
+    if(row.status!=='open')continue;
+    if(!('planning' in row) || !row.planning || row.feed?.generation!==row.generation)return null;
+    for(const item of totals){
+      const value=row.planning[item.key];
+      if(!Number.isSafeInteger(value)||value<0||!Number.isSafeInteger(item.count+value))return null;
+      item.count+=value;
+    }
+  }
+  return totals.some(item=>item.count>0)?totals:null;
 }
 
 export function overview(rows: DirectoryRow[], roleFor?: (id:string)=>string|undefined) {
@@ -30,7 +51,7 @@ export function overview(rows: DirectoryRow[], roleFor?: (id:string)=>string|und
   })).filter(group => group.count).sort((a,b) => b.count-a.count);
   const complete = open.every(entry => !entry.incomplete);
   return {
-    entries, groups, total:entries.length, open:open.length, closed:entries.length-open.length,
+    entries, groups, planning:planningSummary(rows), total:entries.length, open:open.length, closed:entries.length-open.length,
     running:open.filter(entry => entry.running).length,
     paused:open.filter(entry => entry.state==='Paused').length,
     review:open.filter(entry => entry.review).length,

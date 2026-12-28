@@ -1068,6 +1068,78 @@ export type AreaScene = {
 };
 
 /**
+ * AssignedExercise
+ */
+export type AssignedExercise = {
+    /**
+     * Clock State
+     */
+    clock_state: 'paused' | 'running' | 'feed';
+    /**
+     * Clock Xt
+     */
+    clock_xt: string;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Connectivity
+     */
+    connectivity: string;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    feed: FeedStatus;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Latest Report Xt
+     */
+    latest_report_xt: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Package Version
+     */
+    package_version: string;
+    planning?: PlanningTotals | null;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Stale
+     */
+    stale: number;
+    /**
+     * Status
+     */
+    status: 'open' | 'closed';
+    /**
+     * Unreported
+     */
+    unreported: number;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Views
+     */
+    views: Array<string>;
+};
+
+/**
  * Assignment
  */
 export type Assignment = {
@@ -5362,6 +5434,28 @@ export type PackageReceipt = {
 };
 
 /**
+ * Page[AssignedExercise]
+ */
+export type PageAssignedExercise = {
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Items
+     */
+    items: Array<AssignedExercise>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | null;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
  * Page[AuditEvent]
  */
 export type PageAuditEvent = {
@@ -5407,28 +5501,6 @@ export type PageCaseSet = {
      * Seq
      */
     seq: number;
-    /**
-     * Total
-     */
-    total: number;
-};
-
-/**
- * Page[ExerciseStatus]
- */
-export type PageExerciseStatus = {
-    /**
-     * Data Origin
-     */
-    data_origin?: 'synthetic';
-    /**
-     * Items
-     */
-    items: Array<ExerciseStatus>;
-    /**
-     * Next Cursor
-     */
-    next_cursor: string | null;
     /**
      * Total
      */
@@ -6675,6 +6747,36 @@ export type PlanningTarget = {
      * Name
      */
     name: string;
+};
+
+/**
+ * PlanningTotals
+ */
+export type PlanningTotals = {
+    /**
+     * Comparisons
+     */
+    comparisons: number;
+    /**
+     * Completed Runs
+     */
+    completed_runs: number;
+    /**
+     * Plans
+     */
+    plans: number;
+    /**
+     * Recommendations
+     */
+    recommendations: number;
+    /**
+     * Rehearsals
+     */
+    rehearsals: number;
+    /**
+     * Studies
+     */
+    studies: number;
 };
 
 /**
@@ -11455,7 +11557,7 @@ export type ListExercisesResponses = {
     /**
      * Successful Response
      */
-    200: PageExerciseStatus;
+    200: PageAssignedExercise;
 };
 
 export type ListExercisesResponse = ListExercisesResponses[keyof ListExercisesResponses];

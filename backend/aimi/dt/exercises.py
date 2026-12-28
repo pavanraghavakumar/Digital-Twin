@@ -13,7 +13,7 @@ from aimi.core.http.operations import decode_cursor, encode_cursor, match_versio
 from aimi.core.permissions import grants
 
 from .access import READ, change, missing, read, seq
-from .contracts import ExerciseStatus, ManagementExercise
+from .contracts import AssignedExercise, ExerciseStatus, ManagementExercise
 from .feed import pending, status
 from .picture import clock_now, freshness_summary
 
@@ -43,6 +43,33 @@ def details(db, g, now, *, management=False):
     return info
 
 
+def planning_totals(db, items):
+    """Count only current, open assignments within this page's authorised read transaction."""
+    selected = {item["generation"]: item for item in items if item["status"] == "open"}
+    if not selected:
+        return
+    sources = {
+        "plans": "dt_option",
+        "completed_runs": "dt_run",
+        "studies": "dt_batch",
+        "recommendations": "dt_recommendation",
+        "comparisons": "dt_comparison",
+        "rehearsals": "dt_rehearsal",
+    }
+    for item in selected.values():
+        item["planning"] = dict.fromkeys(sources, 0)
+    # Six bounded group queries per page, independent of the number of assignments.
+    placeholders = ",".join("?" for _ in selected)
+    for metric, table in sources.items():
+        condition = "AND status='succeeded'" if metric == "completed_runs" else ""
+        for generation, count in db.execute(
+            f"SELECT exercise_id,count(*) FROM {table} WHERE exercise_id IN ({placeholders}) "
+            f"{condition} GROUP BY exercise_id",
+            tuple(selected),
+        ):
+            selected[generation]["planning"][metric] = count
+
+
 def listing(request, limit, cursor, management):
     permission = MANAGE if management else READ
     with closing(connect(request.app.state.db_path)) as db:
@@ -64,6 +91,8 @@ def listing(request, limit, cursor, management):
             remaining = [r for r in visible if r["code"] > last]
             now = request.app.state.now()
             items = [details(db, r["active_id"], now, management=management) for r in remaining[:limit]]
+            if not management:
+                planning_totals(db, items)
             next_cursor = (
                 encode_cursor(permission, user, items[-1]["code"], secret) if len(remaining) > limit else None
             )
@@ -72,7 +101,7 @@ def listing(request, limit, cursor, management):
             db.rollback()
 
 
-@router.get("/dt/exercises", operation_id="listExercises", response_model=Page[ExerciseStatus])
+@router.get("/dt/exercises", operation_id="listExercises", response_model=Page[AssignedExercise])
 def exercises(request: Request, limit: int = Query(50, ge=1, le=200), cursor: str | None = None):
     return listing(request, limit, cursor, False)
 

@@ -1792,6 +1792,129 @@
         "title": "AreaScene",
         "type": "object"
       },
+      "AssignedExercise": {
+        "additionalProperties": false,
+        "properties": {
+          "clock_state": {
+            "enum": [
+              "paused",
+              "running",
+              "feed"
+            ],
+            "title": "Clock State",
+            "type": "string"
+          },
+          "clock_xt": {
+            "title": "Clock Xt",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "connectivity": {
+            "title": "Connectivity",
+            "type": "string"
+          },
+          "data_origin": {
+            "const": "synthetic",
+            "default": "synthetic",
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "feed": {
+            "$ref": "#/components/schemas/FeedStatus"
+          },
+          "generation": {
+            "title": "Generation",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "latest_report_xt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Report Xt"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "package_version": {
+            "title": "Package Version",
+            "type": "string"
+          },
+          "planning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanningTotals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "unreported": {
+            "title": "Unreported",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "views": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Views",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "generation",
+          "code",
+          "name",
+          "version",
+          "package_version",
+          "status",
+          "clock_xt",
+          "clock_state",
+          "feed",
+          "seq",
+          "views",
+          "connectivity",
+          "latest_report_xt",
+          "stale",
+          "unreported"
+        ],
+        "title": "AssignedExercise",
+        "type": "object"
+      },
       "Assignment": {
         "additionalProperties": false,
         "properties": {
@@ -9418,6 +9541,47 @@
         "title": "PackageReceipt",
         "type": "object"
       },
+      "Page_AssignedExercise_": {
+        "additionalProperties": false,
+        "properties": {
+          "data_origin": {
+            "const": "synthetic",
+            "default": "synthetic",
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssignedExercise"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "total"
+        ],
+        "title": "Page[AssignedExercise]",
+        "type": "object"
+      },
       "Page_AuditEvent_": {
         "additionalProperties": false,
         "properties": {
@@ -9507,47 +9671,6 @@
           "next_cursor"
         ],
         "title": "Page[CaseSet]",
-        "type": "object"
-      },
-      "Page_ExerciseStatus_": {
-        "additionalProperties": false,
-        "properties": {
-          "data_origin": {
-            "const": "synthetic",
-            "default": "synthetic",
-            "title": "Data Origin",
-            "type": "string"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ExerciseStatus"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Cursor"
-          },
-          "total": {
-            "minimum": 0.0,
-            "title": "Total",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "items",
-          "next_cursor",
-          "total"
-        ],
-        "title": "Page[ExerciseStatus]",
         "type": "object"
       },
       "Page_Fixture_": {
@@ -11705,6 +11828,45 @@
           "mapping_seq"
         ],
         "title": "PlanningTarget",
+        "type": "object"
+      },
+      "PlanningTotals": {
+        "additionalProperties": false,
+        "properties": {
+          "comparisons": {
+            "title": "Comparisons",
+            "type": "integer"
+          },
+          "completed_runs": {
+            "title": "Completed Runs",
+            "type": "integer"
+          },
+          "plans": {
+            "title": "Plans",
+            "type": "integer"
+          },
+          "recommendations": {
+            "title": "Recommendations",
+            "type": "integer"
+          },
+          "rehearsals": {
+            "title": "Rehearsals",
+            "type": "integer"
+          },
+          "studies": {
+            "title": "Studies",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "plans",
+          "completed_runs",
+          "studies",
+          "recommendations",
+          "comparisons",
+          "rehearsals"
+        ],
+        "title": "PlanningTotals",
         "type": "object"
       },
       "Point": {
@@ -20867,7 +21029,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_ExerciseStatus_"
+                  "$ref": "#/components/schemas/Page_AssignedExercise_"
                 }
               }
             },

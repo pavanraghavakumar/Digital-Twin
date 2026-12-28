@@ -8,6 +8,16 @@ function row(id:string, state:Exercise['feed']['state']='paused'):Exercise {
 }
 
 describe('authorised exercise overview',()=>{
+  it('totals complete current planning snapshots independently from filters and rejects partial counts',()=>{
+    const planning={plans:3,completed_runs:1000,studies:1,recommendations:1,comparisons:2,rehearsals:1};
+    const active={...row('one'),planning};
+    const second={...row('two'),planning};
+    const closed={...row('three'),planning,status:'closed' as const};
+    expect(overview([active,second,closed]).planning?.map(item=>item.count)).toEqual([6,2000,2,2,4,2]);
+    expect(overview([active,row('missing')]).planning).toBeNull();
+    expect(overview([active,{...second,generation:'changed'}]).planning).toBeNull();
+    expect(overview([{...active,planning:{...planning,completed_runs:-1}}]).planning).toBeNull();
+  });
   it('counts each affected exercise once, keeps record totals separate and excludes closed activity',()=>{
     const closed={...row('a'),status:'closed' as const,stale:89,unreported:99};
     const active={...row('b','running'),stale:2,unreported:7};

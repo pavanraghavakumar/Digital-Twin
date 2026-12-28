@@ -29,6 +29,12 @@ test('Dashboard shows the assigned directory and keeps links within the current 
   await expect(root.locator('.metrics .all strong')).toHaveText(String(directory.total));
   const open = directory.items.filter(row=>row.status==='open');
   await expect(root.locator('.metrics .open strong')).toHaveText(String(open.length));
+  expect(open.every(row=>row.planning)).toBe(true);
+  const activity=root.getByRole('region',{name:'Planning activity'});
+  const expected=['plans','completed_runs','studies','recommendations','comparisons','rehearsals'] as const;
+  const counts=expected.map(key=>open.reduce((sum,row)=>sum+row.planning![key],0).toLocaleString('en-US'));
+  await expect(activity.locator('dd')).toHaveText(counts);
+  await expect(activity.locator('button, a, [role=button], [aria-pressed], [tabindex]')).toHaveCount(0);
   const totals=root.getByRole('list',{name:'Exercise totals'});
   await expect(totals.getByRole('listitem')).toHaveCount(4);
   await expect(totals.locator('button, a, [role=button], [aria-pressed], [tabindex]')).toHaveCount(0);
@@ -51,6 +57,7 @@ test('Dashboard shows the assigned directory and keeps links within the current 
   await expect(root.locator('.ring')).toHaveCSS('background-image','none');
   await expect(status).toHaveValue('all');
   await status.selectOption('open');
+  await expect(activity.locator('dd')).toHaveText(counts);
   await expect(root.getByRole('button',{name:'Clear filter'})).toBeVisible();
   for(const card of await totals.getByRole('listitem').all()){
     await card.click();
@@ -72,6 +79,7 @@ test('Dashboard shows the assigned directory and keeps links within the current 
   await page.getByRole('button',{name:'Open navigation'}).click();
   await dashboard.click();
   await expect(root.locator('.metrics .all strong')).toHaveText(String(directory.total));
+  await expect(activity.locator('dd')).toHaveText(counts);
   await expect(page.getByRole('button',{name:'Close navigation'})).toBeHidden();
 });
 

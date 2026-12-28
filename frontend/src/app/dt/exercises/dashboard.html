@@ -45,6 +45,19 @@
         <strong>{{stats.review}}</strong><small>of {{stats.open}} open</small>
       </li>
     </ul>
+    @if(stats.planning;as totals){
+      <section class="panel saved-work" aria-labelledby="planning-title">
+        <div class="work-title">
+          <app-icon name="flask"/>
+          <div><h2 id="planning-title">Planning activity</h2><small>All open exercises</small></div>
+        </div>
+        <dl>
+          @for(item of totals;track item.key){
+            <div><dt>{{item.label}}</dt><dd>{{item.count | number}}</dd></div>
+          }
+        </dl>
+      </section>
+    }
     <div class="dashboard-grid" [class.few]="stats.total<=3">
       <section class="panel activity" id="activity" aria-labelledby="activity-heading">
         <div class="panel-heading">
@@ -100,6 +113,10 @@
                         <a [routerLink]="['/dt/exercises',row.id,'twin']" [queryParams]="{generation:row.generation}">{{row.name}}</a>
                       } @else {<strong>{{row.name}}</strong>}
                       <small>{{domains[item.brief.domain]}} · {{row.code}}</small>
+                      @if(item.planning && stats.planning && item.planning.completed_runs){
+                        <small class="saved-count">{{item.planning.plans | number}} {{item.planning.plans===1?'plan':'plans'}} ·
+                          {{item.planning.completed_runs | number}} completed {{item.planning.completed_runs===1?'run':'runs'}}</small>
+                      }
                     </div>
                   </div>
                   <span class="objective">{{item.brief.objective}}</span>
