@@ -110,14 +110,19 @@ def writer(j, sid):
     return row
 
 
-def _insert(db, table, rows):
+def _insert(db, table, rows, *, refresh_winners=False):
     """Batch bound values only. Table names are fixed by the callers below."""
     if rows:
+        suffix = ""
+        if refresh_winners:
+            assert table == "info_winner"
+            suffix = """ ON CONFLICT(generation,record_id,field) DO UPDATE SET
+                         report_id=excluded.report_id,stale_at=excluded.stale_at"""
         width = len(rows[0])
         marks = "(" + ",".join("?" * width) + ")"
         for group in batched(rows, 900 // width):
             db.execute(
-                f"INSERT INTO {table} VALUES " + ",".join([marks] * len(group)),
+                f"INSERT INTO {table} VALUES " + ",".join([marks] * len(group)) + suffix,
                 tuple(chain.from_iterable(group)),
             )
 
@@ -189,6 +194,7 @@ class _Batch:
         indexed = {}
         projections = defaultdict(lambda: (defaultdict(dict), {}))
         existing = ids - self.fresh.keys()
+        covered = set()
         # With one source, each current winner is also that source's latest
         # field claim. A detached position cannot win again without correcting
         # the area. Corrections and multiple sources always need full evidence.
@@ -227,6 +233,12 @@ class _Batch:
                         for field in json.loads(state)
                     ):
                         prior.append(rid)
+                    elif len(ids) == len(self.changes):
+                        # For a sole strictly newer claim covering every old
+                        # field, each old winner still has a slot in the result.
+                        # This includes both coordinates or neither. A later
+                        # row for this subject could detach them again.
+                        covered.add(rid)
             # Resolutions always contribute their head ID, even if they no
             # longer select the winning receipt after a complete refresh.
             for row in j.db.execute(
@@ -257,7 +269,7 @@ class _Batch:
                 # A correction can expose older winners on any field of the superseded report.
                 if row["id"] != corrected:
                     _observe(projections[row["record_id"]][0], _claim(row))
-        return records, projections, indexed
+        return records, projections, indexed, covered
 
     def flush(self, source):
         """Preserve each intermediate state. Only the final state needs current indexes."""
@@ -267,7 +279,7 @@ class _Batch:
         ids = {receipt["record_id"] for _, receipt, _, _, _ in self.changes}
         # submit flushes before validating a correction, so it can only be first.
         corrected = self.changes[0][0].corrects_id if self.changes else None
-        records, projections, indexed = self._load(ids, corrected)
+        records, projections, indexed, covered = self._load(ids, corrected)
         history = []
         current = {}
         distinct = len(ids) > 1 and len(ids) == len(self.changes)
@@ -377,12 +389,12 @@ class _Batch:
         _insert(j.db, "info_report", self.reports)
         _insert(j.db, "info_claim", self.fields)
         _insert(j.db, "info_state_log", history)
-        for group in batched(ids - self.fresh.keys(), 900):
+        for group in batched(ids - self.fresh.keys() - covered, 900):
             marks = ",".join("?" * len(group))
             j.db.execute(
                 f"DELETE FROM info_winner WHERE generation=? AND record_id IN ({marks})", (j.g, *group)
             )
-        _insert(j.db, "info_winner", winners)
+        _insert(j.db, "info_winner", winners, refresh_winners=bool(covered))
         if increments:
             j.db.executemany(
                 """INSERT INTO info_bucket(generation,area,status,has_conflict,minute,n)

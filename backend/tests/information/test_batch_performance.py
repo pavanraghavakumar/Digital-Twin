@@ -333,6 +333,44 @@ def test_full_refresh_skips_superseded_claims_and_preserves_indexed_values(journ
     assert not db.execute("PRAGMA foreign_key_check").fetchall()
 
 
+def test_covered_winners_update_in_place_without_retaining_detached_points(journal):
+    db = journal
+    _, seed = submit(
+        db,
+        [
+            report("old-" + key, key, at=NOW - 10, area="East", x_m=10, y_m=12, status="available")
+            for key in ("A", "B")
+        ],
+    )
+    a, b = [item["record_id"] for item in seed["items"]]
+    db.execute("""CREATE TEMP TRIGGER qa_observe BEFORE DELETE ON info_winner
+                WHEN OLD.record_id=(SELECT id FROM info_record WHERE business_key='A')
+                BEGIN SELECT RAISE(ABORT,'unexpected replacement'); END""")
+    updates = [
+        report("new-A", "A", area="West", x_m=0, y_m=15, status="limited", capacity=0),
+        report("new-B", "B", area="West", status="limited"),
+        report("new-C", "C", capacity=3),
+    ]
+    db.execute("""CREATE TEMP TRIGGER qa_fail BEFORE UPDATE ON info_winner WHEN OLD.field='y_m'
+                BEGIN SELECT RAISE(ABORT,'interrupted refresh'); END""")
+    prior = [tuple(r) for r in db.execute("SELECT * FROM info_winner ORDER BY record_id,field")]
+    with pytest.raises(sqlite3.IntegrityError, match="interrupted refresh"):
+        submit(db, updates)
+    assert prior == [tuple(r) for r in db.execute("SELECT * FROM info_winner ORDER BY record_id,field")]
+    assert db.execute("SELECT count(*) FROM info_report").fetchone()[0] == 2
+    db.execute("DROP TRIGGER qa_fail")
+    _, new = submit(db, updates)
+    assert_replay(db, seed["items"] + new["items"])
+    for rid, item, fields in (
+        (a, new["items"][0], {"area", "status", "capacity", "x_m", "y_m"}),
+        (b, new["items"][1], {"area", "status"}),
+        (new["items"][2]["record_id"], new["items"][2], {"capacity"}),
+    ):
+        rows = db.execute("SELECT field,report_id,stale_at FROM info_winner WHERE record_id=?", (rid,))
+        assert {tuple(r) for r in rows} == {(field, item["id"], NOW + 300001) for field in fields}
+    assert not db.execute("PRAGMA foreign_key_check").fetchall()
+
+
 def test_mixed_refresh_only_skips_first_row_complete_strictly_newer_evidence(journal, monkeypatch):
     db = journal
     _, seeded = submit(

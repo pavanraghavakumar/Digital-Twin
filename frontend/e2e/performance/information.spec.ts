@@ -85,6 +85,7 @@ test('profile actual information intake through visible list and map on five ses
   const iterations=Number(process.env['AIMI_PROFILE_SAMPLES']??20);
   expect(Number.isInteger(iterations)&&iterations>=5&&iterations<=500).toBeTruthy();
   const directory=resolve('../artifacts');
+  let completed=false;
   try {
     const pages=await Promise.all(contexts.map(c=>c.newPage()));
     const token=await instrument(pages[0],users[0]);
@@ -137,6 +138,7 @@ test('profile actual information intake through visible list and map on five ses
       const counts=await page.evaluate(ids=>ids.map(id=>window.timings[id]?.received??0),operations);
       for(const sample of samples)if(sample.session===session)sample.events=counts[sample.trial];
     }));
+    completed=true;
   } finally {
     const stages=['ingestion','processing','persistence','delivery','application','frames','visible','total'] as const;
     const summary=Object.fromEntries(stages.map(k=>[k,stats(samples.filter(s=>s[k]!=null&&
@@ -149,19 +151,25 @@ test('profile actual information intake through visible list and map on five ses
       logicalCpus:cpus().length,memoryBytes:totalmem(),system:[platform(),release()].join(' '),
       roles:['planner','planner','viewer','reviewer','decision owner'],viewport:[1440,900],
       writes:iterations,hidden:samples.filter(s=>s.hidden).length,
-      metLatencyTarget:withinBudget.length===expected && samples.length===expected,
+      completed,unobserved:expected-samples.length,
+      metLatencyTarget:completed && withinBudget.length===expected && samples.length===expected,
       clock:'Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.',
       missing:samples.filter(s=>s.total==null).length,duplicates:samples.filter(s=>s.events>1).length,
       breaches:samples.filter(s=>s.total!=null&&s.total>=100).length,summary,samples};
     writeFileSync(resolve(directory,'information-latency.json'),JSON.stringify(report,null,2)+'\n');
     console.log('Information latency',JSON.stringify(summary),'missing',report.missing,'over budget',report.breaches);
-    await Promise.all(contexts.map(c=>c.close()));
-    expect(samples).toHaveLength(expected);
-    expect(report.missing).toBe(0);
-    expect(report.duplicates).toBe(0);
-    expect(report.hidden).toBe(0);
-    if(process.env['AIMI_ENFORCE_SYNC']==='1'){
-      expect(report.metLatencyTarget,'Every list and map update must be visible in under 100 ms').toBe(true);
+    const cleanup=await Promise.allSettled(contexts.map(c=>c.close()));
+    // A failed write or DOM assertion is already propagating. Preserve that
+    // error instead of replacing it with the inevitable sample-count error.
+    if(completed){
+      for(const result of cleanup)if(result.status==='rejected')throw result.reason;
+      expect(samples).toHaveLength(expected);
+      expect(report.missing).toBe(0);
+      expect(report.duplicates).toBe(0);
+      expect(report.hidden).toBe(0);
+      if(process.env['AIMI_ENFORCE_SYNC']==='1'){
+        expect(report.metLatencyTarget,'Every list and map update must be visible in under 100 ms').toBe(true);
+      }
     }
   }
 });
