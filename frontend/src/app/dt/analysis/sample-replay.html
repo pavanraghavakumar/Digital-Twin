@@ -1,0 +1,66 @@
+@let a=study();
+@let data=samples();
+<section class="paper panel" aria-label="Sample replay">
+  <div class="heading">
+    <div>
+      <app-basis-label basis="projected"/>
+      <h2>{{a.case_set.method==='seeded'?'Replay a Monte Carlo sample':'Replay a shared case'}}</h2>
+    </div>
+    <label>Replay plan
+      <select #planChoice [value]="version()" (change)="version.set(planChoice.value)">
+        @for(option of a.alternatives;track option.option_version_id){
+          <option [value]="option.option_version_id" [selected]="version()===option.option_version_id">{{option.name}}</option>
+        }
+      </select>
+    </label>
+  </div>
+  @if(data.evaluated.length){
+    @if(data.count){
+      <p>Choose a saved finish for {{plan()?.name}}. Each time is the nearest ranked sample among {{data.count}} completed runs.
+        @if(!a.finished){<span class="warning">Ranks may change as results arrive.</span>}</p>
+      <div class="picks" role="group" aria-label="Representative finishes">
+        @for(p of data.picks;track p.label){
+          <button type="button" class="pick" [attr.aria-pressed]="selected()?.rank===p.label"
+            (click)="chosen.set({id:p.cell.run_id,rank:p.label})">
+            <span>{{p.label}} <small>P{{p.percentile}}</small></span>
+            <strong>{{p.cell.completion_xt|xt}} EX</strong>
+            <span>Case {{p.cell.case_no}} · {{p.cell.objective_met|objectiveOutcome:true}}</span>
+          </button>
+        }
+      </div>
+      @if(data.tied){<p class="soft">Some ranks share a finish time. A delayed sample can still meet the deadline.</p>}
+    }@else{
+      <p>No saved finish for this plan. Choose a partial result to inspect the work completed by the horizon.</p>
+    }
+    <div class="selection">
+      <label>Saved sample
+        <select #caseChoice [value]="chosen().id" (change)="chosen.set({id:caseChoice.value})">
+          <option value="">Choose a case</option>
+          @for(c of data.evaluated;track c.run_id){
+            <option [value]="c.run_id" [selected]="c.run_id===chosen().id">Case {{c.case_no}} · {{c.name}} · {{c.completion_xt?(c.completion_xt|xt):'Incomplete'}}</option>
+          }
+        </select>
+      </label>
+      @if(selected();as sample){
+        @let cell=sample.cell;
+        <div class="result" role="status">
+          <strong>{{plan()?.name}} · Case {{cell.case_no}} · {{cell.objective_met|objectiveOutcome:true}}</strong>
+          <span>Sample {{cell.sample_id.slice(0,10)}} · {{cell.staff_min??'Unknown'}} staff-min</span>
+          @for(change of cell.changes;track $index){
+            <span>{{change.kind==='headcount'?change.people+' staff':change.code+' +'+change.minutes+' min'}}</span>
+          }
+        </div>
+        <app-playback-launcher [id]="cell.run_id" [study]="a" [rank]="sample.rank"
+          [name]="plan()?.name+' · Case '+cell.case_no"/>
+      }@else if(chosen().id){
+        <p role="status">This sample is unavailable. Choose another saved result.</p>
+      }
+    </div>
+    @if(selected();as sample){
+      <p class="soft">{{sample.members.length>1?'Switch plans during replay to compare this case at the same exercise time.':'Only this plan has a calculated result for this case.'}}
+        Replay shows one saved projection. Frequencies across the study remain separate.</p>
+    }
+  }@else{
+    <p role="status">No calculated sample is available for this plan. Playback requires a saved projection.</p>
+  }
+</section>

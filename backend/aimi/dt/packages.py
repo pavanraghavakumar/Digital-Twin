@@ -565,6 +565,16 @@ def upload(request: Request, raw: bytes = Body(media_type="application/zip")) ->
         try:
             package = unpack(raw)
             actor = authorize_import(db, request, package)
+            if package.code.startswith("EX-AI-") or "creator" in package.content["exercise"]:
+                # Authoring has its own consent, approval and roster checks. Generic
+                # ZIP import must not provide a second path around those checks.
+                # Restoring backed-up generations uses the recovery service.
+                known = db.execute(
+                    "SELECT 1 FROM dt_package WHERE code=? AND package_version=? AND sha256=?",
+                    (package.code, package.version, package.checksum),
+                ).fetchone()
+                if not known:
+                    invalid("Use Create Exercise with AI to review this training draft.", "exercise.json")
 
             def commit(c):
                 current = authorize_import(c, request, package)

@@ -1,5 +1,17 @@
 # AIMI Labs Digital Twin · Implementation plan
 
+### Connected exercise and after-action workflow
+
+Use the [implementation and verification record](../docs/test-rounds/connected-mvp.md) alongside #119–#122. In Wave 6, carry an authorised exercise generation and immutable evidence references through live information, optional baseline capture, plan generation, simulation, paired analysis, projection playback, comparison, approval, execution and review. Preserve separate permissions for managing sources, planning, recording decisions, writing notes and inspecting audit evidence. A study, a recommendation or a report must never approve a plan.
+
+### Create a synthetic exercise from a description
+
+The current catalogue and new authoring workflow are exclusively for fictional defence training. [Issue #124 and the training index](../docs/test-rounds/defence-training.md) supersede earlier civilian examples for new exercises. Historical records, approvals, evidence and original scene descriptions retain their original meaning. The six training areas are land, air, maritime, logistics, equipment readiness and multi-domain coordination.
+
+In #123 an administrator with exercise and role management rights can generate a draft from a fictional situation. Local Qwen is the default. A separately configured DeepSeek connection requires the administrator to explicitly permit each request. The language model supplies editable text and bounded quantities. The package compiler derives the illustrative area, resource records, timed changes, alternatives, constraints and uncertainty study. Exercise creation, roster changes and operational decisions each retain their own authorisation checks. Generation alone grants no access. See [provider setup and evidence](../docs/test-rounds/connected-mvp.md).
+
+Independent Wave 7 gates are unchanged. The offline path has no external endpoint dependency. Direct live sensors, hardware devices and military protocols are excluded. The Angular client, local Python workers and SQLite evidence store remain the MVP architecture. Programme targets for sustained event rate, synchronisation, model validation, recovery and human acceptance still require measured release evidence.
+
 **28 December 2026 · Plan review and playback.** Use the saved recommendation identity to explain schedule and staffing tradeoffs. Show model support, case ranges and rule-based timing separately. Preserve owner approval, run digests and the current time when comparing options. A failed renderer must leave the timeline and task list usable. See [workflow and checks](../docs/test-rounds/plan-and-replay.md).
 
 **28 December 2026 · Information and recovery.** Preserve synchronous FULL commits, retry and audit evidence, and authorisation on every live subscription. The [engineering record](../docs/test-rounds/performance-and-assurance.md) covers the measured throughput ceiling, five-session synchronization, model exclusions and recovery tests. The release stays on hold for the missed timing and rate targets and independent model, security and human reviews.

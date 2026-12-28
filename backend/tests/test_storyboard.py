@@ -28,9 +28,15 @@ ROOT = Path(__file__).parents[2] / "fixtures" / CODE
 
 
 @pytest.fixture
-def runtime(tmp_path):
+def runtime(tmp_path, request):
     path = tmp_path / "demo.db"
-    packages = [unpack(build_package(folder)) for folder in (ROOT, ROOT.parent / "EX-YARD-01")]
+    source = ROOT
+    if getattr(request, "param", None) == "1.0.0":
+        source = tmp_path / CODE
+        source.mkdir()
+        for name, data in file_bytes("1.0.0").items():
+            (source / name).write_bytes(data)
+    packages = [unpack(build_package(folder)) for folder in (source, ROOT.parent / "EX-YARD-01")]
     with closing(initialize(path)) as db:
         migrate(db)
         for user in ("visitor", "reader", "operator"):
@@ -86,11 +92,12 @@ def test_original_content_and_immutable_handoff():
         assert [c["at"] for c in branch["cues"] if c["action"] == "impact"] == [25.5, 28]
 
 
-def test_client_inventory_pins_and_manifest_rejection():
+@pytest.mark.parametrize("version", ("1.0.0", "1.1.0"))
+def test_client_inventory_pins_and_manifest_rejection(version):
     source = ROOT.parents[1] / "frontend/src/app/shared/playback/story-scorecard/score.ts"
     verifier = source.read_text(encoding="utf-8")
-    scene = reference()["scene"]
-    manifest = reviewed_manifest()
+    scene = reference(version)["scene"]
+    manifest = reviewed_manifest(version)
     values = [
         manifest["files"]["scene.json"]["sha256"],
         digest(manifest),
@@ -165,6 +172,7 @@ def test_unreviewed_story_rejected_with_field(change):
     assert err.value.status == 422 and err.value.errors[0]["field"]
 
 
+@pytest.mark.parametrize("runtime", ("1.0.0", "1.1.0"), indirect=True)
 def test_dr14_t3_t4_real_projections_and_no_mutation(runtime):
     client, db, lantern, _ = runtime
 
@@ -189,6 +197,7 @@ def test_dr14_t3_t4_real_projections_and_no_mutation(runtime):
     catalogue = fetch(client, lantern, "stories")
     a, b, changed = (catalogue[k] for k in ("story_a", "story_b", "changed_a"))
     scripts = [fetch(client, lantern, "storyboard", run_id=k) for k in (a, b, changed)]
+    assert all(s["package_version"] == s["scene_revision"] == lantern["package_version"] for s in scripts)
     assert scripts[0]["script_json"] == scripts[2]["script_json"]
     assert (
         json.loads(scripts[0]["script_json"])["opening"] == json.loads(scripts[1]["script_json"])["opening"]
@@ -222,7 +231,12 @@ def test_dr14_t3_t4_real_projections_and_no_mutation(runtime):
     next(r for r in data["plan"] if r["code"] == "VALE")["duration_min"] = 10
     boundary = timeline(simulate(data)["activities"])
     assert boundary[1]["completed_min"] == 40
-    assert deadline_frame(dict(scripts[0], milestones=boundary), reference()["scene"])["count"] == 2
+    assert (
+        deadline_frame(dict(scripts[0], milestones=boundary), reference(lantern["package_version"])["scene"])[
+            "count"
+        ]
+        == 2
+    )
 
 
 def test_revocation_stale_generation_and_changed_files(runtime):

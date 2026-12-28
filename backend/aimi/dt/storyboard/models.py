@@ -9,9 +9,9 @@ class LanternIdentity(Synthetic):
     generation: str
     exercise: Literal["EX-LANTERN-01"]
     package_id: str
-    package_version: Literal["1.0.0"]
+    package_version: Literal["1.0.0", "1.1.0"]
     scene_id: Literal["lantern-basin"]
-    scene_revision: Literal["1.0.0"]
+    scene_revision: Literal["1.0.0", "1.1.0"]
     scene_sha256: str
     manifest_sha256: str
     content_review: Literal["original-local-inventory-v1"]

@@ -4,6 +4,43 @@ import { landscapes, type Asset, type Landscape, type Site } from './locations';
 const signalRed=0xc04430;
 export const tones={working:0x33c9fc,ready:0x35d9a4,warning:0xffab38,pending:0xd7e0eb,unknown:0x9eb4c6};
 
+/** Roster details share one instanced kit. One unit represents ten local metres. */
+export function rosterModel(k:Kit,area:Landscape,p:Site,s:number) {
+  if(p.resource==='team'){
+    for(const [x,z] of [[-.26,.13],[.26,.13],[0,-.29]] as const) {
+      k.post(x*s,z*s,.31*s,.52*s,0,navy);
+      k.post(x*s,z*s,.36*s,.23*s,.28*s,orange);
+      k.post(x*s,z*s,.31*s,.24*s,.53*s,amber);
+    }
+    return .77*s;
+  }
+  if(p.resource==='waypoint'){
+    k.post(0,0,.74*s,.13*s,0,charcoal);
+    k.post(0,0,.1*s,1.35*s,.1*s,steel);
+    k.box(.26*s,0,.56*s,.08*s,.4*s,1.01*s,amber);
+    return 1.45*s;
+  }
+  if(area==='REEF'||area==='ISLAND'){
+    k.box(0,0,.65*s,1.36*s,.21*s,0,navy);
+    k.box(0,0,.59*s,1.19*s,.09*s,.21*s,white);
+    k.box(0,-.12*s,.4*s,.53*s,.26*s,.3*s,ocean);
+    k.box(0,-.12*s,.48*s,.62*s,.075*s,.56*s,white);
+    return .635*s;
+  }
+  if(area==='LIFT'){
+    k.box(0,0,.46*s,1.19*s,.35*s,.12*s,white);
+    k.box(0,-.29*s,.48*s,.42*s,.26*s,.14*s,ocean);
+    k.post(0,0,.1*s,.25*s,.46*s,navy);
+    for(const yaw of [0,Math.PI/2])k.box(0,0,1.55*s,.075*s,.05*s,.71*s,charcoal,yaw);
+    return .76*s;
+  }
+  k.box(0,0,.74*s,1.43*s,.24*s,.05*s,charcoal);
+  k.box(0,.21*s,.75*s,.92*s,.39*s,.28*s,white);
+  k.box(0,-.45*s,.72*s,.37*s,.31*s,.29*s,ocean);
+  k.box(0,-.45*s,.73*s,.44*s,.08*s,.6*s,amber);
+  return .68*s;
+}
+
 function vehicle(k:Kit,type:Asset){
   const van=type==='shuttle'||type==='rescue', length=van?4.5:6.6, width=van?2.3:2.65;
   const front=1.03-length/2, paint=type==='rescue'?orange:type==='shuttle'?amber:type==='van'?white:navy;

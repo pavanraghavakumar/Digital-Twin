@@ -14,6 +14,9 @@
         <span>{{stats.open}} open</span>
         <span>{{stats.running}} {{stats.running===1?'feed':'feeds'}} running</span>
         <span>{{stats.review}} {{stats.review===1?'needs':'need'}} review</span>
+        @if(trainingCount()){
+          <span class="training-count">{{trainingCount()}} for fictional defence readiness training</span>
+        }
       </div>
     }
     @if (inlineStatus) { <app-load-status class="directory-checked" [state]="records"/> }
@@ -35,6 +38,7 @@
     @if (canImport()) { <button class="primary" type="button" (click)="upload()" [disabled]="!!pending()"><app-icon name="package"/>Import package</button> }
   </div>
 </div>
+@if (canImport() && auth.allowed('core.role.manage')) { <app-creator-launcher [disabled]="!!pending()" (saved)="refresh()"/> }
 @if (message()) { <p class="status" role="status">{{ message() }}</p> }
 @if (problem(); as p) { <app-problem-panel [problem]="p"/> }
 @if (!inlineStatus) { <app-load-status [state]="records"/> }
@@ -50,7 +54,7 @@
       <label><span class="field-label">Domain</span>
         <select #domainFilter [value]="domain()" (change)="domain.set(domainFilter.value)" aria-controls="exercise-results">
           <option value="">All domains</option>
-          @for (item of filters; track item[0]) { <option [value]="item[0]">{{item[1]}}</option> }
+          @for (item of filters(); track item[0]) { <option [value]="item[0]" [selected]="item[0]===domain()">{{item[1]}}</option> }
         </select>
       </label>
       <label><span class="field-label">Status</span>
@@ -96,7 +100,8 @@
       @let active = !management() && row.id===selected()?.id && row.generation===selected()?.generation;
       @let canManage = can(row,'dt.exercise.manage');
       @let manageToggle = directory && canManage && row.status==='open';
-      <div class="panel exercise-row" [class.current-exercise]="active" [attr.data-exercise]="row.code">
+      <div class="panel exercise-row" [class.current-exercise]="active" [attr.data-exercise]="row.code"
+        [attr.data-training]="entry.brief.training ? entry.brief.domain : null">
         @if (directory) {
           <dt class="exercise-identity">
             <div class="preview-frame">
@@ -123,6 +128,8 @@
           <dd class="card-heading">
             <span class="domain-tag" [attr.data-domain]="entry.brief.domain">
               <app-icon [name]="domainIcons[entry.brief.domain]"/>{{domains[entry.brief.domain]}}
+              @if(entry.brief.training){ <span class="edition">Readiness</span> }
+              @else if(entry.brief.historical){ <span class="edition">Package {{row.package_version}}</span> }
             </span>
             <h3>{{row.name}}</h3>
             <div class="card-meta">
@@ -132,7 +139,15 @@
               }
             </div>
           </dd>
-          <dd class="brief"><p>{{entry.brief.objective}}</p></dd>
+          <dd class="brief">
+            <p>{{entry.brief.objective}}</p>
+            @if (entry.brief.training?.schedule; as schedule) {
+              <div class="limits" aria-label="Exercise limits">
+                <span><app-icon name="clock"/>{{schedule.deadline}} min deadline</span>
+                <span><app-icon name="users"/>{{schedule.effort}} staff-min</span>
+              </div>
+            }
+          </dd>
           @if (entry.running || entry.review) {
             <dd class="attention">
               @if(entry.running){<span class="running"><app-icon name="pulse"/>Feed running</span>}

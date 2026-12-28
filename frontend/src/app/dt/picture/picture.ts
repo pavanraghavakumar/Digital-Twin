@@ -6,6 +6,7 @@ import { tap } from 'rxjs';
 import { VirtualRecordsComponent } from './virtual-records';
 import { AreaChangesComponent } from './area-changes';
 import { ExerciseStatusBarComponent } from '../exercises/status';
+import { BusinessBridgeComponent } from '../information/business-bridge';
 import type { PictureRecord } from './service';
 import { ProblemHandler, Snapshot } from '../../core/api';
 import { DtStreamService } from '../../core/stream';
@@ -17,7 +18,7 @@ import { RecordFilterComponent, RecordTableComponent, RecordDetailDrawerComponen
 @Component({
   selector:'app-picture',
   imports:[DatePipe, XtPipe, RouterLink, ProblemPanelComponent, ExerciseStatusBarComponent, RecordFilterComponent, AvailabilityTotalsComponent,
-    RecordTableComponent, VirtualRecordsComponent, SiteOverviewComponent, RecordDetailDrawerComponent, AreaChangesComponent],
+    RecordTableComponent, VirtualRecordsComponent, SiteOverviewComponent, RecordDetailDrawerComponent, AreaChangesComponent,BusinessBridgeComponent],
   templateUrl:'./picture.html',
 })
 export class PicturePageComponent {

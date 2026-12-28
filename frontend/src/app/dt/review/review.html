@@ -27,6 +27,10 @@
 @if(review.value();as r){
   @let d=r.decision;
   <div class="plan-stack">
+    @if(d.id===id() && (!execution() || execution()===r.execution?.id)){
+      <app-outcome-report [exercise]="exerciseTitle()" [review]="r" [notes]="visibleNotes()??[]"
+        [stale]="review.state()!=='ready' || notes.state()!=='ready'"/>
+    }
     <section class="paper panel">
       <header class="intro"><div><h2>{{d.plan_name}} · {{d.current?'Current':'Superseded'}} approval</h2>
         <p>{{d.decided_by}} · {{d.decided_xt|xt:true}} EX · {{d.decided_at}} wall time</p></div>

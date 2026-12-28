@@ -40,7 +40,7 @@ test('A numbered scene pin can be found by its visible name and operated by keyb
   await truck.press('Enter');
   await expect(truck).toHaveAttribute('aria-pressed','true');
   await truck.hover();
-  await expect(scene.locator('.caption')).toContainText('Hill supply truck');
+  await expect(scene.locator('.caption')).toContainText('Army workshop truck');
   const report=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
   expect(report.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
 });
@@ -297,12 +297,12 @@ test('All ten dashboard assignments, pages, filters and report links',async({pag
   await expect.poll(readClocks).toEqual(latest.slice(5));
   await sort.selectOption('name');
   await expect(dash.locator('.paging span')).toHaveText(/^1\u20135 of 10$/);
-  await expect(rows.first()).toContainText('Alpine airlift');
+  await expect(rows.first()).toContainText('Alder pump readiness');
   await domain.selectOption('air');
   const air=dash.locator('button.domain').filter({hasText:'Air'});
   await expect(air).toHaveAttribute('aria-pressed','true');
   await expect(rows).toHaveCount(2);
-  await search.fill('  EX_lift clinic  ');
+  await search.fill('  EX_lift aircrew  ');
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText('EX-LIFT-01');
   await status.selectOption('open');

@@ -76,5 +76,8 @@ describe('exercise sidebar',()=>{
     expect(store.select('EX-LANTERN-01','active')).toBe(true);
     expect(menu.pages().map(x=>x.path)).toEqual(['twin','picture','geography','unresolved','baselines',
       'options','runs','comparisons','decisions','review']);
+    menu.directory([{...row('EX-LANTERN-01'),package_version:'1.1.0'}]);
+    expect(menu.pages().map(x=>x.path)).toEqual(['twin','picture','geography','unresolved','baselines',
+      'options','runs','comparisons','analysis','decisions','review']);
   });
 });

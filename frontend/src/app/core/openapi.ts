@@ -2976,7 +2976,7 @@ export type Draft = {
     /**
      * Domain
      */
-    domain: 'land' | 'air' | 'maritime' | 'logistics' | 'emergency' | 'multi';
+    domain: 'land' | 'air' | 'maritime' | 'logistics' | 'equipment' | 'multi';
     /**
      * Events
      */
@@ -4164,7 +4164,7 @@ export type Journey = {
      */
     available: boolean;
     baseline?: StepEvidence | null;
-    brief?: Draft | null;
+    brief?: StoredBrief | null;
     /**
      * Brief Unavailable
      */
@@ -4291,7 +4291,7 @@ export type LanternEnding = {
     /**
      * Package Version
      */
-    package_version: '1.0.0';
+    package_version: '1.0.0' | '1.1.0';
     /**
      * Projected
      */
@@ -4311,7 +4311,7 @@ export type LanternEnding = {
     /**
      * Scene Revision
      */
-    scene_revision: '1.0.0';
+    scene_revision: '1.0.0' | '1.1.0';
     /**
      * Scene Sha256
      */
@@ -4424,7 +4424,7 @@ export type LanternPair = {
     /**
      * Package Version
      */
-    package_version: '1.0.0';
+    package_version: '1.0.0' | '1.1.0';
     right: LanternEnding;
     /**
      * Scene Id
@@ -4433,7 +4433,7 @@ export type LanternPair = {
     /**
      * Scene Revision
      */
-    scene_revision: '1.0.0';
+    scene_revision: '1.0.0' | '1.1.0';
     /**
      * Scene Sha256
      */
@@ -4495,7 +4495,7 @@ export type LanternRuns = {
     /**
      * Package Version
      */
-    package_version: '1.0.0';
+    package_version: '1.0.0' | '1.1.0';
     /**
      * Scene Id
      */
@@ -4503,7 +4503,7 @@ export type LanternRuns = {
     /**
      * Scene Revision
      */
-    scene_revision: '1.0.0';
+    scene_revision: '1.0.0' | '1.1.0';
     /**
      * Scene Sha256
      */
@@ -4597,7 +4597,7 @@ export type LanternStoryboard = {
     /**
      * Package Version
      */
-    package_version: '1.0.0';
+    package_version: '1.0.0' | '1.1.0';
     /**
      * Result Sha256
      */
@@ -4617,7 +4617,7 @@ export type LanternStoryboard = {
     /**
      * Scene Revision
      */
-    scene_revision: '1.0.0';
+    scene_revision: '1.0.0' | '1.1.0';
     /**
      * Scene Sha256
      */
@@ -9330,6 +9330,78 @@ export type StepEvidence = {
      * Name
      */
     name: string;
+};
+
+/**
+ * StoredBrief
+ *
+ * Read older signed packages without rewriting their content or copying them into new drafts.
+ */
+export type StoredBrief = {
+    /**
+     * Activities
+     */
+    activities: [
+        string,
+        string,
+        string
+    ];
+    /**
+     * Deadline Minutes
+     */
+    deadline_minutes: number;
+    /**
+     * Delay Minutes
+     */
+    delay_minutes: number;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Domain
+     */
+    domain: 'land' | 'air' | 'maritime' | 'logistics' | 'equipment' | 'multi' | 'emergency';
+    /**
+     * Events
+     */
+    events: Array<string>;
+    /**
+     * Instructions
+     */
+    instructions: string;
+    /**
+     * Objective
+     */
+    objective: string;
+    /**
+     * Places
+     */
+    places: Array<string>;
+    /**
+     * Staff Limit
+     */
+    staff_limit: number;
+    /**
+     * Supplies
+     */
+    supplies: 'limited' | 'normal' | 'ample';
+    /**
+     * Teams
+     */
+    teams: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Vehicles
+     */
+    vehicles: number;
+    /**
+     * Weather
+     */
+    weather: string;
 };
 
 /**

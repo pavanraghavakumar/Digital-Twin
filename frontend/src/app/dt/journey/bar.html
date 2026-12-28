@@ -1,0 +1,109 @@
+@if(active();as a){
+  @let x=context();
+  <section class="journey" aria-label="Exercise workflow" (keydown.escape)="expanded.set(false)">
+    <div class="rail">
+      <button class="toggle" type="button" (click)="expanded.set(!expanded())" aria-controls="journey-steps" [attr.aria-expanded]="expanded()">
+        <span>Step {{a.index+1}} of {{steps.length}} · {{steps[a.index]!.label}} <span aria-hidden="true">{{expanded()?'▴':'▾'}}</span></span>
+        <span class="segments" aria-hidden="true">@for(step of steps;track step.path){<i [class.filled]="$index<=a.index"></i>}</span>
+      </button>
+      <div class="context">
+        @if(x){
+          @if(x.baseline || x.option){
+            <span>{{a.pin.kind==='workspace'?'Latest':'Selected'}} · </span>
+            @if(x.baseline){<strong>{{x.baseline.name}}</strong>}
+            @if(x.option){<span>{{x.baseline?' · ':''}}{{x.option.name}}</span>}
+            @if(x.run_id){<span> · Run {{x.run_id.slice(0,8)}}</span>}
+          } @else {<span>Review the site picture before saving your first baseline.</span>}
+        } @else if(summary.busy()){<span>Checking saved work…</span>}
+        @else if(summary.problem()){<button class="retry" type="button" (click)="summary.refresh()">Retry workflow status</button>}
+        @else {<span>Selection unavailable · Choose a saved item.</span>}
+      </div>
+      <div class="moves">
+        @if(links()[a.index-1];as back){
+          <a [routerLink]="back.route" [queryParams]="back.params" [attr.aria-label]="'Previous step · '+back.label">‹ Previous</a>
+        } @else {<a routerLink="/dt/exercises" aria-label="Previous step · Assigned exercises">‹ Previous</a>}
+        @if(canReview()){
+          <button class="go" type="button" (click)="review()">Review decision ›</button>
+        } @else if(next();as index){
+          @if(links()[index];as nextLink){
+            <a class="go" [routerLink]="nextLink.route" [queryParams]="nextLink.params">
+              {{index===a.index?'View':'Next'}} · {{nextLink.label}} ›</a>
+          }
+        } @else {<a class="go" [routerLink]="links()[0]!.route" [queryParams]="links()[0]!.params">Workspace ›</a>}
+      </div>
+    </div>
+    <nav id="journey-steps" [hidden]="!expanded()" aria-label="Workflow steps">
+      @for(step of links();track step.path){
+        <a [routerLink]="step.route" [queryParams]="step.params" [attr.aria-current]="$index===a.index?'step':null" (click)="expanded.set(false)">
+          <b>{{$index+1}} · {{step.label}}</b><span>{{step.state}}</span>
+        </a>
+      }
+    </nav>
+    @if(a.index===0 && x?.brief;as brief){
+      <details class="brief" open>
+        <summary>Exercise brief · {{brief.title}}</summary>
+        <div class="brief-overview">
+          <div>
+            <p>{{brief.description}}</p>
+            <p><strong>Objective</strong> {{brief.objective}} · {{brief.deadline_minutes}} minute deadline</p>
+            <p><strong>Instructions</strong> {{brief.instructions}}</p>
+          </div>
+          <div class="resources">
+            <p><strong>Resources</strong> {{brief.teams}} {{brief.teams===1?'team':'teams'}} ·
+              {{brief.vehicles}} {{brief.vehicles===1?'vehicle':'vehicles'}} · {{brief.supplies}} supplies · {{brief.staff_limit}} concurrent staff</p>
+            <p><strong>Conditions</strong> {{brief.weather}} · {{brief.places.join(' · ')}}</p>
+          </div>
+        </div>
+        <details class="instructions">
+          <summary>Step-by-step guide · {{brief.activities.length}} activities · {{brief.events.length}} scripted events</summary>
+          <div class="brief-overview">
+            <ol>
+              @for(step of links().slice(1);track step.path){
+                <li>
+                  <a [routerLink]="step.route" [queryParams]="step.params">{{step.label}}</a>
+                  @switch(step.path){
+                    @case('picture'){
+                      @if(canFeed()){Start the exercise feed with pauses on.}
+                      Check the first reports against the scripted events and confirm the available teams and vehicles.
+                    }
+                    @case('baselines'){
+                      @if(canCapture()){Save a baseline with the reports and assumptions you used.}
+                      @else{Find the planner’s saved baseline and read its assumptions.}
+                    }
+                    @case('options'){
+                      Check Current plan and Additional staff against the same {{brief.staff_limit}}-person limit.
+                    }
+                    @case('runs'){
+                      @if(canRun()){Run both staffing plans from that baseline.}
+                      @else{Inspect the completed runs from that baseline.}
+                      Check each activity in the saved timeline. The generated uncertainty study allows up to
+                      {{brief.delay_minutes}} minutes of delay.
+                    }
+                    @case('comparisons'){
+                      Compare completion against the {{brief.deadline_minutes}}-minute deadline, then compare effort.
+                    }
+                    @case('decisions'){
+                      An independent decision owner reviews the evidence and records a choice.
+                    }
+                    @case('review'){
+                      Compare the approved projection with the recorded exercise observations. Explain any difference.
+                    }
+                  }
+                </li>
+              }
+            </ol>
+            <div class="resources">
+              <strong>Activities</strong>
+              <ol>@for(activity of brief.activities; track $index){<li>{{activity}}</li>}</ol>
+              <strong>Scripted events</strong>
+              <ul>@for(event of brief.events; track $index){<li>{{event}}</li>}</ul>
+              <p>These are part of the saved brief. Check the exercise feed for recorded progress.</p>
+            </div>
+          </div>
+        </details>
+      </details>
+    } @else if(a.index===0 && x?.brief_unavailable){
+      <p role="status">The saved exercise brief could not be verified. Check the installed exercise content.</p>
+    }
+  </section>
+}

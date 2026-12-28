@@ -2,10 +2,15 @@
 
 from aimi.dt.yard import digest
 
-PINNED = {
+LEGACY = {
     "EX-AIR-01": "be4d5edbc208b08e5df4b2292015b8949603d3b1d55dd38c9d980de14f3f6cb6",
     "EX-PORT-01": "6783d282dc1b3595a92a14e574aba9f703b96b8fd2d226ab40e70156b6909751",
 }
+PINNED = {
+    "EX-AIR-01": "318e6e0e1551d66a309cc06b36aeda7e1dfd81452fab1344ab8cb38e7449ccbc",
+    "EX-PORT-01": "736f8b8c764fd831ea6ddff05b198b02daecfba15d644af2f8efa4e90edd594b",
+}
+BY_VERSION = {"1.0.0": LEGACY, "1.1.0": PINNED}
 APPROVED_SERVICE = {
     "name": "Service crew of four",
     "activities": [
@@ -29,10 +34,12 @@ def validate_training(scene, content, manifest):
     """
     package = {**content, "scene": scene}
     code = package["exercise"]["code"]
+    revision = package["exercise"]["version"]
+    accepted = BY_VERSION.get(revision, {})
     if (
         manifest["format_version"] != "2.4"
         or set(manifest["files"]) != {name + ".json" for name in package}
-        or code not in PINNED
-        or digest(package) != PINNED[code]
+        or code not in accepted
+        or digest(package) != accepted[code]
     ):
         raise ValueError("Unrecognised local training package or revision.")

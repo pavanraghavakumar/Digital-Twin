@@ -3,6 +3,9 @@
   <mat-dialog-content>
     <app-query-status [view]="preview" label="evidence"/>
     <div class="plan-stack">
+      @if(revision){
+        <p class="notice">Revising {{revision.name}} with the current exercise picture. Only still-active assumptions are preselected. Reconfirm each live input below. Earlier runs and approvals stay frozen.</p>
+      }
       <label>Baseline name
         <input formControlName="name" maxlength="120" autocomplete="off" required/>
         <app-field-error name="name" [control]="form.controls.name" [problem]="submit.problem()"
@@ -25,9 +28,48 @@
             </label>
           } @empty {<p>No active assumptions.</p>}
         </fieldset>
-        @if(!validSelection()){
+        @if(!validAssumptions()){
           <div class="warning">A selected assumption changed. Review the current list.
             <button type="button" (click)="include.setValue([])">Clear selection</button></div>
+        }
+        @if(mappings.problem()){
+          <app-query-status [view]="mappings" label="live availability"/>
+          <p class="warning">Only exercise evidence can be captured while the live directory is unavailable.</p>
+        } @else if(mappings.interrupted()){
+          <p class="warning" role="status">Reconnecting. Live selections require an up-to-date directory.</p>
+        } @else if(!mappings.value()){
+          <p class="secondary" role="status">Checking for linked availability…</p>
+        }
+        @if(mappings.value();as directory){
+          @if(directory.items.length || directory.detached.length){
+            <fieldset>
+              <legend>Availability from Live records</legend>
+              <p>Select a verified status to use in simulations. Recorded fields and earlier baselines stay unchanged.</p>
+              @for(ref of directory.detached;track ref){
+                <p class="warning">{{ref}} · Earlier mapping removed. The exercise value will be used.</p>
+              }
+              @for(row of directory.items;track row.exercise_ref){
+                <label class="check">
+                  <input type="checkbox" [checked]="selected(row)" [disabled]="!!row.blocked"
+                    [attr.aria-label]="'Use '+row.exercise_ref+' from Live records'" (change)="toggleInput(row)"/>
+                  <span>{{row.exercise_ref}} · {{row.business_key}} from {{row.source}}
+                    <span class="secondary">
+                      @if(row.captured){Previous {{row.captured|label}} → }
+                      @if(row.status;as status){Proposed {{status.value|label}} · {{status.freshness|label}} · Confidence {{status.confidence}}/100 · Quality {{status.quality}}/100 · Observed {{status.observed_at}}}
+                    </span>
+                    @if(row.blocked){<span class="warning">{{row.blocked}}</span>}
+                  </span>
+                </label>
+              }
+            </fieldset>
+          }
+        }
+        @if(!currentBusiness()){
+          <p class="warning" role="alert">A selected live value changed. Review the new status before continuing.
+            <button type="button" (click)="business.set([]);confirmed.set(false)">Clear live choices</button></p>
+        }
+        @if(assumptionConflict()){
+          <p class="warning" role="alert">Select one availability for each record. Clear either the assumption or the live value.</p>
         }
         @if(confirmed()) {
           <section class="notice" role="status">
@@ -35,6 +77,12 @@
             <p>{{data.record_count}} records · {{data.gaps.length}} gaps · {{include.value.length}} included · {{data.assumptions.length-include.value.length}} excluded</p>
             @for(item of data.assumptions;track item.id){
               <div>{{include.value.includes(item.id)?'Included':'Excluded'}} · {{item.exercise_ref}} · {{item.value | label}}</div>
+            }
+            @for(link of business();track link.exercise_ref){
+              <p>Freeze {{link.exercise_ref}} as {{link.status?.value|label}} from {{link.source}} · {{link.business_key}}</p>
+            }
+            @if(!business().length && (revision || mappings.value()?.items.length)){
+              <p>No live values selected. Only the exercise picture and selected assumptions will be frozen.</p>
             }
             <p>This freezes the recorded fields and any selected overrides.</p>
           </section>

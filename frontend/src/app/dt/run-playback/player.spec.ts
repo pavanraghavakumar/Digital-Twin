@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DtStreamService } from '../../core/stream';
 import { DtSimulationService } from '../runs/service';
@@ -8,7 +8,7 @@ import { RunPlaybackComponent } from './player';
 
 const iso=(minute:number)=>new Date(Date.UTC(2026,11,25,9,minute)).toISOString();
 
-function replay(){
+function replay(area=false){
   vi.stubGlobal('matchMedia',()=>({matches:false}));
   vi.stubGlobal('requestAnimationFrame',()=>1);
   vi.stubGlobal('cancelAnimationFrame',vi.fn());
@@ -16,12 +16,13 @@ function replay(){
   const playback=vi.fn((id:string)=>of({
     id,status:'succeeded',conditions:{},baseline_xt:iso(0),horizon_xt:iso(30),deadline_xt:iso(25),
     completion_xt:iso(20),staff_min:40,assumptions:[],failure_reasons:[],
-    activities:[{activity_code:'CHECK',binding:id==='mapped'?'HALL':null,staff:2,staff_min:40,
+    artwork_available:area,run_generation:'generation',generation:'generation',baseline_id:'baseline',
+    activities:[{activity_code:'CHECK',binding:id==='mapped'?(area?'LIFT-L1':'HALL'):null,staff:2,staff_min:40,
       status:'completed',start_xt:iso(0),end_xt:iso(20)}],
   }));
   TestBed.configureTestingModule({providers:[
     {provide:MAT_DIALOG_DATA,useValue:{id:'mapped',choices:['mapped','unmapped']}},
-    {provide:DtSimulationService,useValue:{playback}},
+    {provide:DtSimulationService,useValue:{playback,baseline:()=>NEVER}},
     {provide:DtStreamService,useValue:null},
   ]});
   const fixture=TestBed.createComponent(RunPlaybackComponent);
@@ -33,6 +34,14 @@ function replay(){
 
 describe('Saved station diagram recovery',()=>{
   afterEach(()=>{vi.restoreAllMocks();vi.unstubAllGlobals();});
+
+  it('opens an area replay before the saved baseline arrives without reading unbound scene inputs',()=>{
+    const {fixture,player,host}=replay(true);
+    fixture.detectChanges();
+    expect(host.querySelector('app-exercise-replay')?.textContent).toContain('Checking the saved locations');
+    expect(player.savedMap()).toEqual([]);
+    expect(host.querySelector('.readout')?.textContent).toContain('0 / 1');
+  });
 
   it('pauses on context loss and retries in a fresh low-detail canvas at the selected instant',async()=>{
     const {fixture,player,host,canvas,context,playback}=replay();
@@ -76,5 +85,40 @@ describe('Saved station diagram recovery',()=>{
     expect(host.querySelector('.station-recovery')).toBeNull();
     expect(host.querySelector('.screen')?.textContent).toContain('No station bindings available');
     expect(canvas()).toBeNull();
+  });
+
+  it('jumps to saved milestones and keeps playback controls, map, stats and alternatives aligned without 3D',()=>{
+    const {fixture,player,host,canvas}=replay();
+    canvas()!.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
+    fixture.detectChanges();
+    const events=Array.from(host.querySelectorAll<HTMLButtonElement>('app-replay-timeline ol button'));
+    const complete=events.find(b=>b.textContent?.includes('Completed'))!;
+    complete.click();
+    fixture.detectChanges();
+    expect(complete.getAttribute('aria-current')).toBe('time');
+    expect(host.querySelector('.count')?.textContent).toContain('09:20:00');
+    expect(host.querySelector('.stations')?.textContent).toContain('HALL · Complete · 100%');
+    expect(host.querySelector('.readout dd')?.textContent).toContain('1 / 1');
+    expect(host.querySelectorAll('.pair>div')).toHaveLength(2);
+    player.change('unmapped');
+    fixture.detectChanges();
+    expect(player.window()!.clock.position).toBe(20);
+    expect(player.peerId()).toBe('mapped');
+    host.querySelector<HTMLButtonElement>('.track')!.click();
+    fixture.detectChanges();
+    expect(host.querySelector('.count')?.textContent).toContain('09:00:00');
+    expect(host.querySelector('.readout dd')?.textContent).toContain('0 / 1');
+    expect(player.stats()).toMatchObject({working:1,assigned:2});
+  });
+
+  it('reports a denied full-screen request without disturbing playback time',async()=>{
+    const {fixture,player,host}=replay();
+    player.seek(8);
+    host.requestFullscreen=vi.fn().mockRejectedValue(new Error('Unsupported'));
+    await player.toggleScreen();
+    fixture.detectChanges();
+    expect(player.fullscreen()).toBe(false);
+    expect(host.querySelector('mat-dialog-actions')?.textContent).toContain('Full screen is unavailable');
+    expect(player.window()!.clock.position).toBe(8);
   });
 });

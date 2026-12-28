@@ -728,7 +728,10 @@ def port(place):
     )
 
 
-def package(is_air):
+def package(is_air, *, version="1.1.0"):
+    if version not in {"1.0.0", "1.1.0"}:
+        raise ValueError("Unknown training revision")
+    readiness = version == "1.1.0"
     name, code, area, scene_id, clock, ref, domain, task = (
         ("Cloud Field", "EX-AIR-01", "CLOUD", "cloud-field", 14, "POST-01", "air", "CHECK")
         if is_air
@@ -746,6 +749,19 @@ def package(is_air):
     families = {}
 
     def place(key, m, label, xy, steps=None, *, tint="#648b91"):
+        if readiness:
+            label = {
+                "POST-01": "Reporting post · airbase duty desk",
+                "APRON": "Airbase service apron",
+                "HANGAR-1": "Hangar 1 · aircrew training",
+                "HANGAR-2": "Hangar 2 · transport support",
+                "TOWER": "Airbase control tower",
+                "BERTH-01": "Service berth · naval support",
+                "OFFICE": "Naval duty office",
+                "STORE": "Fleet stores warehouse",
+                "SUPPORT": "Fleet support ship",
+                "DOCK": "Naval maintenance dock",
+            }.get(key, label)
         if m not in families:
             families[m] = model(m)
         fam = families[m]
@@ -799,15 +815,16 @@ def package(is_air):
     (air if is_air else port)(place)
     for f in families.values():
         f["sha256"] = digest(f)
+    title = ("Cloud Field airbase readiness" if is_air else "Blue Quay naval support") if readiness else name
     scene = dict(
         **ORIGIN,
         id=scene_id,
         exercise=code,
-        name=name,
+        name=title,
         area=area,
         domain=domain,
         units="metres",
-        version="1.0.0",
+        version=version,
         start_xt=stamp(0),
         duration=90,
         scale=30,
@@ -899,6 +916,8 @@ def package(is_air):
             note = at(a, t)["caption"]
             if key == "POST-01":
                 note = "Available · delayed observation" if t else "Available · opening report"
+                if readiness:
+                    note += " · airbase duty desk"
             values = {
                 "status_note": note,
                 "availability": "known_unavailable"
@@ -938,7 +957,7 @@ def package(is_air):
         )
     reports = buckets.pop(0)
     updates = [
-        dict(**ORIGIN, mode="feed", effective_xt=stamp(t), name=f"{name} · {t} s", reports=rows)
+        dict(**ORIGIN, mode="feed", effective_xt=stamp(t), name=f"{title} · {t} s", reports=rows)
         for t, rows in sorted(buckets.items())
     ]
     if not is_air:
@@ -965,13 +984,32 @@ def package(is_air):
             ("DRONE", "Survey aircraft", "drone"),
             ("COMM", "Equipment status only", "communications_status"),
         ]
-    modes = [(1, 2)] if is_air else [(3, 28), (4, 20)]
+    if readiness:
+        sources[0] = ("LOCAL", "Airbase training log" if is_air else "Fleet exercise log", "ground_sensor")
+        sources[1] = ("STF-1", "Aircrew duty register" if is_air else "Naval service register", "staff")
+    modes = ([(1, 2), (1, 1)] if readiness else [(1, 2)]) if is_air else [(3, 28), (4, 20)]
+    objective = "Check a current report" if is_air else "Complete service by 11:25"
+    instructions = {}
+    if readiness:
+        objective = (
+            "Verify the airbase status report by 14:10"
+            if is_air
+            else "Complete naval support service by 11:25"
+        )
+        instructions = dict(
+            instructions=(
+                "Advance the airbase exercise through 14:07. Capture the stale reporting post, then capture a new baseline after the duty desk update at 14:08. Compare the standard and rapid checks against the same deadline. The flight scene is illustrative."
+                if is_air
+                else "Capture the service berth at 11:00. Compare three and four naval support staff against the 11:25 deadline and 90 staff-minute limit. An independent owner can approve a plan. Compare the four-person service receipt with the projection."
+            )
+        )
     return {
         "exercise": dict(
             **ORIGIN,
             code=code,
-            name=name,
-            version="1.0.0",
+            name=title,
+            version=version,
+            **instructions,
             clock_xt=stamp(0),
             scenario_seed=16 if is_air else 17,
             context="air_defence" if is_air else "fleet_maritime",
@@ -1003,7 +1041,9 @@ def package(is_air):
         "activities": [
             dict(
                 code=task,
-                name="Reporting check" if is_air else "Service visit",
+                name=("Airbase reporting check" if is_air else "Naval berth service")
+                if readiness
+                else ("Reporting check" if is_air else "Service visit"),
                 modes=[dict(staff=s, duration_min=d) for s, d in modes],
                 predecessors=[],
                 required_refs=[ref],
@@ -1013,7 +1053,7 @@ def package(is_air):
         ],
         "objectives": [
             dict(
-                name="Check a current report" if is_air else "Complete service by 11:25",
+                name=objective,
                 completion=[task],
                 deadline_xt=stamp(20 if is_air else 50),
                 max_staff_min=2 if is_air else 90,
@@ -1022,7 +1062,7 @@ def package(is_air):
         ],
         "options": [
             dict(
-                name="Reporting check" if is_air else f"Service crew of {s}",
+                name=("Rapid duty check" if i else "Reporting check") if is_air else f"Service crew of {s}",
                 is_reference=i == 0,
                 plan=[dict(code=task, staff=s, duration_min=d, predecessors=[])],
             )

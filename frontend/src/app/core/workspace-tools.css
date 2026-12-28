@@ -16,7 +16,7 @@
   padding:2px 6px; border-radius:5px; border:1px solid #d7e0e9; font:500 12px/1.4 var(--font);
 }
 .search-input button,.heading button,.bell,.mobile-search {
-  min-height:36px; width:36px; padding:0; border-radius:9px; color:#304c65;
+  min-height:40px; width:40px; padding:0; border-radius:9px; color:#304c65;
 }
 .search-input button { position:absolute; right:4px; }
 .mobile-search { display:none; }
@@ -53,7 +53,7 @@
 .heading { padding:3px 0 6px 11px; border-bottom:1px solid var(--line); }
 .heading h2 { margin-right:auto; font-size:18px; }
 .notice-info { justify-content:space-between; min-height:40px; margin:2px 8px; color:var(--muted); font-size:12px; flex-wrap:wrap; }
-.notice-info button { font-size:13px; min-height:34px; padding:4px; }
+.notice-info button { font-size:13px; min-height:40px; padding:4px; }
 .hint { margin:4px; padding:14px 10px; font-size:14px; }
 .caught-up { flex-direction:column; color:var(--muted); text-align:center; gap:10px; }
 .caught-up app-icon { color:#077456; --icon-size:26px; }
@@ -83,7 +83,7 @@
 }
 @media(max-width:420px) {
   :host { gap:2px; }
-  .bell,.mobile-search { width:36px; min-height:38px; --icon-size:19px; }
+  .bell,.mobile-search { width:40px; min-height:40px; --icon-size:19px; }
   .bell { border-color:transparent; }
 }
 @media(forced-colors:active) {

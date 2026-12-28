@@ -38,6 +38,7 @@
           {{x.values?.join(', ') ?? x.value ?? x.low}} @if(x.high!=null){to {{x.high}}} {{x.unit}} @if(x.weights){ · weights {{x.weights.join(', ')}}}</p>}
       </details>
     </section>
+    <app-sample-replay [study]="a" [initialVersion]="origin().version"/>
     @if(inspection();as comparison){
       <section class="panel paper">
         <h2>Inspection sensitivity</h2>
@@ -134,7 +135,7 @@
           @for(reason of c.failure_reasons;track reason){<p>{{reason}}</p>}
           <div class="actions">
             <a [routerLink]="ws.link('runs',c.run_id)" [queryParams]="ws.query">View run</a>
-            @if(c.status==='succeeded'){<app-playback-launcher [id]="c.run_id" [choices]="replayGroups().get(c.case_id) ?? []" [name]="c.name+' '+title(c.option_version_id)"/>}
+            @if(c.status==='succeeded'){<app-playback-launcher [id]="c.run_id" [study]="a" [name]="c.name+' '+title(c.option_version_id)"/>}
             @if(c.retryable&&ws.can('dt.run.execute')){<button class="quiet" [disabled]="submit.busy()||analysis.busy()" (click)="retry(c)">Retry failed case</button>}
           </div>
           <details><summary>{{attemptCount(c.attempts.length)}}</summary>

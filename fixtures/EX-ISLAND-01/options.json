@@ -1,4 +1,4 @@
 [
   {"name":"Current plan","is_reference":true,"plan":[{"code":"LAND","staff":3,"predecessors":[]},{"code":"SORT","staff":2,"predecessors":["LAND"]},{"code":"SAIL","staff":3,"predecessors":["SORT"]},{"code":"CLINIC","staff":2,"predecessors":["SAIL"]}]},
-  {"name":"Shared transfer crew","is_reference":false,"plan":[{"code":"LAND","staff":5,"predecessors":[]},{"code":"SORT","staff":4,"predecessors":["LAND"]},{"code":"SAIL","staff":5,"predecessors":["SORT"]},{"code":"CLINIC","staff":3,"predecessors":["SAIL"]}]}
+  {"name":"Joint inventory review team","is_reference":false,"plan":[{"code":"LAND","staff":5,"predecessors":[]},{"code":"SORT","staff":4,"predecessors":["LAND"]},{"code":"SAIL","staff":5,"predecessors":["SORT"]},{"code":"CLINIC","staff":3,"predecessors":["SAIL"]}]}
 ]

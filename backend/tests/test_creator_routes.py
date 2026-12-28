@@ -16,17 +16,17 @@ SCOPE = dict(scope_id="scope", generation="gen")
 
 def draft():
     return dict(
-        title="Quarry road diversion",
-        description="Synthetic crews reconnect two flood shelters.",
-        objective="Deliver support to both shelters in 75 minutes.",
-        domain="emergency",
+        title="Quarry readiness handover",
+        description="Army training crews check the readiness of two pump workshops.",
+        objective="Verify both equipment registers in 75 minutes.",
+        domain="equipment",
         places=["Willow bank", "Blue hill"],
         teams=3,
         vehicles=2,
         supplies="limited",
         weather="Rain followed by fog",
-        events=["Water rises at the old bridge", "The detour opens"],
-        activities=["Prepare shelter kits", "Deliver support", "Confirm receipt"],
+        events=["Test bench opens late", "The reserve test kit arrives"],
+        activities=["Prepare test kits", "Inspect pumps", "Confirm receipt"],
         deadline_minutes=75,
         staff_limit=6,
         delay_minutes=10,
@@ -82,7 +82,7 @@ def test_creator_local_generation_receipt_is_deduplicated_and_field_constrained(
     client, db, *_ = runtime
     monkeypatch.setenv("AIMI_CREATOR_PROVIDER", "local")
     monkeypatch.setenv("AIMI_CREATOR_HOME", "unavailable-test-model")
-    request = {"description": "Send support to two flood shelters."}
+    request = {"description": "Army equipment readiness at two workshops."}
     assert call(client, "generate", request, 503)["code"] == "MODEL_UNAVAILABLE"
     monkeypatch.setattr(language, "availability", lambda: (True, language.REMOTE))
     assert call(client, "generate", request, 422)["code"] == "EXTERNAL_CONSENT_REQUIRED"
@@ -198,6 +198,20 @@ def test_creator_expired_preview_cannot_grant_access(runtime, monkeypatch):
     assert call(client, "save", body, 409)["code"] == "PREVIEW_CHANGED"
     assert not db.execute("SELECT 1 FROM dt_package WHERE code=?", (body["code"],)).fetchone()
     assert not db.execute("SELECT 1 FROM core_audit_event WHERE action='dt.creator.published'").fetchone()
+
+
+def test_author_cannot_bypass_creator_review_using_ordinary_zip_import(runtime):
+    from aimi.dt.creator.package import compile_package
+
+    client, db, *_ = runtime
+    package = compile_package(language.Draft.model_validate(draft()), "EX-AI-01ABCDEF")
+    result = client.post(
+        "/api/v1/dt/packages",
+        content=package,
+        headers={"Content-Type": "application/zip", "Idempotency-Key": str(uuid4())},
+    )
+    assert result.status_code == 422
+    assert not db.execute("SELECT 1 FROM dt_package WHERE code='EX-AI-01ABCDEF'").fetchone()
 
 
 def test_creator_failed_grant_rolls_back_every_visible_change_and_retry_is_safe(runtime):

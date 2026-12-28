@@ -2,8 +2,8 @@
 
 **SYNTHETIC DATA · DEMONSTRATION** / **FICTIONAL SCENARIO**
 
-Package EX-YARD-01 · 1.0.0 · 53 placements · 30 local families.
-The scene file contains 177,717 bytes. Its SHA-256 digest is `944a46c15856cb9f186f8e569c04ea934cf510f59c1b6f075c2fda81876e799d`.
+Package EX-YARD-01 · 1.1.0 · 53 placements · 30 local families.
+The scene file contains 177,999 bytes. Its SHA-256 digest is `5b15a74eb56384d39e0fe17b8c048b28ec90462ec428744fea5ed39ef372f085`.
 
 The 3D artist role owns all local recipe families. Each is an original local trial with approval pending.
 The scene uses metres in east, north and up order with the origin at each ground pivot. All surfaces use local material colours and no texture maps.

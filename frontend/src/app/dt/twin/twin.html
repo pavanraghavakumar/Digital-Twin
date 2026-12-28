@@ -1,5 +1,6 @@
 @if(stream.status.value();as x){
   @let extended=x.code!=='EX-LANTERN-01';
+  @let scenarioAnalysis=extended || x.package_version==='1.1.0';
   <header class="twin-heading">
     <div>
       <div class="eyebrow">{{x.name}} · Local simulation</div>
@@ -24,7 +25,7 @@
       </div>
       @if(x.feed.not_responding || x.feed.error){<p class="warning" role="status">Check the feed in Site picture before using these reports.</p>}
       <div class="actions">
-        @if(extended){<a [routerLink]="ws.link('information')" [queryParams]="ws.query">View separate business records</a>}
+        @if(extended){<a [routerLink]="ws.link('information')" [queryParams]="{generation:x.generation,forRun:run()?.id}">View separate business records</a>}
         <a [routerLink]="ws.link('picture')" [queryParams]="{generation:x.generation,controls:'open'}">{{ws.can('dt.feed.control')?'View feed controls':'View feed details'}}</a>
       </div>
     </section>
@@ -57,13 +58,16 @@
       </div>
     </section>
 
+    @if(extended){
+      <app-business-bridge class="wide" [baselineId]="baseline()?.id" [runId]="run()?.id"/>
+    }
     <section class="panel paper wide simulation" aria-labelledby="simulation">
       <div class="row">
         <h2 id="simulation"><span class="step">03</span> Simulate and compare</h2>
         <div class="actions">
           <a [routerLink]="ws.link('baselines')" [queryParams]="ws.query">Baselines</a>
           <a [routerLink]="ws.link('runs')" [queryParams]="ws.query">All runs</a>
-          @if(extended){<a [routerLink]="ws.link('analysis')" [queryParams]="ws.query">Scenario analysis</a>}
+          @if(scenarioAnalysis){<a [routerLink]="ws.link('analysis')" [queryParams]="ws.query">Scenario analysis</a>}
         </div>
       </div>
       <app-query-status [view]="evidence" label="saved plans and decisions"/>
@@ -107,7 +111,7 @@
               @if(matches().length>1 && ws.can('dt.run.execute') && ready()){
                 <a class="cta" [routerLink]="ws.link('comparisons')" [queryParams]="{generation:x.generation,run:r.id,match:'plans'}">Compare matching plans</a>
               }
-              @if(extended && ws.can('dt.run.execute')){
+              @if(scenarioAnalysis && ws.can('dt.run.execute')){
                 <a [routerLink]="ws.link('analysis')" [queryParams]="{generation:x.generation,run:r.id,option:r.option_id,version:r.option_version_id,baseline:r.baseline_id}">Rehearse this version</a>
               }
             }
@@ -136,6 +140,9 @@
       }
     </section>
 
+    @if(scenarioAnalysis && run()?.status==='succeeded' && run();as active){
+      <app-auto-study class="wide" [runId]="active.id"/>
+    }
     <section class="panel paper wide approval" aria-labelledby="decision">
       <div class="row">
         <h2 id="decision"><span class="step">04</span> Decide, execute and review</h2>
@@ -146,7 +153,7 @@
       </div>
       @if(evidence.value()){
         @if(run();as r){
-          @if(extended && r.status==='succeeded' && ws.can('dt.run.execute')){
+          @if(scenarioAnalysis && r.status==='succeeded' && ws.can('dt.run.execute')){
             <p><a [routerLink]="ws.link('analysis')" [queryParams]="{generation:x.generation,run:r.id,option:r.option_id,
               version:r.option_version_id,baseline:r.baseline_id,consider:studyVersions(),study:'alternatives'}">Assess alternatives with local AI</a>
               · Review shared cases and the model’s explanation before a human decision.</p>

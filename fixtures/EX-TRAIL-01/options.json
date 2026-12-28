@@ -1,4 +1,4 @@
 [
   {"name":"Current plan","is_reference":true,"plan":[{"code":"SURVEY","staff":2,"predecessors":[]},{"code":"LOAD","staff":2,"predecessors":[]},{"code":"ESCORT","staff":2,"predecessors":["SURVEY","LOAD"]},{"code":"RELEASE","staff":1,"predecessors":["ESCORT"]}]},
-  {"name":"Two road crews","is_reference":false,"plan":[{"code":"SURVEY","staff":4,"predecessors":[]},{"code":"LOAD","staff":3,"predecessors":[]},{"code":"ESCORT","staff":3,"predecessors":["SURVEY","LOAD"]},{"code":"RELEASE","staff":2,"predecessors":["ESCORT"]}]}
+  {"name":"Parallel Army workshop inspections","is_reference":false,"plan":[{"code":"SURVEY","staff":4,"predecessors":[]},{"code":"LOAD","staff":3,"predecessors":[]},{"code":"ESCORT","staff":3,"predecessors":["SURVEY","LOAD"]},{"code":"RELEASE","staff":2,"predecessors":["ESCORT"]}]}
 ]

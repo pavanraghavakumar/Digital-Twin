@@ -101,7 +101,7 @@ async function inspect(page:Page, name:string) {
     await expect(page.locator('.topbar .profile-trigger')).toBeVisible();
     if(name==='exercises') {
       await expect(page.locator('.workspace-title')).toHaveText('Exercise library');
-      await expect(page.locator('.current-exercise')).toContainText('North Hall readiness');
+      await expect(page.locator('.current-exercise')).toContainText('North Hall garrison readiness');
       await expect(page.locator('.current-exercise .selected-exercise')).toHaveText('Selected');
       await expect(page.locator('.current-exercise')).toHaveCSS('border-top-color','rgb(223, 227, 232)');
       const banner=page.locator('.directory-heading');

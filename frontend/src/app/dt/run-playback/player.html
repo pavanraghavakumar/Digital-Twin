@@ -7,6 +7,10 @@
   @if(run();as r){
     <header class="intro">
       <div><app-basis-label basis="projected"/> <strong>{{r.option_name}} · v{{r.version_no}}</strong>
+        @if(sample;as s){
+          <p class="sample">{{s.method==='seeded'?'Monte Carlo':'Shared case'}} · {{s.title}} · Case {{s.cell.case_no}} · {{s.cell.name}}
+            @if(s.rank){ · {{s.rank}} for {{s.plan}} }</p>
+        }
         <p>{{r.baseline_name}} · {{conditions(r)}} · {{r.package_version}}</p></div>
       @if(r.activities.length && r.status==='succeeded'){
         <label class="scene-select">3D scene
@@ -37,14 +41,15 @@
     }
     @if(window();as w){
       @let c=w.clock;
+      @if(r.status==='succeeded'){
       <section class="transport" aria-label="Replay controls">
       <div class="actions">
         <strong class="count">{{now()|xt:true}} EX</strong>
         <button type="button" class="primary" [disabled]="c.position>=c.duration && !c.playing" (click)="c.playing?pause():play()">{{c.playing?'Pause':'Play'}}</button>
-        <button type="button" class="quiet" [disabled]="c.position<=0" (click)="step(-1)">Previous event</button>
-        <button type="button" class="quiet" [disabled]="c.position>=c.duration" (click)="step(1)">Next event</button>
-        <button type="button" class="quiet" (click)="reset()">Reset replay</button>
-        <label>Replay speed<select [value]="c.rate" (change)="speed(+$any($event.target).value)">
+        <button type="button" class="quiet" aria-label="Previous event" [disabled]="c.position<=0" (click)="step(-1)">Previous <span>event</span></button>
+        <button type="button" class="quiet" aria-label="Next event" [disabled]="c.position>=c.duration" (click)="step(1)">Next <span>event</span></button>
+        <button type="button" class="quiet" aria-label="Reset replay" (click)="reset()">Reset <span>replay</span></button>
+        <label><span>Replay speed</span><select aria-label="Replay speed" [value]="c.rate" (change)="speed(+$any($event.target).value)">
           @for(rate of rates;track rate){<option [value]="rate" [selected]="rate===c.rate">{{rate}}×</option>}
         </select></label>
       </div>
@@ -55,8 +60,6 @@
       </section>
       @if(now()<parse(r.baseline_xt)){<p class="warning">Before this run begins.</p>}
       @if(now()>=parse(r.horizon_xt)){<p class="warning">Horizon reached. Showing the last saved state.</p>}
-      @if(r.status!=='succeeded'){<p role="status">Replay unavailable · {{r.status}} · {{r.error_code}}</p>}
-      @else{
         <div class="viewer">
           <div>
             @if(!r.artwork_available){<p class="soft">No pinned artwork. Local illustrations are available.</p>}
@@ -65,7 +68,6 @@
             }@else if(scene();as battle){
               <app-combat-replay [run]="r" [battle]="battle" [rows]="rows()" [at]="now()" (suspended)="pause()"/>
             } @else {
-            <p>Illustrative paths · generic station models. Activity timing comes from the saved projection.</p>
             <div class="screen">
               @if(unavailable()){
                 <div class="station-recovery">
@@ -75,21 +77,52 @@
               }
               @else if(stations().length){<canvas #stage aria-hidden="true"></canvas>}
               @else{<p class="notice">No station bindings available. Follow the projected activity list.</p>}
+              @if(stations().length && !unavailable()){
+                <div class="camera-tools" role="group" aria-label="Station camera">
+                  <button type="button" class="quiet" (click)="station(-1)">Fit all</button>
+                  <button type="button" class="quiet" [disabled]="stationZoom()>=2.5" (click)="zoom(1.25)">Zoom in</button>
+                  <button type="button" class="quiet" [disabled]="stationZoom()<=.75" (click)="zoom(.8)">Zoom out</button>
+                </div>
+              }
               <div class="stations" role="group" aria-label="Station minimap">
+                @for(row of stations();track row.activity.activity_code){
+                  <button type="button" [class.good]="row.finished" [disabled]="unavailable()"
+                    [attr.aria-pressed]="selectedStation()===$index" (click)="station($index)">
+                    <strong>{{row.activity.activity_code}}</strong>
+                    <span>{{row.activity.binding}} · {{row.state}}{{row.started?' · '+row.percent+'%':''}}</span>
+                    <i aria-hidden="true"><b [style.width.%]="row.progress*100"></b></i>
+                  </button>
+                }
                 @for(row of rows();track row.activity.activity_code){
-                  <span [class.good]="row.finished">{{row.activity.binding||row.activity.activity_code}} · {{row.state}}{{row.started?' · '+row.percent+'%':''}}</span>
+                  @if(!row.activity.binding){<span>{{row.activity.activity_code}} · {{row.state}} · Unmapped</span>}
                 }
               </div>
             </div>
+            <p class="scene-caption">Select a station to focus the camera. Paths and models are illustrative.
+              Each station shows up to 12 figures. Projected activities list the full staffing.</p>
             }
           </div>
-          <div><h3>Projected activities</h3>
+          <div class="activity-panel">
+            <h3>Projected activities</h3>
+            <p class="goal"><strong>{{r.objective_name}}</strong> · Deadline {{r.deadline_xt|xt}} EX</p>
+            @let counts=stats();
+            @if(counts.total){
+              <dl class="readout" aria-label="Activity totals at the selected time">
+                <div><dt>Complete</dt><dd>{{counts.complete}} / {{counts.total}}</dd></div>
+                <div><dt>Active</dt><dd>{{counts.working}}</dd></div>
+                <div><dt>Staff active</dt><dd>{{counts.assigned}}</dd></div>
+              </dl>
+              @if(counts.delayed){<p class="warning">{{counts.delayed}} delayed at this time</p>}
+            }
             @if(scene()){
               <p class="scene-caption">Saved activity times drive the models. The terrain and routes are illustrative. This run contains no combat events.</p>
             }
+            @if(areaView() && savedMap().length){
+              <app-activity-map [markers]="savedMap()"/>
+            }
             @for(row of rows();track row.activity.activity_code){
               @let a=row.activity;
-              <article class="phase" [class.done]="row.finished"><strong>{{a.activity_code}} · {{row.state}}</strong>
+              <article class="phase" [class.done]="row.finished" [class.active]="row.state==='In progress'"><strong>{{a.activity_code}} · {{row.state}}</strong>
                 @if(row.remaining!==null){<p>{{row.remaining}} min remaining</p>}
                 <p>{{a.staff}} staff · {{a.staff_min|effort}}</p>
                 <p>{{a.start_xt?(a.start_xt|xt):'No start'}} → {{a.end_xt?(a.end_xt|xt):'No finish'}}</p>
@@ -99,13 +132,56 @@
                   <div class="timeline-rail" role="progressbar" [attr.aria-label]="a.activity_code+' projected progress'" [attr.aria-valuenow]="row.percent"><span class="segment" [style.left.%]="0" [style.width.%]="row.percent"></span></div>
                 }
               </article>
-            }@empty{<p>No saved activity intervals.</p>}
+            }@empty{<p>No saved activity intervals. There is no movement to replay.</p>}
           </div>
         </div>
-      }
-      <p class="notice"><strong>Saved result</strong> · {{r.completion_xt|xt}} · {{margin(r.completion_xt,r.deadline_xt)}} · {{r.staff_min|effort}} · {{r.staff_min|effort:true}}</p>
+        @if(r.activities.length){
+          <app-replay-timeline [run]="r" [rows]="rows()" [now]="now()" [start]="w.start"
+            [end]="w.start+c.duration*60000" (jump)="jump($event)"/>
+        }
+        @if(comparison();as pair){
+          <section class="comparison" aria-label="Compare projections">
+            <div class="actions">
+              <h3>At {{now()|xt:true}} EX</h3>
+              @if(alternatives().length>1){
+                <label>Alongside
+                  <select #other [value]="peerId()" (change)="peerId.set(other.value)">
+                    @for(option of alternatives();track option.id){
+                      <option [value]="option.id" [selected]="option.id===peerId()">{{option.option_name}} · v{{option.version_no}} · {{conditions(option)}}</option>
+                    }
+                  </select>
+                </label>
+              }
+            </div>
+            <div class="pair">
+              @for(item of pair;track item.run.id){
+                @let plan=item.run;
+                <div [class.current]="$first">
+                  <strong>{{plan.option_name}} · v{{plan.version_no}}</strong> · {{conditions(plan)}}
+                  <p>{{item.stats.complete}} of {{item.stats.total}} complete · {{item.stats.working}} active · {{item.stats.assigned}} staff active</p>
+                  <p>Saved finish {{plan.completion_xt?(plan.completion_xt|xt):'unavailable'}} · {{plan.objective_met|objectiveOutcome:true}} · {{plan.staff_min|effort}}</p>
+                  @if(!$first){<button class="quiet" type="button" [disabled]="options.busy()" (click)="change(plan.id)">Show this plan in 3D</button>}
+                </div>
+              }
+            </div>
+          </section>
+        }
+        <p class="notice"><strong>Saved result</strong> · {{r.objective_met|objectiveOutcome:true}} ·
+          {{r.completion_xt?(r.completion_xt|xt):'No saved finish'}} · {{margin(r.completion_xt,r.deadline_xt)}} · {{r.staff_min|effort}} · {{r.staff_min|effort:true}}</p>
+      }@else{<p role="status">Replay unavailable · {{r.status}} · {{r.error_code}}. No calculated projection is available.</p>}
       @for(reason of r.failure_reasons;track $index){<p class="warning">{{reason}}</p>}
+      <details><summary>How to read this replay</summary>
+        <p>Use Play or step between events. Select the time slider and use the arrow keys to move one exercise second.
+          The event log jumps to a saved milestone. Comparison runs share the same clock.</p>
+        <p>Activity timing, the objective and staff totals come from the saved projection. Assigned staff count only tasks in progress.
+          Model paths, scale and terrain illustrate progress. They do not represent recorded movement.</p>
+        @if(sample){<p>This replay uses one realised case. Switch plans to hold its inputs and the exercise time fixed.</p>}
+      </details>
       <details><summary>Projection evidence</summary><p>Run {{r.id}} · baseline {{r.baseline_id}} · option version {{r.option_version_id}}</p>
+        @if(sample;as s){
+          <p>Study {{s.studyId}} · Case set {{s.caseSet}} @if(s.seed!=null){ · Seed {{s.seed}} }</p>
+          <p>Sample {{s.cell.sample_id}}</p>
+        }
         @if(r.case_id){<p>Case {{r.case_id}}</p>}
         @if(r.conditions['injection_id'];as injection){<p>Event {{injection}}</p>}
         <p>Engine {{r.engine_version}} · {{r.result_sha256}}</p>
@@ -114,4 +190,8 @@
     }
   }
 </mat-dialog-content>
-<mat-dialog-actions align="end"><button type="button" mat-dialog-close>Return to results</button></mat-dialog-actions>
+<mat-dialog-actions align="end">
+  @if(screenNotice()){<span role="status">{{screenNotice()}}</span>}
+  <button type="button" class="quiet" (click)="toggleScreen()">{{fullscreen()?'Exit full screen':'Full screen'}}</button>
+  <button type="button" mat-dialog-close>Return to results</button>
+</mat-dialog-actions>

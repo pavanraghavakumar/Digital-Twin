@@ -56,9 +56,12 @@
         </article>
       }
     </section>
+    @if(studyIds().length>1 && studyIds().includes(page.comparison.reference_run_id)){
+      <app-auto-study [runId]="page.comparison.reference_run_id" [runIds]="studyIds()" [autoStart]="ws.can('dt.run.execute') && data.state()==='ready'"/>
+    }
     @if(ws.can('dt.decision.record')){
       @for(key of [id()];track key){
-        <app-decision-form [head]="head()" [runs]="page.runs" [comparison]="page.comparison"
+        <app-decision-form id="review-plan" tabindex="-1" [head]="head()" [runs]="page.runs" [comparison]="page.comparison"
           [ready]="data.state()==='ready'" (reload)="data.refresh()"/>
       }
     }

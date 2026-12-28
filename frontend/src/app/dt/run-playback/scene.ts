@@ -1,7 +1,8 @@
-import { battles, type Battle, type Simulation, type Unit } from '../encounters/battles';
+import { battles, pose, type Battle, type Simulation, type Unit } from '../encounters/battles';
 import type { Activity } from '../runs/service';
 import type { Projection } from './projection';
 import type { Tag } from '../encounters/viewer';
+import type { Site } from '../exercise-scene/locations';
 
 // A projected point can be in frame while its text falls outside the canvas.
 // Keep each label anchored to its own model. Crowded units stay in the legend.
@@ -54,6 +55,60 @@ export function activityScene(battle:Battle,activities:Activity[]):Simulation {
 export function sceneMotion(battle:Battle,rows:Projection[]){
   return rows.map(row=>({time:row.progress*battle.seconds,
     moving:row.state==='In progress' && (row.activity.status!=='incomplete' || row.progress<.99)}));
+}
+
+// Top-down view of the same local model paths used by the renderer. There is
+// deliberately no geographic scale or recorded position implied by this chart.
+export function mapPoint(sim:Simulation,unit:Unit,time:number){
+  const point=pose(sim,unit,time);
+  return {x:160+point.x*2.2,y:78+point.z*1.4};
+}
+
+export function mapPaths(sim:Simulation){
+  return sim.units.map(unit=>Array.from({length:33},(_,i)=>{
+    const p=mapPoint(sim,unit,sim.battle.seconds*i/32);
+    return p.x.toFixed(2)+','+p.y.toFixed(2);
+  }).join(' '));
+}
+
+const shifts=[0,-24,24,-48,48,-72,72];
+const badgeOffsets=shifts.flatMap(dx=>shifts.map(dy=>({dx,dy,distance:Math.hypot(dx,dy)})))
+  .sort((a,b)=>a.distance-b.distance);
+
+interface MapPoint {id:number;x:number;y:number;done:boolean;progress:number;selected:boolean}
+export interface MapMarker extends MapPoint {cx:number;cy:number}
+function placeMarkers(points:MapPoint[]){
+  const markers:MapMarker[]=[];
+  for(const point of points.sort((a,b)=>Number(b.selected)-Number(a.selected))){
+    // Offset only the number badge, never the model or the saved location.
+    for(const {dx,dy} of badgeOffsets){
+      const cx=point.x+dx,cy=point.y+dy;
+      if(cx<11 || cy<11 || cx>309 || cy>145 || markers.some(m=>Math.hypot(m.cx-cx,m.cy-cy)<21))continue;
+      markers.push({...point,cx,cy});
+      break;
+    }
+  }
+  return markers;
+}
+
+export function mapMarkers(sim:Simulation,rows:Projection[],focus:number){
+  const times=sceneMotion(sim.battle,rows);
+  return placeMarkers(sim.units.map(unit=>({
+    ...mapPoint(sim,unit,times[unit.id]!.time),id:unit.id,done:rows[unit.id]!.finished,
+    progress:rows[unit.id]!.progress,selected:unit.id===focus,
+  })));
+}
+
+/** Fit the authorised baseline positions in local metres with north up. */
+export function siteMarkers(sites:Site[],selected:string|null){
+  if(!sites.length)return [];
+  const xs=sites.map(p=>p.x),ys=sites.map(p=>p.y);
+  const west=Math.min(...xs),east=Math.max(...xs),north=Math.max(...ys),south=Math.min(...ys);
+  const scale=Math.min(284/Math.max(1,east-west),120/Math.max(1,north-south));
+  return placeMarkers(sites.map(site=>({
+    id:site.index-1,x:160+(site.x-(east+west)/2)*scale,y:78+((north+south)/2-site.y)*scale,
+    done:site.tone==='ready',progress:site.progress??0,selected:selected===site.key,
+  })));
 }
 
 // Keep the last finished model in view during gaps and after completion.

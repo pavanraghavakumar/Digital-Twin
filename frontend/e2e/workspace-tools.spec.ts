@@ -36,7 +36,7 @@ test('Search uses authorised destinations, selected generation and keyboard navi
   await expect(matches).toBeVisible();
   await expect(matches).not.toContainText('Users');
   await expect(matches).not.toContainText('Audit history');
-  await expect(matches).not.toContainText('Runway recovery');
+  await expect(matches).not.toContainText('Kestrel airbase readiness');
   await field.press('ArrowDown');
   await expect(field).toHaveAttribute('aria-activedescendant','jump-1');
   await field.press('ArrowUp');
@@ -100,7 +100,7 @@ for(const user of ['north-planner','manager','auditor']){
     await expect(alerts).toBeInViewport({ratio:1});
     const read=alerts.getByRole('button',{name:'Mark all as read'});
     if(operator){
-      await expect(alerts.getByRole('link',{name:/North Hall readiness/})).toContainText('unreported');
+      await expect(alerts.getByRole('link',{name:/North Hall garrison readiness/})).toContainText('unreported');
       await expect(bell(page)).toHaveAccessibleDescription('1 unread');
     }
     if(await read.count()){
@@ -124,7 +124,7 @@ test('An interrupted notification refresh preserves the last review and recovers
   await bell(page).click();
   const alerts=popup(page);
   await expect(alerts.getByRole('status')).toContainText('Refresh failed');
-  const review=alerts.getByRole('link',{name:/North Hall readiness/});
+  const review=alerts.getByRole('link',{name:/North Hall garrison readiness/});
   await expect(review).toBeVisible();
   await alerts.getByRole('button',{name:'Refresh notifications'}).click();
   await expect(alerts.getByRole('status')).toContainText('Checked');

@@ -5,12 +5,12 @@ import type { Exercise, Management } from '../dt/api';
 import { activity } from '../dt/exercises/activity';
 
 // Keep only navigation fields and a short review summary, never the raw feed.
-type Entry = Pick<Exercise, 'id' | 'name' | 'code' | 'generation' | 'status' | 'views'> & {review:string};
+type Entry = Pick<Exercise, 'id' | 'name' | 'code' | 'generation' | 'status' | 'views' | 'package_version'> & {review:string};
 function entry(row:Exercise): Entry {
-  const {id, name, code, generation, status, views} = row;
+  const {id, name, code, generation, status, views, package_version} = row;
   const {alert, state, review, stale, unreported} = activity(row);
   const reason = [alert && state, stale && stale+' stale', unreported && unreported+' unreported'].filter(Boolean).join(' · ');
-  return {id, name, code, generation, status, views, review:review ? reason || 'Report counts unavailable' : ''};
+  return {id, name, code, generation, status, views, package_version, review:review ? reason || 'Report counts unavailable' : ''};
 }
 
 export const exercisePages = ([
@@ -34,6 +34,7 @@ type Page = typeof exercisePages[number];
 function supports(row: Entry, page: Page) {
   if (page.path === 'training_areas') return row.views.includes('training_areas');
   if (page.path === 'geography') return row.views.includes('geography') && !row.views.includes('training_areas');
+  if (page.path === 'analysis' && row.code === 'EX-LANTERN-01' && row.package_version === '1.1.0') return true;
   return row.code !== 'EX-LANTERN-01' || !['analysis','adversary','information'].includes(page.path);
 }
 

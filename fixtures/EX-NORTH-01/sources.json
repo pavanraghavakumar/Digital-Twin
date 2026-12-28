@@ -1,17 +1,17 @@
 [
   {
     "code": "SEN-1",
-    "name": "Sensor status",
+    "name": "Garrison status register",
     "source_type": "sensor_status"
   },
   {
     "code": "AER-1",
-    "name": "Aerial annotation",
+    "name": "Prepared garrison site annotation",
     "source_type": "aerial_annotation"
   },
   {
     "code": "STF-1",
-    "name": "Staff report",
+    "name": "Garrison staff report",
     "source_type": "staff"
   }
 ]

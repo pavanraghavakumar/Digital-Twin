@@ -16,7 +16,13 @@ export async function openAssignedExercises(page:Page) {
 // The sidebar is shared by the desktop rail and the mobile navigation drawer.
 export async function exerciseLink(page:Page, label:string) {
   const open=page.getByRole('button',{name:'Open navigation',exact:true});
-  if(await open.isVisible())await open.click();
+  // A resize dispatches the media-query event before Angular has necessarily
+  // swapped the drawer for the rail. Wait for the current layout to settle.
+  if(await page.evaluate(()=>matchMedia('(max-width: 960px)').matches)){
+    if(!await page.locator('dialog#sidebar[open]').count())await open.click();
+  }else{
+    await expect(page.locator('aside#sidebar')).toBeVisible();
+  }
   const destination=page.locator('nav.areas').getByRole('link',{name:label+' ·'});
   await expect(destination).toBeVisible();
   return destination;

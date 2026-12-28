@@ -512,10 +512,10 @@ def test_all_operations(tmp_path, role):
             body={"description": "A readiness drill", "section": "missing"},
         )
         intent = dict(
-            title="Community exercise",
+            title="Army readiness exercise",
             domain="land",
             objective="Deliver before the deadline",
-            description="Synthetic medical deliveries",
+            description="Synthetic military training support",
             places=["Hilltop"],
             teams=3,
             vehicles=2,

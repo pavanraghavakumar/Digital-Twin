@@ -389,7 +389,7 @@ test('metadata-only administration verifies local imports, archives and global r
   await link(page,'Settings').click();
   await link(page,'Demo management').click();
   const north=page.locator('.exercise-row').filter({hasText:'EX-NORTH-01'});
-  await expect(north).toContainText('North Hall readiness');
+  await expect(north).toContainText('North Hall garrison readiness');
   const original=await north.locator('dt').textContent();
   await expect(link(page,'Open picture')).toHaveCount(0);
   await north.getByRole('button',{name:'Feed controls'}).click();
@@ -428,9 +428,9 @@ test('metadata-only administration verifies local imports, archives and global r
   await send.click();
   await expect(page.getByText(/Published EX-VERIFY-01/)).toBeVisible();
   await expect(page.locator('.exercise-row').filter({hasText:'EX-VERIFY-01'})).toContainText('Verification exercise');
-  await page.getByLabel('Archive scope').selectOption({label:'North Hall readiness'});
+  await page.getByLabel('Archive scope').selectOption({label:'North Hall garrison readiness'});
   await button(page,'Create archive').click();
-  await expect(page.getByText(/Verified archive .*North Hall readiness/)).toBeVisible({timeout:30_000});
+  await expect(page.getByText(/Verified archive .*North Hall garrison readiness/)).toBeVisible({timeout:30_000});
   await captureScreen(page,'archive-recovery');
   await page.route('**/archives/*/verify',route=>route.fulfill({status:507,json:{data_origin:'synthetic',
     code:'INSUFFICIENT_STORAGE',required_bytes:9999,errors:[{field:'assets/example',message:'Dependency unavailable'}]}}),{times:1});
@@ -441,15 +441,15 @@ test('metadata-only administration verifies local imports, archives and global r
   await button(page,'Verify').first().click();
   await expect(page.getByText(/Verified .* files\./)).toBeVisible();
   await button(page,'Preview restore').first().click();
-  await expect(page.locator('.preview')).toContainText('North Hall readiness');
+  await expect(page.locator('.preview')).toContainText('North Hall garrison readiness');
   await button(page,'Review restore').click();
-  await expect(dialog).toContainText('North Hall readiness');
+  await expect(dialog).toContainText('North Hall garrison readiness');
   await button(page,'Cancel').click();
   await button(page,'Cancel preview').click();
   let writes=0;
   page.on('request',req=>{if (req.url().endsWith('/demo/reset')) writes++;});
   await button(page,'Reset entire demo').click();
-  await expect(dialog).toContainText('North Hall readiness');
+  await expect(dialog).toContainText('North Hall garrison readiness');
   await expect(dialog).toContainText('Verification exercise');
   await expect(dialog).toContainText('ends all sessions');
   await button(page,'Cancel').click();

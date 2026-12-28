@@ -1,10 +1,15 @@
 @if(api.active()){
+<app-journey-bar/>
 <div class="plan-stack">
   <header class="wide-link intro">
     <div class="live-intro">
       <a class="text-link" routerLink="/dt/exercises">All exercises</a>
       <h1>Live records</h1>
       <p>View authorised reports and their positions. Times are shown in UTC.</p>
+      <div class="actions">
+        <a [routerLink]="api.ws.link('picture')" [queryParams]="api.ws.query">Return to site picture</a>
+        <a [routerLink]="api.ws.link('baselines')" [queryParams]="api.ws.query">Review baselines</a>
+      </div>
     </div>
     <div class="live-actions">
       <strong class="info-stream" [attr.data-live]="channel.state()==='live' && !view.problem()" role="status">

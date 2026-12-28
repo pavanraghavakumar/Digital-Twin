@@ -21,6 +21,7 @@ import { PlaybackLauncherComponent } from '../run-playback/launcher';
 import { BasisLabelComponent } from '../../shared/primitives';
 import { DepthBarComponent } from '../../shared/depth-bar';
 import { DistributionComponent } from './distribution';
+import { SampleReplayComponent } from './sample-replay';
 import { describeSuggestion } from './suggestion';
 import { casePage, inspectionStudy, needsResults, statusOf } from './evidence';
 
@@ -96,7 +97,7 @@ export function visibleCells<T extends Pick<Cell,'name'|'sample_id'|'case_no'|'s
   selector:'app-analysis',host:{class:'planning'},
   imports:[FormsModule,RouterLink,DatePipe,DecimalPipe,KeyValuePipe,PercentPipe,LabelPipe,ObjectiveOutcomePipe,XtPipe,
     QueryStatusComponent,SubmitProblemComponent,RunInputsComponent,PlaybackLauncherComponent,BasisLabelComponent,
-    DepthBarComponent,DistributionComponent],
+    DepthBarComponent,DistributionComponent,SampleReplayComponent],
   templateUrl:'./analysis.html',styleUrl:'./analysis.css',
 })
 export class AnalysisPageComponent {
@@ -199,16 +200,6 @@ export class AnalysisPageComponent {
   readonly statusOf=statusOf;
   readonly margin=margin;
   readonly cases=computed(()=>this.analysis.value()?.cells??[]);
-  readonly replayGroups=computed(()=>{
-    const groups=new Map<string,string[]>();
-    for(const row of this.cases()){
-      if(row.status!=='succeeded')continue;
-      const ids=groups.get(row.case_id)??[];
-      ids.push(row.run_id);
-      groups.set(row.case_id,ids);
-    }
-    return groups;
-  });
   readonly eventChoices=computed(()=>{
     const r=this.rehearsal.value();
     if(!r?.comparable)return [];

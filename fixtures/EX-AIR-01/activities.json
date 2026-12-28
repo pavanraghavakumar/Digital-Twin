@@ -1,1 +1,1 @@
-[{"code":"CHECK","name":"Reporting check","modes":[{"staff":1,"duration_min":2}],"predecessors":[],"required_refs":["POST-01"],"accepts_limited":false,"binding":"POST-01"}]
+[{"code":"CHECK","name":"Airbase reporting check","modes":[{"staff":1,"duration_min":2},{"staff":1,"duration_min":1}],"predecessors":[],"required_refs":["POST-01"],"accepts_limited":false,"binding":"POST-01"}]

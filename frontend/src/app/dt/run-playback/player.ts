@@ -2,18 +2,23 @@ import { Component, DestroyRef, ElementRef, computed, effect, inject, linkedSign
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { EMPTY, catchError, from, map, mergeMap, throwError, toArray } from 'rxjs';
 import { BasisLabelComponent, EffortPipe, SyntheticBannerComponent } from '../../shared/primitives';
+import { InvalidPayload } from '../../core/identity';
 import { XtPipe } from '../api';
 import { speeds } from '../geography/playback';
 import { QueryStatusComponent, View, margin } from '../planning/state';
 import { DtSimulationService } from '../runs/service';
 import type { Run } from '../runs/service';
 import type { RunSelection } from './launcher';
-import { replayClock, project, type ReplayCursor } from './projection';
+import { activityStats, replayClock, rowsAt, type ReplayCursor } from './projection';
+import { matchesSample } from './sample';
+import { ReplayTimelineComponent } from './timeline';
+import { ObjectiveOutcomePipe } from '../runs/objective';
 import type { ProjectedStage } from './stage';
 import { battles } from '../encounters/battles';
 import { CombatReplayComponent } from './combat-scene';
-import { defaultScene } from './scene';
-import { landscapes, runLandscape } from '../exercise-scene/locations';
+import { defaultScene, siteMarkers } from './scene';
+import { ActivityMapComponent } from './activity-map';
+import { landscapes, runLandscape, sameBaseline } from '../exercise-scene/locations';
 import { ExerciseReplay } from '../exercise-scene/replay';
 
 /** Use only changes frozen with the projection, never the current event catalogue. */
@@ -41,93 +46,35 @@ export function replayConditions(run:Pick<Run,'conditions'|'case_id'>){
 }
 
 @Component({
-  selector:'app-run-playback',host:{class:'planning'},
-  imports:[MatDialogModule,XtPipe,EffortPipe,SyntheticBannerComponent,BasisLabelComponent,QueryStatusComponent,CombatReplayComponent,ExerciseReplay],
+  selector:'app-run-playback',host:{class:'planning','(document:fullscreenchange)':'syncFullscreen()'},
+  imports:[MatDialogModule,XtPipe,EffortPipe,SyntheticBannerComponent,BasisLabelComponent,QueryStatusComponent,
+    CombatReplayComponent,ExerciseReplay,ReplayTimelineComponent,ObjectiveOutcomePipe,ActivityMapComponent],
   templateUrl:'./player.html',
-  styles:`
-    :host {display:flex;flex-direction:column;height:100%;max-height:98dvh;min-height:0}
-    :host .playback-body.mat-mdc-dialog-content {max-height:none;min-height:0;flex:1;padding-top:0}
-    .replay-title {display:flex;align-items:center;justify-content:space-between;gap:4px 14px;padding:12px 24px;border-bottom:1px solid var(--line);background:linear-gradient(110deg,#0f3859,#041c33)}
-    .replay-title h2[mat-dialog-title] {margin:0;padding:0;line-height:1.25;font-size:1.25rem}
-    .replay-title h2[mat-dialog-title]::before {display:none}
-    .playback-body .intro {margin:12px 0;display:flex;align-items:center;gap:8px 18px;justify-content:space-between}
-    .playback-body .intro p {margin:3px 0 0}
-    .playback-body .intro label {display:flex;align-items:center;gap:8px;font-size:.88rem}
-    .playback-body .intro select {width:auto;max-width:100%;margin:0}
-    :host .mat-mdc-dialog-actions {min-height:0;padding-block:6px}
-    .intro>*,.actions>*,.viewer>* {min-width:0;max-width:100%}
-    .intro select {width:100%;max-width:100%}
-    .transport {background:#061b32;border:1px solid #315069;border-radius:12px;padding:12px 16px;margin-bottom:16px}
-    .transport .actions {gap:6px 10px}
-    .transport .count {font-family:var(--mono);letter-spacing:.01em;margin-inline-end:auto}
-    .transport button.primary,.transport button.primary:enabled:hover {min-width:76px;background:#75e8f7;color:#06213a;border-color:#75e8f7}
-    .transport button.primary:enabled:hover {background:#b8f9ff}
-    .transport button.quiet {background:var(--surface);border-color:var(--line);color:#ddf0ff}
-    .transport button.quiet:enabled:hover {background:var(--selected);border-color:var(--selected-line)}
-    .transport input[type=range]{accent-color:var(--ice);cursor:pointer}
-    .transport label {display:flex;align-items:center;gap:8px}
-    .transport select {margin:0;min-inline-size:74px}
-    .transport .bar-labels {font-variant-numeric:tabular-nums}
-    .phase p {font-size:14px;color:var(--muted);margin-block:3px}
-    .phase p.warning {color:var(--amber)}
-    .phase.done strong {color:var(--aqua)}
-    .phase .timeline-rail {height:12px;margin-bottom:2px}
-    .phase .timeline-rail .segment {top:3px;bottom:3px}
-    .phase.done .timeline-rail .segment {background:var(--aqua)}
-    .viewer {display:grid;grid-template-columns:minmax(0,2.25fr) minmax(278px,1fr);gap:20px}
-    .viewer h3{margin-top:0}
-    .scene-select {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.9rem}
-    .scene-select select {width:auto;max-width:100%;margin:0}
-    .scene-caption {font-size:.875rem;color:var(--muted);margin:8px 0;line-height:1.45}
-    .screen {--stage-height:clamp(185px,34vh,390px);background:#091828;border-radius:10px;border:1px solid var(--line);overflow:hidden}
-    canvas {display:block;width:100%;height:var(--stage-height)}
-    .station-recovery {display:grid;align-content:center;justify-items:center;gap:12px;text-align:center;padding:12px;min-height:var(--stage-height)}
-    .station-recovery p {margin:0;max-width:38ch}
-    .stations {display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-around;padding:.6rem;font-size:.85rem;color:var(--blue)}
-    .stations span {display:inline-grid;text-align:center;gap:2px;font-variant-numeric:tabular-nums}
-    .stations span::before{content:"";border-top:3px solid currentColor}
-    .phase {border-left:3px solid var(--blue);padding:8px 12px;margin-bottom:.75rem;border-radius:0 9px 9px 0;background:#123451}
-    .done {border-color:var(--aqua)}
-    .count {font-size:1.25rem;font-variant-numeric:tabular-nums;color:var(--blue)}
-    @media(max-width:760px){
-      .replay-title {flex-wrap:wrap;padding:8px 14px}
-      .replay-title app-synthetic-banner {justify-content:flex-start}
-      .playback-body .intro label {display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
-      .playback-body .intro select {width:100%;min-width:0}
-      .viewer {grid-template-columns:minmax(0,1fr)}
-      mat-dialog-content {padding-inline:14px}
-      .intro {margin-block:12px}
-      .intro label {flex:1 0 100%}
-      .transport {padding:12px}
-      .transport .actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-      .transport label {display:grid;gap:3px}
-      .transport button {min-height:44px;padding:8px 5px}
-      .transport .count {font-size:clamp(15px,4vw,20px);margin:0}
-      .transport .actions button.primary {min-width:0}
-      .transport .bar-labels {flex-wrap:wrap}
-      .transport .bar-labels span:nth-child(2) {order:3;flex-basis:100%;text-align:left}
-      .stations span {max-width:100%}
-    }
-    @media(max-height:490px){
-      mat-dialog-actions {padding-block:4px;min-height:0}
-      h2[mat-dialog-title] {font-size:16px;padding-block:0}
-    }
-  `,
+  styleUrl:'./player.css',
 })
 export class RunPlaybackComponent {
   private api=inject(DtSimulationService);
   private data=inject<RunSelection>(MAT_DIALOG_DATA);
   private destroy=inject(DestroyRef);
+  private host=inject<ElementRef<HTMLElement>>(ElementRef);
   private canvas=viewChild<ElementRef<HTMLCanvasElement>>('stage');
+  private combat=viewChild(CombatReplayComponent);
+  private exercise=viewChild(ExerciseReplay);
   private frame=0;
   private renderer?:ProjectedStage;
   private refresh=signal(0);
   private low=false;
   private resume?:ReplayCursor;
+  readonly fullscreen=signal(false);
+  readonly screenNotice=signal('');
+  readonly sample=this.data.sample;
   readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   readonly selected=signal(this.data.id);
   readonly options=new View(()=>from(this.data.choices).pipe(
-    mergeMap(id=>this.api.playback(id).pipe(catchError(error=>id===this.selected()?throwError(()=>error):EMPTY)),4),
+    mergeMap(id=>this.api.playback(id).pipe(map(run=>{
+      if(this.sample && !matchesSample(this.sample,run))throw new InvalidPayload();
+      return run;
+    }),catchError(error=>id===this.selected()?throwError(()=>error):EMPTY)),4),
     toArray(),map(runs=>runs.sort((a,b)=>this.data.choices.indexOf(a.id)-this.data.choices.indexOf(b.id)))
   ));
   readonly unavailableChoices=computed(()=>this.data.choices.length-(this.options.value()?.length??0));
@@ -138,6 +85,12 @@ export class RunPlaybackComponent {
   readonly terrain=landscapes;
   readonly area=computed(()=>runLandscape(this.run()));
   readonly areaView=computed(()=>!this.setting()||this.setting()==='area'?this.area():null);
+  readonly savedMap=computed(()=>{
+    // A view query may see the new child before Angular binds its required
+    // inputs. Wait for the matching sealed snapshot, also when switching runs.
+    const area=this.exercise(),snapshot=area?.snapshot(),run=this.run();
+    return area && snapshot && run && sameBaseline(run,snapshot)?siteMarkers(area.sites(),area.selected()):[];
+  });
   readonly scene=computed(()=>{
     const run=this.run(),setting=this.setting();
     if(!run || !run.activities.length || setting==='stations'||this.areaView())return undefined;
@@ -156,9 +109,20 @@ export class RunPlaybackComponent {
   });
   readonly rows=computed(()=>{
     const run=this.run();
-    return run?.activities.map(row=>project(row,this.now(),Date.parse(run.horizon_xt),Date.parse(run.baseline_xt)))??[];
+    return run?rowsAt(run,this.now()):[];
   });
+  readonly stats=computed(()=>activityStats(this.rows()));
   readonly stations=computed(()=>this.rows().filter(row=>!!row.activity.binding));
+  readonly selectedStation=linkedSignal(()=>{this.run();this.setting();return -1;});
+  readonly stationZoom=linkedSignal(()=>{this.run();this.setting();return 1;});
+  readonly alternatives=computed(()=>this.options.value()?.filter(r=>r.id!==this.selected() && r.status==='succeeded')??[]);
+  readonly peerId=linkedSignal(()=>this.alternatives()[0]?.id);
+  readonly peer=computed(()=>this.alternatives().find(r=>r.id===this.peerId()));
+  readonly comparison=computed(()=>{
+    const a=this.run(),b=this.peer();
+    if(!a || !b || a.status!=='succeeded')return null;
+    return [{run:a,stats:this.stats()},{run:b,stats:activityStats(rowsAt(b,this.now()))}];
+  });
   readonly rates=speeds;
   readonly margin=margin;
   readonly conditions=replayConditions;
@@ -174,12 +138,32 @@ export class RunPlaybackComponent {
       canvas.addEventListener('webglcontextlost',lose);
       import('./stage').then(({ProjectedStage})=>{
         if(cancelled || this.unavailable())return;
-        this.renderer=new ProjectedStage(canvas,this.stations(),this.low,failed);
+        this.renderer=new ProjectedStage(canvas,this.stations(),this.low,failed,this.reduced);
+        this.camera();
       }).catch(failed);
       onCleanup(()=>{cancelled=true;canvas.removeEventListener('webglcontextlost',lose);this.renderer?.dispose();this.renderer=undefined;});
     });
     effect(()=>{this.rows();untracked(()=>this.draw());});
+    effect(()=>{this.stationZoom();this.selectedStation();untracked(()=>this.camera());});
     this.destroy.onDestroy(()=>cancelAnimationFrame(this.frame));
+  }
+  private camera(){
+    if(this.unavailable())return;
+    try{this.renderer?.cameraView(this.selectedStation(),this.stationZoom());}catch{this.stationFailure();}
+  }
+  station(index:number){
+    this.selectedStation.set(index);
+    this.stationZoom.set(1);
+  }
+  zoom(scale:number){this.stationZoom.update(z=>Math.max(.75,Math.min(2.5,z*scale)));}
+  syncFullscreen(){this.fullscreen.set(document.fullscreenElement===this.host.nativeElement);}
+  async toggleScreen(){
+    this.screenNotice.set('');
+    try{
+      if(this.fullscreen())await document.exitFullscreen();
+      else await this.host.nativeElement.requestFullscreen();
+      this.syncFullscreen();
+    }catch{this.screenNotice.set('Full screen is unavailable in this browser. The replay controls remain active.');}
   }
   private draw(){
     if(this.unavailable())return;
@@ -201,7 +185,24 @@ export class RunPlaybackComponent {
   }
   change(id:string){
     this.pause();
-    if(this.options.value()?.some(run=>run.id===id))this.selected.set(id);
+    const previous=this.selected();
+    if(id!==previous && this.options.value()?.some(run=>run.id===id)){
+      this.selected.set(id);
+      this.peerId.set(previous);
+    }
+  }
+  jump(event:{at:number;code?:string}){
+    const window=this.window();
+    if(!window)return;
+    this.pause();
+    window.clock.seek((event.at-window.start)/60_000);
+    this.update();
+    if(!event.code)return;
+    if(this.scene())this.combat()?.focus(event.code);
+    else if(this.areaView()){
+      const area=this.exercise(),site=area?.sites().find(s=>s.activity===event.code);
+      if(site)area?.focus.set(site.key);
+    }else this.station(this.stations().findIndex(row=>row.activity.activity_code===event.code));
   }
   // The slider is in minutes. Decimal fractions for one second made the
   // browser round End down to one second before the final saved state.

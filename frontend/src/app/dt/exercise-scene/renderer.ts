@@ -3,14 +3,14 @@ import { canvasViewport } from '../../shared/webgl-viewport';
 import { CameraGesture } from '../geography/viewport';
 import { amber, charcoal, discard, Kit, Materials, navy, white } from './kit';
 import { arrangePins, distinctSites, type Landscape, type Site, type Tag } from './locations';
-import { model, tones } from './models';
+import { model, rosterModel, tones } from './models';
 import { east, landscape, south, surface } from './terrain';
 
 export type Move='overview'|'above'|'focus'|'left'|'right'|'closer'|'farther';
 const up=new T.Vector3(0,1,0);
 const base=(p:Site)=>new T.Vector3(east(p.x),p.height/10,south(p.y));
 const frames=(a:Site,b:Site)=>Math.hypot(a.x-b.x,a.y-b.y,a.height-b.height);
-const heading=(p:Site)=>p.index===5?-(p.yaw??90)*Math.PI/180:0;
+const heading=(p:Site)=>p.index===5||p.resource==='transport'?-(p.yaw??90)*Math.PI/180:0;
 
 interface Station {
   centre:T.Vector3;
@@ -152,16 +152,29 @@ export class ExerciseRenderer {
     discard(this.buildings);
     for(const m of this.markers.values())if(m.cart)discard(m.cart);
     this.markers.clear();
-    const fixed=this.points.filter(p=>p.index!==5);
-    const layoutID=JSON.stringify(fixed.map(p=>[p.key,p.x,p.y]));
+    const locations=this.points.filter(p=>p.index!==5);
+    const fixed=locations.filter(p=>!p.resource);
+    const layoutID=JSON.stringify(locations.map(p=>[p.key,p.x,p.y]));
     if(layoutID!==this.layoutID){
       this.layoutID=layoutID;
       discard(this.furniture);
-      this.furniture=landscape(this.area,this.palette,fixed,this.low);
+      this.furniture=landscape(this.area,this.palette,locations,this.low);
       this.scene.add(this.furniture);
     }
+    const roster=new Kit(this.palette);
     for(const p of this.points){
-      const k=new Kit(this.palette),centre=base(p);
+      const centre=base(p);
+      if(p.resource){
+        // Draw all auxiliary markers in one batch per primitive instead of
+        // allocating a mesh, material and draw call for each team or vehicle.
+        const clearance=Math.min(...this.points.filter(q=>q!==p).map(q=>frames(p,q)));
+        const scale=Math.min(1,clearance/21);
+        let height=0;
+        roster.at(centre.x,centre.z,centre.y,heading(p),()=>{height=rosterModel(roster,this.area,p,scale);});
+        this.markers.set(p.key,{centre,height,size:.145*scale});
+        continue;
+      }
+      const k=new Kit(this.palette);
       const nearest=Math.min(...fixed.filter(q=>q!==p).map(q=>frames(p,q)));
       // Stations are drawn as 92 m × 87 m plinths at overview scale. Shrink
       // only the vehicle when a report puts it next to a plinth.
@@ -193,6 +206,7 @@ export class ExerciseRenderer {
       }
       this.markers.set(p.key,station);
     }
+    if(locations.length>fixed.length)this.buildings.add(roster.finish());
     this.scene.add(this.buildings);
   }
 
@@ -244,7 +258,10 @@ export class ExerciseRenderer {
         this.projected.push({key:p.key,x,y:y-height/2,radius:Math.max(14,pixels*5*station.size)});
         return {key:p.key,index:p.index,x,y,height};
       });
-      this.labels(arrangePins(pins,w,h,this.selected));
+      // Avoid a wall of numbers at overview scale. Every model stays pickable
+      // through the canvas and linked list, including when its number is hidden.
+      const visible=pins.filter(p=>p.index<=6 || this.selected===p.key || this.zoom>=2.5);
+      this.labels(arrangePins(visible,w,h,this.selected).slice(0,Math.min(14,Math.max(6,Math.floor(w*h/18000)))));
       this.dirty=false;
     }
     this.renderer.render(this.scene,this.camera);

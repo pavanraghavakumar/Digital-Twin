@@ -15,6 +15,7 @@ import { DtComparisonService, Member } from './service';
 import { DeadlineAxisComponent } from './deadline-axis';
 import { axisEnd, axisOffset } from './timeline';
 import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
+import { AutoStudyComponent } from '../analysis/auto-study';
 
 export function tradeoff(rows:Member[]){
   const comparable=rows.filter(r=>r.matched && r.status==='succeeded' && r.finish_xt && r.staff_min!=null);
@@ -28,7 +29,7 @@ export function tradeoff(rows:Member[]){
 
 @Component({
   selector:'app-comparison',host:{class:'planning'},
-  imports:[RouterLink,JsonPipe,ObjectiveOutcomePipe,XtPipe,LabelPipe,EffortPipe,QueryStatusComponent,BasisLabelComponent,PlaybackLauncherComponent,DecisionFormComponent,DeadlineAxisComponent,PlanTotalsComponent],
+  imports:[RouterLink,JsonPipe,ObjectiveOutcomePipe,XtPipe,LabelPipe,EffortPipe,QueryStatusComponent,BasisLabelComponent,PlaybackLauncherComponent,DecisionFormComponent,DeadlineAxisComponent,PlanTotalsComponent,AutoStudyComponent],
   templateUrl:'./comparison.html',
 })
 export class ComparisonPageComponent {
@@ -52,6 +53,7 @@ export class ComparisonPageComponent {
     ];
   });
   readonly replayIds=computed(()=>this.rows().filter(r=>r.status==='succeeded').map(r=>r.run_id));
+  readonly studyIds=computed(()=>this.rows().filter(r=>r.matched && r.status==='succeeded').map(r=>r.run_id));
   readonly head=computed(()=>this.data.value()?.decisions.find(d=>d.current)??null);
   readonly headline=computed(()=>tradeoff(this.rows()));
   readonly start=computed(()=>Math.min(...this.rows().map(r=>Date.parse(

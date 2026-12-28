@@ -1,6 +1,6 @@
 [
-  {"code":"PIER","name":"Check the pier markings","modes":[{"staff":2,"duration_min":10},{"staff":4,"duration_min":7}],"predecessors":[],"required_refs":["BRIDGE-01"],"accepts_limited":false,"binding":"BRIDGE-L1"},
-  {"code":"DECK","name":"Inspect the crossing deck","modes":[{"staff":2,"duration_min":15},{"staff":4,"duration_min":10}],"predecessors":["PIER"],"required_refs":["BRIDGE-02"],"accepts_limited":false,"binding":"BRIDGE-L2"},
-  {"code":"RAMP","name":"Clear the east approach","modes":[{"staff":2,"duration_min":13},{"staff":4,"duration_min":8}],"predecessors":["PIER"],"required_refs":["BRIDGE-03"],"accepts_limited":false,"binding":"BRIDGE-L3"},
-  {"code":"REOPEN","name":"Confirm the shuttle route","modes":[{"staff":1,"duration_min":8},{"staff":2,"duration_min":5}],"predecessors":["DECK","RAMP"],"required_refs":["BRIDGE-04"],"accepts_limited":false,"binding":"BRIDGE-L4"}
+  {"code":"PIER","name":"Check the training pier inspection dates","modes":[{"staff":2,"duration_min":10},{"staff":4,"duration_min":7}],"predecessors":[],"required_refs":["BRIDGE-01"],"accepts_limited":false,"binding":"BRIDGE-L1"},
+  {"code":"DECK","name":"Review the deck safety log","modes":[{"staff":2,"duration_min":15},{"staff":4,"duration_min":10}],"predecessors":["PIER"],"required_refs":["BRIDGE-02"],"accepts_limited":false,"binding":"BRIDGE-L2"},
+  {"code":"RAMP","name":"Verify the ramp condition report","modes":[{"staff":2,"duration_min":13},{"staff":4,"duration_min":8}],"predecessors":["PIER"],"required_refs":["BRIDGE-03"],"accepts_limited":false,"binding":"BRIDGE-L3"},
+  {"code":"REOPEN","name":"Record the bridge exercise safety review","modes":[{"staff":1,"duration_min":8},{"staff":2,"duration_min":5}],"predecessors":["DECK","RAMP"],"required_refs":["BRIDGE-04"],"accepts_limited":false,"binding":"BRIDGE-L4"}
 ]

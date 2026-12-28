@@ -8,6 +8,7 @@ import type { GetInformationEvidenceResponse, Report, Resolve, ResolveInformatio
 import { LabelPipe, part } from '../api';
 import { Action, QueryStatusComponent, SubmitProblemComponent } from '../planning/state';
 import { InformationApi, LiveView, params } from './service';
+import { AvailabilityMappingComponent } from './mapping';
 
 @Component({
   selector:'app-info-report',imports:[DatePipe,LabelPipe],
@@ -29,7 +30,7 @@ export class ReportComponent {
 }
 
 @Component({
-  selector:'app-info-evidence',imports:[FormsModule,DatePipe,LabelPipe,QueryStatusComponent,SubmitProblemComponent,ReportComponent],
+  selector:'app-info-evidence',imports:[FormsModule,DatePipe,LabelPipe,QueryStatusComponent,SubmitProblemComponent,ReportComponent,AvailabilityMappingComponent],
   templateUrl:'./evidence.html',
 })
 export class EvidenceComponent {

@@ -123,8 +123,25 @@
   border-left:1px solid #b7cadb; padding-left:9px;
 }
 .domain-tag { gap:6px; font-size:13px; line-height:1.45; font-weight:650; --icon-size:17px; color:#175880; }
+.domain-tag { flex-wrap:wrap; }
+.edition { display:inline-flex; align-items:center; gap:6px; font-size:12px; }
+.edition::before { content:""; height:12px; width:1px; background:currentColor; opacity:.55; }
+.limits { display:flex; flex-wrap:wrap; gap:5px 13px; margin-top:9px; font-size:12px; font-weight:550; color:#425d71; }
+.limits span { display:inline-flex; align-items:center; gap:5px; --icon-size:15px; }
+.limits app-icon { color:#0b6b63; }
+.exercise-row[data-training] { --accent:#1e6256; }
+.exercise-row[data-training="air"] { --accent:#165d84; }
+.exercise-row[data-training="maritime"] { --accent:#144b72; }
+.exercise-row[data-training="equipment"] { --accent:#845821; }
+.exercise-row[data-training="logistics"] { --accent:#526335; }
+.exercise-row[data-training="multi-domain"] { --accent:#565a8c; }
+.exercise-row[data-training] .exercise-identity { border-bottom:3px solid var(--accent); }
+.exercise-row[data-training] .preview-frame app-exercise-preview { filter:saturate(.87); }
 /* The title sets the cover height and stays on the shaded side of the photo. */
 .cover-view .exercise-identity { background:linear-gradient(120deg,#183241,#0c1b27 72%); }
+.cover-view .exercise-row[data-training] .exercise-identity {
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 60%,#071828),#071a2a 78%);
+}
 .cover-view .preview-frame app-exercise-preview {
   left:26%; mask-image:linear-gradient(90deg,transparent,#0002 24%,#0004 48%,#000d 72%,#000);
 }
@@ -337,6 +354,7 @@
 .intro .assignment-summary span:first-child::before { background:#4de0bd; }
 .intro .assignment-summary span:nth-child(2)::before { background:#77cbff; }
 .intro .assignment-summary span:last-child::before { background:#ffbe6d; }
+.intro .assignment-summary .training-count::before { background:#a0f0eb; }
 .directory-checked { padding:5px 10px; border-radius:8px; background:#021b37c9; }
 .exercise-list:not(.directory-cards) .exercise-row { border-inline-start:3px solid #1975af; }
 .exercise-list:not(.directory-cards) .exercise-row .package-version { display:block; color:var(--muted); }

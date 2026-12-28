@@ -72,6 +72,8 @@ export class RunInputsComponent implements OnInit {
   readonly catalog=input.required<Catalog>();
   readonly problem=input<Problem|null>(null);
   readonly initial=input('');
+  readonly preset=input<Inputs|null>();
+  readonly draftKey=input('');
   readonly purpose=input.required<string>();
   private ws=new Workspace();
   private host=inject<ElementRef<HTMLElement>>(ElementRef);
@@ -94,7 +96,26 @@ export class RunInputsComponent implements OnInit {
     this.form.patchValue({baseline_id:this.initial() || data.baselines[0]?.id || '',
       objective_id:data.objectives.find(o=>o.current)?.id ?? data.objectives[0]?.id ?? ''});
     this.defaults();
-    this.forget=this.ws.draft(this.purpose()+'-inputs-'+this.initial(),this.form);
+    this.restoreGeneration(this.preset());
+    this.forget=this.ws.draft(this.purpose()+'-inputs-'+this.initial()+this.draftKey(),this.form);
+  }
+  restoreGeneration(saved:Inputs|null|undefined,override=false){
+    if(!saved || (!override && this.form.dirty))return;
+    const baseline=this.catalog().baselines.find(b=>b.id===saved.baseline_id);
+    if(!baseline || (!override && this.initial() && this.initial()!==baseline.id) ||
+      !this.catalog().objectives.some(o=>o.id===saved.objective_id))return;
+    const horizon=(Date.parse(saved.horizon_xt)-Date.parse(baseline.baseline_xt))/60000;
+    if(!Number.isSafeInteger(horizon) || horizon<1 || horizon>5256000)return;
+    this.form.patchValue({baseline_id:baseline.id,objective_id:saved.objective_id,horizon});
+    this.defaults();
+    const time=saved.deadline_xt && new Date(saved.deadline_xt).toISOString();
+    if(time)this.form.controls.deadline.setValue(time.endsWith(':00.000Z')?wallInput(time):time.slice(0,-1));
+    if(saved.max_concurrent_staff!=null)this.form.controls.staff.setValue(saved.max_concurrent_staff);
+    if(saved.max_staff_min!=null){
+      const hours=saved.max_staff_min%3===0;
+      this.form.patchValue({unit:hours?'hours':'minutes',effort:String(hours?saved.max_staff_min/60:saved.max_staff_min)});
+    }
+    this.detector.markForCheck();
   }
   baseline(){return this.catalog().baselines.find(b=>b.id===this.form.controls.baseline_id.value);}
   objective(){return this.catalog().objectives.find(o=>o.id===this.form.controls.objective_id.value);}

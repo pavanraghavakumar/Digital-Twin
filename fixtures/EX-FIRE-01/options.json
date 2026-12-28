@@ -1,4 +1,4 @@
 [
   {"name":"Current plan","is_reference":true,"plan":[{"code":"AIR_CHECK","staff":1,"predecessors":[]},{"code":"WATER","staff":3,"predecessors":[]},{"code":"MARK_ROUTE","staff":2,"predecessors":["AIR_CHECK"]},{"code":"OPEN_SHELTER","staff":2,"predecessors":["WATER","MARK_ROUTE"]}]},
-  {"name":"Concurrent relief teams","is_reference":false,"plan":[{"code":"AIR_CHECK","staff":3,"predecessors":[]},{"code":"WATER","staff":4,"predecessors":[]},{"code":"MARK_ROUTE","staff":4,"predecessors":["AIR_CHECK"]},{"code":"OPEN_SHELTER","staff":3,"predecessors":["WATER","MARK_ROUTE"]}]}
+  {"name":"Parallel equipment inspection crews","is_reference":false,"plan":[{"code":"AIR_CHECK","staff":3,"predecessors":[]},{"code":"WATER","staff":4,"predecessors":[]},{"code":"MARK_ROUTE","staff":4,"predecessors":["AIR_CHECK"]},{"code":"OPEN_SHELTER","staff":3,"predecessors":["WATER","MARK_ROUTE"]}]}
 ]

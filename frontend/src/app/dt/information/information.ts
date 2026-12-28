@@ -3,7 +3,7 @@ import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrollin
 import { ChangeDetectorRef, Component, ElementRef, ViewEncapsulation, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map, of } from 'rxjs';
 import { InvalidPayload } from '../../core/identity';
 import type { GetInformationSnapshotResponse, Record as Entry } from '../../core/openapi';
@@ -14,11 +14,12 @@ import { EvidenceComponent } from './evidence';
 import { IntakeComponent } from './intake';
 import { olderThan, project, verifiedSnapshot } from './projection';
 import { InformationApi, InformationChannel, params, statuses } from './service';
+import { JourneyBarComponent } from '../journey/bar';
 export { project, verifiedSnapshot } from './projection';
 
 @Component({
   selector:'app-information',providers:[InformationApi],
-  imports:[FormsModule,DatePipe,NgTemplateOutlet,RouterLink,ScrollingModule,LabelPipe,QueryStatusComponent,SiteEvidenceComponent,EvidenceComponent,IntakeComponent],
+  imports:[FormsModule,DatePipe,NgTemplateOutlet,RouterLink,ScrollingModule,LabelPipe,QueryStatusComponent,SiteEvidenceComponent,EvidenceComponent,IntakeComponent,JourneyBarComponent],
   templateUrl:'./information.html',styleUrls:['../planning/planning.css','./information.css'],
   encapsulation:ViewEncapsulation.None,host:{class:'planning information'},
 })
@@ -29,7 +30,8 @@ export class InformationPageComponent {
   readonly filter=signal<Query>({});
   readonly cursor=signal('');
   readonly replay=signal<number|null>(null);
-  readonly selected=signal('');
+  private readonly requested=inject(ActivatedRoute,{optional:true})?.snapshot.queryParamMap.get('record')??'';
+  readonly selected=signal(/^[0-9a-f-]{36}$/i.test(this.requested)?this.requested:'');
   readonly area=signal('');
   readonly viewport=viewChild(CdkVirtualScrollViewport);
   readonly compactList=viewChild<ElementRef<HTMLElement>>('compactList');

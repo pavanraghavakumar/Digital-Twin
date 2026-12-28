@@ -40,9 +40,14 @@ import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
         <div class="notice">
           <strong>{{chosen()?.name}} v{{item.version_no}}</strong> · {{item.plan.length}} activities
           <div class="small-code">{{item.id}}</div>
+          @if(item.generated_inputs;as saved){
+            <p>The original baseline, objective, time window and staffing limits are available. Check the inputs below before running.</p>
+            <button type="button" class="quiet" (click)="inputs().restoreGeneration(saved,true)">Restore generated plan inputs</button>
+          }
         </div>
       } @else if(versions.state()==='ready'){<p class="warning">Select a saved option and version. Unavailable choices cannot be submitted.</p>}
-      <app-run-inputs purpose="run" [catalog]="catalog()" [initial]="initial" [problem]="submit.problem()"/>
+      <app-run-inputs purpose="run" [catalog]="catalog()" [initial]="initial" [problem]="submit.problem()"
+        [preset]="chosen()?.head?.generated_inputs" [draftKey]="planKey"/>
       <app-submit-problem [problem]="submit.problem()"/>
       <div><button type="button" class="primary" [disabled]="submit.busy() || !ready() || versions.state()!=='ready' || !selected()" (click)="run()">
         {{submit.busy()?'Submitting…':'Run projection'}}
@@ -55,6 +60,7 @@ export class RunSetupComponent implements OnInit {
   readonly ready=input.required<boolean>();
   private readonly params=inject(ActivatedRoute).snapshot.queryParamMap;
   readonly initial=this.params.get('baseline')??'';
+  readonly planKey=this.params.has('version')?'/'+this.params.get('version'):'';
   private ws=new Workspace();
   private api=inject(DtSimulationService);
   private library=inject(DtOptionService);
@@ -70,7 +76,10 @@ export class RunSetupComponent implements OnInit {
     this.version.setValue(this.params.get('version') ?? this.chosen()?.head.id ?? '');
   }
   chosen(){return this.options().find(item=>item.id===this.option.value);}
-  chooseHead(){this.version.setValue(this.chosen()?.head.id ?? '');}
+  chooseHead(){
+    this.version.setValue(this.chosen()?.head.id ?? '');
+    this.inputs().restoreGeneration(this.chosen()?.head.generated_inputs);
+  }
   selected(){return this.chosen() && this.versions.value()?.find(v=>v.id===this.version.value && v.option_id===this.option.value);}
   run(){
     if(!this.ready() || this.submit.busy() || !this.ws.can('dt.run.execute'))return;

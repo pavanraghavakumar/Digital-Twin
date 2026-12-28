@@ -1,5 +1,6 @@
 @let exercise = row();
 @let brief = profile();
+@let training = brief.training;
 @let label = exercise.status==='open' ? 'How to run' : 'Package details';
 <button type="button" class="guide-link" aria-haspopup="dialog" (click)="show(panel)">
   <app-icon name="book"/>{{label}}
@@ -20,11 +21,39 @@
       <div class="instructions" tabindex="0" role="region" [attr.aria-label]="exercise.name+' instructions'">
       @if(exercise.status !== 'open'){
         <p>This exercise is closed. A manager can reopen it with its saved evidence and paused feed.</p>
+      } @else if (training && brief.illustration === 'EX-LANTERN-01'){
+        <section class="training-summary">
+          <strong>Fictional joint readiness training</strong>
+          <p>The scripted stories and scorecard are separate from saved projections.</p>
+        </section>
+        <ol>
+          <li><a [routerLink]="['/dt/exercises',exercise.id,'geography']" [queryParams]="scope">Area map</a>
+            Choose Lantern Basin. {{training.inspect}}</li>
+          <li><strong>Watch the two stories</strong>{{training.compare}}</li>
+          <li><strong>Compare endings</strong>Check when each section arrived. Did both reach Lantern Hall by 09:40?</li>
+          <li><a [routerLink]="['/dt/exercises',exercise.id,'baselines']" [queryParams]="scope">Baselines</a>
+            Capture the starting register before advancing the exercise clock. Keep the same objective and deadline for both plans.</li>
+          <li><a [routerLink]="['/dt/exercises',exercise.id,'runs']" [queryParams]="scope">Simulation runs</a>
+            Run two options and inspect their calculated timelines. Use Play in 3D to compare task progress.</li>
+          <li><a [routerLink]="['/dt/exercises',exercise.id,'analysis']" [queryParams]="scope">Scenario analysis</a>
+            Compare the paired Monte Carlo cases and local advice. Check model limits before sending the comparison for approval.</li>
+          <li><a [routerLink]="['/dt/exercises',exercise.id,'review']" [queryParams]="scope">Decision review</a>
+            {{training.check}} Explain any difference between the forecast and the saved evidence.</li>
+        </ol>
       } @else if (brief.illustration === 'EX-LANTERN-01'){
         <p>Open the exercise and choose Lantern Basin in the area map or decision review. Watch both stories in full, then choose Compare endings. The scorecard is separate from saved runs.</p>
-      } @else if (brief.illustration === 'EX-AIR-01' || brief.illustration === 'EX-PORT-01' || brief.illustration === 'EX-YARD-01'){
+      } @else if (!training && (brief.illustration === 'EX-AIR-01' || brief.illustration === 'EX-PORT-01' || brief.illustration === 'EX-YARD-01')){
         <p>Choose Training areas. Select a model or find its record in Linked items. Use the scene guide for camera controls and playback where a timeline is available.</p>
       } @else {
+        @if(training){
+          <section class="training-summary">
+            <span>Fictional defence readiness training</span>
+            <strong>{{training.area}}</strong>
+            @if(training.schedule;as schedule){
+              <p>Finish within {{schedule.deadline}} minutes of the exercise start. Keep total effort within {{schedule.effort}} staff-minutes.</p>
+            }
+          </section>
+        }
         @if(brief.change){
           <section class="watch"><app-icon name="alertCircle"/>
             <div><strong>Watch for this change</strong>
@@ -34,28 +63,45 @@
         }
         <ol>
           <li><a [routerLink]="['/dt/exercises',exercise.id,'picture']"
-            [queryParams]="brief.change && canFeed() ? {generation:exercise.generation,controls:'open'} : scope">Site picture</a>
+            [queryParams]="(brief.change || training) && !training?.captureAtStart && canFeed() ? {generation:exercise.generation,controls:'open'} : scope">Site picture</a>
             @if(brief.change && canFeed()){
               For a fresh exercise, set the speed to 4×, keep pause points on and choose Start. At the first pause (+5 min), inspect the changed reports.
+            } @else if(training && !training.captureAtStart && canFeed()){
+              Check the exercise clock. For a fresh exercise, keep pause points on and start the feed.
             } @else { Check the latest reports and note any disputed inputs before planning. }
+            @if(training){ <p class="focus">{{training.inspect}}</p> }
           </li>
+          @if(training && hasArea()){
+            <li><a [routerLink]="['/dt/exercises',exercise.id,'geography']" [queryParams]="scope">
+              {{training.schedule?'Explore in 3D':'Training areas'}}</a>
+              @if(training.schedule){
+                Select a numbered site to check its reports. Use the site list if the 3D view is unavailable.
+              } @else {
+                Select a model or use Linked items to open its record. Check the source time before using it.
+                @if(brief.illustration==='EX-YARD-01'){The 90-second depot scene is illustrative.}
+              }
+            </li>
+          }
           <li><a [routerLink]="['/dt/exercises',exercise.id,'baselines']" [queryParams]="scope">Baselines</a>
             @if(canPlan()){
-              Capture the current situation. @if(brief.change){Use the first pause (+5 min) for the guided exercise.}
+              @if(training?.capture;as capture){ {{capture}} }
+              @else { Capture the current situation. @if(brief.change){Use the first pause (+5 min) for the guided exercise.} }
             } @else { Review the planner’s saved evidence and assumptions. }
           </li>
           <li><a [routerLink]="['/dt/exercises',exercise.id,'options']" [queryParams]="scope">Plan options</a>
-            Check the current plan and at least one alternative.</li>
+            @if(training){ {{training.compare}} }
+            @else { Check the current plan and at least one alternative. }</li>
           <li><a [routerLink]="['/dt/exercises',exercise.id,'runs']" [queryParams]="scope">Simulation runs</a>
             @if(canRun()){
               Run a projection for each plan using the same baseline, objective and limits.
               @if(brief.change){Use the 60-minute horizon.}
             } @else { Inspect completed projections for the same conditions. }
-            Open a completed result and select Play in 3D to review its timeline.</li>
+            Open a completed result to review its timeline. If available, select Play in 3D to follow the saved projection.</li>
           @if(exercise.code !== 'EX-LANTERN-01'){
             <li><a [routerLink]="['/dt/exercises',exercise.id,'analysis']" [queryParams]="scope">Scenario analysis</a>
               @if(canRun()){
-                Select two options with the reference first. Create a named Monte Carlo set with a seed, sample count and range.
+                After two compatible runs finish, check Automatic analysis on a result for paired Monte Carlo estimates and local AI advice.
+                To change the assumptions, select two options with the reference first. Create a named set with a seed, sample count and range.
                 Run paired cases, then use the same set to request a local AI recommendation.
               } @else { Review available studies, uncertainty and the limits of any AI recommendation. }
               Recommendations never approve a plan.</li>
@@ -66,12 +112,24 @@
             } @else if (canRun()) { Compare and save both projections. An independent decision owner reviews the evidence and approves a plan. }
             @else { Review matching results. An independent decision owner records the choice. }
             See <a [routerLink]="['/dt/exercises',exercise.id,'decisions']" [queryParams]="scope">Decisions</a> for the approval evidence.</li>
-          @if(brief.change && canFeed()){
+          @if(training?.schedule){
+            <li><a [routerLink]="['/dt/exercises',exercise.id,'picture']"
+              [queryParams]="canFeed() ? {generation:exercise.generation,controls:'open'} : scope">Recovery report</a>
+              @if(canFeed()){
+                Resume to the second pause (+10 min). Check the recovery report. After independent approval,
+                start the selected attempt and apply the prepared training observations.
+              } @else {
+                Review the recovery report at +10 min. Check the recorded observations for the approved attempt.
+              }
+            </li>
+          } @else if(brief.change && canFeed()){
             <li><a [routerLink]="['/dt/exercises',exercise.id,'picture']" [queryParams]="{generation:exercise.generation,controls:'open'}">Feed controls</a>
               After approval, choose Start again to begin execution. At the second pause (+10 min), apply the prepared update to record the observed outcomes.</li>
           }
           <li><a [routerLink]="['/dt/exercises',exercise.id,'review']" [queryParams]="scope">Decision review</a>
-            Select the decision and execution to compare recorded progress with the projection.</li>
+            Select the decision and execution to compare recorded progress with the projection.
+            @if(training){ <p class="focus">{{training.check}}</p> }
+          </li>
         </ol>
       }
       <div class="package">

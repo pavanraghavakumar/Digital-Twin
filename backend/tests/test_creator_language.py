@@ -25,14 +25,19 @@ def test_quantity_constraints_and_missing_model():
         places=2, teams=4, vehicles=6, domain="air"
     )
     assert language._constraints(
-        "Three villages, two rescue teams, five vehicles and limited supplies"
+        "Three military bases, two support teams, five vehicles and limited supplies"
     ) == dict(places=3, teams=2, vehicles=5, supplies="limited")
     assert language._constraints("Remote maritime service with zero boats")["vehicles"] == 0
+    assert language._constraints("Two naval teams have 90 minutes to inspect kits")["deadline_minutes"] == 90
+    assert language._task_label("Inspect vehicle gauges to ensure that they") == "Inspect vehicle gauges"
+    assert language._task_label("Confirm handover of ") == "Confirm handover"
+    with pytest.raises(ValueError, match="deadline"):
+        language._constraints("Army depot check within 480 minutes")
     with pytest.raises(ValueError, match="between"):
-        language._constraints("Nine villages")
+        language._constraints("Nine bases")
     assert language.availability() == (False, language.LOCAL)
     with pytest.raises(ValueError, match="Set up"):
-        language.generate("An island supply shortage")
+        language.generate("A naval supply shortage")
 
 
 def test_repeated_updates_are_not_published_as_distinct_events(monkeypatch):
@@ -43,13 +48,51 @@ def test_repeated_updates_are_not_published_as_distinct_events(monkeypatch):
     monkeypatch.setattr(language, "availability", lambda: (True, language.LOCAL))
     values = dict(weather_update="Wind eases", resource_update="Road opens", access_update="Road OPENS")
     monkeypatch.setattr(language, "_local", lambda *_: json.dumps(values))
-    assert language.generate("Staff shelter support", initial, "events").events == [
+    assert language.generate("Army workshop support", initial, "events").events == [
         "Wind eases",
         "Road opens",
     ]
     values.update(weather_update="Road opens")
     with pytest.raises(ValueError, match="incomplete or invalid"):
-        language.generate("Staff shelter support", initial, "events")
+        language.generate("Army workshop support", initial, "events")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Open a civilian shopping centre with three teams",
+        "Organise an outdoor fair with free admission",
+        "Military logistics for a commercial festival",
+        "Army training with live sensors",
+    ],
+)
+def test_out_of_scope_situations_never_reach_either_provider(monkeypatch, text):
+    monkeypatch.setattr(language, "_local", lambda *_: pytest.fail("Disallowed offline request"))
+    monkeypatch.setattr(language, "_deepseek", lambda *_: pytest.fail("Disallowed transfer"))
+    monkeypatch.setattr(language, "availability", lambda: (True, language.LOCAL))
+    monkeypatch.setattr(vault, "configured", lambda: True)
+    for consent in (False, True):
+        with pytest.raises(ValueError, match="fictional defence|synthetic exercise"):
+            language.generate(text, external_consent=consent)
+
+
+def test_reject_civilian_edits_and_read_older_briefs_without_republishing(runtime, monkeypatch):
+    from aimi.dt.creator.schema import StoredBrief
+
+    client, *_ = runtime
+    earlier = dict(draft(), domain="emergency", description="Flood shelter delivery")
+    assert StoredBrief.model_validate(earlier).model_dump() == earlier
+    for change in (
+        earlier,
+        dict(description="Inspect the city bus network"),
+        dict(activities=["Open civilian office", "Transport kits", "Verify names"]),
+        dict(events=["Supply delay", "Passenger service resumes"]),
+    ):
+        call(client, "validate", dict(scope_id="scope", generation="gen", draft=draft() | change), 422)
+    monkeypatch.setattr(vault, "configured", lambda: True)
+    monkeypatch.setattr(language, "_deepseek", lambda *_: json.dumps(dict(draft(), title="Civilian fair")))
+    with pytest.raises(ValueError, match="incomplete or invalid"):
+        language.generate("Army equipment readiness drill", external_consent=True)
 
 
 def test_external_file_cannot_be_overwritten_or_silently_used(runtime, monkeypatch, tmp_path):
@@ -60,7 +103,7 @@ def test_external_file_cannot_be_overwritten_or_silently_used(runtime, monkeypat
     monkeypatch.setattr(language, "_deepseek", lambda *_: pytest.fail("External request without consent"))
     info = client.get(ROOT).json()
     assert info["deepseek_available"] and not info["key_management_enabled"] and not info["ready"]
-    request = {"description": "Support a remote coastal exercise"}
+    request = {"description": "Support a remote naval training exercise"}
     call(client, "generate", request, 503)
     call(client, "provider", {"action": "remove"}, 403)
     assert file.is_file()

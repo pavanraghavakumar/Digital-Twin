@@ -449,6 +449,14 @@ async function approveAndExecute(browser:Browser,planner:Page,url:string,primary
     await expect(review).toContainText(approval.rationale);
     if(checkAll){
       await reviewNotes(reviewer);
+      await button(reviewer,'Generate report').click();
+      const generated=reviewer.getByRole('article',{name:'Generated after-action report'});
+      await expect(generated).toContainText(approval.rationale);
+      await expect(generated).toContainText(primary.id);
+      await expect(button(reviewer,'Print report')).toBeEnabled();
+      await captureScreen(reviewer,'completed-review',generated);
+      await button(reviewer,'Close report').click();
+      await expect(generated).toHaveCount(0);
       await narrow(reviewer);
       const savedReview=reviewer.url();
       await button(reviewer,'Sign out').click();

@@ -10,7 +10,7 @@ from ..access import missing
 from ..picture.baseline import capture
 from ..picture.common import checksum, encoded, instant, iso
 from ..simulation.engine import ENGINE, MINUTE
-from .authored import CODE, DEADLINE, OPTIONS, SCENE, START, TEAM_CODES, VERSION, digest
+from .authored import CODE, DEADLINE, OPTIONS, SCENE, START, TEAM_CODES, VERSIONS, digest
 from .validation import binding, reviewed_manifest, script, verified_scene
 
 START_MS = instant(START)
@@ -33,6 +33,12 @@ def prepare(db, generation, actor, now):
 
     if not db.in_transaction:
         raise ValueError("An installation transaction is required.")
+    version = db.execute(
+        """SELECT p.package_version FROM dt_package p JOIN dt_exercise e ON e.package_id=p.id
+           WHERE e.id=? AND p.code=?""",
+        (generation, CODE),
+    ).fetchone()
+    ensure(version and version[0] in VERSIONS, "package")
     objective = db.execute(
         "SELECT id FROM dt_objective WHERE exercise_id=? AND deadline_xt=?", (generation, DEADLINE_MS)
     ).fetchall()
@@ -60,7 +66,7 @@ def prepare(db, generation, actor, now):
             """INSERT INTO dt_story_binding(run_id,scene_id,story,bindings_json)
             SELECT id,scene_id,?,? FROM dt_run WHERE exercise_id=? AND id=? AND status='succeeded'
             AND scene_id IS NOT NULL""",
-            (story, encoded(binding(story)), generation, rid),
+            (story, encoded(binding(story, version[0])), generation, rid),
         )
         ensure(result.rowcount == 1)
         ids[name] = rid
@@ -132,7 +138,7 @@ def evidence(db, generation, package, rid):
         and run["engine_version"] == ENGINE
         and run["option_name"] in OPTIONS
         and OPTIONS[run["option_name"]][0] == key
-        and json.loads(run["bindings_json"]) == binding(key),
+        and json.loads(run["bindings_json"]) == binding(key, package["package_version"]),
         "binding",
     )
     ensure(
@@ -149,7 +155,7 @@ def evidence(db, generation, package, rid):
         and checksum(inputs) == run["input_sha256"]
         and inputs["conditions"] == conditions
         and conditions["scene_id"] == package["sid"]
-        and conditions["scene_revision"] == VERSION
+        and conditions["scene_revision"] == package["revision"]
         and conditions["package_id"] == package["id"]
         and conditions["package_sha256"] == package["sha256"]
         and conditions["engine_version"] == ENGINE
@@ -201,12 +207,12 @@ def evidence(db, generation, package, rid):
         exercise=CODE,
         generation=generation,
         package_id=package["id"],
-        package_version=VERSION,
+        package_version=package["package_version"],
         scene_id=SCENE,
-        scene_revision=VERSION,
-        scene_sha256=reviewed_manifest()["files"]["scene.json"]["sha256"],
+        scene_revision=package["revision"],
+        scene_sha256=reviewed_manifest(package["package_version"])["files"]["scene.json"]["sha256"],
         content_review="original-local-inventory-v1",
-        manifest_sha256=digest(reviewed_manifest()),
+        manifest_sha256=digest(reviewed_manifest(package["package_version"])),
         baseline_id=run["baseline_id"],
         objective_id=run["objective_id"],
         baseline_xt=iso(START_MS),

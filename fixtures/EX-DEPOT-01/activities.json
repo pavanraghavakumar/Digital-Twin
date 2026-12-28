@@ -1,6 +1,6 @@
 [
-  {"code":"PRECOOL","name":"Pre-cool the transit containers","modes":[{"staff":2,"duration_min":11},{"staff":3,"duration_min":8}],"predecessors":[],"required_refs":["DEPOT-01"],"accepts_limited":false,"binding":"DEPOT-L1"},
-  {"code":"VERIFY","name":"Verify the shipment manifest","modes":[{"staff":1,"duration_min":12},{"staff":3,"duration_min":6}],"predecessors":[],"required_refs":["DEPOT-02"],"accepts_limited":false,"binding":"DEPOT-L2"},
-  {"code":"TRANSFER","name":"Move sealed containers into storage","modes":[{"staff":2,"duration_min":13},{"staff":4,"duration_min":8}],"predecessors":["PRECOOL","VERIFY"],"required_refs":["DEPOT-03"],"accepts_limited":false,"binding":"DEPOT-L3"},
-  {"code":"STORE","name":"Confirm the storage temperature","modes":[{"staff":1,"duration_min":8},{"staff":2,"duration_min":6}],"predecessors":["TRANSFER"],"required_refs":["DEPOT-04"],"accepts_limited":false,"binding":"DEPOT-L4"}
+  {"code":"PRECOOL","name":"Check the defence spares cooling record","modes":[{"staff":2,"duration_min":11},{"staff":3,"duration_min":8}],"predecessors":[],"required_refs":["DEPOT-01"],"accepts_limited":false,"binding":"DEPOT-L1"},
+  {"code":"VERIFY","name":"Verify seal numbers against the depot manifest","modes":[{"staff":1,"duration_min":12},{"staff":3,"duration_min":6}],"predecessors":[],"required_refs":["DEPOT-02"],"accepts_limited":false,"binding":"DEPOT-L2"},
+  {"code":"TRANSFER","name":"Reconcile the sealed container receipts","modes":[{"staff":2,"duration_min":13},{"staff":4,"duration_min":8}],"predecessors":["PRECOOL","VERIFY"],"required_refs":["DEPOT-03"],"accepts_limited":false,"binding":"DEPOT-L3"},
+  {"code":"STORE","name":"Sign the spares temperature register","modes":[{"staff":1,"duration_min":8},{"staff":2,"duration_min":6}],"predecessors":["TRANSFER"],"required_refs":["DEPOT-04"],"accepts_limited":false,"binding":"DEPOT-L4"}
 ]

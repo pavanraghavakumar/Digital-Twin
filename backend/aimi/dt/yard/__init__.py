@@ -167,7 +167,7 @@ class Yard(Record):
     exercise: Literal["EX-YARD-01"]
     name: Label
     area: Literal["GY"]
-    version: Literal["1.0.0"]
+    version: Literal["1.0.0", "1.1.0"]
     domain: Literal["land"]
     units: Literal["metres"]
     start_xt: str
@@ -413,6 +413,24 @@ def validate_yard(scene, content=None):
 def verify_reports(scene, content, start):
     actors, models = indexes(scene)
     records = content["records"]
+    if scene["version"] == "1.1.0":
+        registers = [r for r in records if r["exercise_ref"] == "GY-REGISTER"]
+        if registers != [
+            dict(
+                data_origin="synthetic",
+                exercise_ref="GY-REGISTER",
+                name="Depot readiness register",
+                domain="land",
+                record_type="depot_register",
+                kind="site",
+                in_scope=True,
+                tracks_availability=False,
+                reporting_interval_min=60,
+                source="GY-WORK",
+            )
+        ]:
+            raise ValueError("A separate depot readiness register is required")
+        records = [r for r in records if r["exercise_ref"] != "GY-REGISTER"]
     keys = {k for k, a in actors.items() if a["exercise_ref"]}
     if (
         {r["exercise_ref"] for r in records} != keys
@@ -489,3 +507,9 @@ def verify_reports(scene, content, start):
                 raise ValueError(f"Invalid reported point for {key}")
     if len(seen) != len(keys) * 19 * 2:
         raise ValueError("Incomplete yard receipts")
+    if (
+        scene["version"] == "1.1.0"
+        and digest({**content, "scene": scene})
+        != "5d01ee6f8fb0dc601486b07fa056fb6227296b691dfbe81fb155045bf61c5b1b"
+    ):
+        raise ValueError("Unrecognised depot planning register or exercise content")

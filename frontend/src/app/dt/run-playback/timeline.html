@@ -1,0 +1,37 @@
+<section aria-label="Projected timeline">
+  <div class="heading"><h3>Activity timeline</h3><span>{{now()|xt:true}} EX</span></div>
+  <p>Select a bar to jump to a saved start. Stripes show work without a saved finish.</p>
+  @for(row of rows();track row.activity.activity_code){
+    @let bar=bars()[$index];
+    <button type="button" class="track" [class.complete]="row.finished" [disabled]="!bar"
+      [attr.aria-label]="row.activity.activity_code+' · '+row.state+(bar?' · Jump to start':' · No start')"
+      (click)="bar && jump.emit({at:bar.from,code:row.activity.activity_code})">
+      <strong>{{row.activity.activity_code}}</strong>
+      <span class="rail">
+        @if(bar){
+          <span class="interval" [class.partial]="bar.partial" [style.left.%]="bar.left" [style.width.%]="bar.width"></span>
+        }
+        <span class="cursor" [style.left.%]="cursor()"></span>
+      </span>
+      <span>{{row.started?row.percent+'%':'—'}}</span>
+    </button>
+  }
+  <div class="axis"><span>{{start()|xt}}</span><span>{{end()|xt}}</span></div>
+</section>
+<section aria-label="Projected event log">
+  <h3>Projected event log</h3>
+  @if(next();as e){
+    <p>Next · {{e.at|xt:true}} · {{e.code?e.code+' · ':''}}{{e.text}}</p>
+  }@else{<p>End of the saved projection.</p>}
+  <ol>
+    @for(e of events();track $index){
+      <li>
+        <button type="button" [attr.aria-current]="e.at===latest()?'time':null" [class.future]="e.at>now()"
+          (click)="jump.emit(e)">
+          <span>{{e.at|xt:true}}</span>
+          <span>@if(e.code){<strong>{{e.code}}</strong> · }{{e.text}}</span>
+        </button>
+      </li>
+    }
+  </ol>
+</section>

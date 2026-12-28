@@ -40,7 +40,7 @@
   },
   {
     "exercise_ref": "OP-02",
-    "name": "Staff shelter",
+    "name": "Garrison duty shelter",
     "record_type": "facility",
     "kind": "site",
     "domain": "land",
@@ -79,7 +79,7 @@
   },
   {
     "exercise_ref": "SV-09",
-    "name": "Reserve generator",
+    "name": "Garrison reserve generator",
     "record_type": "support_asset",
     "kind": "asset",
     "domain": "land",
@@ -92,7 +92,7 @@
   },
   {
     "exercise_ref": "TF-04",
-    "name": "South entrance",
+    "name": "Garrison south entrance",
     "record_type": "facility",
     "kind": "site",
     "domain": "land",

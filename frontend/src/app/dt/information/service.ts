@@ -111,7 +111,7 @@ export function reconcile(event:Change,scope:{exercise:string;generation:string}
      (event.record_ids!==undefined && (!Array.isArray(event.record_ids) ||
        event.record_ids.some(id=>typeof id!=='string'||!id))))return 'resync';
   if(event.topic==='freshness') return event.seq===after ? 'refresh':'resync';
-  if(!['information.source.registered','information.source.updated','information.field.resolved',
+  if(!['information.source.registered','information.source.updated','information.field.resolved','information.mapping.updated',
        'information.reports.received'].includes(event.topic))return 'resync';
   if(event.seq<=after) return 'duplicate';
   return event.predecessor===after ? 'refresh':'resync';

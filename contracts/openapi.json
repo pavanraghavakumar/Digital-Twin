@@ -5281,7 +5281,7 @@
               "air",
               "maritime",
               "logistics",
-              "emergency",
+              "equipment",
               "multi"
             ],
             "title": "Domain",
@@ -7351,7 +7351,7 @@
           "brief": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Draft"
+                "$ref": "#/components/schemas/StoredBrief"
               },
               {
                 "type": "null"
@@ -7550,7 +7550,10 @@
             "type": "string"
           },
           "package_version": {
-            "const": "1.0.0",
+            "enum": [
+              "1.0.0",
+              "1.1.0"
+            ],
             "title": "Package Version",
             "type": "string"
           },
@@ -7575,7 +7578,10 @@
             "type": "string"
           },
           "scene_revision": {
-            "const": "1.0.0",
+            "enum": [
+              "1.0.0",
+              "1.1.0"
+            ],
             "title": "Scene Revision",
             "type": "string"
           },
@@ -7771,7 +7777,10 @@
             "type": "string"
           },
           "package_version": {
-            "const": "1.0.0",
+            "enum": [
+              "1.0.0",
+              "1.1.0"
+            ],
             "title": "Package Version",
             "type": "string"
           },
@@ -7784,7 +7793,10 @@
             "type": "string"
           },
           "scene_revision": {
-            "const": "1.0.0",
+            "enum": [
+              "1.0.0",
+              "1.1.0"
+            ],
             "title": "Scene Revision",
             "type": "string"
           },
@@ -7870,7 +7882,10 @@
             "type": "string"
           },
           "package_version": {
-            "const": "1.0.0",
+            "enum": [
+              "1.0.0",
+              "1.1.0"
+            ],
             "title": "Package Version",
             "type": "string"
           },
@@ -7880,7 +7895,10 @@
             "type": "string"
           },
           "scene_revision": {
-            "const": "1.0.0",
+            "enum": [
+              "1.0.0",
+              "1.1.0"
+            ],
             "title": "Scene Revision",
             "type": "string"
           },
@@ -8002,7 +8020,10 @@
             "type": "string"
           },
           "package_version": {
-            "const": "1.0.0",
+            "enum": [
+              "1.0.0",
+              "1.1.0"
+            ],
             "title": "Package Version",
             "type": "string"
           },
@@ -8024,7 +8045,10 @@
             "type": "string"
           },
           "scene_revision": {
-            "const": "1.0.0",
+            "enum": [
+              "1.0.0",
+              "1.1.0"
+            ],
             "title": "Scene Revision",
             "type": "string"
           },
@@ -16504,6 +16528,146 @@
           "name"
         ],
         "title": "StepEvidence",
+        "type": "object"
+      },
+      "StoredBrief": {
+        "additionalProperties": false,
+        "description": "Read older signed packages without rewriting their content or copying them into new drafts.",
+        "properties": {
+          "activities": {
+            "items": {
+              "maxLength": 72,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Activities",
+            "type": "array"
+          },
+          "deadline_minutes": {
+            "maximum": 180.0,
+            "minimum": 20.0,
+            "title": "Deadline Minutes",
+            "type": "integer"
+          },
+          "delay_minutes": {
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Delay Minutes",
+            "type": "integer"
+          },
+          "description": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "domain": {
+            "enum": [
+              "land",
+              "air",
+              "maritime",
+              "logistics",
+              "equipment",
+              "multi",
+              "emergency"
+            ],
+            "title": "Domain",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "maxLength": 140,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 2,
+            "title": "Events",
+            "type": "array"
+          },
+          "instructions": {
+            "maxLength": 1600,
+            "minLength": 1,
+            "title": "Instructions",
+            "type": "string"
+          },
+          "objective": {
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Objective",
+            "type": "string"
+          },
+          "places": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Places",
+            "type": "array"
+          },
+          "staff_limit": {
+            "maximum": 20.0,
+            "minimum": 2.0,
+            "title": "Staff Limit",
+            "type": "integer"
+          },
+          "supplies": {
+            "enum": [
+              "limited",
+              "normal",
+              "ample"
+            ],
+            "title": "Supplies",
+            "type": "string"
+          },
+          "teams": {
+            "maximum": 15.0,
+            "minimum": 1.0,
+            "title": "Teams",
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "vehicles": {
+            "maximum": 40.0,
+            "minimum": 0.0,
+            "title": "Vehicles",
+            "type": "integer"
+          },
+          "weather": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Weather",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "objective",
+          "domain",
+          "places",
+          "teams",
+          "vehicles",
+          "supplies",
+          "weather",
+          "events",
+          "activities",
+          "deadline_minutes",
+          "staff_limit",
+          "delay_minutes",
+          "instructions"
+        ],
+        "title": "StoredBrief",
         "type": "object"
       },
       "Strict": {

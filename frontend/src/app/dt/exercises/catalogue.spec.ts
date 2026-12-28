@@ -62,6 +62,53 @@ function screen(assignments: Exercise[],permissions: string[]=[],management=fals
 }
 
 describe('authorised exercise catalogue',()=>{
+  it('shows only assigned domains and keeps equipment training distinct from legacy emergency exercises',()=>{
+    const current={...rows[7]!,id:'next',name:'Alder pump readiness',package_version:'1.1.0',generation:'new'};
+    const {host,fill,cards,expand}=screen([rows[7]!,current],['dt.baseline.create','dt.feed.control']);
+    expect(host.querySelector('option[value=equipment]')).toBeTruthy();
+    expect(host.querySelector('option[value=emergency]')).toBeTruthy();
+    expect(host.querySelector('option[value=air]')).toBeNull();
+    fill('select:first-of-type','equipment');
+    expect(cards()).toHaveLength(1);
+    expect(cards()[0]!.textContent).toContain('52 min deadline');
+    const guide=expand();
+    expect(guide.textContent).toContain('Compare pump identifiers against drying and test logs');
+    expect(guide.textContent).toContain('Parallel pump and drying checks');
+    expect(guide.textContent).toContain('162 staff-minutes');
+    expect(guide.textContent).not.toContain('riverside residents');
+    expect([...guide.querySelectorAll('a')].every(a=>new URL(a.href).searchParams.get('generation')==='new')).toBe(true);
+    fill('select:first-of-type','emergency');
+    expect(cards()).toHaveLength(1);
+    expect(cards()[0]!.textContent).toContain('Flood evacuation');
+    expect(cards()[0]!.hasAttribute('data-training')).toBe(false);
+  });
+
+  it('keeps training imagery separate from the depot planning register and scripted muster scorecard',()=>{
+    const records=[
+      {...rows[0]!,id:'YARD',name:'Glass Yard depot inspection',code:'EX-YARD-01',package_version:'1.1.0',
+        views:['picture','training_areas']},
+      {...rows[1]!,id:'LANTERN',name:'Lantern Basin joint muster',code:'EX-LANTERN-01',package_version:'1.1.0'},
+    ] as Exercise[];
+    const {expand}=screen(records,['dt.feed.control','dt.baseline.create','dt.run.execute']);
+    const depot=expand(0);
+    expect(depot.textContent).toContain('90-second');
+    expect(depot.textContent).toContain('09:00');
+    expect(depot.textContent).toContain('Parallel depot sections');
+    expect(depot.textContent).not.toContain('+5 min');
+    const muster=expand(1);
+    expect(muster.textContent).toContain('Compare endings');
+    expect(muster.textContent).toContain('Luma and Vale');
+    expect(muster.textContent).toContain('paired Monte Carlo');
+    expect(muster.querySelector('a[href*="/analysis"]')?.textContent).toContain('Scenario analysis');
+    expect(muster.querySelector('a[href*="/runs"]')?.textContent).toContain('Simulation runs');
+  });
+
+  it('does not advertise calculated analysis in the archived Lantern guide',()=>{
+    const legacy={...rows[1]!,id:'LANTERN',name:'Lantern Basin',code:'EX-LANTERN-01',package_version:'1.0.0'};
+    const {expand}=screen([legacy],['dt.run.execute']);
+    expect(expand(0).querySelector('a[href*="/analysis"]')).toBeNull();
+  });
+
   it('matches running and review filters to the header and excludes closed or obsolete feeds',()=>{
     const records=rows.slice(0,4).map((item,i)=>({
       ...item, stale:i===0 ? 1 : 0, unreported:0, status:i===3 ? 'closed' : 'open',

@@ -9,6 +9,17 @@ export const reviewed = {
   A:'07195122e3aef4ddd2d79a062cf901327bf4f995d761227739c5f884314c724e',
   B:'f5b02a6973bc5438809e236e4ceb73973b34649b9c2a900a3c46fdd263efc073',
 } as const;
+export const musterReview = {
+  manifest:'d12d1ae0de3d1a4808c23fbcb22fe9754fdaa0eeee03e417fa3ab31c14acdb7f',
+  scene:'e0b87ac2928fe2d0dc6a425ff2fe03bda58808d4440ff2211658e9374f5e1993',
+  A:'6dd5a086b0f09d47c8f688a72ce420b64d9c327ea9d3e2319ba80a0fd52bcf43',
+  B:'13681475cb8f121776677988e17d27842ef8873346c459e9a25f24bdff8e1341',
+} as const;
+
+/** Each package has one reviewed scene and two independently pinned scripts. */
+export function reviewedInventory(version:string){
+  return version==='1.1.0'?musterReview:version==='1.0.0'?reviewed:null;
+}
 export const label='Fictional demonstration · 100% synthetic data';
 const hash=/^[0-9a-f]{64}$/;
 const baseline=Date.parse('2026-01-01T09:00:00Z');
@@ -16,15 +27,17 @@ const at=(minutes:number)=>baseline+minutes*60000;
 const validText=(s:unknown):s is string=>typeof s==='string'&&s.trim().length>0;
 
 export function isReviewed(value:Identity) {
-  return value?.data_origin==='synthetic'&&value.exercise==='EX-LANTERN-01'&&
-    value.content_review==='original-local-inventory-v1'&&value.manifest_sha256===reviewed.manifest&&
-    value.scene_sha256===reviewed.scene&&value.package_version==='1.0.0'&&value.scene_revision==='1.0.0'&&
+  const pins=reviewedInventory(value?.package_version);
+  return !!pins&&value?.data_origin==='synthetic'&&value.exercise==='EX-LANTERN-01'&&
+    value.content_review==='original-local-inventory-v1'&&value.manifest_sha256===pins.manifest&&
+    value.scene_sha256===pins.scene&&value.scene_revision===value.package_version&&
     value.scene_id==='lantern-basin'&&/^p-[0-9a-f]{64}$/.test(value.package_id)&&
     [value.baseline_id,value.objective_id,value.generation].every(validText)&&
     Date.parse(value.baseline_xt)===baseline&&Date.parse(value.deadline_xt)===at(40)&&Date.parse(value.horizon_xt)===at(45);
 }
 export function sameOpening(a:Identity,b:Identity) {
-  return isReviewed(a)&&isReviewed(b)&&a.package_id===b.package_id&&a.generation===b.generation&&
+  return isReviewed(a)&&isReviewed(b)&&a.package_version===b.package_version&&
+    a.package_id===b.package_id&&a.generation===b.generation&&
     a.baseline_id===b.baseline_id&&a.objective_id===b.objective_id;
 }
 export function validMilestones(items:LanternMilestone[]) {

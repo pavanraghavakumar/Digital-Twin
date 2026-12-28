@@ -32,7 +32,7 @@ export class DtSimulationService {
     return this.api.get<GetRunPlaybackResponse>('/runs/'+part(id)+'/playback').pipe(exact<GetRunPlaybackResponse>(id));
   }
   runs(){return collect<Run>(this.api,'/runs');}
-  queue(body:RunBody){return this.api.post<CreateRunResponse>('/runs',body);}
+  queue(body:RunBody){return this.api.post<CreateRunResponse>('/runs',{...body,automatic_study:true});}
   repeat(id:string){return this.api.post<RepeatRunResponse>('/runs/'+part(id)+'/repeat',{});}
 }
 

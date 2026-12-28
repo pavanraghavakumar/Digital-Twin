@@ -16,6 +16,7 @@ import { QueryStatusComponent, View, Workspace, timeChange, effortChange, atUTC 
 import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
 import { DtReviewService } from './service';
 import { NoteTarget, ReviewNoteDialogComponent } from './note';
+import { OutcomeReportComponent } from './outcome-report';
 import { DeadlineAxisComponent } from '../comparisons/deadline-axis';
 import { axisEnd, axisOffset } from '../comparisons/timeline';
 
@@ -54,7 +55,7 @@ export function minutesRemaining(value:number|null) {
 
 @Component({
   selector:'app-review-page',host:{class:'planning'},
-  imports:[JsonPipe,RouterLink,LabelPipe,ObjectiveOutcomePipe,XtPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,FictionalEntryComponent,DeadlineAxisComponent,PlanTotalsComponent],
+  imports:[JsonPipe,RouterLink,LabelPipe,ObjectiveOutcomePipe,XtPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,FictionalEntryComponent,DeadlineAxisComponent,PlanTotalsComponent,OutcomeReportComponent],
   templateUrl:'./review.html',
   styles:`
     .review-rows {max-height:27rem;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:4px 8px 4px 4px}
@@ -107,6 +108,10 @@ export class ReviewPageComponent {
   private decisions=inject(DtDecisionService);
   private simulation=inject(DtSimulationService);
   private stream=inject(DtStreamService);
+  readonly exerciseTitle=computed(()=>{
+    const item=this.stream.status.value();
+    return item?.generation===this.ws.scope.generation?item.code+' · '+item.name:this.ws.scope.exercise;
+  });
   private params=toSignal(inject(ActivatedRoute).queryParamMap,{requireSync:true});
   readonly history=new View(()=>this.decisions.list(),undefined,true);
   private pinned=signal('');

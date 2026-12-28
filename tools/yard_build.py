@@ -723,8 +723,67 @@ def make_scene():
     )
 
 
-def build():
+def depot_study():
+    """The readiness register is separate from all 51 illustrative object tracks."""
+    activities = [
+        dict(
+            code=code,
+            name=name,
+            modes=[dict(staff=staff, duration_min=duration) for staff, duration in modes],
+            predecessors=prior,
+            required_refs=[],
+            accepts_limited=False,
+            binding=site,
+        )
+        for code, name, modes, prior, site in (
+            ("INSPECT", "Inspect the depot training hall", [(1, 18), (2, 12)], [], "hall"),
+            ("SERVICE", "Review maintenance bay service logs", [(1, 22), (2, 16)], [], "bay"),
+            ("HANDOVER", "Sign the depot readiness register", [(1, 6)], ["INSPECT", "SERVICE"], "west"),
+        )
+    ]
+    options = []
+    for index, name in enumerate(("Single depot section", "Parallel depot sections")):
+        plan = []
+        for activity in activities:
+            code = activity["code"]
+            prior = ["INSPECT"] if not index and code == "SERVICE" else activity["predecessors"]
+            mode = activity["modes"][index if code != "HANDOVER" else 0]
+            plan.append(dict(code=code, predecessors=prior, **mode))
+        options.append(dict(name=name, is_reference=index == 0, plan=plan))
+    return dict(
+        activities=activities,
+        objectives=[
+            dict(
+                name="Complete the depot inspection by 09:40",
+                completion=["INSPECT", "SERVICE", "HANDOVER"],
+                deadline_xt=iso(80),
+                max_staff_min=90,
+                max_concurrent_staff=4,
+            )
+        ],
+        options=options,
+    )
+
+
+def build(*, version="1.1.0"):
+    if version not in {"1.0.0", "1.1.0"}:
+        raise ValueError("Unknown depot revision")
     scene = make_scene()
+    readiness = version == "1.1.0"
+    if readiness:
+        scene.update(version=version, name="Glass Yard depot inspection")
+        for item in scene["actors"]:
+            role = {
+                "GY-HQ-01": "Headquarters 01 · depot duty office",
+                "GY-HALL-01": "Training hall 01 · inspection point",
+                "GY-STO-01": "Equipment store 01 · depot stores",
+                "GY-WS-01": "Workshop 01 · service section",
+            }.get(item["actor_key"])
+            if role:
+                previous = item["role"]
+                item["role"] = role
+                for state in item["states"]:
+                    state["still"] = state["still"].replace(previous, role)
     validate_yard(scene)
     actors, models = indexes(scene)
     tracked = [a for a in actors.values() if a["exercise_ref"]]
@@ -818,6 +877,32 @@ def build():
         "cases": [],
         "events": [],
     }
+    if readiness:
+        data["exercise"].update(
+            name=scene["name"],
+            version=version,
+            horizon_min=60,
+            instructions="Inspect the depot tracks for 90 seconds of training playback. Capture the separate planning register at 09:00 and compare serial and parallel checks against the 09:40 handover. Model movement does not confirm completion.",
+        )
+        data["records"].append(
+            dict(
+                **ORIGIN,
+                exercise_ref="GY-REGISTER",
+                name="Depot readiness register",
+                domain="land",
+                record_type="depot_register",
+                kind="site",
+                in_scope=True,
+                tracks_availability=False,
+                reporting_interval_min=60,
+                source="GY-WORK",
+            )
+        )
+        data["sources"][0]["name"] = "Depot exercise log"
+        data["sources"][1]["name"] = "Depot work register"
+        for i, update in enumerate(data["updates"], 1):
+            update["name"] = f"Depot service update · {5 * i} s"
+        data.update(depot_study())
     validate_yard(scene, data)
     return data
 

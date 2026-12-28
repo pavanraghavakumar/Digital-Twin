@@ -16,10 +16,12 @@ import { PlaybackLauncherComponent } from '../run-playback/launcher';
 import { matchingPlans, newestFirst, selectedRun } from '../runs/selection';
 import { DtSimulationService } from '../runs/service';
 import { AvailabilityChartComponent } from './availability-chart';
+import { AutoStudyComponent } from '../analysis/auto-study';
+import { BusinessBridgeComponent } from '../information/business-bridge';
 
 @Component({
   selector:'app-digital-twin', host:{class:'planning'},
-  imports:[RouterLink, IconComponent, ObjectiveOutcomePipe,XtPipe, LabelPipe, EffortPipe, BasisLabelComponent, QueryStatusComponent, PlaybackLauncherComponent, AvailabilityChartComponent],
+  imports:[RouterLink, IconComponent, ObjectiveOutcomePipe,XtPipe, LabelPipe, EffortPipe, BasisLabelComponent, QueryStatusComponent, PlaybackLauncherComponent, AvailabilityChartComponent,AutoStudyComponent,BusinessBridgeComponent],
   templateUrl:'./twin.html', styleUrl:'./twin.css',
 })
 export class DigitalTwinPageComponent {

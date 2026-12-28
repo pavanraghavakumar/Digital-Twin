@@ -6,8 +6,9 @@ export const domains = {
   air: 'Air',
   maritime: 'Maritime',
   logistics: 'Logistics',
-  emergency: 'Emergency response',
+  equipment: 'Equipment',
   'multi-domain': 'Multi-domain',
+  emergency: 'Emergency response',
   other: 'Other',
 } as const;
 export type Domain = keyof typeof domains;
@@ -22,7 +23,7 @@ type Brief = {
 
 // These describe the supplied fictional scenarios. They are never used to
 // derive a result, a live status, an entitlement or a link destination.
-const briefs = {
+const historical = {
   'EX-NORTH-01': {
     name: 'North Hall readiness', domain: 'logistics', versions: ['1.0.0','1.0.1'],
     objective: 'Resolve conflicting site reports and compare readiness plans for North Hall.',
@@ -95,22 +96,171 @@ const briefs = {
   },
 } as const satisfies Record<string, Brief>;
 
-export type Illustration = keyof typeof briefs | 'other';
+type Code = keyof typeof historical;
+export type Illustration = Code | 'other';
+
+/** Instructions for a specific training package, separate from its saved evidence and results. */
+export interface Training {
+  area:string;
+  inspect:string;
+  capture?:string;
+  captureAtStart?:boolean;
+  compare:string;
+  check:string;
+  schedule?:{deadline:number;effort:number};
+}
+type TrainingBrief = Omit<Brief,'versions'> & {training:Training};
+
+// The ten collection exercises share a 60-minute horizon and two feed pauses.
+// The objective deadline is measured from the exercise start, not from the pause.
+function collection(area:string,inspect:string,alternative:string,deadline:number,effort:number,check:string):Training {
+  return {area,inspect,compare:'Compare Current plan with '+alternative+'.',schedule:{deadline,effort},check};
+}
+
+const readiness:Record<Code,TrainingBrief> = {
+  'EX-NORTH-01': {
+    name:'North Hall garrison readiness',domain:'land',
+    objective:'Complete the garrison readiness check by 10:00.',
+    training:{
+      area:'North Hall garrison',inspect:'Check the 09:24 availability conflict for TF-02. Review the equipment store and garrison desk reports.',
+      capture:'Capture the 09:30 baseline. Record any justified availability assumption for TF-02.',
+      compare:'Compare Current plan with an alternative inspection and equipment schedule against the 10:00 deadline.',
+      check:'Explain which availability assumption changed the result and cite the report behind it.',
+    },
+  },
+  'EX-AIR-01': {
+    name:'Cloud Field airbase readiness',domain:'air',
+    objective:'Verify the airbase status report by 14:10.',
+    training:{
+      area:'Cloud Field airbase',inspect:'Find POST-01 and check the report time at each pause from 14:05 to 14:08.',
+      capture:'Capture one baseline with the stale report at 14:07. Capture a second after the duty desk update at 14:08.',
+      compare:'Compare Reporting check and Rapid duty check on each baseline. Keep the 14:10 deadline fixed.',
+      check:'Identify which evidence was current at handover and whether the check finished by 14:10.',
+    },
+  },
+  'EX-PORT-01': {
+    name:'Blue Quay naval support',domain:'maritime',
+    objective:'Complete naval support service by 11:25.',
+    training:{
+      area:'Blue Quay',inspect:'Locate BERTH-01. Review the naval service crew record and its latest availability.',
+      capture:'Capture the service berth at 11:00, before advancing the exercise clock.',captureAtStart:true,
+      compare:'Compare Service crew of 3 and Service crew of 4 against the 11:25 deadline and 90 staff-minute limit.',
+      check:'Compare the recorded service receipt with the selected projection and the 11:25 deadline.',
+    },
+  },
+  'EX-YARD-01': {
+    name:'Glass Yard depot inspection',domain:'logistics',
+    objective:'Complete the depot inspection by 09:40.',
+    training:{
+      area:'Glass Yard depot',inspect:'Check the training hall, service bay and handover desk in the depot register.',
+      capture:'Capture the depot readiness register at 09:00, before advancing the exercise clock.',captureAtStart:true,
+      compare:'Compare Single depot section and Parallel depot sections across the three inspection activities.',
+      check:'Use the depot register for the inspection result. The 90-second scene illustrates movement only.',
+    },
+  },
+  'EX-LANTERN-01': {
+    name:'Lantern Basin joint muster',domain:'multi-domain',
+    objective:'Both support teams reach Lantern Hall by 09:40.',
+    training:{
+      area:'Lantern Basin',inspect:'Find the Luma and Vale support sections, Glass Yard, the square and Lantern Hall.',
+      compare:'Watch Story A and Story B. At 12 seconds, note the forecast. Check the reveal at 22 seconds.',
+      check:'Compare Changed A and the two endings against the saved arrival times for both sections.',
+    },
+  },
+  'EX-TRAIL-01': {
+    name:'Granite motor pool',domain:'land',
+    objective:'Verify Army training vehicles for the workshop handover.',
+    change:'A missing service tag closes the spare inspection bay.',
+    training:collection('Granite Army training park','Compare vehicle checklists with workshop tags.',
+      'Parallel Army workshop inspections',46,106,'Check the replacement tag and the signed workshop shift register.'),
+  },
+  'EX-BRIDGE-01': {
+    name:'Willow engineer school',domain:'land',
+    objective:'Complete the Army engineer school bridge safety review.',
+    change:'Standing water closes the practice ramp.',
+    training:collection('Willow engineer training ground','Review the pier and deck inspection sheets.',
+      'Concurrent engineer safety checks',48,121,'Check the ramp report and the safety review at the school control desk.'),
+  },
+  'EX-LIFT-01': {
+    name:'Summit aviation support',domain:'air',
+    objective:'Hand over inspected aircrew safety kits at the training pad.',
+    change:'Cloud covers the reserve training pad.',
+    training:collection('Summit aviation training valley','Match kit serials to the aircrew register.',
+      'Split aircrew kit inspection',49,115,'Check the training pad receipt and the final safety kit handover.'),
+  },
+  'EX-RUNWAY-01': {
+    name:'Kestrel airbase readiness',domain:'air',
+    objective:'Verify the airbase training runway maintenance record.',
+    change:'A loose light cover closes the service lane.',
+    training:collection('Kestrel military airfield','Reconcile lighting and surface inspection logs.',
+      'Separate airbase inspection shifts',47,130,'Check the lamp test and surface records against the engineering handover.'),
+  },
+  'EX-REEF-01': {
+    name:'Shoal naval school',domain:'maritime',
+    objective:'Confirm naval training launch readiness at the school pier.',
+    change:'Spray closes the cadet berth.',
+    training:collection('Shoal naval training basin','Check launch and safety equipment logs.',
+      'Parallel naval school inspections',50,125,'Check the buoyancy aid dates and the instructor handover at the pier.'),
+  },
+  'EX-DOCK-01': {
+    name:'Tern naval dockyard',domain:'maritime',
+    objective:'Accept inspected maintenance stores at the naval dockyard.',
+    change:'A damaged fender closes the secondary berth.',
+    training:collection('Tern navy maintenance yard','Match sling certificates to received workshop stores.',
+      'Separate dockyard inspection teams',51,154,'Reconcile the ferry receipt with the inventory office handover.'),
+  },
+  'EX-DEPOT-01': {
+    name:'Cedar defence stores',domain:'logistics',
+    objective:'Verify temperature-controlled defence spares at depot handover.',
+    change:'The reserve cooling cabinet loses power.',
+    training:collection('Cedar defence supply park','Compare seal and temperature records.',
+      'Independent spares and seal checks',45,100,'Check the sealed container receipts against the signed temperature register.'),
+  },
+  'EX-FLOOD-01': {
+    name:'Alder pump readiness',domain:'equipment',
+    objective:'Verify the Army training base pump sets after a flood drill.',
+    change:'Water reaches the reserve pump bench.',
+    training:collection('Alder Army training grounds','Compare pump identifiers against drying and test logs.',
+      'Parallel pump and drying checks',52,162,'Verify that the service record matches the pump set on the drill register.'),
+  },
+  'EX-FIRE-01': {
+    name:'Juniper fire readiness',domain:'equipment',
+    objective:'Check military airfield fire equipment before crew handover.',
+    change:'A failed hose check closes the reserve equipment bay.',
+    training:collection('Juniper military fire school','Check the crew register and equipment inspection dates.',
+      'Parallel equipment inspection crews',53,144,'Check cylinder dates and hose service records against the duty crew handover.'),
+  },
+  'EX-ISLAND-01': {
+    name:'Coral joint handover',domain:'multi-domain',
+    objective:'Reconcile the joint air, land and naval training equipment registers.',
+    change:'A squall pauses the reserve landing inspection.',
+    training:collection('Coral joint training station','Reconcile training kit counts across all three desks.',
+      'Joint inventory review team',55,163,'Compare the three service registers with the joint handover record.'),
+  },
+};
+
 export interface Profile {
   illustration: Illustration;
   domain: Domain;
   objective: string;
   change?: string;
+  training?: Training;
+  historical?: boolean;
 }
 
 export function profile(row: Pick<DirectoryRow, 'code'|'name'|'package_version'>): Profile {
   // A replacement or custom import may reuse a code. Do not give operators
   // the original package's objective or event schedule after it changes.
-  if (Object.hasOwn(briefs, row.code)) {
-    const code = row.code as keyof typeof briefs;
-    const brief: Brief = briefs[code];
+  if (Object.hasOwn(historical, row.code)) {
+    const code = row.code as Code;
+    const current=readiness[code];
+    if(row.package_version==='1.1.0' && row.name===current.name) {
+      const {domain,objective,change,training}=current;
+      return {illustration:code,domain,objective,change,training};
+    }
+    const brief: Brief = historical[code];
     if (row.name === brief.name && (brief.versions ?? ['1.0.0']).includes(row.package_version)) {
-      return {illustration: code, domain: brief.domain, objective: brief.objective, change: brief.change};
+      return {illustration: code, domain: brief.domain, objective: brief.objective, change: brief.change,historical:true};
     }
   }
   return {illustration:'other', domain:'other', objective:'Review this package’s reports and available views in the digital twin.'};
@@ -122,8 +272,11 @@ export function searchTerms(text: string) {
 
 export function directoryEntry(row: DirectoryRow, role: string | undefined) {
   const brief = profile(row);
+  const training=brief.training;
   const search = searchTerms([row.code, row.name, domains[brief.domain], row.status, role,
-    brief.objective, brief.change].join(' ')).join(' ');
+    brief.objective, brief.change, row.package_version,
+    training && 'fictional defence military readiness training',training?.area,training?.inspect,
+    training?.compare,training?.check,brief.historical?'historical':''].join(' ')).join(' ');
   return {row, role, brief, search};
 }
 

@@ -11,7 +11,7 @@ test.use({trace:'off',screenshot:'off',video:'off',actionTimeout:15_000});
 const scenarios=[
   ['TRAIL','land'],['BRIDGE','land'],['LIFT','air'],['RUNWAY','air'],
   ['REEF','maritime'],['DOCK','maritime'],['DEPOT','logistics'],
-  ['FLOOD','emergency'],['FIRE','emergency'],['ISLAND','multi-domain']
+  ['FLOOD','equipment'],['FIRE','equipment'],['ISLAND','multi-domain']
 ] as const;
 
 for(const [index,[slug,domain]] of scenarios.entries()){

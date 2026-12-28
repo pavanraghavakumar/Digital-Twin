@@ -1,4 +1,4 @@
 [
   {"name":"Current plan","is_reference":true,"plan":[{"code":"PIER","staff":2,"predecessors":[]},{"code":"DECK","staff":2,"predecessors":["PIER"]},{"code":"RAMP","staff":2,"predecessors":["PIER"]},{"code":"REOPEN","staff":1,"predecessors":["DECK","RAMP"]}]},
-  {"name":"Parallel bank teams","is_reference":false,"plan":[{"code":"PIER","staff":4,"predecessors":[]},{"code":"DECK","staff":4,"predecessors":["PIER"]},{"code":"RAMP","staff":4,"predecessors":["PIER"]},{"code":"REOPEN","staff":2,"predecessors":["DECK","RAMP"]}]}
+  {"name":"Concurrent engineer safety checks","is_reference":false,"plan":[{"code":"PIER","staff":4,"predecessors":[]},{"code":"DECK","staff":4,"predecessors":["PIER"]},{"code":"RAMP","staff":4,"predecessors":["PIER"]},{"code":"REOPEN","staff":2,"predecessors":["DECK","RAMP"]}]}
 ]

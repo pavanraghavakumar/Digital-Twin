@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { BaselineDetail, CapturedRecord, GetRunPlaybackResponse, PictureRecord } from '../../core/openapi';
 import type { Activity } from '../runs/service';
 import { project } from '../run-playback/projection';
+import { discard, Kit, Materials } from './kit';
+import { rosterModel } from './models';
 import { areaLandscape, arrangePins, distinctSites, landscapes, projectedSites, recordedSites, runLandscape, sameBaseline, type Landscape } from './locations';
 
 const areas=Object.keys(landscapes) as Landscape[];
@@ -21,6 +23,36 @@ const run=(area:Landscape)=>({
 }) as unknown as GetRunPlaybackResponse;
 
 describe('Exercise map and projected replay',()=>{
+  it.each(['TRAIL','LIFT','REEF','DEPOT','FLOOD','ISLAND'] as const)('renders a bounded generated roster in %s without assigning extra tasks',area=>{
+    expect(areaLandscape('EX-AI-ABCD1234',area)).toBe(area);
+    expect(areaLandscape('EX-AI-invalid!',area)).toBeNull();
+    const result=run(area);
+    result.activities=result.activities.slice(0,3);
+    expect(runLandscape(result)).toBe(area);
+    const row=(id:number,record_type:string)=>({
+      ...rows(area)[0]!,record_type,exercise_ref:area+'-'+String(id).padStart(2,'0'),
+      position:{x_m:40+Math.floor(id/7)*25,y_m:100+id%7*25,z_m:0,orientation:{yaw:0}},
+    });
+    const sites=[...rows(area),...Array.from({length:15},(_,i)=>row(i+7,'team')),
+      ...Array.from({length:39},(_,i)=>row(i+22,'transport')),...Array.from({length:5},(_,i)=>row(i+62,'waypoint')),
+      row(61,'waypoint'),row(7,'transport'),row(67,'team'),row(22,'waypoint')];
+    const points=recordedSites(area,sites as unknown as PictureRecord[]);
+    expect(points).toHaveLength(65);
+    expect(distinctSites(points,null)).toHaveLength(65);
+    const replay=projectedSites(area,sites as unknown as CapturedRecord[],
+      result.activities.map(a=>project(a,base+900000,base+3600000,base)));
+    expect(replay.filter(p=>p.activity).map(p=>p.index)).toEqual([1,2,3]);
+    expect(replay.filter(p=>p.resource).every(p=>p.status==='Baseline')).toBe(true);
+    const materials=new Materials(),kit=new Kit(materials);
+    for(const point of points.filter(p=>p.resource))
+      expect(rosterModel(kit,area,point,1)).toBeGreaterThan(0);
+    const group=kit.finish();
+    try{
+      expect(group.children.length).toBeGreaterThan(0);
+      expect(group.children.length).toBeLessThanOrEqual(2);
+    }finally{discard(group);materials.dispose();}
+  });
+
   it.each(areas)('maps only the six scoped positions and four bound projection tasks in %s',area=>{
     const r=run(area);
     expect(areaLandscape('EX-'+area+'-01',area)).toBe(area);

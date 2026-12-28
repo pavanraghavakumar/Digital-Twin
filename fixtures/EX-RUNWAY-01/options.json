@@ -1,4 +1,4 @@
 [
   {"name":"Current plan","is_reference":true,"plan":[{"code":"SWEEP","staff":3,"predecessors":[]},{"code":"LIGHTS","staff":2,"predecessors":[]},{"code":"INSPECT_STRIP","staff":2,"predecessors":["SWEEP","LIGHTS"]},{"code":"RETURN","staff":1,"predecessors":["INSPECT_STRIP"]}]},
-  {"name":"Split inspection shifts","is_reference":false,"plan":[{"code":"SWEEP","staff":5,"predecessors":[]},{"code":"LIGHTS","staff":4,"predecessors":[]},{"code":"INSPECT_STRIP","staff":3,"predecessors":["SWEEP","LIGHTS"]},{"code":"RETURN","staff":2,"predecessors":["INSPECT_STRIP"]}]}
+  {"name":"Separate airbase inspection shifts","is_reference":false,"plan":[{"code":"SWEEP","staff":5,"predecessors":[]},{"code":"LIGHTS","staff":4,"predecessors":[]},{"code":"INSPECT_STRIP","staff":3,"predecessors":["SWEEP","LIGHTS"]},{"code":"RETURN","staff":2,"predecessors":["INSPECT_STRIP"]}]}
 ]

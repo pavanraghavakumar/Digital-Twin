@@ -7,6 +7,32 @@
   }
 </div>
 @if(saved()){<p class="good" role="status">{{saved()}}</p>}
+@if(rerun() && selected() && ws.can('dt.run.execute')){
+  <app-query-status [view]="source" label="original simulation"/>
+  @if(detail.value();as next){
+    @if(source.value();as run){
+      <section class="panel paper">
+        <h2>Rerun with {{next.name}}</h2>
+        <p>{{run.option_name}} v{{run.version_no}} · {{run.objective_name}} · Previous baseline {{run.baseline_name}}</p>
+        @if(revised();as body){
+          <p>Start {{next.baseline_xt|xt:true}} EX · End {{body.horizon_xt|xt:true}} EX · Original deadline {{body.deadline_xt|xt:true}} EX</p>
+          <p>Staff limit {{body.max_concurrent_staff ?? 'none'}} · Effort limit {{body.max_staff_min ?? 'none'}} staff-minutes
+            @if(body.case_id){ · Case {{body.case_id}}}
+          </p>
+          <p>Keep the option version and run duration. The new projection is separate from the earlier simulation and decision.</p>
+          <button type="button" class="primary" (click)="queueRevision()" [disabled]="submit.busy() || detail.state()!=='ready' || source.state()!=='ready'">Run revised simulation</button>
+          <app-submit-problem [problem]="submit.problem()"/>
+        } @else {
+          <p class="warning">This run cannot reuse all settings. Check the exercise generation, selected baseline, original deadline and any event tied to the old baseline.</p>
+        }
+        <div class="actions">
+          <a [routerLink]="ws.link('runs')" [queryParams]="{generation:ws.scope.generation,baseline:next.id}">Configure a different run</a>
+          <a [routerLink]="ws.link('runs',run.id)" [queryParams]="ws.query">Return to original simulation</a>
+        </div>
+      </section>
+    }
+  }
+}
 <app-query-status [view]="rows" label="baselines"/>
 @if(rows.value();as list){
   @if(list.length){<app-plan-totals [items]="totals()"/>}
@@ -41,6 +67,7 @@
 @if(selected()){
   <app-query-status [view]="detail" label="baseline evidence"/>
   @if(detail.value();as item){
+    <app-business-bridge [baselineId]="item.id"/>
     <section class="panel">
       <div class="panel-heading"><div><div class="eyebrow">Frozen at {{item.baseline_xt | xt:true}}</div><h2>{{item.name}}</h2></div><app-basis-label basis="recorded"/></div>
       <div class="paper evidence-strip">
@@ -57,7 +84,12 @@
           <p>Recorded {{record.reported_availability | label}} · Decision value {{record.decision_availability | label}}</p>
           @for(field of record.fields;track field.field_code){
             <details>
-              <summary>{{field.field_code | label}} · {{field.effective_value | label}} · {{field.adopted_id?'Working assumption':'Recorded'}} · {{field.excluded_ids.length}} excluded</summary>
+              <summary>{{field.field_code | label}} · {{field.effective_value | label}} · {{field.evidence['business_availability']?'Frozen live status':field.adopted_id?'Working assumption':'Recorded'}} · {{field.excluded_ids.length}} excluded</summary>
+              @if(liveInput(field.evidence);as frozen){
+                <p>Frozen live status {{frozen.availability|label}} · Confidence {{frozen.confidence}}/100 · Quality {{frozen.quality}}/100</p>
+                <p>Observed {{frozen.observed_at}} · Received {{frozen.received_at}}</p>
+                <div class="small-code">Link revision {{frozen.mapping_seq}} · Receipt {{frozen.receipt_seq}} · SHA-256 {{frozen.receipt_sha256}}</div>
+              }
               <p>Reported {{field.reported_value | label}} · Observed {{field.observed_xt | xt}} · Received {{field.received_xt | xt}}</p>
               <p>Effective {{field.effective_value | label}} · {{field.freshness | label}}</p>
               @if(field.adopted_id){<span class="small-code">Included {{field.adopted_id}}</span>}

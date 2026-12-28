@@ -1,4 +1,4 @@
 [
   {"name":"Current plan","is_reference":true,"plan":[{"code":"FENDERS","staff":2,"predecessors":[]},{"code":"SLINGS","staff":2,"predecessors":[]},{"code":"UNLOAD","staff":3,"predecessors":["FENDERS","SLINGS"]},{"code":"RECEIVE","staff":2,"predecessors":["UNLOAD"]}]},
-  {"name":"Separate quay gangs","is_reference":false,"plan":[{"code":"FENDERS","staff":4,"predecessors":[]},{"code":"SLINGS","staff":4,"predecessors":[]},{"code":"UNLOAD","staff":5,"predecessors":["FENDERS","SLINGS"]},{"code":"RECEIVE","staff":3,"predecessors":["UNLOAD"]}]}
+  {"name":"Separate dockyard inspection teams","is_reference":false,"plan":[{"code":"FENDERS","staff":4,"predecessors":[]},{"code":"SLINGS","staff":4,"predecessors":[]},{"code":"UNLOAD","staff":5,"predecessors":["FENDERS","SLINGS"]},{"code":"RECEIVE","staff":3,"predecessors":["UNLOAD"]}]}
 ]

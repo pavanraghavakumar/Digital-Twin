@@ -3,10 +3,12 @@ import type { Viewer } from '../encounters/viewer';
 import { names, type Battle } from '../encounters/battles';
 import type { Run } from '../runs/service';
 import type { Projection } from './projection';
-import { activityScene, followActivity, groupSize, laneOrder, replayTags, sceneMotion } from './scene';
+import { activityScene, followActivity, groupSize, laneOrder, mapMarkers, mapPaths, replayTags, sceneMotion } from './scene';
+import { ActivityMapComponent } from './activity-map';
 
 @Component({
   selector:'app-combat-replay',
+  imports:[ActivityMapComponent],
   template:`
     <div class="tools">
       <label>Camera
@@ -30,6 +32,8 @@ import { activityScene, followActivity, groupSize, laneOrder, replayTags, sceneM
         {{view()==='overhead'?'Follow active task':'Show all tasks'}}
       </button>
       <button type="button" class="quiet" (click)="resetCamera()">Reset view</button>
+      <button type="button" class="quiet" [disabled]="!ready()" (click)="adjust(.8)">Zoom in</button>
+      <button type="button" class="quiet" [disabled]="!ready()" (click)="adjust(1.25)">Zoom out</button>
     </div>
     <div class="landscape" [attr.data-scene]="battle().id" [attr.data-run]="run().id" [attr.data-renderer]="state()">
       @for(surface of [surfaceKey()];track surface){
@@ -50,13 +54,18 @@ import { activityScene, followActivity, groupSize, laneOrder, replayTags, sceneM
         <button type="button" class="quiet" (click)="restart(false)">Retry 3D</button>
       </div>
     }
-    <p class="hint">Select a task to follow its model. Drag to rotate and scroll or pinch to zoom.</p>
-    <div class="legend" role="group" aria-label="Activity models">
-      @for(unit of sim().units;track unit.name){
-        <button type="button" class="quiet" [attr.aria-pressed]="view()===unit.id.toString()" (click)="view.set(unit.id.toString())">
-          {{unit.name}} · {{names[unit.kind]}} · {{visible()[unit.id]?.state}}
-        </button>
-      }
+    <div class="model-map">
+      <app-activity-map [markers]="markers()" [paths]="paths()" [focus]="focusIndex()"/>
+      <div>
+        <p class="hint">Choose a numbered task to follow it. Drag to rotate, or use the zoom controls.</p>
+        <div class="legend" role="group" aria-label="Activity models">
+          @for(unit of sim().units;track unit.name){
+            <button type="button" class="quiet" [attr.aria-pressed]="view()===unit.id.toString()" (click)="view.set(unit.id.toString())">
+              <b>{{unit.id+1}}</b>{{unit.name}} · {{names[unit.kind]}} · {{visible()[unit.id]?.state}}
+            </button>
+          }
+        </div>
+      </div>
     </div>`,
   styles:`
     :host{display:flex;flex-direction:column;min-width:0}
@@ -79,6 +88,9 @@ import { activityScene, followActivity, groupSize, laneOrder, replayTags, sceneM
     .legend{gap:5px}
     .legend button{font-size:.8rem;white-space:normal;overflow-wrap:anywhere;min-height:40px;padding:6px 9px;max-width:100%;border:1px solid var(--line)}
     .legend button[aria-pressed=true]{background:var(--selected);border-color:var(--selected-line)}
+    .model-map {display:grid;grid-template-columns:minmax(170px,32%) minmax(0,1fr);gap:14px;align-items:center;margin-top:10px}
+    .legend b {border-radius:50%;background:var(--blue);color:#031b33;min-width:20px}
+    @media(max-width:620px){.model-map {grid-template-columns:1fr;gap:4px}app-activity-map{width:min(100%,320px);margin:auto}}
   `,
 })
 export class CombatReplayComponent {
@@ -101,13 +113,28 @@ export class CombatReplayComponent {
   readonly sim=computed(()=>activityScene(this.battle(),this.lanes().map(i=>this.run().activities[i]!)));
   private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   readonly view=linkedSignal<string>(()=>{this.sim();return this.reduced?'overview':'auto';});
+  readonly focusIndex=computed(()=>this.view()==='auto'?this.active():Number(this.view()));
+  readonly paths=computed(()=>mapPaths(this.sim()));
+  readonly markers=computed(()=>mapMarkers(this.sim(),this.visible(),this.focusIndex()));
   readonly state=signal<'loading'|'webgl'|'software'|'failed'>('loading');
+  readonly ready=computed(()=>this.state()==='webgl' || this.state()==='software');
   readonly tags=signal<ReturnType<typeof replayTags>>([]);
   private readonly attempt=signal({cpu:false});
   readonly surfaceKey=computed(()=>({scene:this.sim(),attempt:this.attempt()}));
   private readonly canvas=viewChild<ElementRef<HTMLCanvasElement>>('stage');
   private readonly reset=signal(0);
+  private viewer?:Viewer;
+  private wake?:()=>void;
   resetCamera(){this.reset.update(n=>n+1);}
+  adjust(scale:number){this.viewer?.adjust(0,scale);}
+  focus(code:string){
+    const order=laneOrder(this.run().activities);
+    const index=order.findIndex(i=>this.run().activities[i]?.activity_code===code);
+    if(index<0)return;
+    this.page.set(Math.floor(index/groupSize));
+    this.view.set(String(index%groupSize));
+    this.resetCamera();
+  }
   restart(cpu:boolean){
     this.suspended.emit();
     this.attempt.set({cpu});
@@ -119,6 +146,7 @@ export class CombatReplayComponent {
       if(!canvas)return;
       const {scene,attempt}=this.surfaceKey();
       const baseline=Date.parse(this.run().baseline_xt);
+      const horizon=Date.parse(this.run().horizon_xt);
       let disposed=false,viewer:Viewer|undefined,frame=0,last=0,prior=-1,priorCamera='';
       this.state.set('loading');
       this.tags.set([]);
@@ -127,10 +155,12 @@ export class CombatReplayComponent {
         if(!attempt.cpu)this.restart(true);
         else {this.suspended.emit();this.state.set('failed');}
       };
+      const wake=()=>{if(!disposed && viewer && !frame)frame=requestAnimationFrame(draw);};
       const draw=(stamp:number)=>{
+        frame=0;
         if(!viewer || disposed)return;
         const rows=this.visible(),at=this.at(),view=this.view();
-        const focus=view==='auto'?this.active():Number(view);
+        const focus=this.focusIndex();
         const camera=view+':'+focus+':'+this.reset();
         try {
           if(camera!==priorCamera){
@@ -138,23 +168,26 @@ export class CombatReplayComponent {
             viewer.camera(mode,mode==='Follow'?focus:0);
             priorCamera=camera;
           }
-          if((viewer.dirty || at!==prior) && (!last || stamp-last>=(viewer.software?80:32))){
+          if(viewer.dirty || at!==prior){
+            if(last && stamp-last<(viewer.software?80:32)){wake();return;}
             prior=at;last=stamp;
-            const elapsed=Math.max(0,(at-baseline)/60000);
+            const elapsed=Math.max(0,(Math.min(horizon,at)-baseline)/60000);
             const anchors=viewer.render(scene,elapsed,this.reduced,sceneMotion(scene.battle,rows));
             // Publish percentages and positions together, including on a throttled software frame.
             this.tags.set(replayTags(anchors,rows,focus,canvas.clientWidth,canvas.clientHeight));
             this.state.set(viewer.software?'software':'webgl');
           }
-          frame=requestAnimationFrame(draw);
         }catch{recover();}
       };
       void import('../encounters/viewer').then(({Viewer})=>{
         if(disposed || !canvas.isConnected)return;
-        viewer=new Viewer(canvas,scene,recover,attempt.cpu);
-        frame=requestAnimationFrame(draw);
+        this.viewer=viewer=new Viewer(canvas,scene,recover,attempt.cpu,wake);
+        this.wake=wake;
+        wake();
       }).catch(recover);
-      cleanup(()=>{disposed=true;cancelAnimationFrame(frame);viewer?.dispose();});
+      cleanup(()=>{disposed=true;cancelAnimationFrame(frame);viewer?.dispose();this.viewer=undefined;this.wake=undefined;});
     });
+    // A paused scene only needs a frame when the camera, canvas or saved time changes.
+    effect(()=>{this.at();this.view();this.reset();this.wake?.();});
   }
 }

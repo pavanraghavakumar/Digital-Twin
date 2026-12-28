@@ -1,22 +1,22 @@
-import { Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
 import { BasisLabelComponent } from '../../shared/primitives';
-import { FieldErrorComponent, requiredText } from '../../shared/validation';
+import { BaselineDialogComponent, type CaptureContext } from './capture';
+import { BusinessBridgeComponent } from '../information/business-bridge';
 import { LabelPipe, XtPipe } from '../api';
 import { OriginalReportDialogComponent } from '../fusion/report';
-import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace, toggle } from '../planning/state';
+import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace } from '../planning/state';
 import { DtSimulationService } from '../runs/service';
 import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
-import type { BaselineHeader, BaselineDetail } from '../../core/openapi';
+import type { BaselineDetail } from '../../core/openapi';
 
 @Component({
   selector:'app-baselines',host:{class:'planning'},
-  imports:[DatePipe,RouterLink,XtPipe,LabelPipe,QueryStatusComponent,BasisLabelComponent,PlanTotalsComponent],
+  imports:[DatePipe,RouterLink,XtPipe,LabelPipe,QueryStatusComponent,BasisLabelComponent,PlanTotalsComponent,
+    BusinessBridgeComponent,SubmitProblemComponent],
   templateUrl:'./baselines.html',
 })
 export class BaselineListPageComponent {
@@ -36,7 +36,35 @@ export class BaselineListPageComponent {
     ];
   });
   readonly detail=new View(()=>this.selected() ? this.api.baseline(this.selected()) : of(null),this.selected);
+  readonly rerun=computed(()=>this.params().get('rerun') ?? '');
+  readonly source=new View(()=>this.rerun() && this.ws.can('dt.run.execute')?this.api.run(this.rerun()):of(null),this.rerun);
+  readonly submit=new Action();
+  readonly revised=computed(()=>{
+    const run=this.source.value(),next=this.detail.value();
+    if(!run || !next || run.id!==this.rerun() || next.id!==this.selected() || next.id===run.baseline_id ||
+       run.status!=='succeeded' || run.run_generation!==this.ws.scope.generation || run.package_id!==next.package_id ||
+       run.conditions['injection_id'] || Date.parse(run.deadline_xt)<Date.parse(next.baseline_xt))return null;
+    const duration=Date.parse(run.horizon_xt)-Date.parse(run.baseline_xt);
+    const end=Date.parse(next.baseline_xt)+duration;
+    if(!Number.isFinite(end) || duration<=0)return null;
+    return {
+      baseline_id:next.id,option_version_id:run.option_version_id,objective_id:run.objective_id,
+      case_id:run.case_id,max_concurrent_staff:run.resources.max_concurrent_staff,max_staff_min:run.resources.max_staff_min,
+      deadline_xt:run.deadline_xt,horizon_xt:new Date(end).toISOString(),
+    };
+  });
   readonly saved=signal('');
+  queueRevision(){
+    const body=this.revised();
+    if(!body || !this.ws.can('dt.run.execute') || this.detail.state()!=='ready' || this.source.state()!=='ready')return;
+    this.submit.run(this.api.queue(body),result=>{
+      if(this.selected()===body.baseline_id)this.ws.go(['runs',result.id]);
+    });
+  }
+  liveInput(evidence:Record<string,unknown>){
+    return evidence['business_availability'] as {availability:string;receipt_sha256:string;confidence:number;
+      quality:number;receipt_seq:number;mapping_seq:number;observed_at:string;received_at:string}|undefined;
+  }
   report(id:unknown){
     if(typeof id!=='string')return;
     this.ws.dialogs.open(OriginalReportDialogComponent,{data:id,width:'42rem',maxWidth:'96vw'});
@@ -51,63 +79,13 @@ export class BaselineListPageComponent {
     (this.rows.state()==='ready' || this.rows.state()==='refreshing'));
   capture() {
     if (!this.canCapture()) return;
-    this.ws.dialogs.open<BaselineDialogComponent, BaselineHeader[], BaselineDetail>(BaselineDialogComponent,{
-      data:this.rows.value() ?? [],width:'740px',maxWidth:'96vw',restoreFocus:true,
+    this.ws.dialogs.open<BaselineDialogComponent,CaptureContext,BaselineDetail>(BaselineDialogComponent,{
+      data:{existing:this.rows.value() ?? []},width:'740px',maxWidth:'96vw',restoreFocus:true,
     }).afterClosed().pipe(takeUntilDestroyed(this.ws.destroy)).subscribe(result=>{
       if (!result)return;
       this.saved.set('Saved '+result.name+'. Its evidence is frozen.');
       this.rows.refresh();
       this.ws.go(['baselines'],{baseline:result.id});
     });
-  }
-}
-
-@Component({
-  selector:'app-baseline-dialog',host:{class:'planning'},
-  imports:[MatDialogModule,ReactiveFormsModule,QueryStatusComponent,SubmitProblemComponent,FieldErrorComponent,XtPipe,LabelPipe,BasisLabelComponent],
-  templateUrl:'./dialog.html',
-})
-export class BaselineDialogComponent {
-  readonly ws=new Workspace();
-  private readonly api=inject(DtSimulationService);
-  private readonly ref=inject(MatDialogRef<BaselineDialogComponent,BaselineDetail>);
-  private readonly host=inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly existing=inject<BaselineHeader[]>(MAT_DIALOG_DATA);
-  readonly preview=new View(()=>this.api.preview());
-  readonly submit=new Action();
-  readonly form=inject(FormBuilder).nonNullable.group({
-    name:['',[...requiredText,Validators.maxLength(120),control=>this.existing.some(row=>
-      row.name.toLowerCase()===String(control.value).trim().toLowerCase()) ? {taken:true} : null]],
-    assumption_ids:[[] as string[]],
-  });
-  private readonly forget=this.ws.draft('baseline',this.form);
-  readonly include=this.form.controls.assumption_ids;
-  readonly confirmed=signal(false);
-  constructor(){
-    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(()=>this.confirmed.set(false));
-    this.ref.beforeClosed().pipe(takeUntilDestroyed()).subscribe(()=>this.forget());
-  }
-  choose(id:string){this.include.setValue(toggle(this.include.value,id));}
-  validSelection() {
-    return this.include.value.every(id=>this.preview.value()?.assumptions.some(item=>item.id===id));
-  }
-  save(){
-    this.form.markAllAsTouched();
-    if(this.form.controls.name.invalid){
-      this.host.nativeElement.querySelector<HTMLInputElement>('[formControlName="name"]')?.focus();
-      return;
-    }
-    const data=this.preview.value();
-    if(!data || !this.validSelection() || this.form.invalid || !this.ws.can('dt.baseline.create') ||
-        this.submit.busy() || this.preview.state()!=='ready')return;
-    if(!this.confirmed()){this.confirmed.set(true);return;}
-    this.ref.disableClose=true;
-    const body=this.form.getRawValue();
-    this.submit.run(this.api.capture({...body,name:body.name.trim(),committed_seq:data.committed_seq}),
-      result=>this.ref.close(result),problem=>{
-        this.ref.disableClose=false;
-        this.confirmed.set(false);
-        if(['VERSION_CONFLICT','BASELINE_CHANGED','STALE_SNAPSHOT'].includes(problem.code)) this.preview.refresh();
-      });
   }
 }

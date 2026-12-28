@@ -14,7 +14,7 @@ import { ExercisePreview } from './preview';
 
 const colors:Record<Domain,string> = {
   land:'#1470df', air:'#0dada7', maritime:'#7155de', logistics:'#db6b37',
-  emergency:'#dc4776', 'multi-domain':'#36a0e1', other:'#657894',
+  emergency:'#dc4776', equipment:'#9e6100', 'multi-domain':'#36a0e1', other:'#657894',
 };
 
 @Component({

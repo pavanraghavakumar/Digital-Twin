@@ -90,7 +90,7 @@ test('Exercise library is an explicit choice, with package controls only for the
   await openAssignedExercises(page);
   const north = page.locator('[data-exercise="EX-NORTH-01"]');
   const yard = page.locator('[data-exercise="EX-YARD-01"]');
-  await expect(north.getByRole('heading',{name:'North Hall readiness'})).toBeVisible();
+  await expect(north.getByRole('heading',{name:'North Hall garrison readiness'})).toBeVisible();
   await expect(north.locator('.assignment')).toHaveText('Planner');
   await expect(north.locator('.directory-time time')).toHaveText(/\d\d:\d\d UTC/);
   await expect(yard.locator('.assignment')).toHaveText('Viewer');
@@ -112,7 +112,7 @@ test('Exercise library is an explicit choice, with package controls only for the
   await manage.click();
   await replace.click();
   const upload=page.getByRole('dialog',{name:'Import exercise package'});
-  await expect(upload).toContainText('Replace North Hall readiness');
+  await expect(upload).toContainText('Replace North Hall garrison readiness');
   await expect(upload.getByRole('button',{name:'Verify and import'})).toBeDisabled();
   await upload.getByRole('button',{name:'Cancel'}).click();
   await expect(upload).toHaveCount(0);
@@ -195,7 +195,7 @@ test('Exercise guide and management overlay leave the grid in place on desktop a
   await twin.click();
   await expect(page).toHaveURL(url!);
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('app-digital-twin')).toContainText('North Hall readiness');
+  await expect(page.locator('app-digital-twin')).toContainText('North Hall garrison readiness');
 });
 
 test('Domain chart supports direct slice selection, rotation without filtering and keyboard reset',async ({page})=>{

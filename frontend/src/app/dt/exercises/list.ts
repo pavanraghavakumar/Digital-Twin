@@ -19,6 +19,7 @@ import { domains, matches, searchTerms, type Domain } from './catalogue';
 import { overview } from './activity';
 import { ExercisePreview } from './preview';
 import { ExerciseGuide } from './guide';
+import { CreatorLauncherComponent } from '../creator/launcher';
 import type { ImportPackageResponse } from '../../core/openapi';
 
 type Row = Exercise | Management;
@@ -26,7 +27,7 @@ type Row = Exercise | Management;
 @Component({
   selector:'app-exercises',
   imports:[IconComponent, CdkMenu, CdkMenuItem, CdkMenuTrigger, RouterLink, LoadStatusComponent, ProblemPanelComponent, XtPipe, LabelPipe, FeedControlComponent,
-    ExercisePreview, ExerciseGuide],
+    ExercisePreview, ExerciseGuide, CreatorLauncherComponent],
   templateUrl:'./list.html',
   styleUrl:'./list.css',
 })
@@ -50,9 +51,8 @@ export class ExerciseListPageComponent implements OnInit {
   readonly domains = domains;
   readonly domainIcons: Record<Domain,IconName> = {
     land:'mountains', air:'plane', maritime:'waves', logistics:'vehicle',
-    emergency:'medical', 'multi-domain':'layers', other:'package',
+    equipment:'settings', emergency:'medical', 'multi-domain':'layers', other:'package',
   };
-  readonly filters = Object.entries(domains);
   readonly layout = signal<'cards' | 'list'>('cards');
   readonly search = signal('');
   readonly domain = signal('');
@@ -61,6 +61,9 @@ export class ExerciseListPageComponent implements OnInit {
   // Filter the same authorised snapshot used for the header totals and feed badges.
   readonly summary = computed(() => overview(this.records.value() ?? [],
     this.management() ? undefined : id=>this.roles(id)));
+  readonly trainingCount = computed(()=>this.summary().entries.filter(e=>e.brief.training).length);
+  readonly filters = computed(()=>Object.entries(domains).filter(([id])=>
+    id===this.domain() || this.summary().groups.some(group=>group.id===id)));
   readonly visible = computed(() => {
     const terms = searchTerms(this.search());
     const status = this.status();

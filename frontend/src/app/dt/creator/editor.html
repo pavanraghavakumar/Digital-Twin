@@ -1,0 +1,80 @@
+@let d = draft();
+@for (group of groups; track group.title; let step = $index) {
+  <section>
+    <h4><span>{{step+1}}</span>{{group.title}}</h4>
+    <div class="fields">
+      @for (f of group.fields; track f.key) {
+        @let id = 'draft-'+f.key;
+        @let value = d[f.key];
+        @let error = issue(d,f);
+        <div class="field" [class.wide]="f.kind!=='number' && f.kind!=='choice' && f.key!=='weather'">
+          <div class="title">
+            <label [attr.for]="f.kind==='list'?id+'-0':id">{{f.label}}</label>
+            <button type="button" class="regen" [disabled]="!canGenerate()" (click)="regenerate.emit(f)"
+              [attr.aria-label]="'Regenerate '+f.label.toLowerCase()" [title]="'Regenerate '+f.label.toLowerCase()">
+              <app-icon name="refresh"/><span>Regenerate</span>
+            </button>
+          </div>
+          @if (f.hint) { <p class="hint">{{f.hint}}</p> }
+          @switch (f.kind) {
+            @case ('list') {
+              @let entries = items(f);
+              @for (entry of entries; track $index; let i = $index) {
+                <div class="item">
+                  <span aria-hidden="true">{{i+1}}</span>
+                  @if(f.key==='events'){
+                    <textarea #eventText required rows="3" [id]="id+'-'+i" [value]="entry"
+                      [attr.aria-label]="f.item+' '+(i+1)" [attr.maxlength]="f.limit"
+                      [attr.aria-invalid]="!!error" [attr.aria-describedby]="error?id+'-error':null"
+                      (input)="item(f,i,eventText.value)"></textarea>
+                  }@else{
+                  <input #itemInput type="text" required [id]="id+'-'+i" [value]="entry"
+                    [attr.aria-label]="f.item+' '+(i+1)" [attr.maxlength]="f.limit"
+                    [attr.aria-invalid]="!!error" [attr.aria-describedby]="error?id+'-error':null"
+                    (input)="item(f,i,itemInput.value)"/>
+                  }
+                  @if (f.min!==f.max) {
+                    <button type="button" class="icon-button" [disabled]="entries.length<=f.min!"
+                      [attr.aria-label]="'Remove '+f.item!.toLowerCase()+' '+(i+1)" (click)="item(f,i)">
+                      <app-icon name="close"/>
+                    </button>
+                  }
+                </div>
+              }
+              @if (entries.length<f.max!) {
+                <button type="button" class="quiet add" (click)="item(f,entries.length,'')">+ Add {{f.item!.toLowerCase()}}</button>
+              }
+            }
+            @case ('number') {
+              <div class="number">
+                <input #numberInput required [id]="id" type="number" [value]="isFinite(value)?value:''"
+                  [attr.min]="f.min" [attr.max]="f.max" step="1"
+                  [attr.aria-invalid]="!!error" [attr.aria-describedby]="error?id+'-error':null"
+                  (input)="update(f,numberInput.valueAsNumber)"/>
+                <span>{{f.min}}–{{f.max}}</span>
+              </div>
+            }
+            @case ('choice') {
+              <select #choice [id]="id" required (change)="update(f,choice.value)">
+                @for (opt of f.choices; track opt[0]) {
+                  <option [value]="opt[0]" [selected]="value===opt[0]">{{opt[1]}}</option>
+                }
+              </select>
+            }
+            @case ('long') {
+              <textarea #longInput required [id]="id" [value]="value" [attr.maxlength]="f.limit" rows="4"
+                [attr.aria-invalid]="!!error" [attr.aria-describedby]="error?id+'-error':null"
+                (input)="update(f,longInput.value)"></textarea>
+            }
+            @default {
+              <input #textInput [id]="id" type="text" required [value]="value" [attr.maxlength]="f.limit"
+                [attr.aria-invalid]="!!error" [attr.aria-describedby]="error?id+'-error':null"
+                (input)="update(f,textInput.value)"/>
+            }
+          }
+          @if (error) { <p class="error" [id]="id+'-error'">{{error}}</p> }
+        </div>
+      }
+    </div>
+  </section>
+}

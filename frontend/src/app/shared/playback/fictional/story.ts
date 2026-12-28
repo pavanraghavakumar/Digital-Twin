@@ -1,5 +1,5 @@
 import type { LanternRuns, LanternStoryboard } from '../../../core/openapi';
-import { arrived, positionAt, reviewed, sameOpening, validEvidence, type Coverage, type Story, type Team } from '../story-scorecard/score';
+import { arrived, positionAt, reviewedInventory, sameOpening, validEvidence, type Coverage, type Story, type Team } from '../story-scorecard/score';
 
 export type Vec=[number,number,number];
 export type Pose=[number,number,number,number];
@@ -20,13 +20,14 @@ export interface Frame {time:number;actors:Instance[];caption:string;forecast:st
   count:number|null;camera:Vec;places:Script['places'];reduced:boolean;cue:Cue}
 
 export async function verifyBoard(saved:LanternStoryboard,runs:LanternRuns,story:Story,id:string):Promise<Board>{
-  if(!sameOpening(saved,runs)||!validEvidence(saved,story)||saved.run_id!==id||
+  const pins=reviewedInventory(saved?.package_version);
+  if(!pins||!sameOpening(saved,runs)||!validEvidence(saved,story)||saved.run_id!==id||
      saved.handoff_s!==18||saved.reveal_s!==22||saved.deadline_s!==40||saved.duration_s!==45||
-     saved.script_sha256!==reviewed[story])throw Error('Invalid Lantern evidence');
+     saved.script_sha256!==pins[story])throw Error('Invalid Lantern evidence');
   const raw=new TextEncoder().encode(saved.script_json);
   const checksum=await crypto.subtle.digest('SHA-256',raw);
   const hex=Array.from(new Uint8Array(checksum),n=>n.toString(16).padStart(2,'0')).join('');
-  if(hex!==reviewed[story])throw Error('Unverified scene');
+  if(hex!==pins[story])throw Error('Unverified scene');
   return assemble(saved,JSON.parse(saved.script_json) as Script);
 }
 

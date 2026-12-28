@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LanternPair, LanternMilestone, LanternEnding } from '../../../core/openapi';
-import { formatScore, reviewed, type Story, type Team } from './score';
+import { formatScore, musterReview, reviewed, reviewedInventory, type Story, type Team } from './score';
 
 const iso=(n:number)=>new Date(Date.UTC(2026,0,1,9,n)).toISOString();
 const identity={
@@ -27,6 +27,18 @@ function side(key:Story,end:number|null):LanternEnding{
 function pair(a=39):LanternPair{return {...identity,left:side('A',a),right:side('B',null)};}
 
 describe('Lantern score is exclusively determined by verified deadline milestones',()=>{
+  it('requires matching reviewed package, scene and branch revisions for both schedules',()=>{
+    const current=pair();
+    const pins={package_version:'1.1.0',scene_revision:'1.1.0',manifest_sha256:musterReview.manifest,
+      scene_sha256:musterReview.scene};
+    for(const row of [current,current.left,current.right])Object.assign(row,pins);
+    expect(formatScore(current,complete)?.sides.map(s=>s.count)).toEqual([2,1]);
+    expect(formatScore({...current,left:side('A',39)},complete)).toBeNull();
+    expect(formatScore({...current,scene_revision:'1.0.0'},complete)).toBeNull();
+    expect(formatScore({...current,manifest_sha256:reviewed.manifest},complete)).toBeNull();
+    expect(reviewedInventory('1.1.0')?.A).not.toBe(reviewed.A);
+    expect(reviewedInventory('2.0.0')).toBeNull();
+  });
   it('requires both complete viewings and compares originals with no recommendation',()=>{
     const original=pair();
     for(const known of [{A:false,B:false},{A:true,B:false},{A:false,B:true}])expect(formatScore(original,known)).toBeNull();

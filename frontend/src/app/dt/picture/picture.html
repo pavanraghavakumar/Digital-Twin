@@ -12,6 +12,7 @@
 @if (page.problem(); as problem) { <app-problem-panel [problem]="problem" [stale]="page.state()==='stale'"/> }
 @if (page.value(); as data) {
   <app-availability-totals [summary]="data.summary"/>
+  @if(stream.status.value()?.code!=='EX-LANTERN-01'){<app-business-bridge/>}
   <div class="picture-meta">
     <span>{{data.summary.total}} sites and assets tracking availability</span>
     <span>{{data.rows.total}} matching {{data.rows.total===1?'record':'records'}} · {{data.summary.conflicts}} {{data.summary.conflicts===1?'conflict':'conflicts'}}</span>

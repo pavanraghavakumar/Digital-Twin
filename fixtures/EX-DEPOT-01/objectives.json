@@ -1,3 +1,3 @@
 [
-  {"name":"Keep vaccines cold through the depot handover","completion":["PRECOOL","VERIFY","TRANSFER","STORE"],"deadline_xt":"2026-12-25T12:45:00Z","max_staff_min":100,"max_concurrent_staff":6}
+  {"name":"Verify temperature-controlled defence spares at depot handover","completion":["PRECOOL","VERIFY","TRANSFER","STORE"],"deadline_xt":"2026-12-25T12:45:00Z","max_staff_min":100,"max_concurrent_staff":6}
 ]

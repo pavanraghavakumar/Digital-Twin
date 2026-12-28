@@ -7,6 +7,7 @@ import { DtStreamService } from '../../core/stream';
 import { ProblemPanelComponent } from '../../shared/primitives';
 import { FeedControlComponent } from '../../shared/feed-control';
 import { LabelPipe, XtPipe } from '../api';
+import { JourneyBarComponent } from '../journey/bar';
 
 @Component({
   selector:'app-exercise-status-bar',
@@ -46,7 +47,7 @@ export class ExerciseStatusBarComponent {
 @Component({
   selector:'app-exercise-shell', providers:[DtStreamService],
   host:{'[style.--exercise-cover]':'cover()'},
-  imports:[RouterOutlet, RouterLink, ProblemPanelComponent],
+  imports:[RouterOutlet, RouterLink, ProblemPanelComponent,JourneyBarComponent],
   styleUrl:'../planning/planning.css',encapsulation:ViewEncapsulation.None,
   template:`
     @if (stream.status.problem(); as problem) {
@@ -58,6 +59,7 @@ export class ExerciseStatusBarComponent {
           <div class="warning" role="status">Live updates interrupted. Showing the last verified snapshot.
             <button class="quiet" type="button" (click)="stream.sync()">Reconnect</button></div>
         }
+        <app-journey-bar/>
         <router-outlet/>
       } @else { <p class="empty">This exercise is closed. <a routerLink="/dt/exercises">Return to exercises</a></p> }
     } @else if (stream.status.busy()) { <p class="empty" role="status">Checking exercise access…</p> }

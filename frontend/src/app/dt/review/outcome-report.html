@@ -1,0 +1,85 @@
+<section class="panel paper" aria-label="After-action report">
+  <header class="report-controls">
+    <div>
+      <h2>After-action report</h2>
+      <p>Review the selected approval, attempt and current notes. The report clears when evidence refreshes.</p>
+    </div>
+    @if(generated() && snapshot()){
+      <button type="button" class="primary" (click)="print()">Print report</button>
+      <button type="button" class="quiet" (click)="generated.set(false)">Close report</button>
+    } @else {
+      <button type="button" class="primary" [disabled]="!snapshot()" (click)="generated.set(true)">Generate report</button>
+    }
+  </header>
+  <div role="status" class="report-status">
+    @if(stale()){Waiting for verified decision evidence and notes.}
+    @else if(!snapshot()){Report unavailable. Check the selected revision and execution attempt.}
+    @else if(generated()){Report generated for {{review().decision.plan_name}}.}
+  </div>
+  @if(generated()){
+    @if(snapshot();as report){
+      @let r=report.review;
+      @let d=r.decision;
+      <article class="outcome-sheet" aria-label="Generated after-action report">
+        <header>
+          <div class="eyebrow">AIMI Labs · Synthetic exercise · After-action report</div>
+          <h3>{{report.exercise}} · {{d.plan_name}}</h3>
+          <p>{{d.current?'Current approval':'Superseded approval'}} · {{d.decided_by}} · Approved {{d.decided_xt}}</p>
+          <p>Exercise time {{r.exercise_xt}} · Evidence through {{r.at}} · Receipt {{r.committed_seq}}</p>
+          @if(r.execution;as a){
+            <p>Attempt {{a.attempt_no}} · {{a.state}} · Started {{a.started_xt}} by {{a.started_by}}</p>
+            @if(a.reason){<p>{{a.reason}}</p>}
+          }
+        </header>
+        <section class="report-summary" [class.partial]="report.gaps.length>0">
+          <strong>{{report.gaps.length?'Incomplete evidence':'Outcome recorded'}}</strong>
+          <p>Recorded objective · {{r.objective_met==null?'Undetermined':r.objective_met?'Met':'Missed'}} · Deadline {{r.deadline_xt}}</p>
+          @for(gap of report.gaps;track $index){<p>{{gap}}</p>}
+        </section>
+        <h4>Projected and recorded outcomes</h4>
+        <dl class="report-grid">
+          <div><dt>Projected finish</dt><dd>{{r.projected_finish_xt ?? 'Unavailable'}}</dd></div>
+          <div><dt>Recorded finish</dt><dd>{{r.actual_finish_xt ?? 'Unobserved'}}</dd></div>
+          <div><dt>Finish variance</dt><dd>{{time(r.delta_min)}}</dd></div>
+          <div><dt>Projected staff-minutes</dt><dd>{{r.projected_staff_min ?? 'Unavailable'}}</dd></div>
+          <div><dt>Recorded staff-minutes</dt><dd>{{r.actual_staff_min ?? 'Unobserved'}}</dd></div>
+          <div><dt>Effort variance</dt><dd>{{effort(r.delta_staff_min)}}</dd></div>
+        </dl>
+        <h4>Decision rationale</h4>
+        <p class="report-text">{{d.rationale}}</p>
+        <p><b>Reconsider if</b> {{d.reconsider_condition}}</p>
+        @if(d.revision_reason){<p>Revision reason · {{d.revision_reason}}</p>}
+        @for(assumption of d.outstanding_assumptions;track $index){<p>Outstanding assumption · {{assumption}}</p>}
+        <h4>Activity evidence</h4>
+        @for(activity of r.activities;track activity.activity_code){
+          <section class="report-item">
+            <strong>{{activity.activity_code}} · {{activity.observation}}</strong>
+            <p>Projected {{activity.projected_finish_xt ?? 'Unavailable'}} · {{activity.projected_staff_min ?? 'Unknown'}} staff-minutes</p>
+            <p>Recorded {{activity.actual_finish_xt ?? 'Unobserved'}} · {{activity.actual_staff_min ?? 'Unknown'}} staff-minutes</p>
+            <p>Outcome {{activity.outcome_id ?? 'Unlinked'}} · Source report {{activity.source_report_id ?? 'Unavailable'}}</p>
+          </section>
+        } @empty {<p>No linked activity evidence.</p>}
+        @for(source of r.sources;track $index){
+          @if(source['supersedes_id']){<p>{{source['activity_code']}} · Correction to {{source['supersedes_id']}} · Received {{source['received_xt']}}</p>}
+        }
+        <h4>Lessons and follow-ups</h4>
+        @for(note of report.related;track note.id){
+          <section class="report-item">
+            <strong>{{note.kind==='follow_up'?'Follow-up':'Lesson'}} · {{note.created_by}} · {{note.created_xt}}</strong>
+            <p>{{note.decision_id?'Selected decision':'Exercise event · '+note.event_entity_id}} · Note {{note.id}}</p>
+            <p class="report-text">{{note.body}}</p>
+            @if(note.kind==='follow_up'){
+              <p>Owner {{note.owner_name ?? 'Unassigned'}} · Due {{note.due_date ?? 'Unscheduled'}}</p>
+            }
+          </section>
+        } @empty {<p>No current lessons or follow-ups.</p>}
+        <h4>Source references</h4>
+        <p>Generation {{r.generation}} · Decision {{d.id}}</p>
+        @if(d.supersedes_decision_id){<p>Previous decision {{d.supersedes_decision_id}}</p>}
+        <p>Comparison {{d.comparison_id}} · Option version {{d.option_version_id}}</p>
+        <p>Approved projection {{d.primary_run_id}} · Attempt {{r.execution?.id ?? 'None'}}</p>
+        <p>Synthetic exercise only. Projections and recorded exercise outcomes are shown separately.</p>
+      </article>
+    }
+  }
+</section>

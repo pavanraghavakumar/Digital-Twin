@@ -1,6 +1,6 @@
 [
-  {"code":"AIR_CHECK","name":"Check the smoke advisory","modes":[{"staff":1,"duration_min":12},{"staff":3,"duration_min":7}],"predecessors":[],"required_refs":["FIRE-01"],"accepts_limited":false,"binding":"FIRE-L1"},
-  {"code":"WATER","name":"Stage drinking water","modes":[{"staff":3,"duration_min":15},{"staff":4,"duration_min":12}],"predecessors":[],"required_refs":["FIRE-02"],"accepts_limited":false,"binding":"FIRE-L2"},
-  {"code":"MARK_ROUTE","name":"Mark the safe approach","modes":[{"staff":2,"duration_min":16},{"staff":4,"duration_min":11}],"predecessors":["AIR_CHECK"],"required_refs":["FIRE-03"],"accepts_limited":false,"binding":"FIRE-L3"},
-  {"code":"OPEN_SHELTER","name":"Open the relief shelter","modes":[{"staff":2,"duration_min":11},{"staff":3,"duration_min":8}],"predecessors":["WATER","MARK_ROUTE"],"required_refs":["FIRE-04"],"accepts_limited":false,"binding":"FIRE-L4"}
+  {"code":"AIR_CHECK","name":"Verify air cylinder inspection dates","modes":[{"staff":1,"duration_min":12},{"staff":3,"duration_min":7}],"predecessors":[],"required_refs":["FIRE-01"],"accepts_limited":false,"binding":"FIRE-L1"},
+  {"code":"WATER","name":"Compare water carrier and hose service logs","modes":[{"staff":3,"duration_min":15},{"staff":4,"duration_min":12}],"predecessors":[],"required_refs":["FIRE-02"],"accepts_limited":false,"binding":"FIRE-L2"},
+  {"code":"MARK_ROUTE","name":"Mark inspected equipment on the crew register","modes":[{"staff":2,"duration_min":16},{"staff":4,"duration_min":11}],"predecessors":["AIR_CHECK"],"required_refs":["FIRE-03"],"accepts_limited":false,"binding":"FIRE-L3"},
+  {"code":"OPEN_SHELTER","name":"Complete the duty crew equipment handover","modes":[{"staff":2,"duration_min":11},{"staff":3,"duration_min":8}],"predecessors":["WATER","MARK_ROUTE"],"required_refs":["FIRE-04"],"accepts_limited":false,"binding":"FIRE-L4"}
 ]

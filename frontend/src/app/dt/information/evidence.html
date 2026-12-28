@@ -11,6 +11,7 @@
       <button type="button" class="quiet" (click)="dismiss.emit()">Close evidence</button>
     </div>
     @if(row.has_conflict){<p class="notice">Sources disagree. Compare claims before using this record.</p>}
+    @if(api.canManage() && receipt()==null){<app-availability-mapping [record]="row"/>}
     <details><summary>How sources are reconciled</summary>
       <p>Each field uses the latest observation from each source. Receipt time and stable identifiers break ties.
         Sources within the leading source’s reporting interval count towards agreement. Confidence is trust × quality × the

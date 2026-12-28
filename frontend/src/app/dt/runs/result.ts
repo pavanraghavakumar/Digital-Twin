@@ -8,10 +8,14 @@ import { LabelPipe, XtPipe } from '../api';
 import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace, duration, margin } from '../planning/state';
 import { PlaybackLauncherComponent } from '../run-playback/launcher';
 import { DtSimulationService,Run } from './service';
+import { AutoStudyComponent } from '../analysis/auto-study';
+import { BusinessBridgeComponent } from '../information/business-bridge';
+import { matchingPlans } from './selection';
+import { of } from 'rxjs';
 
 @Component({
   selector:'app-run-result',host:{class:'planning'},
-  imports:[DatePipe,DecimalPipe,RouterLink,ObjectiveOutcomePipe,XtPipe,LabelPipe,EffortPipe,QueryStatusComponent,SubmitProblemComponent,BasisLabelComponent,PlaybackLauncherComponent],
+  imports:[DatePipe,DecimalPipe,RouterLink,ObjectiveOutcomePipe,XtPipe,LabelPipe,EffortPipe,QueryStatusComponent,SubmitProblemComponent,BasisLabelComponent,PlaybackLauncherComponent,AutoStudyComponent,BusinessBridgeComponent],
   templateUrl:'./result.html',
 })
 export class RunResultPageComponent {
@@ -20,6 +24,10 @@ export class RunResultPageComponent {
   private params=toSignal(inject(ActivatedRoute).paramMap,{requireSync:true});
   readonly id=computed(()=>this.params().get('id')!);
   readonly result=new View(()=>this.api.run(this.id()),this.id,true);
+  readonly finished=computed(()=>this.result.value()?.status==='succeeded'?this.id():'');
+  readonly alternatives=new View(()=>this.finished()?this.api.runs():of([] as Run[]),this.finished);
+  readonly replayIds=computed(()=>matchingPlans(this.alternatives.value()??[],this.result.value()??undefined)
+    .slice(0,100).map(row=>row.id));
   readonly submit=new Action();
   readonly margin=margin;
   readonly duration=duration;

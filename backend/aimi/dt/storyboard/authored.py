@@ -6,7 +6,10 @@ from functools import lru_cache
 from pathlib import Path
 
 CODE = "EX-LANTERN-01"
-VERSION = "1.0.0"
+LEGACY = "1.0.0"
+VERSION = "1.1.0"
+VERSIONS = (LEGACY, VERSION)
+TITLE = "Lantern Basin joint muster"
 SCENE = "lantern-basin"
 ORIGIN = {"data_origin": "synthetic"}
 START = "2026-01-01T09:00:00Z"
@@ -138,7 +141,7 @@ def family(name):
         family=name,
         source="scene.json",
         owner="Lantern Basin production",
-        revision=VERSION,
+        revision=LEGACY,
         usage_rights="original-local-trial",
         approval="internal-provenance-only",
         fallback_label=name + " silhouette",
@@ -177,9 +180,9 @@ def cue(at, caption, camera="wide", action="hold", target=None):
     return dict(at=at, caption=caption, camera=camera, action=action, target=target)
 
 
-def branch(key):
+def branch(key, version=VERSION):
     first = key == "A"
-    return dict(
+    recorded = dict(
         key=key,
         opening="dawn",
         handoff=18,
@@ -267,8 +270,32 @@ def branch(key):
         },
     )
 
+    if version == VERSION:
+        captions = {
+            22: "Dusk 1 signals a vehicle fault. The amber beacon starts a safety drill.",
+            23: "Both sections move clear of the inspection lane."
+            if first
+            else "Vale waits by the safety barrier. Luma acknowledges the fault.",
+            24: "Both sections acknowledge the safety check."
+            if first
+            else "Luma confirms the report while Vale waits for clearance.",
+            25.5: "Sunbird 1 stops for a panel check in the square."
+            if first
+            else "Sunbird 1 stops for inspection at the yard exit.",
+            28: "Dusk 1 is marked for maintenance. Check the condition flag."
+            if first
+            else "Sunbird 2 stops in Glass Yard. Both carriers now need maintenance.",
+            30: "The scripted drill ends. The saved schedule now shows when each support section reaches Lantern Hall.",
+            40: "Check which sections arrived by 09:40. Later arrivals appear on the timeline.",
+            45: "Compare both muster plans. Vehicle faults belong to the scripted drill only.",
+        }
+        for event in recorded["cues"]:
+            if event["at"] in captions:
+                event["caption"] = captions[event["at"]]
+    return recorded
 
-def build_scene():
+
+def build_scene(version=VERSION):
     actors = [actor("basin", "Set", "Lantern Basin", [(0, 0, 0, 0, 0, "idle")])]
     for i in (1, 2):
         key = "sunbird-" + str(i)
@@ -321,8 +348,8 @@ def build_scene():
         **ORIGIN,
         id=SCENE,
         exercise=CODE,
-        name="Lantern Basin",
-        version=VERSION,
+        name=TITLE if version == VERSION else "Lantern Basin",
+        version=version,
         domain="land",
         area="BASIN",
         duration=45,
@@ -352,7 +379,12 @@ def build_scene():
             forecast_at=12,
             forecast=FORECAST,
             cues=[
-                cue(0, "Glass Yard lies west of the square. Luma and Vale walk beside the amber Sunbirds."),
+                cue(
+                    0,
+                    "Luma and Vale are defence support sections leaving Glass Yard for a joint muster. The amber Sunbirds are training carriers."
+                    if version == VERSION
+                    else "Glass Yard lies west of the square. Luma and Vale walk beside the amber Sunbirds.",
+                ),
                 cue(
                     8,
                     "Two violet Dusk vehicles enter the square through the painted arch.",
@@ -362,12 +394,14 @@ def build_scene():
                 cue(12, "The camera holds the square. Review the scripted forecast."),
             ],
         ),
-        branches=[branch("A"), branch("B")],
+        branches=[branch("A", version), branch("B", version)],
     )
 
 
-@lru_cache(maxsize=1)
-def reference():
+@lru_cache(maxsize=2)
+def reference(version=VERSION):
+    if version not in VERSIONS:
+        raise ValueError("Unknown Lantern Basin revision")
     activities = []
     for code, name, durations in (
         ("INTRO", "Common opening", [30]),
@@ -392,12 +426,12 @@ def reference():
             for a, d in zip(activities, [30, 7, duration], strict=True)
         ]
         options.append(dict(**ORIGIN, name=name, is_reference=False, plan=plan))
-    return dict(
+    data = dict(
         exercise=dict(
             **ORIGIN,
             code=CODE,
             name="Lantern Basin",
-            version=VERSION,
+            version=version,
             clock_xt=START,
             scenario_seed=14,
             context="corps_division",
@@ -442,12 +476,27 @@ def reference():
         cases=[],
         sources=[],
         events=[],
-        scene=build_scene(),
+        scene=build_scene(version),
     )
+    if version == VERSION:
+        data["exercise"].update(
+            name=TITLE,
+            instructions="Review the scripted safety drill, then compare the saved Luma and Vale arrival times against the 09:40 muster. The exercise clock advances one minute per playback second. A missing arrival remains incomplete.",
+            horizon_min=45,
+        )
+        data["records"][0]["name"] = "Joint support muster square"
+        data["objectives"][0]["name"] = "Both support teams reach Lantern Hall by 09:40"
+        for activity, name in zip(
+            activities,
+            ("Joint readiness briefing", "Luma support muster", "Vale support muster"),
+            strict=True,
+        ):
+            activity["name"] = name
+    return data
 
 
-def file_bytes():
-    return {k + ".json": (encoded(v) + "\n").encode() for k, v in reference().items()}
+def file_bytes(version=VERSION):
+    return {k + ".json": (encoded(v) + "\n").encode() for k, v in reference(version).items()}
 
 
 if __name__ == "__main__":

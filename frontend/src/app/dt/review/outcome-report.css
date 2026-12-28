@@ -1,0 +1,29 @@
+app-outcome-report{display:block;min-width:0;overflow-wrap:anywhere}
+app-outcome-report .report-controls{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+app-outcome-report .report-controls div{flex:1 1 18rem}
+app-outcome-report p{margin:.3rem 0;line-height:1.5}
+app-outcome-report .report-status{font-size:.9rem;color:#435c75}
+app-outcome-report .outcome-sheet{padding-top:1rem;margin-top:1rem;border-top:2px solid #176783;color:#16344f}
+app-outcome-report .outcome-sheet h3{font-size:1.25rem;margin:.35rem 0}
+app-outcome-report .outcome-sheet h4{font-size:1rem;margin:1rem 0 .4rem}
+app-outcome-report .report-summary{margin-top:1rem;padding:.75rem;background:#eff8f5;border-left:4px solid #157257}
+app-outcome-report .report-summary.partial{background:#fff7e7;border-left-color:#9f5708}
+app-outcome-report .report-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin:.5rem 0}
+app-outcome-report .report-grid div,app-outcome-report .report-item{padding:.65rem 0;border-top:1px solid #c7d8e4}
+app-outcome-report dt{font-size:.9rem;color:#435c75}
+app-outcome-report dd{margin:.25rem 0;font-weight:600}
+app-outcome-report .report-text{white-space:pre-wrap}
+@media screen and (max-width:760px){app-outcome-report .report-grid{grid-template-columns:minmax(0,1fr);gap:0}}
+@media print{
+  /* Exclude all unrelated evidence, navigation and actions from the printout. */
+  html:has(app-outcome-report .outcome-sheet) :is(body,body *):has(.outcome-sheet)>:not(.outcome-sheet):not(:has(.outcome-sheet)){display:none!important}
+  :is(html,body,body *):has(app-outcome-report .outcome-sheet),
+  app-outcome-report:has(.outcome-sheet),app-outcome-report .panel:has(.outcome-sheet){
+    display:block!important;position:static!important;overflow:visible!important;width:auto!important;height:auto!important;
+    min-height:0!important;max-height:none!important;min-width:0!important;margin:0!important;padding:0!important;
+    box-shadow:none!important;transform:none!important;border:none!important;background:white!important
+  }
+  app-outcome-report .outcome-sheet{font-size:10pt;background:white;color:#000;margin:0;padding:0}
+  app-outcome-report .report-item,app-outcome-report .report-summary,app-outcome-report .report-grid{break-inside:avoid}
+  app-outcome-report .outcome-sheet h4{break-after:avoid}
+}

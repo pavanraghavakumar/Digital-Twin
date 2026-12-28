@@ -160,7 +160,7 @@ test('exercise selection stays on Exercises and each sidebar page opens its own 
   const scoped=nav.locator('a[href^="/dt/exercises/"]');
   const rows=page.locator('.exercise-row');
   await expect(rows).toHaveCount(2);
-  await expect(page.locator('.current-exercise')).toContainText('North Hall readiness');
+  await expect(page.locator('.current-exercise')).toContainText('North Hall garrison readiness');
   await expect(title).toHaveText('Exercise library');
   await expect(page.locator('.workspace-context')).toHaveText('Digital Twin');
   await expect(page.locator('.workspace-code')).toHaveCount(0);
@@ -198,7 +198,7 @@ test('exercise selection stays on Exercises and each sidebar page opens its own 
     await expect(page.locator('app-update-queue')).toHaveCount(path==='picture' ? 1 : 0);
     await expect(rows).toHaveCount(0);
     await expect(nav.locator('[aria-current=page]')).toHaveCount(1);
-    await expect(title).toHaveText('North Hall readiness');
+    await expect(title).toHaveText('North Hall garrison readiness');
     await expect.poll(()=>page.locator('main h1').evaluate(el=>el.getBoundingClientRect().top)).toBeLessThan(450);
     if(path==='unresolved') await captureScreen(page,'report-conflicts');
     if(path==='review') {
@@ -219,7 +219,7 @@ test('exercise selection stays on Exercises and each sidebar page opens its own 
   }
   await nav.getByRole('link',{name:'Exercises',exact:true}).click();
   await rows.filter({hasText:'EX-YARD-01'}).getByRole('link',{name:'Training areas'}).click();
-  await expect(title).toHaveText('Glass Yard');
+  await expect(title).toHaveText('Glass Yard depot inspection');
   await expect(page.locator('main h1')).toHaveText('3D scene');
   await expect(page.locator('app-exercise-status-bar')).toHaveCount(0);
   await expect(nav.getByRole('link',{name:'3D scene · Glass Yard'})).toHaveAttribute('aria-current','page');
@@ -234,7 +234,7 @@ test('exercise selection stays on Exercises and each sidebar page opens its own 
   await expect(title).toHaveText('Exercise library');
   await nav.getByText('Plan options').click();
   await expect(page.locator('main h1')).toHaveText('Plan options');
-  await expect(title).toHaveText('Glass Yard');
+  await expect(title).toHaveText('Glass Yard depot inspection');
   await page.goto('/dt/exercises?view=unresolved');
   await expect(page.locator('main h1')).toHaveText('Report conflicts');
   await expect(rows).toHaveCount(0);
@@ -289,7 +289,7 @@ test('digital twin uses the selected exercise, scoped records and read-only perm
   await expect(twin.getByRole('link',{name:'Prepare a baseline'})).toHaveCount(0);
   await expect(twin.getByRole('link',{name:'Set up a simulation'})).toHaveCount(0);
   await link(page,'3D Combat').click();
-  await link(page,'View simulations for Glass Yard').click();
+  await link(page,'View simulations for Glass Yard depot inspection').click();
   await expect(twin).toContainText('Glass Yard');
   north.searchParams.set('generation','obsolete');
   await page.goto(north.href);
@@ -483,7 +483,7 @@ for (const [username,role,label] of [
       await link(page,'My access').click();
       const choices=page.locator('#inspect-scope');
       await expect(choices.locator('option')).toHaveCount(2);
-      for(const name of ['North Hall readiness','Glass Yard']){
+      for(const name of ['North Hall garrison readiness','Glass Yard']){
         const id=await choices.locator('option').filter({hasText:name}).getAttribute('value');
         await choices.selectOption(id!);
         await expect(page.locator('.permissions')).toContainText('dt.exercise.read');

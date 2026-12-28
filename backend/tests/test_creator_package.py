@@ -27,8 +27,8 @@ CODE = "EX-AI-A1B2C3D4"
 
 def draft(**changes):
     values = dict(
-        title="Cedar relief",
-        description="Deliver provisions to three communities.",
+        title="Cedar support readiness",
+        description="Inspect provisions at three military training sites.",
         objective="Supply the field kitchens before the shift ends.",
         domain="land",
         places=["Cedar Vale", "Blue River", "Elm Rise"],

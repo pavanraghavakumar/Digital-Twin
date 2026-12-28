@@ -1,0 +1,270 @@
+@let info = status();
+@let stage = step();
+@let draftValue = draft();
+@let checked = review();
+@let result = saved();
+<header>
+  <img src="/brand.svg" alt="" width="38" height="38"/>
+  <div>
+    <div class="brand">AIMI Labs · Synthetic exercise</div>
+    <h2 mat-dialog-title>Create Exercise with AI</h2>
+  </div>
+  <button mat-dialog-close type="button" class="icon-button" aria-label="Close exercise creator"
+    [disabled]="busy()==='save' || busy()==='configure'"><app-icon name="close"/></button>
+</header>
+<ol class="steps" aria-label="Creation progress">
+  @for (s of steps; track s[0]; let i = $index) {
+    <li [attr.aria-current]="s[0]===stage?'step':null"><span>{{i+1}}</span>{{s[1]}}</li>
+  }
+</ol>
+<div class="body">
+  @if (problem(); as p) {
+    <div role="alert" class="alert" tabindex="-1">
+      <strong>{{p.message}}</strong>
+      @for (field of p.fields; track $index) { <p>{{field.message}}</p> }
+      @if(p.reference){ <small>Reference {{p.reference}}</small> }
+    </div>
+  }
+  @if ((stage==='describe' || stage==='edit') && info) {
+    <div class="provider">
+      @if (choice()) {
+        <label for="creator-provider">AI provider</label>
+        <select #providerChoice id="creator-provider" [disabled]="!!busy()"
+          (change)="chooseProvider(providerChoice.value)">
+          <option value="local" [selected]="!remoteSelected()">{{info.provider}}{{info.ready?'':' · unavailable'}}</option>
+          <option value="deepseek" [selected]="remoteSelected()" [disabled]="!configured()">
+            {{remoteName}}{{configured()?'':' · unavailable'}}
+          </option>
+        </select>
+      } @else {
+        <strong>{{activeProvider()}}</strong>
+      }
+      @if (!external()) { <span>Local generation can take several minutes.</span> }
+      @else { <span>Requires permission for each request.</span> }
+      @if(stage==='describe' && info.key_management_enabled){
+        <button class="quiet" type="button" [attr.aria-expanded]="showConfig()" aria-controls="deepseek-config"
+          [disabled]="!!busy()" (click)="toggleConfig()"><app-icon name="key"/>Configure DeepSeek</button>
+      }
+    </div>
+    @if (stage==='describe' && info.key_management_enabled && showConfig()) {
+      <section id="deepseek-config" class="config">
+        <h4>DeepSeek · {{configured()?'Key configured':'No key configured'}}</h4>
+        <p id="key-help">The key is protected locally for the current Windows user and stays outside exercises and backups.
+          Changing it sends nothing to DeepSeek. Each external generation needs separate consent.</p>
+        @if (removing()) {
+          <p>Remove the saved key for this installation? External generation will be unavailable.</p>
+          <div class="key-actions">
+            <button type="button" class="outline" (click)="removing.set(false)">Cancel removal</button>
+            <button type="button" class="danger" (click)="configure()">Confirm removal</button>
+          </div>
+        } @else {
+          <label for="provider-key">DeepSeek API key</label>
+          <div class="key-actions">
+            <input #keyInput id="provider-key" type="password" autocomplete="off" spellcheck="false"
+              autocapitalize="off" autocorrect="off" aria-describedby="key-help" [disabled]="!!busy()"
+              (keydown.enter)="configure(keyInput)"/>
+            <button type="button" class="outline" [disabled]="!!busy()" (click)="configure(keyInput)">
+              {{configured()?'Replace key':'Save key'}}
+            </button>
+            @if (configured()) {
+              <button type="button" class="danger" [disabled]="!!busy()"
+                (click)="keyInput.value='';configNotice.set('');removing.set(true)">Remove key</button>
+            }
+          </div>
+        }
+        <p id="config-notice" tabindex="-1" role="status">{{configNotice()}}</p>
+        @if (problem()?.code==='PROVIDER_SETTINGS') {
+          <button class="quiet" type="button" (click)="load()">Refresh provider status</button>
+        }
+      </section>
+    }
+  }
+  @if ((stage==='describe' || stage==='edit') && busy()!=='status' && !ready()) {
+    <div class="warning">
+      <strong>AI generation unavailable</strong>
+      @if(info){ <p>{{activeProvider()}} is unavailable. Ask the administrator to check the configured model.</p> }
+      <button type="button" class="outline" (click)="load()" [disabled]="!!busy()">
+        <app-icon name="refresh"/>Check provider again
+      </button>
+    </div>
+  }
+  @if (stage==='describe') {
+    <div class="columns start">
+      <div class="prompt">
+        <h3 tabindex="-1" id="stage"><label for="brief">Describe your exercise</label></h3>
+        <p id="brief-help">Name a fictional military unit and its readiness objective. Include training sites, service teams, equipment, time limits and a possible disruption.</p>
+        <textarea id="brief" #brief [value]="description()" [disabled]="!!busy()" maxlength="4000" minlength="5"
+          rows="7" required aria-describedby="brief-help privacy" (input)="describe(brief.value)"
+          placeholder="Three naval teams have 90 minutes to check safety kits at two training piers. A storm delays one of four boats."></textarea>
+        <div class="count"><span id="privacy">Use fictional details only. Leave out personal and sensitive data.</span>
+          <span>{{description().length}} / 4000</span></div>
+        @if (description() && description().trim().length<5) { <p>Enter at least five characters.</p> }
+        @else if(description() && scopeIssue()){ <p role="status" class="warning">{{scopeIssue()}}</p> }
+        @if (draftValue) {
+          <p class="warning">Generating a new draft will replace your edits. You can return to your existing draft instead.</p>
+        }
+      </div>
+      <aside class="guide">
+        <h4><app-icon name="layers"/>What happens next</h4>
+        <p>Review the AI draft, adjust the plan and choose a team from an existing exercise.</p>
+        <p>Validation checks the exercise and shows who will have access. You decide whether to save it.</p>
+      </aside>
+    </div>
+  }
+  @if ((stage==='describe' || stage==='edit') && external() && ready()) {
+    <section class="sharing">
+      <h4>External generation with DeepSeek</h4>
+      <p>DeepSeek receives only your exercise description{{stage==='edit'?' and the current draft':''}}.
+        Team assignments and account details stay here. Consent applies to one request.</p>
+      <label class="check"><input #share id="share" type="checkbox" [checked]="consent()" [disabled]="!!busy()"
+        (change)="consent.set(share.checked)"/>I agree to send this fictional content to DeepSeek</label>
+    </section>
+  }
+  @if (stage==='edit' && draftValue) {
+    <div class="lead">
+      <h3 tabindex="-1" id="stage">Preview and edit</h3>
+      <p>Review the details before validating. Use <app-icon name="refresh"/> to regenerate one field.</p>
+    </div>
+    <fieldset class="columns preview" [disabled]="!!busy()">
+      <aside>
+        <div class="summary">
+          <div class="kicker">AI draft · {{provider()}}</div>
+          @if(regenerated().length){
+            <details><summary>Regenerated fields</summary>
+              @for (field of regenerated(); track field.key) {
+                <p>{{field.label}} · {{sectionSources()[field.key]}}</p>
+              }
+            </details>
+          }
+          <h4>{{draftValue.title || 'Untitled exercise'}}</h4>
+          <div class="metrics">
+            <span><app-icon name="users"/>Teams <b>{{draftValue.teams || '–'}}</b></span>
+            <span><app-icon name="vehicle"/>Vehicles <b>{{draftValue.vehicles===0?0:draftValue.vehicles || '–'}}</b></span>
+            <span><app-icon name="clock"/>Deadline <b>{{draftValue.deadline_minutes || '–'}} min</b></span>
+          </div>
+        </div>
+        <section class="team">
+          <label for="team">Copy assignments from</label>
+          <select id="team" #origin required [disabled]="!info?.can_save || !info?.scopes?.length"
+            aria-describedby="team-help" (change)="selectTeam(origin.value)">
+            <option value="" [selected]="!teamId()">Choose an exercise</option>
+            @for (s of info?.scopes; track s.id) {
+              <option [value]="s.id" [selected]="s.id===teamId()">{{s.name}} · {{s.code}}</option>
+            }
+          </select>
+          <p id="team-help">Choose a team with separate planner, decision owner and reviewer accounts and an assigned feed service. Review the full team after validation.</p>
+          @if(!info?.can_save || !info?.scopes?.length){
+            <p class="warning">Saving requires permission and an existing exercise team.</p>
+          }
+          <button class="quiet" type="button" (click)="load()"><app-icon name="refresh"/>Refresh teams</button>
+        </section>
+      </aside>
+      <app-draft-editor [draft]="draftValue" [canGenerate]="canGenerate() && valid()"
+        (changed)="edit($event)" (regenerate)="generate($event)"/>
+    </fieldset>
+  }
+  @if (stage==='confirm' && checked) {
+    <div class="lead">
+      <h3 id="stage" tabindex="-1">Confirm the new exercise</h3>
+      <p>Validation passed for <strong>{{checked.code}}</strong>. This preview is valid for 15 minutes.</p>
+    </div>
+    <div class="columns review">
+      <section class="paper">
+        @for (group of groups; track group.title) {
+          <h4>{{group.title}}</h4>
+          <dl>
+            @for (field of group.fields; track field.key) {
+              <dt>{{field.label}}</dt><dd>{{value(checked.draft,field)}}</dd>
+            }
+          </dl>
+        }
+      </section>
+      <div class="approval">
+        <section class="paper">
+          <h4>Assignments to copy</h4>
+          <p>{{checked.team.name}} · {{checked.team.code}}</p>
+          <ul>
+            @for (member of checked.assignments; track $index) {
+              <li><strong>{{member.username}}</strong> {{roleName(member.role)}}</li>
+            }
+          </ul>
+        </section>
+        <div class="warning">
+          <p>Confirm that this is a fictional military readiness drill. Check the objective, resources and every task before saving.</p>
+          <p>Saving creates a new exercise and copies only the listed active assignments, including the feed service.
+            The original exercise stays unchanged. Credentials stay with their accounts.</p>
+          <p><strong>Everyone listed must sign in again</strong> to use their new access.</p>
+          <label class="check"><input #approval type="checkbox" [checked]="confirmed()" [disabled]="!!busy()"
+            (change)="confirmed.set(approval.checked)"/>I confirm this exercise and its assignments</label>
+        </div>
+      </div>
+    </div>
+  }
+  @if (stage==='saved' && result && checked) {
+    <div class="success">
+      <h3 id="stage" tabindex="-1"><app-icon name="checkCircle"/>Exercise saved</h3>
+      <h4>{{result.name}}</h4>
+      <strong class="code">{{result.code}}</strong>
+      <p>{{checked.draft.objective}}</p>
+    </div>
+    <div class="columns start">
+      <section>
+        <h4>Open the Digital Twin</h4>
+        @if (result.can_open) {
+          <p>Sign in again to activate your new access. After sign-in, open Exercises and search for {{result.code}}.</p>
+        } @else {
+          <p>Ask an assigned planner to sign in again and find {{result.code}} under Exercises.</p>
+          <p><strong>Assigned planners</strong> · {{planners()}}</p>
+        }
+      </section>
+      <aside class="guide"><h4>Participant instructions</h4><p>{{checked.draft.instructions}}</p></aside>
+    </div>
+  }
+</div>
+<footer>
+  @if (busy(); as action) {
+    <div class="progress" role="status">
+      <progress aria-label="Working"></progress>
+      @switch (action) {
+        @case ('status') { Checking the provider and available teams… }
+        @case ('configure') { Updating local provider settings… }
+        @case ('generate') { Generating with {{activeProvider()}}. This may take several minutes… }
+        @case ('validate') { Checking the exercise and assignments… }
+        @case ('save') { Saving the exercise and assignments… }
+      }
+    </div>
+    @if (action==='generate') { <button type="button" class="outline" (click)="stop()">Stop waiting</button> }
+  } @else {
+    @if (notice()) {
+      <div class="message"><span role="status">{{notice()}}</span>
+        @if(previous()){ <button type="button" class="quiet" (click)="undo()">Undo</button> }
+      </div>
+    }
+    @switch (stage) {
+      @case ('describe') {
+        @if (draftValue) { <button type="button" class="quiet" (click)="back()">Return to draft</button> }
+        @else { <button type="button" mat-dialog-close class="quiet">Cancel</button> }
+        <button class="primary" type="button" [disabled]="!canGenerate()" (click)="generate()">
+          {{draftValue ? 'Regenerate all' : 'Generate exercise'}} <app-icon name="arrow"/>
+        </button>
+      }
+      @case ('edit') {
+        <button class="quiet" type="button" (click)="back()">Edit description</button>
+        @if(!valid()){
+          <button type="button" class="quiet" (click)="focus('[aria-invalid=true]')">Review field errors</button>
+        } @else if (!team()) {
+          <button type="button" class="quiet" (click)="focus('#team')">Choose team</button>
+        }
+        <button class="primary" type="button" [disabled]="!canValidate()" (click)="validate()">Validate exercise</button>
+      }
+      @case ('confirm') {
+        <button type="button" class="quiet" (click)="back()">Back to editing</button>
+        <button class="primary" type="button" [disabled]="!canSave()" (click)="save()">Save exercise</button>
+      }
+      @case ('saved') {
+        <button type="button" mat-dialog-close class="outline">Done</button>
+        @if(twinUrl(); as url){ <a class="cta" [href]="url">Open Digital Twin <app-icon name="arrow"/></a> }
+      }
+    }
+  }
+</footer>

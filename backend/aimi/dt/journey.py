@@ -10,7 +10,7 @@ from fastapi import APIRouter, Query, Request
 from aimi.core.archives.files import ArchiveError, local_file, package_files
 from aimi.core.http import Strict
 
-from .creator.schema import Draft
+from .creator.schema import StoredBrief
 from .picture.common import invalid
 from .simulation.http import view
 from .simulation.models import Meta
@@ -25,7 +25,7 @@ class StepEvidence(Strict):
 
 class Journey(Meta):
     available: bool
-    brief: Draft | None = None
+    brief: StoredBrief | None = None
     brief_unavailable: bool = False
     baseline: StepEvidence | None = None
     option: StepEvidence | None = None
@@ -61,7 +61,7 @@ def _brief(db, g, result):
         data = path.read_bytes()
         if hashlib.sha256(data).hexdigest() != expected:
             raise ValueError("Exercise evidence changed")
-        result["brief"] = Draft.model_validate(json.loads(data)["creator"])
+        result["brief"] = StoredBrief.model_validate(json.loads(data)["creator"])
     except ArchiveError, OSError, ValueError, KeyError, TypeError:
         result["brief_unavailable"] = True
 

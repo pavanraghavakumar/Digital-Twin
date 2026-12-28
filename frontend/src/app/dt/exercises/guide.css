@@ -41,6 +41,16 @@ header p { font-size:15px; color:#e8f5ff; }
 .watch app-icon { margin-top:2px; }
 .watch strong { color:inherit; }
 .watch p { margin-top:3px; }
+.training-summary {
+  display:grid; gap:3px; padding:12px 14px; border-radius:10px; background:#eff8f7;
+  color:#114a4a; border:1px solid #c1e4e1; font-size:14px; margin-bottom:14px;
+}
+.training-summary span { font-size:13px; font-weight:550; }
+.training-summary strong { font-size:16px; }
+.training-summary p { margin:0; }
+.training-summary+ol { margin-top:20px; }
+.focus { margin:7px 0 0; padding-left:10px; border-left:3px solid #168378; color:#153d53; }
+li>strong { display:block; line-height:29px; margin-bottom:4px; font-size:16px; }
 ol { padding:0; margin:0; list-style:none; counter-reset:step; }
 .watch+ol { margin-top:22px; }
 li { position:relative; padding:0 0 20px 43px; counter-increment:step; }

@@ -1,4 +1,4 @@
 [
   {"name":"Current plan","is_reference":true,"plan":[{"code":"REGISTER","staff":2,"predecessors":[]},{"code":"STAGE","staff":3,"predecessors":[]},{"code":"EVACUATE","staff":3,"predecessors":["REGISTER","STAGE"]},{"code":"REUNITE","staff":1,"predecessors":["EVACUATE"]}]},
-  {"name":"Parallel shelter checks","is_reference":false,"plan":[{"code":"REGISTER","staff":4,"predecessors":[]},{"code":"STAGE","staff":5,"predecessors":[]},{"code":"EVACUATE","staff":5,"predecessors":["REGISTER","STAGE"]},{"code":"REUNITE","staff":2,"predecessors":["EVACUATE"]}]}
+  {"name":"Parallel pump and drying checks","is_reference":false,"plan":[{"code":"REGISTER","staff":4,"predecessors":[]},{"code":"STAGE","staff":5,"predecessors":[]},{"code":"EVACUATE","staff":5,"predecessors":["REGISTER","STAGE"]},{"code":"REUNITE","staff":2,"predecessors":["EVACUATE"]}]}
 ]

@@ -3,18 +3,20 @@ import type { Projection } from '../run-playback/projection';
 import type { Run } from '../runs/service';
 
 // Artwork is local and illustrative. Locations always come from a scoped area
-// response or the sealed baseline of the selected projection.
+// response or the sealed baseline of the selected projection. These environments
+// are shared by old packages, readiness exercises and creator drafts, so the
+// terrain label must never assign a new exercise title to saved evidence.
 export const landscapes = {
-  TRAIL: { title:'Ridge Pass', asset:'truck', feature:'Mountain road' },
-  BRIDGE: { title:'River crossing', asset:'shuttle', feature:'River span' },
-  LIFT: { title:'Alpine airlift', asset:'helicopter', feature:'Mountain landing pads' },
-  RUNWAY: { title:'Runway recovery', asset:'aircraft', feature:'Runway and taxiway' },
-  REEF: { title:'Reef passage', asset:'launch', feature:'Reef and coastal stations' },
-  DOCK: { title:'Tidal dock', asset:'ferry', feature:'Harbour and cargo cranes' },
-  DEPOT: { title:'Cold-chain relay', asset:'van', feature:'Refrigerated warehouses' },
-  FLOOD: { title:'Flood evacuation', asset:'rescue', feature:'Flood channel and shelters' },
-  FIRE: { title:'Wildfire relief', asset:'tanker', feature:'Forest and water supply' },
-  ISLAND: { title:'Island lifeline', asset:'skiff', feature:'Island transfer points' },
+  TRAIL: { title:'Mountain vehicle park', asset:'truck', feature:'Workshop sites and mountain road' },
+  BRIDGE: { title:'Bridge grounds', asset:'shuttle', feature:'River span and access ramps' },
+  LIFT: { title:'Aviation valley', asset:'helicopter', feature:'Mountain landing pads' },
+  RUNWAY: { title:'Airfield', asset:'aircraft', feature:'Runway and taxiway' },
+  REEF: { title:'Coastal basin', asset:'launch', feature:'Reef and coastal stations' },
+  DOCK: { title:'Dockyard', asset:'ferry', feature:'Harbour and cargo cranes' },
+  DEPOT: { title:'Supply depot', asset:'van', feature:'Temperature-controlled stores' },
+  FLOOD: { title:'Riverside grounds', asset:'rescue', feature:'Water channel and equipment sites' },
+  FIRE: { title:'Fire service grounds', asset:'tanker', feature:'Forest and water supply' },
+  ISLAND: { title:'Island stations', asset:'skiff', feature:'Airfield, shoreline and transfer points' },
 } as const;
 export type Landscape = keyof typeof landscapes;
 export type Asset = typeof landscapes[Landscape]['asset'];
@@ -22,10 +24,13 @@ export type MarkerTone = 'ready'|'pending'|'warning'|'working'|'unknown';
 export interface Site {
   key:string; label:string; x:number; y:number; height:number; yaw:number|null;
   index:number; status:string; tone:MarkerTone; activity?:string; progress?:number; percent?:number;
+  resource?:'team'|'transport'|'waypoint';
 }
 
 export function areaLandscape(exercise:string|undefined,area:string|undefined):Landscape|null {
-  return area && Object.hasOwn(landscapes,area) && exercise==='EX-'+area+'-01' ? area as Landscape : null;
+  const generated=!!exercise && /^EX-AI-[A-Z0-9]{8}$/.test(exercise) &&
+    !!area && ['TRAIL','LIFT','REEF','DEPOT','FLOOD','ISLAND'].includes(area);
+  return area && Object.hasOwn(landscapes,area) && (generated || exercise==='EX-'+area+'-01') ? area as Landscape : null;
 }
 
 export function runLandscape(run:GetRunPlaybackResponse|undefined):Landscape|null {
@@ -43,13 +48,19 @@ export function sameBaseline(run:Run,snapshot:BaselineDetail) {
     snapshot.records.every(row=>row.baseline_id===run.baseline_id);
 }
 
-type RecordWithPosition = Pick<PictureRecord|CapturedRecord,'position'|'name'|'exercise_ref'|'area_code'>;
+type RecordWithPosition = Pick<PictureRecord|CapturedRecord,'position'|'name'|'exercise_ref'|'area_code'|'record_type'>;
 function site(area:Landscape,record:RecordWithPosition):Site|null {
   const p=record.position,key=record.exercise_ref;
   if(!p || record.area_code!==area || !key.startsWith(area+'-') ||
-     !/^0[1-6]$/.test(key.slice(area.length+1)) || ![p.x_m,p.y_m,p.z_m].every(Number.isFinite))return null;
+     !/^\d{2}$/.test(key.slice(area.length+1)) || ![p.x_m,p.y_m,p.z_m].every(Number.isFinite))return null;
+  const index=Number(key.slice(-2));
+  // The compiler allocates bounded, non-overlapping companion slots for the
+  // generated roster. Only the three station bindings may acquire task timing.
+  const resource=index>=7 && index<=21?'team':index>=22 && index<=60?'transport':
+    index>=62 && index<=66?'waypoint':undefined;
+  if(index<1 || (index>6 && (!resource || record.record_type!==resource)))return null;
   const bearing=p.orientation?.['yaw'];
-  return {key,label:record.name,index:Number(key.slice(-2)),x:p.x_m,y:p.y_m,height:p.z_m,
+  return {key,label:record.name,index,...(resource?{resource}:{}),x:p.x_m,y:p.y_m,height:p.z_m,
     yaw:typeof bearing==='number' && Number.isFinite(bearing)?bearing:null,status:'Baseline',tone:'unknown'};
 }
 
@@ -69,7 +80,7 @@ export function projectedSites(area:Landscape,records:CapturedRecord[],rows:Proj
   return records.flatMap((record):Site[]=>{
     const p=site(area,record);
     if(!p)return [];
-    const task=tasks.get(area+'-L'+p.index);
+    const task=p.resource?undefined:tasks.get(area+'-L'+p.index);
     if(!task)return [p];
     return [{...p,activity:task.activity.activity_code,status:task.state,progress:task.progress,percent:task.percent,
       tone:task.finished?'ready':task.state==='In progress'?'working':task.state==='Waiting'?'pending':'warning'}];

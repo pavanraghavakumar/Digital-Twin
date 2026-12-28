@@ -1,10 +1,12 @@
 import { Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ScopedApi } from '../api';
+import type { GetBatchAnalysisResponse } from '../../core/openapi';
+import { sampleSource, type Rank, type SampleSource } from './sample';
 
 import type { Setting } from '../encounters/battles';
 
-export interface RunSelection {id:string;choices:string[];scene?:Setting}
+export interface RunSelection {id:string;choices:string[];scene?:Setting;sample?:SampleSource}
 @Component({
   selector:'app-playback-launcher',
   template:`<button #launch type="button" class="quiet" [attr.aria-busy]="player.opening()" [attr.aria-label]="'Play in 3D · '+name()" (click)="open(launch)">Play in 3D</button>
@@ -14,9 +16,16 @@ export class PlaybackLauncherComponent {
   readonly id=input.required<string>();
   readonly name=input.required<string>();
   readonly choices=input<string[]>([]);
+  readonly study=input<GetBatchAnalysisResponse>();
+  readonly rank=input<Rank>();
   readonly player=new PlaybackDialog();
   open(trigger:HTMLButtonElement){
-    void this.player.open({id:this.id(),choices:this.choices()},trigger,this.id);
+    const id=this.id(),study=this.study();
+    if(study){
+      const sample=sampleSource(study,id,this.rank());
+      if(!sample){this.player.failed.set(true);return;}
+      void this.player.open({id,sample,choices:sample.members.map(c=>c.run_id)},trigger,this.id);
+    }else void this.player.open({id,choices:this.choices()},trigger,this.id);
   }
 }
 

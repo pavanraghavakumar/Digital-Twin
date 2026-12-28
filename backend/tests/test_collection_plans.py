@@ -56,6 +56,59 @@ def test_bundles_match_repeatable_generator():
         check_recorded_outcomes(package.content)
 
 
+def test_training_briefs_cover_all_domains_and_identify_the_correct_exercise():
+    exercises = collection.EXERCISES
+    assert {collection.TRAINING[ex.slug][0] for ex in exercises} == {
+        "land",
+        "air",
+        "maritime",
+        "logistics",
+        "equipment",
+        "multi-domain",
+    }
+    assert len({collection.TRAINING[ex.slug][1] for ex in exercises}) == len(exercises)
+    for ex in exercises:
+        data = collection.documents(ex)
+        info = data["exercise"]
+        assert info["version"] == "1.1.0" and info["data_origin"] == "synthetic"
+        assert info["training_domain"] == collection.TRAINING[ex.slug][0]
+        brief = info["instructions"]
+        assert brief.startswith("Fictional defence readiness exercise")
+        assert brief == data["reports"][0]["summary"] and len(brief) <= 1000
+        assert all(
+            value in brief
+            for value in (
+                ex.area,
+                ex.reserve.lower(),
+                ex.alternative,
+                f"{ex.deadline}-minute",
+                f"{ex.budget} staff-minute",
+            )
+        )
+        assert all(row["source_type"] == "staff" for row in data["sources"])
+
+
+def test_previous_collection_metadata_shape_remains_readable(tmp_path):
+    # Recreate the prior metadata shape in a disposable directory. Opening a
+    # package must never backfill a briefing or replace an earlier version.
+    example = collection.EXERCISES[0]
+    older = collection.documents(example)
+    exercise = older["exercise"]
+    del exercise["training_domain"], exercise["instructions"]
+    exercise.update(version="1.0.0", name="Historical workshop review")
+    older["reports"][0]["summary"] = "Historical receipt"
+    for name, data in older.items():
+        (tmp_path / f"{name}.json").write_bytes(collection.serialize(data).encode())
+    previous = build_package(tmp_path)
+    current = unpack(build_package(collection.ROOT / exercise["code"]))
+    saved = unpack(previous)
+    assert saved.version == "1.0.0" and current.version == "1.1.0" and saved.code == current.code
+    assert saved.identifier != current.identifier
+    assert saved.content["exercise"] == exercise
+    assert saved.content["reports"][0]["summary"] == "Historical receipt"
+    assert unpack(previous).checksum == saved.checksum
+
+
 def check_recorded_outcomes(content):
     """Playback must have a receipt per objective step, ordered after all its predecessors."""
     (update,) = [u for u in content["updates"] if u["mode"] == "prepared"]

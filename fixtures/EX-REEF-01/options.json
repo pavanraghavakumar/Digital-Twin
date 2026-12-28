@@ -1,4 +1,4 @@
 [
   {"name":"Current plan","is_reference":true,"plan":[{"code":"SOUNDING","staff":1,"predecessors":[]},{"code":"CHECK_BUOYS","staff":2,"predecessors":[]},{"code":"TRANSIT","staff":3,"predecessors":["SOUNDING","CHECK_BUOYS"]},{"code":"MOOR","staff":2,"predecessors":["TRANSIT"]}]},
-  {"name":"Joint channel check","is_reference":false,"plan":[{"code":"SOUNDING","staff":2,"predecessors":[]},{"code":"CHECK_BUOYS","staff":4,"predecessors":[]},{"code":"TRANSIT","staff":4,"predecessors":["SOUNDING","CHECK_BUOYS"]},{"code":"MOOR","staff":3,"predecessors":["TRANSIT"]}]}
+  {"name":"Parallel naval school inspections","is_reference":false,"plan":[{"code":"SOUNDING","staff":2,"predecessors":[]},{"code":"CHECK_BUOYS","staff":4,"predecessors":[]},{"code":"TRANSIT","staff":4,"predecessors":["SOUNDING","CHECK_BUOYS"]},{"code":"MOOR","staff":3,"predecessors":["TRANSIT"]}]}
 ]

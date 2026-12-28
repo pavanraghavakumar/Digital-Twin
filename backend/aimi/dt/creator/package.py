@@ -1,4 +1,4 @@
-"""Compile validated civilian exercise intent into a reproducible, offline 2.4 package.
+"""Compile synthetic defence readiness training into a reproducible, offline 2.4 package.
 
 Only the compiler emits filenames, coordinates, references, timestamps, numeric
 rules and update bindings. A language model cannot supply SQL, code or assets.
@@ -13,12 +13,12 @@ import zipfile
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 
-from .schema import Draft
+from .schema import Draft, StoredBrief
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 GENERATED = re.compile(r"EX-AI-[A-Z0-9]{8}")
 LANDSCAPE = dict(
-    land="TRAIL", air="LIFT", maritime="REEF", logistics="DEPOT", emergency="FLOOD", multi="ISLAND"
+    land="TRAIL", air="LIFT", maritime="REEF", logistics="DEPOT", equipment="FLOOD", multi="ISLAND"
 )
 # Terrain-safe station footprints in local metres, including the dispatch desk and supply depot.
 # The corresponding procedural renderer uses east=x/10-50, south=35-y/10.
@@ -416,7 +416,8 @@ def install_uncertainty(db, generation, exercise, actor, now):
     from ..batches.models import SampleInput
     from ..simulation.inputs import templates
 
-    draft = Draft.model_validate(exercise["creator"])
+    model = StoredBrief if exercise["version"] == "1.0.0" else Draft
+    draft = model.model_validate(exercise["creator"])
     sample = SampleInput(
         name="Generated uncertainty",
         count=128,

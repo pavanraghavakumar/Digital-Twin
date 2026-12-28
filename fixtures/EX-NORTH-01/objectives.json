@@ -1,6 +1,6 @@
 [
   {
-    "name": "Complete the readiness check",
+    "name": "Complete the garrison readiness check by 10:00",
     "completion": [
       "INSPECT",
       "EQUIP",

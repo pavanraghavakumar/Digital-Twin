@@ -6,7 +6,7 @@ from functools import lru_cache
 
 from aimi.core.http import Problem
 
-from .authored import CODE, SCENE, TEAM_CODES, VERSION, digest, encoded, file_bytes, reference
+from .authored import CODE, SCENE, TEAM_CODES, VERSION, VERSIONS, digest, encoded, file_bytes, reference
 
 
 def reject(field):
@@ -38,42 +38,46 @@ def difference(expected, received, field):
         reject(field)
 
 
-@lru_cache(maxsize=1)
-def reviewed_manifest():
+@lru_cache(maxsize=2)
+def reviewed_manifest(version=VERSION):
     return dict(
         code=CODE,
-        version=VERSION,
+        version=version,
         data_origin="synthetic",
         format_version="2.4",
         files={
             k: {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
-            for k, raw in file_bytes().items()
+            for k, raw in file_bytes(version).items()
         },
     )
 
 
 def validate_lantern(scene, content=None, manifest=None):
     """Reject added channels, actor or schedule substitutions even when the archive was rehashed."""
+    version = scene.get("version") if isinstance(scene, dict) else None
+    if version not in VERSIONS:
+        reject("scene.version")
     if manifest is not None:
-        difference(reviewed_manifest(), manifest, "manifest")
-    difference(reference()["scene"], scene, "scene")
+        difference(reviewed_manifest(version), manifest, "manifest")
+    expected_data = reference(version)
+    difference(expected_data["scene"], scene, "scene")
     if content is not None:
-        for name, expected in reference().items():
+        for name, expected in expected_data.items():
             if name != "scene":
                 difference(expected, content.get(name), name)
-        if content.get("updates") or set(content) - set(reference()) - {"updates"}:
+        if content.get("updates") or set(content) - set(expected_data) - {"updates"}:
             reject("updates")
     return scene
 
 
-def binding(story):
+def binding(story, version=VERSION):
     return dict(
         story=story,
         scene=SCENE,
-        revision=VERSION,
+        revision=version,
         teams=TEAM_CODES,
         opening="dawn",
-        manifest=digest(reviewed_manifest()),
+        manifest=digest(reviewed_manifest(version)),
     )
 
 
@@ -91,13 +95,14 @@ def verified_scene(db, generation):
         """SELECT p.*,s.id AS sid,s.revision FROM dt_exercise e
         JOIN dt_package p ON p.id=e.package_id JOIN dt_scene s ON s.package_id=p.id
         JOIN dt_exercise_scope x ON x.id=e.scope_id
-        WHERE e.id=? AND x.code=? AND e.status='open' AND p.code=? AND p.package_version=?
-        AND s.scene_code=? AND s.revision=? AND s.data_origin='synthetic'""",
-        (generation, CODE, CODE, VERSION, SCENE, VERSION),
+        WHERE e.id=? AND x.code=? AND e.status='open' AND p.code=?
+        AND s.scene_code=? AND s.revision=p.package_version AND s.data_origin='synthetic'""",
+        (generation, CODE, CODE, SCENE),
     ).fetchone()
-    if not row:
+    if not row or row["package_version"] not in VERSIONS:
         missing()
-    manifest = reviewed_manifest()
+    version = row["package_version"]
+    manifest = reviewed_manifest(version)
     if row["id"] != "p-" + row["sha256"] or json.loads(row["manifest_json"]) != manifest:
         reject("manifest")
     # The authorised active snapshot must still match the inventory at presentation time.
@@ -105,7 +110,7 @@ def verified_scene(db, generation):
         raw, _ = bytes_for(db, row, name)
         if hashlib.sha256(raw).hexdigest() != entry["sha256"]:
             reject(name)
-    scene = reference()["scene"]
+    scene = reference(version)["scene"]
     placed = db.execute(
         "SELECT actor_key,model_key,parent_key FROM dt_placement WHERE scene_id=?", (row["sid"],)
     )

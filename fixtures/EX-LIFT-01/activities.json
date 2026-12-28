@@ -1,6 +1,6 @@
 [
-  {"code":"TRIAGE","name":"Confirm medical priorities","modes":[{"staff":1,"duration_min":11},{"staff":2,"duration_min":7}],"predecessors":[],"required_refs":["LIFT-01"],"accepts_limited":false,"binding":"LIFT-L1"},
-  {"code":"PACK","name":"Pack the clinic kits","modes":[{"staff":2,"duration_min":14},{"staff":4,"duration_min":9}],"predecessors":[],"required_refs":["LIFT-02"],"accepts_limited":false,"binding":"LIFT-L2"},
-  {"code":"FLY","name":"Fly the packed kits to the pad","modes":[{"staff":3,"duration_min":14},{"staff":4,"duration_min":11}],"predecessors":["TRIAGE","PACK"],"required_refs":["LIFT-03"],"accepts_limited":false,"binding":"LIFT-L3"},
-  {"code":"HANDOVER","name":"Verify the clinic handover","modes":[{"staff":2,"duration_min":7},{"staff":3,"duration_min":5}],"predecessors":["FLY"],"required_refs":["LIFT-04"],"accepts_limited":false,"binding":"LIFT-L4"}
+  {"code":"TRIAGE","name":"Classify aircrew kit service records","modes":[{"staff":1,"duration_min":11},{"staff":2,"duration_min":7}],"predecessors":[],"required_refs":["LIFT-01"],"accepts_limited":false,"binding":"LIFT-L1"},
+  {"code":"PACK","name":"Verify the kit contents and seals","modes":[{"staff":2,"duration_min":14},{"staff":4,"duration_min":9}],"predecessors":[],"required_refs":["LIFT-02"],"accepts_limited":false,"binding":"LIFT-L2"},
+  {"code":"FLY","name":"Check the training pad receipt against kit serials","modes":[{"staff":3,"duration_min":14},{"staff":4,"duration_min":11}],"predecessors":["TRIAGE","PACK"],"required_refs":["LIFT-03"],"accepts_limited":false,"binding":"LIFT-L3"},
+  {"code":"HANDOVER","name":"Confirm the safety kit handover","modes":[{"staff":2,"duration_min":7},{"staff":3,"duration_min":5}],"predecessors":["FLY"],"required_refs":["LIFT-04"],"accepts_limited":false,"binding":"LIFT-L4"}
 ]

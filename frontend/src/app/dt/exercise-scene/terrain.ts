@@ -168,7 +168,9 @@ export function landscape(area:Landscape,palette:Materials,sites:Site[],low:bool
   const lanes:Spot[][]=highway?[highway]:[];
   const sitesXY=sites.filter(p=>p.index!==5).map((p):Spot=>[east(p.x),south(p.y)]);
   for(const site of sites){
-    if(site.index===5)continue;
+    // Reserve the roster's footprints when scattering scenery, without adding
+    // a road, concrete station or jetty for each individual person or vehicle.
+    if(site.index===5 || site.resource)continue;
     const x=east(site.x),z=south(site.y);
     if(water(area)){
       k.box(x,z,10.1,9.71,.51,-.46,steel);

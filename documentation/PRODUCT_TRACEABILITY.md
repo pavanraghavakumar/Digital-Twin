@@ -1,5 +1,17 @@
 # Digital Twin v2.4 · capability and acceptance record
 
+### Connected MVP
+
+| Capability | Wave 6 integration | Scope and evidence boundary | Wave 7 status |
+|---|---|---|---|
+| Fictional defence readiness training | #119 #121 #122 #123 #124 | [Fifteen versioned exercises](../docs/test-rounds/defence-training.md) cover land, air, maritime, logistics, equipment readiness and joint coordination. Saved projections, advisory limits, recorded tracks and fictional scenes remain distinct. | Existing installations require a guarded changeover. Keep independent review and workload measurements open. |
+| Synthetic exercise authoring | #123 | Local Qwen or individually authorised DeepSeek requests, editable fields, deterministic compilation, roster review and create-only publication. See the test record below. | Author review is required. Provider tests do not establish model accuracy or independent security acceptance. |
+| Authorised business information, picture and simulation | #111 #112 #120 | Planners can opt into verified availability on a new sealed baseline. A changed source prompts review. Earlier inputs, results and approvals remain fixed. | Independent offline assessment and rate and latency gates remain open under #114–#117. |
+| Paired Monte Carlo, resource feasibility and local recommendations | #113 #119 | 2,000 paired draws per eligible plan with an auditable 24-case replay and model sample. Success intervals measure the configured synthetic delay scenario. | Field validation, dataset authority and independent model review remain open under #109 #118. |
+| Time-linked 3D replay, comparison and evidence | #121 #122 | Saved activity events, alternative switching at one exercise time and an explicit case selection. Visual routes and training scenes remain illustrative. | Browser evidence supplements target-machine, accessibility and human review under #103 #104 #107. |
+
+See [the test record and customer demonstration](../docs/test-rounds/connected-mvp.md) for actual runs, limitations and reproduction. These integrations do not change any existing release criterion.
+
 **28 December 2026 · Plan review and playback.** [Screens and traceable workflow](../docs/test-rounds/plan-and-replay.md) cover the Wave 6 comparison and replay changes and targeted Wave 7 checks for #103, #104, #107, #113 and #118. The example schedule is fictional. Human release approval remains open.
 
 **28 December 2026 · Synthetic AI and session controls.** The [model comparison and security retest](../docs/test-rounds/synthetic-models-v3.md) cover #109, #113, #117 and #118. Version 3 ranked the successful alternative higher in 340 of 341 synthetic pairs with different outcomes. The two queue packages each replayed 1,200 generated workloads. Historical validation, independent assessment and release approval remain open.

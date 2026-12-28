@@ -1,7 +1,7 @@
 [
   {
     "code": "INSPECT",
-    "name": "Inspect North Hall",
+    "name": "Inspect North Hall for garrison duty",
     "modes": [
       {
         "staff": 4,
@@ -21,7 +21,7 @@
   },
   {
     "code": "EQUIP",
-    "name": "Check equipment store",
+    "name": "Check equipment store issue records",
     "modes": [
       {
         "staff": 5,
@@ -39,7 +39,7 @@
   },
   {
     "code": "REPORT",
-    "name": "Complete the readiness report",
+    "name": "Complete the garrison readiness report",
     "modes": [
       {
         "staff": 3,

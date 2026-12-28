@@ -1,7 +1,8 @@
 {
   "code": "EX-NORTH-01",
-  "name": "North Hall readiness",
-  "version": "1.0.1",
+  "name": "North Hall garrison readiness",
+  "version": "1.1.0",
+  "instructions": "Review the conflicting garrison duty reports for TF-02 at 09:24. Record any justified availability assumption and capture the 09:30 baseline. Compare inspection and equipment plans against the 10:00 reporting deadline. Keep the decision with the independent owner.",
   "context": "corps_division",
   "data_origin": "synthetic",
   "clock_xt": "2026-12-25T09:00:00Z",

@@ -24,6 +24,17 @@ def yard():
     return content
 
 
+def test_pinned_legacy_yard_is_still_a_playback_only_package(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT.parents[1] / "tools"))
+    from yard_build import build
+
+    original = build(version="1.0.0")
+    assert digest(original) == "3f1a1efcb2c17d9f6277812e68a49211b756c61c359fb75effc57dfcd5a83299"
+    assert all(not r["in_scope"] for r in original["records"])
+    assert not original["activities"] and not original["options"] and not original["objectives"]
+    validate_yard(original["scene"], original)
+
+
 def test_checked_inventory_and_reversible_parenting(yard):
     scene = validate_yard(yard["scene"], yard)
     actors, models = indexes(scene)
@@ -71,6 +82,8 @@ def test_checked_inventory_and_reversible_parenting(yard):
         "self",
         "count",
         "readiness",
+        "register",
+        "plan",
         "point",
         "missing",
         "report",
@@ -113,6 +126,10 @@ def test_reject_incompatible_content_before_publication(yard, change):
         scene["actors"].pop()
     if change == "readiness":
         yard["records"][0]["in_scope"] = True
+    if change == "register":
+        yard["records"].pop()
+    if change == "plan":
+        yard["options"][0]["plan"][0]["duration_min"] += 1
     if change == "point":
         report["position"]["x_m"] += 1
     if change == "missing":
@@ -150,12 +167,10 @@ def test_dr12_t1_real_install_movers_and_independent_readiness(tmp_path):
             ).fetchone()[0]
             == 10
         )
-        assert (
-            db.execute("SELECT count(*) FROM dt_entity WHERE exercise_id=? AND in_scope=1", (g,)).fetchone()[
-                0
-            ]
-            == 0
-        )
+        assert [
+            r[0]
+            for r in db.execute("SELECT exercise_ref FROM dt_entity WHERE exercise_id=? AND in_scope=1", (g,))
+        ] == ["GY-REGISTER"]
         assert db.execute("SELECT count(*) FROM dt_placement").fetchone()[0] == 53
         assert db.execute("SELECT count(*) FROM dt_asset").fetchone()[0] == 30
         start = instant("2026-01-01T09:00:00Z")
@@ -225,7 +240,7 @@ def test_dr11_t1_corrupt_import_rejected_and_verified_scene_round_trip(tmp_path)
            INSERT INTO core_role_assignment(id,user_id,role_code,granted_at)
            VALUES('yard-admin','admin','PLATFORM_ADMIN',0);
         """)
-        original = asset(db, g, "yard-scene", "1.0.0")
+        original = asset(db, g, "yard-scene", "1.1.0")
         broken = tmp_path / "altered"
         copytree(ROOT, broken)
         edited = json.loads(original.body)
@@ -234,14 +249,14 @@ def test_dr11_t1_corrupt_import_rejected_and_verified_scene_round_trip(tmp_path)
         with pytest.raises(Problem) as err:
             unpack(build_package(broken))
         assert err.value.status == 422
-        assert asset(db, g, "yard-scene", "1.0.0").body == original.body
+        assert asset(db, g, "yard-scene", "1.1.0").body == original.body
         store = ArchiveStore(path, "admin")
         archive = store.create(xid)["id"]
         assert store.verify(archive)["verified_at"] > 0
         result = restore(store, archive, str(uuid4()), {xid: g})
         new_generation = result["generations"][xid]
         assert new_generation != g
-        restored = asset(db, new_generation, "yard-scene", "1.0.0")
+        restored = asset(db, new_generation, "yard-scene", "1.1.0")
         assert original.body == restored.body and original.headers["ETag"] == restored.headers["ETag"]
         validate_yard(json.loads(restored.body))
         assert (

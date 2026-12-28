@@ -132,13 +132,46 @@ def test_scope_reset_preserves_prior_generation_and_replays(demo):
     ).fetchone()[0]
 
 
+def test_yard_plans_are_bound_to_the_depot_register_only(demo):
+    from test_decision_path import simulate
+
+    demo.north = demo.yard
+    preview = demo.call("/baselines/preview")
+    assert preview["record_count"] == 1
+    baseline = demo.call("/baselines", dict(name="Depot register 09:00", assumption_ids=[]))
+    (objective,) = demo.call("/objectives")["items"]
+    plans = demo.call("/options")["items"]
+    assert {p["name"] for p in plans} == {"Single depot section", "Parallel depot sections"}
+    runs = {
+        p["name"]: simulate(
+            demo,
+            dict(
+                baseline_id=baseline["id"],
+                objective_id=objective["id"],
+                option_version_id=p["head"]["id"],
+                horizon_xt="2026-01-01T10:00:00Z",
+            ),
+        )
+        for p in plans
+    }
+    serial = runs["Single depot section"]
+    parallel = runs["Parallel depot sections"]
+    assert not serial["objective_met"] and serial["completion_xt"].endswith("09:46:00.000Z")
+    assert parallel["objective_met"] and parallel["completion_xt"].endswith("09:22:00.000Z")
+    assert (serial["staff_min"], parallel["staff_min"]) == (46, 62)
+    study = demo.call("/runs/" + serial["id"] + "/automatic-study")
+    assert study["state"] == "ready"
+    assert set(study["run_ids"]) == {serial["id"], parallel["id"]}
+
+
 def test_yard_publication_and_authorized_file(demo):
     yard = demo.yard
     y = demo.call("/scenes/yard-scene", exercise=yard)
     assert len(y["actors"]) == 53
     demo.call("/scenes/yard-scene", code=404)
-    demo.call("/scene-assets/1.0.0/yard-scene", code=404)
-    file = demo.http.get(f"dt/exercises/{yard['id']}/scene-assets/1.0.0/yard-scene")
+    demo.call("/scene-assets/1.1.0/yard-scene", code=404)
+    demo.call("/scene-assets/1.0.0/yard-scene", exercise=yard, code=404)
+    file = demo.http.get(f"dt/exercises/{yard['id']}/scene-assets/1.1.0/yard-scene")
     assert file.status_code == 200 and file.headers["x-content-sha256"]
     assert json.loads(file.content)["actors"] == y["actors"]
     demo.call("/feed/speed", {"speed": 4}, version=1, method="PUT", exercise=yard)
@@ -468,10 +501,10 @@ def test_tampered_scenario_blocks_one_feed_and_missing_scene_preserves_fallback(
     scene.write_bytes(b"{}")
     broken = demo.call("/scenes/yard-scene", exercise=demo.yard, code=503)
     assert broken["code"] == "ASSET_UNAVAILABLE" and str(scene.parent) not in str(broken)
-    assert demo.call("/records", exercise=demo.yard)["total"] == 51
+    assert demo.call("/records", exercise=demo.yard)["total"] == 52
     demo.call("/close", {}, exercise=demo.yard, version=1)
     unavailable = demo.call("/open", {}, exercise=demo.yard, version=2, code=503)
-    assert unavailable["errors"] == [{"field": "package_version", "message": "1.0.0"}]
+    assert unavailable["errors"] == [{"field": "package_version", "message": "1.1.0"}]
 
 
 def test_reset_space_failure_and_race_leave_no_partial_activation(demo, monkeypatch):
@@ -676,7 +709,7 @@ def test_historical_run_keeps_its_original_package_after_upgrade(demo, tmp_path)
     shutil.copytree(ROOT / "EX-NORTH-01", source)
     path = source / "exercise.json"
     config = json.loads(path.read_bytes())
-    config["version"] = "1.1.0"
+    config["version"] = "1.2.0"
     path.write_text(json.dumps(config), encoding="utf8")
     response = demo.http.post(
         "dt/packages",
@@ -689,7 +722,7 @@ def test_historical_run_keeps_its_original_package_after_upgrade(demo, tmp_path)
     )
     assert response.status_code == 200, response.text
     active = response.json()
-    assert demo.call("/scenes", exercise=active)["package_version"] == "1.1.0"
+    assert demo.call("/scenes", exercise=active)["package_version"] == "1.2.0"
     historic = demo.call("/scenes?run_id=historical", exercise=active)
     assert historic["package_version"] == before["package_version"] and historic["fallback"]
     demo.call("/scenes?run_id=historical", exercise=demo.yard, code=404)

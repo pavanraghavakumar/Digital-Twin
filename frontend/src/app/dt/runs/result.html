@@ -20,7 +20,7 @@
               <a [routerLink]="ws.link('analysis')" [queryParams]="{generation:ws.scope.generation,option:run.option_id,
                 version:run.option_version_id,baseline:run.baseline_id,run:run.id}">Rehearse this version</a>
             }
-            <app-playback-launcher [id]="run.id" [name]="run.option_name"/>
+            <app-playback-launcher [id]="run.id" [name]="run.option_name" [choices]="replayIds()"/>
             @if(run.activities.length){
               <a [routerLink]="ws.link('combat')" [queryParams]="{generation:ws.scope.generation,run:run.id}">Choose a 3D combat scene</a>
             }
@@ -50,6 +50,12 @@
         {{run.speed_ratio==null?'Simulation speed unavailable':((run.speed_ratio|number:'1.1-2')+'× simulation speed')}}
       </div>
     </section>
+    @if(run.run_generation===ws.scope.generation){
+      @if(run.status==='succeeded'){
+        <app-auto-study [runId]="run.id"/>
+      }
+      <app-business-bridge [baselineId]="run.baseline_id" [runId]="run.id"/>
+    }
     @if(run.activities.length){
       <section class="panel">
         <div class="panel-heading"><h2>Projected milestones</h2><app-basis-label basis="projected"/></div>
