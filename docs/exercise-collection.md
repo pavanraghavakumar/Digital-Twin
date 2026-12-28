@@ -1,4 +1,4 @@
-# Ten guided exercises
+# Ten guided defence exercises
 
 Sign in to the [local demo](http://127.0.0.1:8765/login) as a planner, decision owner, reviewer or viewer. You start on **Dashboard**. Choose **View exercises** or [Exercises](http://127.0.0.1:8765/dt/exercises) in the sidebar. Search by code, name, objective, domain or role. Domain and status combine with the search. **Clear filters** restores all authorised rows.
 
@@ -10,7 +10,7 @@ The **Status** filter includes **Running feeds** and **Needs review**. These use
 - **Open digital twin** opens the workspace. **Picture** opens the site picture and **3D** opens the map when available. Wider cards show the full labels **Open picture** and **Explore in 3D**. Training packages offer **Training areas**.
 - If you manage the exercise, the three-dot **Manage** button on the photo opens **Replace package** and **Close**. Escape dismisses the menu. Closed exercises have **Package details** and, for managers, **Reopen**.
 
-The ten scenarios are synthetic civilian exercises. Data, decision history, trial inputs and runs stay scoped to the selected exercise and its current generation. The photos show similar real settings. They provide visual context only. The exercise data, 3D terrain and local models describe fictional scenarios. The **Photo credits** icon beside **Refresh** in the Exercises header opens the [authors, sources and licences](../frontend/public/exercise-photos/credits.txt). The exercises use no sensor, network map, hardware device or military protocol.
+The ten revision 1.1.0 scenarios are fictional military support and readiness exercises. See the [full catalogue and upgrade guide](test-rounds/defence-training.md) for the other five and for existing installations. Data, decision history, trial inputs and runs stay scoped to the selected exercise and its current generation. The photos show similar real settings. They provide visual context only. The exercise data, 3D terrain and local models describe fictional scenarios. The **Photo credits** icon beside **Refresh** in the Exercises header opens the [authors, sources and licences](../frontend/public/exercise-photos/credits.txt). The exercises use no sensor, network map, hardware device or military protocol.
 
 ## Search and notifications
 
@@ -24,7 +24,7 @@ Use the sidebar to move between exercise pages. On a small screen, use **Open na
 
 ## Explore saved examples
 
-Open **River crossing**, then **Baselines**. The snapshot named **Demo · River crossing snapshot** contains the reports available at capture time. **Plan options** shows the reference and alternative. **Simulation runs** shows whether each job succeeded and whether it met its objective. Those are separate measurements. The summary cards show totals and do not filter the list.
+Open **Willow engineer school**, then **Baselines**. The snapshot named **Demo · Willow engineer school snapshot** contains the reports available at capture time. **Plan options** shows the reference and alternative. **Simulation runs** shows whether each job succeeded and whether it met its objective. Those are separate measurements. The summary cards show totals and do not filter the list.
 
 Open **Compare results** to inspect the two projections on the same snapshot. Under **Scenario analysis**, open a saved batch, recommendation or rehearsal. Each example batch uses the same 12 seeded delay draws for both options. This small sample illustrates the workflow and cannot establish model accuracy. The **Adversary model** shows a separate local queue simulation with its own validation status.
 
@@ -55,7 +55,7 @@ Open [Dashboard](http://127.0.0.1:8765/dt/dashboard) from the sidebar. The time 
 
 **Planning activity** counts saved plans, successful simulation runs (including individual Monte Carlo cases and rehearsals), batches, recommendations, comparisons and rehearsals in the current generations of your open assignments. A completed run can miss its objective. Each count measures a different kind of record, so do not add the counts together. Exercise filters leave these totals unchanged. In the activity list, exercises with completed runs show their own plan and run counts. Only the activity list links and filters navigate or change the display.
 
-- **Find an exercise.** Search for a name, code, domain or objective. Try `lift clinic`. The search uses the same catalogue as **Exercises**. Custom or replaced exercises keep their own details.
+- **Find an exercise.** Search for a name, code, domain or objective. Try `lift aircrew`. The search uses the same catalogue as **Exercises**. Custom or replaced exercises keep their own details.
 - **Inspect a domain.** Point to a segment of the ring to read its count and share. Select a segment or its legend entry to filter. Drag the ring or use the rotation and tilt buttons to adjust the view. **Reset chart view** restores the angle and keeps your filters.
 - **Narrow the list.** Under **Exercise activity**, use **All statuses** to choose **Open exercises**, **Running feeds** or **Needs review**. Combine that choice with your search and a domain from the chart legend or dropdown. Choose **All statuses** to remove just the status filter, or **Clear filter** to reset all three. The four summary cards only display totals. The cards and the domain chart always cover all assignments.
 - **Decide what to check first.** **Priority** lists flagged exercises first, then other open exercises and finally closed ones. You can also sort by name or latest exercise time. New selections start at the first page.
@@ -69,31 +69,31 @@ Times are 25 December 2026 UTC on the exercise clock. The staffing column gives 
 
 | Code and name | Domain and area | Objective | Start / deadline | Staffing limits | Alternative |
 |---|---|---|---|---|---|
-| EX-TRAIL-01 **Ridge Pass convoy** | Land, Pine Ridge road | Clear Ridge Pass and release the supply convoy | 06:00 / 06:46 | 7 / 106 | Two road crews |
-| EX-BRIDGE-01 **River crossing** | Land, Willow River banks | Reopen both banks for the relief shuttle | 07:00 / 07:48 | 8 / 121 | Parallel bank teams |
-| EX-LIFT-01 **Alpine airlift** | Air, Snowcap valley | Deliver clinic kits to the alpine landing pad | 08:00 / 08:49 | 6 / 115 | Clinic priority lift |
-| EX-RUNWAY-01 **Runway recovery** | Air, Eastfield airport | Return the east runway to service | 09:00 / 09:47 | 9 / 130 | Split inspection shifts |
-| EX-REEF-01 **Reef passage** | Maritime, Azure channel | Guide the supply launch through the reef | 10:00 / 10:50 | 7 / 125 | Joint channel check |
-| EX-DOCK-01 **Tidal dock** | Maritime, Bellwater freight terminal | Unload the ferry before the tide turns | 11:00 / 11:51 | 8 / 154 | Separate quay gangs |
-| EX-DEPOT-01 **Cold-chain relay** | Logistics, Cedar distribution park | Keep vaccines cold through the depot handover | 12:00 / 12:45 | 6 / 100 | Two-stage packing line |
-| EX-FLOOD-01 **Flood evacuation** | Emergency response, Maple floodplain | Move riverside residents to high ground | 13:00 / 13:52 | 9 / 162 | Parallel shelter checks |
-| EX-FIRE-01 **Wildfire relief** | Emergency response, Juniper foothills | Open a smoke-safe relief corridor | 14:00 / 14:53 | 8 / 144 | Concurrent relief teams |
-| EX-ISLAND-01 **Island lifeline** | Multi-domain, Coral Strait transfer | Transfer relief cargo from airstrip to island clinic | 15:00 / 15:55 | 10 / 163 | Shared transfer crew |
+| EX-TRAIL-01 **Granite motor pool** | Land, Granite Army training park | Verify Army training vehicles for the workshop handover | 06:00 / 06:46 | 7 / 106 | Parallel Army workshop inspections |
+| EX-BRIDGE-01 **Willow engineer school** | Land, Willow engineer training ground | Complete the Army engineer school bridge safety review | 07:00 / 07:48 | 8 / 121 | Concurrent engineer safety checks |
+| EX-LIFT-01 **Summit aviation support** | Air, Summit aviation training valley | Hand over inspected aircrew safety kits at the training pad | 08:00 / 08:49 | 6 / 115 | Split aircrew kit inspection |
+| EX-RUNWAY-01 **Kestrel airbase readiness** | Air, Kestrel military airfield | Verify the airbase training runway maintenance record | 09:00 / 09:47 | 9 / 130 | Separate airbase inspection shifts |
+| EX-REEF-01 **Shoal naval school** | Maritime, Shoal naval training basin | Confirm naval training launch readiness at the school pier | 10:00 / 10:50 | 7 / 125 | Parallel naval school inspections |
+| EX-DOCK-01 **Tern naval dockyard** | Maritime, Tern navy maintenance yard | Accept inspected maintenance stores at the naval dockyard | 11:00 / 11:51 | 8 / 154 | Separate dockyard inspection teams |
+| EX-DEPOT-01 **Cedar defence stores** | Logistics, Cedar defence supply park | Verify temperature-controlled defence spares at depot handover | 12:00 / 12:45 | 6 / 100 | Independent spares and seal checks |
+| EX-FLOOD-01 **Alder pump readiness** | Equipment readiness, Alder Army training grounds | Verify the Army training base pump sets after a flood drill | 13:00 / 13:52 | 9 / 162 | Parallel pump and drying checks |
+| EX-FIRE-01 **Juniper fire readiness** | Equipment readiness, Juniper military fire school | Check military airfield fire equipment before crew handover | 14:00 / 14:53 | 8 / 144 | Parallel equipment inspection crews |
+| EX-ISLAND-01 **Coral joint handover** | Multi-domain, Coral joint training station | Reconcile the joint air, land and naval training equipment registers | 15:00 / 15:55 | 10 / 163 | Joint inventory review team |
 
 The following table identifies the moving record, feed change and an additional fixed stress case for each exercise. The last time is when the prepared observations are received. A prepared case describes a hypothetical input and stays separate from staff reports.
 
 | Code | Moving asset | Change at +3 minutes | Fixed stress case | Observations available at |
 |---|---|---|---|---|
-| TRAIL | Hill supply truck | Fog closes the upper lay-by. | Fog delays the road check (+15 min) | 06:43 |
-| BRIDGE | Relief shuttle | Rising water covers the lower ramp. | High water slows the pier check (+17 min) | 07:45 |
-| LIFT | Clinic helicopter | Cloud shrouds the spare pad. | Low cloud delays dispatch (+16 min) | 08:49 |
-| RUNWAY | Airfield survey plane | Debris blocks a service lane. | A second sweep is required (+18 min) | 09:47 |
-| REEF | Reef supply launch | High surf closes the outer berth. | A tide review delays clearance (+19 min) | 10:49 |
-| DOCK | Tidal freight ferry | A fender check restricts the auxiliary berth. | Berth clearance takes longer (+21 min) | 11:53 |
-| DEPOT | Refrigerated van | The backup chiller trips. | Cooling bay needs another cycle (+14 min) | 12:48 |
-| FLOOD | Evacuation utility vehicle | A riverside footpath floods. | Late household registrations (+20 min) | 13:54 |
-| FIRE | Relief water carrier | Smoke closes the secondary shelter. | A wind shift triggers a new check (+23 min) | 14:54 |
-| ISLAND | Island cargo skiff | A squall delays the reserve ferry. | Arrival paperwork delays the flight (+22 min) | 15:55 |
+| TRAIL | Army workshop truck | A missing service tag closes the spare inspection bay. | A replacement service tag delays inspection (+15 min) | 06:43 |
+| BRIDGE | Engineer school shuttle | Standing water closes the practice ramp. | A damp inspection sheet needs a second review (+17 min) | 07:45 |
+| LIFT | Aircrew training helicopter | Cloud covers the reserve training pad. | A kit serial mismatch extends the manifest review (+16 min) | 08:49 |
+| RUNWAY | Airbase training aircraft | A loose light cover closes the service lane. | A second surface inspection is requested (+18 min) | 09:47 |
+| REEF | Naval school launch | Spray closes the cadet berth. | An unsigned service log needs an instructor review (+19 min) | 10:49 |
+| DOCK | Navy yard ferry | A damaged fender closes the secondary berth. | A second fender certificate needs review (+21 min) | 11:53 |
+| DEPOT | Defence stores van | The reserve cooling cabinet loses power. | A repeated cooling check extends the inspection (+14 min) | 12:48 |
+| FLOOD | Army maintenance utility vehicle | Water reaches the reserve pump bench. | A pump identifier needs a second register check (+20 min) | 13:54 |
+| FIRE | Airfield training water carrier | A failed hose check closes the reserve equipment bay. | A cylinder date discrepancy extends the inspection (+23 min) | 14:54 |
+| ISLAND | Joint training launch | A squall pauses the reserve landing inspection. | The aircrew register requires a second signature (+22 min) | 15:55 |
 
 ## Run an exercise
 
@@ -101,8 +101,8 @@ The following table identifies the moving record, feed change and an additional 
 2. **Inspect the first pause.** The service imports positions at +1, +3 and +5 minutes. At +5, site 6 should be unavailable. On the area map choose pin 5 or the matching linked item. Check its position and report history. Use arrow keys to rotate, + and - to zoom, F to focus, T for overhead and Home to fit the scene. If graphics fail, inspect the grid and linked evidence and use **Retry 3D**. The information layer can separately display authorised imported reports. It can be empty while the built-in exercise feed is populated.
 3. **Freeze the evidence.** At +5 open **Baselines** and capture the current situation under a recognisable name. In **Plan options**, inspect the two supplied versions and their staffing trade-off. Additional options can be generated from the selected objective, baseline and horizon. Simulate both supplied options against the same baseline, objective, deadline, staffing limits and 60-minute horizon. Wait for both worker jobs to succeed.
 4. **Check projections.** Open a completed result and choose **Play in 3D**. The exercise area uses the locations frozen with that baseline. Playback shows task status and progress at the four associated stations. Use Play, Pause, Next event, Previous event, the time slider, speed and reset. The saved vehicle location remains part of the baseline. A projected cart illustrates task progress. A missing location is never replaced by a later live report. The station diagram and projected activity list are available for inspection.
-5. **Explore uncertainty.** In **Scenario analysis**, choose the same baseline and both plans with the reference first. Use the five supplied cases for a fixed comparison. For Monte Carlo expand the case-set editor, choose the sampling method, enter a name, select an activity and a duration change, then enter a whole seed and 1 to 2,000 cases. For a short run try 100 cases with a uniform 0 to 8 minute delay. Save, verify the selected set and choose **Run paired cases**. Inspect the attainment counts, intervals, differences and individual cases. The alternatives share the same realised inputs. To study a single disruption choose one option and a prepared event, then rehearse the original and its revision. The [tested handover offsets](test-rounds/exercise-collection.md#additional-checks-on-the-collection) show when a disruption affects each original schedule.
-6. **Ask for advice.** Choose **New study** and reuse the same baseline, versions and saved case set. Select **Get local AI recommendation**. Check the service schedules, constraints, evidence, feature contributions, model version and validation state. The local model estimates readiness across the selected cases. Its synthetic evaluation does not establish field accuracy. It has no approval authority.
+5. **Explore uncertainty.** The second compatible saved run starts an automatic study. Check **Automatic analysis** for progress, paired draws, resources and uncertainties. Choose a saved sample explicitly to replay it. For a separate study in **Scenario analysis**, choose the same baseline and both plans with the reference first. Use the five supplied cases for a fixed comparison. For Monte Carlo expand the case-set editor, choose the sampling method, enter a name, select an activity and a duration change, then enter a whole seed and 1 to 2,000 cases. For a short run try 100 cases with a uniform 0 to 8 minute delay. Save, verify the selected set and choose **Run paired cases**. Inspect the attainment counts, intervals, differences and individual cases. The alternatives share the same realised inputs. To study a single disruption choose one option and a prepared event, then rehearse the original and its revision. The [tested handover offsets](test-rounds/exercise-collection.md#additional-checks-on-the-collection) show when a disruption affects each original schedule.
+6. **Check the recommendation.** Inspect the local advice on the automatic study. Unsupported inputs can prevent ranking. For a separate recommendation, choose **New study** and reuse the same baseline, versions and saved case set. Select **Get local AI recommendation**. Check the service schedules, constraints, evidence, feature contributions, model version and validation state. The local model estimates readiness across the selected cases. Its synthetic evaluation does not establish field accuracy. It has no approval authority.
 7. **Hand off a decision.** Under **Compare results**, save the two matching completed projections with the reference identified. In another browser profile sign in as `demo-owner`, open the same comparison, choose a plan, enter a rationale, list outstanding assumptions and give a condition for reconsideration. Use **Review decision** and **Record decision**. Verify the chosen version and evidence under **Decisions**. A planner cannot approve the choice.
 8. **Execute and debrief.** The planner resumes the feed after approval. This starts execution against the selected projection. At +10 the vehicle has moved again and site 6 has reopened. Open the prepared update in **Site picture**, check the exercise code, reports and active execution, then apply it once. It imports five reports including four completion receipts and advances the clock to the final receipt. These observations are authored independently of the plans. A deadline or staffing miss is a valid result. Sign in as `reviewer` for **Decision review** and compare actual completion, effort, objective, timeline and source receipts. Reopen the saved projection to check that it remains unchanged.
 
@@ -118,5 +118,5 @@ Automatic grants apply only to active, originally provisioned demo identities wi
 
 - The checked-in JSON under `fixtures/EX-*` is the package input. Run `backend/.venv/Scripts/python.exe tools/exercise_collection.py` to compare the ten definitions and files. Use `--write` only to deliberately regenerate these built-ins. Version new package content before deployment.
 - From `backend`, run `.venv/Scripts/python.exe -m pytest -q tests/test_collection_plans.py tests/test_collection_workflow.py`. The checks cover deterministic generation, changed positions and availability, simulated alternatives, paired Monte Carlo, model evidence, worker results, role separation, cross-exercise denial, activation, observations, review, immutable replay, rollback and restricted setup.
-- Build the production Angular app first. From `frontend`, run `$env:AIMI_E2E_COLLECTION='1'`, then `npm.cmd run e2e -- e2e/collection-accessibility.spec.ts e2e/collection.spec.ts` and clear the variable with `Remove-Item Env:AIMI_E2E_COLLECTION`. The normal smoke driver also runs this suite on a separate disposable server. It refuses an externally supplied runtime. The tests use independent browser contexts, real authenticated requests, application controls and the local feed and worker.
+- Build the production Angular app first. From `frontend`, run `$env:AIMI_E2E_COLLECTION='1'`, then `npm.cmd run e2e -- e2e/collection-accessibility.spec.ts e2e/collection.spec.ts e2e/training-review.spec.ts` and clear the variable with `Remove-Item Env:AIMI_E2E_COLLECTION`. The normal smoke driver also runs this suite on a separate disposable server. It refuses an externally supplied runtime. The tests use independent browser contexts, real authenticated requests, application controls and the local feed and worker.
 - See the [collection verification record](test-rounds/exercise-collection.md) for evidence and limitations. The larger performance and independent release gates remain in the [product matrix](../documentation/PRODUCT_TRACEABILITY.md).

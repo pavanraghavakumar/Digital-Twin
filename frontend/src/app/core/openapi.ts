@@ -9608,6 +9608,80 @@ export type TrackPoint = {
 };
 
 /**
+ * TrainingObservation
+ */
+export type TrainingObservation = {
+    /**
+     * Activity Code
+     */
+    activity_code: string;
+    /**
+     * Completed Xt
+     */
+    completed_xt: string;
+    /**
+     * Staff Min
+     */
+    staff_min: number;
+    /**
+     * Summary
+     */
+    summary: string;
+};
+
+/**
+ * TrainingObservationReceipt
+ */
+export type TrainingObservationReceipt = {
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Execution Id
+     */
+    execution_id: string;
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Imported Count
+     */
+    imported_count: number;
+    /**
+     * Seq
+     */
+    seq: number;
+};
+
+/**
+ * TrainingObservations
+ */
+export type TrainingObservations = {
+    /**
+     * Decision Id
+     */
+    decision_id: string;
+    /**
+     * Observations
+     */
+    observations: Array<TrainingObservation>;
+    /**
+     * Run Id
+     */
+    run_id: string;
+};
+
+/**
  * UpdateSetting
  */
 export type UpdateSetting = {
@@ -15945,6 +16019,98 @@ export type StartExecutionResponses = {
 };
 
 export type StartExecutionResponse = StartExecutionResponses[keyof StartExecutionResponses];
+
+export type RecordTrainingObservationsData = {
+    body: TrainingObservations;
+    headers: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation': string;
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Execution Id
+         */
+        execution_id: string;
+    };
+    query?: never;
+    url: '/api/v1/dt/exercises/{xid}/executions/{execution_id}/observations';
+};
+
+export type RecordTrainingObservationsErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type RecordTrainingObservationsError = RecordTrainingObservationsErrors[keyof RecordTrainingObservationsErrors];
+
+export type RecordTrainingObservationsResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrainingObservationReceipt;
+};
+
+export type RecordTrainingObservationsResponse = RecordTrainingObservationsResponses[keyof RecordTrainingObservationsResponses];
 
 export type GetFeedData = {
     body?: never;

@@ -15,7 +15,7 @@ from threading import BoundedSemaphore
 from pydantic import ValidationError
 
 from . import vault
-from .schema import Draft, _plain, defence_text
+from .schema import Draft, defence_text
 
 MODEL = "qwen2.5-0.5b-instruct-q4_k_m.gguf"
 DIGEST = "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
@@ -152,8 +152,8 @@ def _grammar(fields, limits):
         'root ::= "{" space ' + separator.join(pairs) + ' "}"\n'
         "space ::= [ \\t\\n]{0,3}\n"
         'name ::= "\\"" [a-zA-Z0-9] [^"\\\\\\x00-\\x1F<>]{1,56} "\\""\n'
-        'task ::= [a-zA-Z0-9] [^"\\\\\\x00-\\x1F<>,.!?]{3,49} "\\""\n'
-        'change ::= [a-zA-Z0-9] [^"\\\\\\x00-\\x1F<>.!?]{8,92} "." "\\""\n'
+        'task ::= [a-zA-Z] [^"\\\\\\x00-\\x1F<>,.!?:;]{3,49} "\\""\n'
+        'change ::= [a-zA-Z] [^"\\\\\\x00-\\x1F<>.!?:;]{7,87} [a-zA-Z0-9] "." "\\""\n'
         'heading ::= "\\"" [a-zA-Z] [^"\\\\\\x00-\\x1F<>]{3,85} "\\""\n'
         'brief ::= "\\"" ("The " | "A " | "") ("military" | "Military" | "defence" | "Defence" | '
         '"Army" | "naval" | "Naval" | "Air Force" | "joint service" | "Joint service") " " '
@@ -197,7 +197,10 @@ _ENTRY_STARTS = {
 
 def _task_label(raw):
     """Keep the model's first action when a constrained label ends mid-clause."""
-    label = _plain(raw).rstrip(" .,:;")
+    label = re.sub(r"^\w+\s+\d+\s*:\s*(?=[A-Za-z])", "", defence_text(raw)).rstrip(" .,:;")
+    # Small models sometimes append an unfinished sub-list at the field limit.
+    # Keep real parenthesised quantities such as "(5 vehicles)" intact.
+    label = re.split(r"\s+\(?[a-z]\)\s*", label, maxsplit=1, flags=re.I)[0].rstrip()
     label = re.split(
         r"\s+(?:in order to|so that|to ensure|to make sure|and then)\s+", label, maxsplit=1, flags=re.I
     )[0]
@@ -210,6 +213,16 @@ def _task_label(raw):
     if len(label.split()) < 2:
         raise ValueError("An activity needs an action and an object.")
     return label
+
+
+def _event_sentence(raw):
+    """Check the entire field before removing an accidental numbered list."""
+    text = defence_text(raw)
+    text = re.split(r"\s+\d{1,2}\s*:\s*[A-Za-z]", text, maxsplit=1)[0]
+    text = re.sub(r"\s+([,.])", r"\1", text)
+    if len(text.split()) < 2 or re.search(r"\b(?:and|with|from|the|for|to|of)\.?$", text, re.I):
+        raise ValueError("Provide a complete change in the training conditions.")
+    return text
 
 
 def _local(system, user, fields, limits):
@@ -227,6 +240,7 @@ def _local(system, user, fields, limits):
         "Name the fictional bases individually. State what the military team must verify. "
         "Use three different actions. Start each action with a verb and name the item being checked. "
         "Describe a specific weather change, a supply delay and when access resumes. "
+        "Use one short sentence per update. No numbered lists or repeated instructions. "
         "Ask the trainee to compare the plans. Never provide results, tactics or real locations. "
         "Keep each entry short. Respect all quantities in the request."
         + (" Revise only the requested part of the existing drill." if len(fields) == 1 else "")
@@ -363,7 +377,7 @@ def generate(
                     and isinstance(data, dict)
                     and all(k in data for k in _UPDATES)
                 ):
-                    updates = [_plain(data.pop(k)) for k in _UPDATES]
+                    updates = [_event_sentence(data.pop(k)) for k in _UPDATES]
                     # A small language model can repeat an update. Keep the first
                     # wording and let the schema require two genuine changes.
                     seen = set()

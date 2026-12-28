@@ -38,14 +38,14 @@
   <div class="actions areas" role="group" aria-label="Area selection">
     @for (a of areas();track a.id) {
       <button type="button" (click)="changeArea(a.id)" [attr.aria-pressed]="a.id===selectedArea()">
-        {{a.name}} <small>{{a.record_count}} records</small>
+        {{a.name}} <small>{{a.record_count}} {{a.record_count===1?'record':'records'}}</small>
       </button>
     }
   </div>
   }
   @if (snapshot();as snap) {
     <div class="stamp">
-      <span><app-icon name="clock"/> {{snap.records.length}} records · confirmed {{snap.exercise_xt|xt:true}} UTC</span>
+      <span><app-icon name="clock"/> {{snap.records.length}} {{snap.records.length===1?'record':'records'}} · confirmed {{snap.exercise_xt|xt:true}} UTC</span>
       @if (scene();as s) { <span><app-icon name="layers"/>{{s.domain|label}} · v{{s.version}} · {{s.actors.length}} placed</span> }
       <span class="generation">Generation {{snap.generation}}</span>
     </div>

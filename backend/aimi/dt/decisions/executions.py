@@ -373,6 +373,11 @@ def record_outcome(db, g, item, *, batch_id=None, update_id=None):
             and prior["received_xt"] <= report["received_xt"]
         )
     )
+    return _append_outcome(db, g, x, aid, stamp, item["staff_min"], report, predecessor)
+
+
+def _append_outcome(db, g, x, aid, stamp, effort, report, predecessor=None):
+    """Insert only after the publishing path verifies its own source and attempt binding."""
     key = str(uuid4())
     db.execute(
         """INSERT INTO dt_outcome(id,exercise_id,execution_id,run_id,activity_code,completed_xt,staff_min,
@@ -384,7 +389,7 @@ def record_outcome(db, g, item, *, batch_id=None, update_id=None):
             x["run_id"],
             aid,
             stamp,
-            item["staff_min"],
+            effort,
             report["id"],
             report["receipt_seq"],
             predecessor,

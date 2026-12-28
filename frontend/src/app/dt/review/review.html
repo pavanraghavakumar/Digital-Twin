@@ -30,6 +30,10 @@
     @if(d.id===id() && (!execution() || execution()===r.execution?.id)){
       <app-outcome-report [exercise]="exerciseTitle()" [review]="r" [notes]="visibleNotes()??[]"
         [stale]="review.state()!=='ready' || notes.state()!=='ready'"/>
+      @if(manualStatus();as status){
+        <app-training-observations [review]="r" [status]="status" [current]="currentReview()"
+          (saved)="observationsSaved()"/>
+      }
     }
     <section class="paper panel">
       <header class="intro"><div><h2>{{d.plan_name}} · {{d.current?'Current':'Superseded'}} approval</h2>

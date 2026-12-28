@@ -33,8 +33,14 @@ function verify(sim:Simulation,clock:(id:number)=>number){
 }
 
 describe('3D staging and clearances',()=>{
-  it('separates complete model envelopes, including disabled vehicles and independently turning aircraft',()=>{
-    for(const battle of battles)for(const run of [1,3,11]){
+  it('checks every distinct training scene',()=>{
+    expect(battles).toHaveLength(24);
+    expect(new Set(battles.map(b=>b.id)).size).toBe(24);
+  });
+  // Keep all three seeds, both casualty states and every frame. Give each
+  // environment its own result so a failed clearance identifies the scene.
+  it.each(battles)('$id separates complete model envelopes, including disabled vehicles and independently turning aircraft',battle=>{
+    for(const run of [1,3,11]){
       const sim=simulate(battle,run,[0,1,2,0]);
       const active={...sim,units:sim.units.map(u=>({...u,lost:Infinity}))};
       for(let tick=0;tick<=180;tick++){
@@ -43,7 +49,6 @@ describe('3D staging and clearances',()=>{
         verify(active,()=>time);
       }
     }
-    expect(battles).toHaveLength(24);
   });
   it('keeps a paused actor clear when the rest of a blue-only scene has independent clocks',()=>{
     for(const b of battles){

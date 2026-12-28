@@ -28,6 +28,11 @@ class FullExecution(m.Execution, PictureMeta):
     pass
 
 
+class TrainingObservationReceipt(PictureMeta):
+    execution_id: str
+    imported_count: int
+
+
 class ReviewNote(m.Note, PictureMeta):
     pass
 
@@ -118,6 +123,20 @@ def start_execution(request: Request, xid: str, body: m.Start) -> FullExecution:
         return attempts(db, s.generation, body.decision_id, t)[0]
 
     return _write(request, xid, "dt.feed.control", "dt.execution.started", body.model_dump(), start)
+
+
+@router.post("/executions/{execution_id}/observations", operation_id="recordTrainingObservations")
+def record_training_observations(
+    request: Request, xid: str, execution_id: str, body: m.TrainingObservations
+) -> TrainingObservationReceipt:
+    """Record all fictional exercise-control receipts together for a paused, approved attempt."""
+    from .observations import record
+
+    def apply(db, scope, at, now):
+        _manual(db, scope.generation)
+        return record(db, scope, at, now, execution_id, body)
+
+    return _write(request, xid, "dt.update.apply", "dt.execution.observed", body.model_dump(), apply)
 
 
 @router.get("/timeline", operation_id="getTimeline")

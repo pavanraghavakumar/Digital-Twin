@@ -99,6 +99,19 @@ class Execution(Start):
     option_version_id: str
 
 
+class TrainingObservation(Strict):
+    activity_code: Key
+    completed_xt: str = Field(min_length=20, max_length=29)
+    staff_min: int = Field(strict=True, ge=1, le=1_000_000)
+    summary: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class TrainingObservations(Strict):
+    run_id: Key
+    decision_id: Key
+    observations: list[TrainingObservation] = Field(min_length=1, max_length=100)
+
+
 class NoteInput(Strict):
     kind: Literal["lesson", "follow_up"]
     body: Reason

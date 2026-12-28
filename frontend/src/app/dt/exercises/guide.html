@@ -37,8 +37,12 @@
             Run two options and inspect their calculated timelines. Use Play in 3D to compare task progress.</li>
           <li><a [routerLink]="['/dt/exercises',exercise.id,'analysis']" [queryParams]="scope">Scenario analysis</a>
             Compare the paired Monte Carlo cases and local advice. Check model limits before sending the comparison for approval.</li>
+          <li><a [routerLink]="['/dt/exercises',exercise.id,'picture']" [queryParams]="canFeed() ? {generation:exercise.generation,controls:'open'} : scope">Approved attempt</a>
+            After independent approval, the planner starts the feed to begin the approved attempt. Observe each activity,
+            then pause the feed and exercise clock. The scripted story cannot supply observations.</li>
           <li><a [routerLink]="['/dt/exercises',exercise.id,'review']" [queryParams]="scope">Decision review</a>
-            {{training.check}} Explain any difference between the forecast and the saved evidence.</li>
+            Select the active attempt. The assigned planner chooses Record training observations and enters each observed
+            completion time, staff-minutes and note. Review and confirm before saving. {{training.check}}</li>
         </ol>
       } @else if (brief.illustration === 'EX-LANTERN-01'){
         <p>Open the exercise and choose Lantern Basin in the area map or decision review. Watch both stories in full, then choose Compare endings. The scorecard is separate from saved runs.</p>
@@ -116,17 +120,26 @@
             <li><a [routerLink]="['/dt/exercises',exercise.id,'picture']"
               [queryParams]="canFeed() ? {generation:exercise.generation,controls:'open'} : scope">Recovery report</a>
               @if(canFeed()){
-                Resume to the second pause (+10 min). Check the recovery report. After independent approval,
-                start the selected attempt and apply the prepared training observations.
+                After approval, choose Start again to begin the approved attempt. At the second pause (+10 min),
+                check the recovery report. Open Prepared updates and apply the training observations for this attempt.
               } @else {
                 Review the recovery report at +10 min. Check the recorded observations for the approved attempt.
               }
             </li>
+          } @else if(training && (brief.illustration==='EX-YARD-01' || brief.illustration==='EX-AIR-01')){
+            <li><a [routerLink]="['/dt/exercises',exercise.id,'picture']"
+              [queryParams]="canFeed() ? {generation:exercise.generation,controls:'open'} : scope">Approved attempt</a>
+              After independent approval, the planner starts the feed to begin the approved attempt. Observe each activity,
+              then pause the feed and exercise clock. Scene movement cannot establish completion.</li>
           } @else if(brief.change && canFeed()){
             <li><a [routerLink]="['/dt/exercises',exercise.id,'picture']" [queryParams]="{generation:exercise.generation,controls:'open'}">Feed controls</a>
               After approval, choose Start again to begin execution. At the second pause (+10 min), apply the prepared update to record the observed outcomes.</li>
           }
           <li><a [routerLink]="['/dt/exercises',exercise.id,'review']" [queryParams]="scope">Decision review</a>
+            @if(training && (brief.illustration==='EX-YARD-01' || brief.illustration==='EX-AIR-01')){
+              Select the active attempt. The assigned planner chooses Record training observations and enters each observed
+              completion time, staff-minutes and note. Review and confirm before saving.
+            }
             Select the decision and execution to compare recorded progress with the projection.
             @if(training){ <p class="focus">{{training.check}}</p> }
           </li>

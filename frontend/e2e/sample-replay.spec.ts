@@ -69,7 +69,9 @@ test('a chosen Monte Carlo sample replays only its matched plans on one clock',a
   await fits(page);
   await expect.poll(()=>box.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   await press(button(box,'Return to results'));
+  await expect(box).toHaveCount(0);
   await expect(launch).toBeFocused();
+  await expect(launch).toBeInViewport();
   await expect(picker.getByLabel('Saved sample')).toHaveValue(typical.run_id);
   expect(writes).toEqual([]);
   expect(errors).toEqual([]);

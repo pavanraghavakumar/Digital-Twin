@@ -170,6 +170,7 @@ OPERATIONS = {
             "/baselines",
             "/clock",
             "/updates/{uid}/apply",
+            "/executions/{execution_id}/observations",
             "/objectives",
             "/runs",
             "/runs/{id}/repeat",
@@ -608,6 +609,18 @@ def exercise_matrix(client, db, role, csrf):
     plan = [dict(code="TEST", staff=1, predecessors=[])]
     inputs = {
         "/executions": {"decision_id": "foreign", "reason": "Approved new attempt."},
+        "/observations": dict(
+            decision_id="foreign",
+            run_id="foreign",
+            observations=[
+                dict(
+                    activity_code="TEST",
+                    completed_xt="1970-01-01T00:00:00Z",
+                    staff_min=1,
+                    summary="Fictional handover.",
+                )
+            ],
+        ),
         "/objectives": {"name": "Test goal", "completion": ["TEST"], "deadline_xt": "1970-01-01T01:00:00Z"},
         "/runs": dict(conditions, option_version_id="foreign"),
         "/automatic-study": dict(study_key="0" * 64),
@@ -673,6 +686,7 @@ def exercise_matrix(client, db, role, csrf):
             aid="foreign",
             id="foreign",
             uid="foreign",
+            execution_id="foreign",
             oid="foreign",
             vid="foreign",
             version="1",

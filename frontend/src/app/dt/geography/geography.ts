@@ -109,7 +109,9 @@ export class Geography {
   });
   readonly tourLabel=computed(()=>{
     const scene=this.scene();
-    return !scene||scene.domain==='land'?'Yard tour · Scripted':scene.name+' tour · Scripted';
+    // Keep the control and spoken instructions consistent with the area heading
+    // even when a package gives the underlying scene a longer training title.
+    return !scene||scene.domain==='land'?'Yard tour · Scripted':(this.snapshot()?.name||scene.name)+' tour · Scripted';
   });
   readonly guideHint=computed(()=>{
     if(this.landscape())return this.offline()||this.error()?'Updates interrupted. Showing the last confirmed positions.':

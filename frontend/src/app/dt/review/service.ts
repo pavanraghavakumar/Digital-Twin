@@ -1,14 +1,29 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { map } from 'rxjs';
+import { catchError, map, throwError } from 'rxjs';
 import { InvalidPayload } from '../../core/identity';
 import type { Entry, Note, Owner, NoteInput, ReplayPictureResponse, ReviewDecisionResponse, CreateReviewNoteResponse } from '../../core/openapi';
+import type { RecordTrainingObservationsResponse, TrainingObservations } from '../../core/openapi';
 import { ScopedApi, part, Query } from '../api';
 import { collect } from '../planning/state';
 
 @Injectable({providedIn:'root'})
 export class DtReviewService {
   private api=inject(ScopedApi);
-  timeline(filters:Query={}){return collect<Entry>(this.api,'/timeline',filters);}
+  timeline(filters:Query={}){
+    const revision=this.api.store.revision;
+    const query={limit:'200',...filters};
+    const read=()=>collect<Entry>(this.api,'/timeline',query);
+    return read().pipe(catchError(error=>{
+      // A concurrent receipt invalidates the signed cursor. Discard every partial
+      // page and restart once, only while still in the original exercise session.
+      if(error instanceof HttpErrorResponse && error.status===422 &&
+          error.error?.code==='VALIDATION_FAILED' && Array.isArray(error.error.errors) &&
+          error.error.errors.length===1 && error.error.errors[0]?.field==='cursor' &&
+          !filters['cursor'] && this.api.store.revision===revision)return read();
+      return throwError(()=>error);
+    }));
+  }
   replay(at:string){
     return this.api.get<ReplayPictureResponse>('/replay',{at}).pipe(map(value=>{
       if(Date.parse(value.at)!==Date.parse(at))throw new InvalidPayload();
@@ -27,4 +42,12 @@ export class DtReviewService {
   owners(){return collect<Owner>(this.api,'/review-owners');}
   notes(){return collect<Note>(this.api,'/review-notes');}
   save(input:NoteInput){return this.api.post<CreateReviewNoteResponse>('/review-notes',input);}
+  recordObservations(execution:string,input:TrainingObservations){
+    return this.api.post<RecordTrainingObservationsResponse>('/executions/'+part(execution)+'/observations',input)
+      .pipe(map(receipt=>{
+        if(receipt.execution_id!==execution || receipt.imported_count!==input.observations.length)
+          throw new InvalidPayload();
+        return receipt;
+      }));
+  }
 }

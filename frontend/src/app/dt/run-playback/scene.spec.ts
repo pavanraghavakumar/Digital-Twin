@@ -25,6 +25,17 @@ describe('saved scene motion',()=>{
     expect(new Set(markers.map(m=>m.cx+'-'+m.cy)).size).toBe(5);
     expect(siteMarkers([],null)).toEqual([]);
   });
+  it('keeps the entire dense roster on the map and reveals the selected vehicle without hiding stations',()=>{
+    const sites=Array.from({length:60},(_,i)=>({index:i+1,key:String(i),label:'Item '+i,
+      x:i<6?i*60:10+i%6,y:i<6?i*25:10+Math.floor(i/6),tone:'unknown'} as Site));
+    const markers=siteMarkers(sites,'55'),labels=markers.filter(m=>!m.compact);
+    expect(markers).toHaveLength(sites.length);
+    expect(labels.map(m=>m.id)).toEqual([55,0,1,2,3,4,5]);
+    expect(labels[0]).toMatchObject({selected:true,label:'Item 55'});
+    expect(markers.filter(m=>m.compact).every(m=>m.x===m.cx && m.y===m.cy)).toBe(true);
+    expect(labels.every(m=>labels.every(n=>n===m || Math.hypot(n.cx-m.cx,n.cy-m.cy)>=21))).toBe(true);
+    expect(siteMarkers(sites,null).filter(m=>!m.compact)).toHaveLength(6);
+  });
   it('projects every map point from the same model clock across all environments and keeps badges apart',()=>{
     const tasks=Array.from({length:groupSize},(_,i)=>task('A'+i,{start_xt:iso(i)}));
     for(const b of battles){

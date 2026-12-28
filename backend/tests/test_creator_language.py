@@ -40,6 +40,19 @@ def test_quantity_constraints_and_missing_model():
         language.generate("A naval supply shortage")
 
 
+def test_local_labels_preserve_quantities_without_numbered_instruction_spillover():
+    assert language._task_label("Prepare 1: Check 5 pumps") == "Check 5 pumps"
+    assert language._task_label("Review the safety kit inspection and handover with the a)") == (
+        "Review the safety kit inspection and handover"
+    )
+    assert language._task_label("Inspect pumps (5 vehicles)") == "Inspect pumps (5 vehicles)"
+    assert language._event_sentence("Access resumes at 09:30 .") == "Access resumes at 09:30."
+    assert language._event_sentence("Rain delays checks 1: Inspect pumps") == "Rain delays checks"
+    for update in ("Cloud moves to.", "Access resumes 2: Visit a civilian shelter"):
+        with pytest.raises(ValueError):
+            language._event_sentence(update)
+
+
 def test_repeated_updates_are_not_published_as_distinct_events(monkeypatch):
     package = draft()
     with pytest.raises(ValueError, match="distinct"):

@@ -17010,6 +17010,121 @@
         "title": "TrackPoint",
         "type": "object"
       },
+      "TrainingObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "activity_code": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Activity Code",
+            "type": "string"
+          },
+          "completed_xt": {
+            "maxLength": 29,
+            "minLength": 20,
+            "title": "Completed Xt",
+            "type": "string"
+          },
+          "staff_min": {
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Staff Min",
+            "type": "integer"
+          },
+          "summary": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "activity_code",
+          "completed_xt",
+          "staff_min",
+          "summary"
+        ],
+        "title": "TrainingObservation",
+        "type": "object"
+      },
+      "TrainingObservationReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "committed_seq": {
+            "title": "Committed Seq",
+            "type": "integer"
+          },
+          "data_origin": {
+            "const": "synthetic",
+            "default": "synthetic",
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "execution_id": {
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "exercise_xt": {
+            "title": "Exercise Xt",
+            "type": "string"
+          },
+          "generation": {
+            "title": "Generation",
+            "type": "string"
+          },
+          "imported_count": {
+            "title": "Imported Count",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "generation",
+          "exercise_xt",
+          "committed_seq",
+          "seq",
+          "execution_id",
+          "imported_count"
+        ],
+        "title": "TrainingObservationReceipt",
+        "type": "object"
+      },
+      "TrainingObservations": {
+        "additionalProperties": false,
+        "properties": {
+          "decision_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/TrainingObservation"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Observations",
+            "type": "array"
+          },
+          "run_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "decision_id",
+          "observations"
+        ],
+        "title": "TrainingObservations",
+        "type": "object"
+      },
       "UpdateSetting": {
         "additionalProperties": false,
         "properties": {
@@ -30708,6 +30823,216 @@
           }
         ],
         "summary": "Start Execution",
+        "tags": [
+          "Decision evidence"
+        ]
+      }
+    },
+    "/api/v1/dt/exercises/{xid}/executions/{execution_id}/observations": {
+      "post": {
+        "description": "Record all fictional exercise-control receipts together for a paused, approved attempt.",
+        "operationId": "recordTrainingObservations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "xid",
+            "required": true,
+            "schema": {
+              "title": "Xid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "execution_id",
+            "required": true,
+            "schema": {
+              "title": "Execution Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Active generation. Required on scoped writes and on package replacement.",
+            "in": "header",
+            "name": "X-Generation",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Distinct retry key for this operation and payload.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainingObservations"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingObservationReceipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "SESSION_EXPIRED"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "PERMISSION_DENIED"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "NOT_FOUND"
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "METHOD_NOT_ALLOWED"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "VERSION_CONFLICT"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "FILE_TOO_LARGE"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "FILE_TYPE_REJECTED"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "VALIDATION_FAILED"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "TOO_MANY_ATTEMPTS"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "INTERNAL_ERROR"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "DATABASE_BUSY"
+          },
+          "507": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "INSUFFICIENT_STORAGE"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          }
+        ],
+        "summary": "Record Training Observations",
         "tags": [
           "Decision evidence"
         ]

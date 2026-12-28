@@ -39,6 +39,7 @@ export class PlaybackDialog {
   async open(selection:RunSelection,trigger:HTMLButtonElement,current:()=>string|undefined){
     if (this.opening())return;
     const owner=this.api.store.revision,id=selection.id,scroll={left:window.scrollX,top:window.scrollY};
+    const width=window.innerWidth;
     this.opening.set(true);
     this.failed.set(false);
     try {
@@ -48,14 +49,23 @@ export class PlaybackDialog {
       const ref=this.dialog.open(RunPlaybackComponent,{data,width:'min(1600px,98vw)',maxWidth:'100vw',height:'min(1150px,98dvh)',maxHeight:'98dvh',
         // Keep focus handoff independent of GPU-intensive scene transitions.
         enterAnimationDuration:0,exitAnimationDuration:0,delayFocusTrap:false,
-        autoFocus:'first-heading',restoreFocus:true,closeOnNavigation:true});
+        autoFocus:'first-heading',restoreFocus:false,closeOnNavigation:true});
       const detach=this.destroy.onDestroy(()=>ref.close());
       ref.afterClosed().subscribe(()=>{
         detach();
-        if(!this.destroy.destroyed && owner===this.api.store.revision && id===current() && trigger.isConnected){
-          window.scrollTo({...scroll,behavior:'instant'});
+        // Let the overlay remove its aria-hidden fence before focusing a control
+        // in the page. A resized layout can move the sample far from its old Y.
+        const currentControl=()=>!this.destroy.destroyed && owner===this.api.store.revision &&
+          trigger.isConnected && id===current() && !this.dialog.openDialogs.length;
+        if(!currentControl())return;
+        if(window.innerWidth===width)window.scrollTo({...scroll,behavior:'instant'});
+        requestAnimationFrame(()=>{
+          if(!currentControl() || (document.activeElement!==document.body &&
+              document.activeElement!==trigger && document.activeElement?.isConnected))return;
           trigger.focus({preventScroll:true});
-        }
+          const rect=trigger.getBoundingClientRect();
+          if(rect.top<64 || rect.bottom>window.innerHeight)trigger.scrollIntoView({block:'center',behavior:'instant'});
+        });
       });
     }catch{this.failed.set(true);}
     finally{this.opening.set(false);}

@@ -6,7 +6,7 @@ This workspace implements the offline platform, administration, operating pictur
 
 Use the [capability and acceptance matrix](documentation/PRODUCT_TRACEABILITY.md) for the implementation state and measured limits. The [operator workflows](docs/expanded-workflows.md), [signed installation and recovery guide](docs/offline-operation.md) and [sequential review procedure](docs/test-rounds/wave-handoff.md) cover the expanded scope. The release is on hold.
 
-Use the [ten guided exercises](docs/exercise-collection.md) for land, air, maritime, logistics, emergency response and multi-domain training. Search the Exercises directory and expand **How to run** for role-specific steps. The [verification record](docs/test-rounds/exercise-collection.md) describes coverage.
+Use the [15 synthetic defence exercises](docs/test-rounds/defence-training.md) for land, air, maritime, logistics, equipment readiness and multi-domain training. Search **Exercises**, then select **How to run**. The [guided collection](docs/exercise-collection.md) includes ten full handovers. Administrators can also [create a new training exercise](docs/test-rounds/connected-mvp.md) with an offline language model. Preview an existing installation before changing its active packages.
 
 For animation, selection, keyboard controls, recovery and scoring, see the [3D scene guide](docs/scene-guide.md).
 

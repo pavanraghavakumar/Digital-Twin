@@ -1,0 +1,96 @@
+@let result = review();
+@let attempt = result.execution;
+@let window = target();
+@if (authorized() && result.decision.current) {
+  @if (attempt && receipt()===attempt.id) {
+    <p class="saved" role="status" tabindex="-1">Training observations saved. Attempt {{attempt.attempt_no}} · {{result.decision.plan_name}}</p>
+  } @else if (!attempt || attempt.state==='active') {
+    <section class="panel paper capture" aria-labelledby="observation-heading">
+      <h2 id="observation-heading">Training observations</h2>
+      @if(!attempt){
+        <p>Start the feed after approval to begin the attempt. Once you have observed each activity, pause the feed and exercise clock.</p>
+      } @else if(status().clock_state!=='paused' || status().feed.state!=='paused'){
+        <p>Attempt {{attempt.attempt_no}} is active. Pause the feed and exercise clock after observing the activities to enable recording.</p>
+      } @else if(window){
+        <p>Attempt {{window.attempt}} · {{window.plan}} · Feed and clock paused</p>
+        <div class="interval">
+          <strong>Completion window · EX UTC</strong>
+          <span>{{time(window.from).replace('T',' ')}} – {{time(window.through).replace('T',' ')}}</span>
+        </div>
+        <p>Use only what you observed in this synthetic exercise. Leave the attempt open if any activity is unfinished.
+          Projections and scripted scenes cannot establish completion.</p>
+        @if(!current()){ <p role="status">Checking the latest attempt and exercise clock…</p> }
+        @if(phase()==='idle'){
+          <button class="primary start" type="button" [disabled]="!enabled()" (click)="start()">Record training observations</button>
+        } @else if(phase()==='editing'){
+          <p>Enter every field. Staff-minutes are the combined minutes worked by all participants on one activity.</p>
+          @for (item of checked(); track item.code; let i = $index) {
+            @let fields = item.fields;
+            @let errors = item.errors;
+            <fieldset [attr.data-activity]="item.code" [disabled]="!enabled()">
+              <legend>{{item.label}} · {{item.code}}</legend>
+              <div class="entry">
+                <label>Completed at (EX UTC)
+                  <input type="datetime-local" #when required step="0.001" [value]="fields.completed"
+                    [attr.min]="time(window.from)" [attr.max]="time(window.through)"
+                    [attr.aria-invalid]="!!fields.completed && !!errors.completed"
+                    [attr.aria-describedby]="fields.completed && errors.completed?'completion-error-'+i:null"
+                    (input)="change(i,'completed',when.value)"/>
+                </label>
+                <label>Staff-minutes
+                  <input type="number" #staff required min="1" max="1000000" step="1" [value]="fields.staff"
+                    [attr.aria-invalid]="!!fields.staff && !!errors.staff"
+                    [attr.aria-describedby]="fields.staff && errors.staff?'effort-error-'+i:null"
+                    (input)="change(i,'staff',staff.value)"/>
+                </label>
+              </div>
+              @if(fields.completed && errors.completed){<p class="field-error" [id]="'completion-error-'+i">{{errors.completed}}</p>}
+              @if(fields.staff && errors.staff){<p class="field-error" [id]="'effort-error-'+i">{{errors.staff}}</p>}
+              <label>Observation note
+                <textarea #note rows="2" required maxlength="500" [value]="fields.note"
+                  [attr.aria-invalid]="!!fields.note && !!errors.note"
+                  [attr.aria-describedby]="fields.note && errors.note?'note-error-'+i:null"
+                  (input)="change(i,'note',note.value)"></textarea>
+              </label>
+              @if(fields.note && errors.note){<p class="field-error" [id]="'note-error-'+i">{{errors.note}}</p>}
+            </fieldset>
+          }
+          <div class="actions">
+            <button class="quiet" type="button" (click)="cancel()">Cancel</button>
+            <button type="button" class="primary" [disabled]="!enabled() || !ready()" (click)="preview()">Review observations</button>
+          </div>
+        } @else {
+          <h3 tabindex="-1" id="observations-preview">Check each observed result</h3>
+          @for(item of checked(); track item.code){
+            @if(item.observation;as observation){
+              <article>
+                <strong>{{item.label}} · {{item.code}}</strong>
+                <p>{{time(observation.completed_xt).replace('T',' ')}} EX UTC · {{observation.staff_min}} staff-minutes</p>
+                <p class="narrative">{{observation.summary}}</p>
+              </article>
+            }
+          }
+          <p>Saving adds these observations to the approved attempt and completes it. You cannot edit them here after saving.</p>
+          <label class="confirm">
+            <input type="checkbox" #approved [disabled]="!enabled()" [checked]="confirmed()" (change)="confirmed.set(approved.checked)"/>
+            I confirm these are observed training results
+          </label>
+          <div class="actions">
+            <button class="quiet" type="button" [disabled]="!enabled()" (click)="edit()">Edit observations</button>
+            <button class="primary" type="button" [disabled]="!enabled() || !ready() || !confirmed()" (click)="save()">Save observations</button>
+          </div>
+          @if(action.busy()){<p role="status">Saving training observations…</p>}
+          @if(action.problem()){
+            <app-submit-problem tabindex="-1" [problem]="action.problem()"/>
+            <p>Check the latest attempt and recorded evidence before trying again.</p>
+          }
+        }
+      } @else {
+        <p>This attempt cannot accept manual observations. Check the approval, current feed and any existing records.</p>
+      }
+      @if(!window && ws.can('dt.feed.control')){
+        <a [routerLink]="ws.link('picture')" [queryParams]="{generation:ws.scope.generation,controls:'open'}">Open feed controls</a>
+      }
+    </section>
+  }
+}

@@ -14,6 +14,25 @@ from .projection import project
 
 Code = Annotated[str, StringConstraints(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.:-]+$")]
 Coordinate = Annotated[float, Field(ge=-10_000_000, le=10_000_000)]
+CONTROL_SOURCE = "EX-CONTROL"
+CONTROL_TYPE = "exercise_control_receipt"
+
+
+def has_control_receipts(db, generation):
+    # Reserve the identity only after an operator publication. Historical packages
+    # can have a similarly named ordinary source without acquiring this restriction.
+    return (
+        db.execute(
+            """SELECT 1 FROM dt_source s JOIN dt_report r ON r.source_id=s.id AND r.exercise_id=s.exercise_id
+           JOIN dt_outcome o ON o.source_report_id=r.id AND o.exercise_id=s.exercise_id
+           JOIN dt_entity e ON e.id=r.entity_id AND e.registered_source_id=s.id
+           JOIN dt_record_type t ON t.id=e.record_type_id AND t.exercise_id=s.exercise_id
+           WHERE s.exercise_id=? AND s.code=? AND t.code=? AND r.package_update_id IS NULL
+             AND r.batch_id IS NULL LIMIT 1""",
+            (generation, CONTROL_SOURCE, CONTROL_TYPE),
+        ).fetchone()
+        is not None
+    )
 
 
 class Orientation(Strict):
@@ -288,6 +307,15 @@ def ingest(
                 body = parsed["body"]
                 if not atomic and body.external_ref.startswith("execution:"):
                     raise ValueError("Execution references require a confirmed batch or prepared update.")
+                if (
+                    not atomic
+                    and (
+                        body.source == CONTROL_SOURCE
+                        or (body.shared_ref or "").startswith(CONTROL_SOURCE + ":")
+                    )
+                    and has_control_receipts(db, generation)
+                ):
+                    raise ValueError("Exercise control observations belong to the approved attempt.")
                 if not parsed["existing"] and (body.source, body.external_ref) in reserved:
                     raise ValueError("Source reference is reserved for a scheduled report.")
             except ValueError as exc:

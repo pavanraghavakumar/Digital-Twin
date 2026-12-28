@@ -17,6 +17,8 @@ import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
 import { DtReviewService } from './service';
 import { NoteTarget, ReviewNoteDialogComponent } from './note';
 import { OutcomeReportComponent } from './outcome-report';
+import { manualPackage } from './observation';
+import { TrainingObservationsComponent } from './training-observations';
 import { DeadlineAxisComponent } from '../comparisons/deadline-axis';
 import { axisEnd, axisOffset } from '../comparisons/timeline';
 
@@ -55,7 +57,7 @@ export function minutesRemaining(value:number|null) {
 
 @Component({
   selector:'app-review-page',host:{class:'planning'},
-  imports:[JsonPipe,RouterLink,LabelPipe,ObjectiveOutcomePipe,XtPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,FictionalEntryComponent,DeadlineAxisComponent,PlanTotalsComponent,OutcomeReportComponent],
+  imports:[JsonPipe,RouterLink,LabelPipe,ObjectiveOutcomePipe,XtPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,FictionalEntryComponent,DeadlineAxisComponent,PlanTotalsComponent,OutcomeReportComponent,TrainingObservationsComponent],
   templateUrl:'./review.html',
   styles:`
     .review-rows {max-height:27rem;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:4px 8px 4px 4px}
@@ -128,6 +130,20 @@ export class ReviewPageComponent {
   readonly execution=computed(()=>this.params().get('execution')??'');
   readonly attempts=new View(()=>this.id()?this.decisions.attempts(this.id()):of([]),this.id,true);
   readonly review=new View(()=>this.id()?this.service.review(this.id(),this.execution()):of(null),()=>this.id()+'|'+this.execution(),true);
+  readonly manualStatus=computed(()=>{
+    const status=this.stream.status.value();
+    return status && status.generation===this.ws.scope.generation && status.id===this.ws.scope.exercise &&
+      status.status==='open' && manualPackage(status) && this.ws.can('dt.update.apply') ? status : null;
+  });
+  readonly currentReview=computed(()=>this.review.state()==='ready' && this.stream.status.state()==='ready' &&
+    this.history.state()==='ready' && !!this.history.value()?.some(d=>d.current && d.id===this.id()) &&
+    this.attempts.state()==='ready' && !!this.attempts.value()?.some(a=>
+      a.state==='active' && a.id===this.review.value()?.execution?.id));
+  observationsSaved(){
+    // The shared stream refreshes the attempts, review, timeline and evidence together.
+    this.at.set(this.last());
+    this.stream.refresh();
+  }
   readonly primary=computed(()=>this.review.value()?.decision.primary_run_id??'');
   readonly projection=new View(()=>this.primary()?this.simulation.run(this.primary()):of(null),this.primary);
   readonly notes=new View(()=>this.service.notes(),undefined,true);

@@ -215,7 +215,7 @@ test('All ten dashboard assignments, pages, filters and report links',async({pag
   await expect(entries).toHaveCount(10);
   const directory=await entries.evaluateAll(nodes=>nodes.map(node=>({
     code:node.getAttribute('data-exercise'),
-    domain:node.querySelector('.domain-tag')?.textContent?.trim(),
+    domain:node.querySelector('.domain-tag')?.getAttribute('data-domain'),
     href:(node.querySelector('a[href*="/twin?"]') as HTMLAnchorElement).href,
     picture:(node.querySelector('a[href*="/picture?"]') as HTMLAnchorElement).href
   })));
@@ -252,7 +252,8 @@ test('All ten dashboard assignments, pages, filters and report links',async({pag
   await dash.getByRole('button',{name:'Previous',exact:true}).click();
   await expect(dash.locator('.paging span')).toHaveText(/^1\u20135 of 10$/);
   for(const group of new Set(directory.map(d=>d.domain))){
-    const button=dash.locator('button.domain').filter({hasText:group!});
+    expect(group).toBeTruthy();
+    const button=dash.locator('button.domain').filter({hasText:new RegExp('^'+group,'i')});
     await button.press('Enter');
     const filtered=directory.filter(d=>d.domain===group);
     await expect(rows).toHaveCount(filtered.length);

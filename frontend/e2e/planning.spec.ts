@@ -132,9 +132,16 @@ async function project(page:Page,baseline:string,name:string,end:string,effort:n
   await field(setup,'baseline_id').selectOption(baseline);
   await setup.locator('select').first().selectOption({label:name});
   await expect(field(setup,'baseline_id')).toHaveValue(baseline);
-  const queued=page.waitForResponse(r=>r.request().method()==='POST' && r.url().endsWith('/runs'));
-  await button(page,'Run projection').click();
-  const response=await queued;
+  // Version history loads separately. Check the selected plan and actionability
+  // before starting the response timer. Send exactly one real click.
+  await expect(setup.locator('select').first().locator('option:checked')).toHaveText(name);
+  const submit=button(setup,'Run projection');
+  await expect(submit).toBeEnabled();
+  await submit.click({trial:true});
+  const [response]=await Promise.all([
+    page.waitForResponse(r=>r.request().method()==='POST' && r.url().endsWith('/runs')),
+    submit.click(),
+  ]);
   expect(response.status()).toBe(202);
   const run=await response.json() as Run;
   console.log('Projection',run.option_name,run.baseline_name,run.baseline_id,run.assumptions.length);

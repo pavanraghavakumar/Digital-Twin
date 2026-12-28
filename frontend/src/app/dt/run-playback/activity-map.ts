@@ -9,14 +9,22 @@ import type { MapMarker } from './scene';
         <polyline [attr.points]="path" [class.selected]="focus()===$index"/>
       }
       @for(m of markers();track m.id){
+        <g [class.selected]="m.selected" [class.done]="m.done" [class.resource]="m.compact">
+          @if(m.label){<title>{{m.id+1}} · {{m.label}}</title>}
+          @if(!m.compact){<line [attr.x1]="m.x" [attr.y1]="m.y" [attr.x2]="m.cx" [attr.y2]="m.cy"/>}
+          <circle [attr.cx]="m.x" [attr.cy]="m.y" [attr.r]="m.compact?3:2"/>
+        </g>
+      }
+      @for(m of markers();track m.id){
+        @if(!m.compact){
         <g [class.selected]="m.selected" [class.done]="m.done">
-          <line [attr.x1]="m.x" [attr.y1]="m.y" [attr.x2]="m.cx" [attr.y2]="m.cy"/>
-          <circle [attr.cx]="m.x" [attr.cy]="m.y" r="2"/>
+          @if(m.label){<title>{{m.id+1}} · {{m.label}}</title>}
           <circle [attr.cx]="m.cx" [attr.cy]="m.cy" r="8"/>
           <circle class="progress" [attr.cx]="m.cx" [attr.cy]="m.cy" r="10" pathLength="100"
             [attr.stroke-dasharray]="(m.progress*100)+' 100'" [attr.transform]="'rotate(-90 '+m.cx+' '+m.cy+')'"/>
           <text [attr.x]="m.cx" [attr.y]="m.cy+4">{{m.id+1}}</text>
         </g>
+        }
       }
     </svg>
     <span>{{paths().length?'Illustrative routes':'Saved locations · North up'}}</span>`,
@@ -31,6 +39,7 @@ import type { MapMarker } from './scene';
     g {color:#9ad8ff}
     g.done {color:#7ff4cd}
     g.selected {color:#ffda80}
+    .resource circle {stroke:#041d31;stroke-width:1}
     line,.progress {stroke:currentColor;stroke-width:1.3}
     circle {fill:currentColor}
     .progress {fill:none}

@@ -76,7 +76,7 @@ const badgeOffsets=shifts.flatMap(dx=>shifts.map(dy=>({dx,dy,distance:Math.hypot
   .sort((a,b)=>a.distance-b.distance);
 
 interface MapPoint {id:number;x:number;y:number;done:boolean;progress:number;selected:boolean}
-export interface MapMarker extends MapPoint {cx:number;cy:number}
+export interface MapMarker extends MapPoint {cx:number;cy:number;compact?:boolean;label?:string}
 function placeMarkers(points:MapPoint[]){
   const markers:MapMarker[]=[];
   for(const point of points.sort((a,b)=>Number(b.selected)-Number(a.selected))){
@@ -105,10 +105,17 @@ export function siteMarkers(sites:Site[],selected:string|null){
   const xs=sites.map(p=>p.x),ys=sites.map(p=>p.y);
   const west=Math.min(...xs),east=Math.max(...xs),north=Math.max(...ys),south=Math.min(...ys);
   const scale=Math.min(284/Math.max(1,east-west),120/Math.max(1,north-south));
-  return placeMarkers(sites.map(site=>({
+  const points=sites.map(site=>({
     id:site.index-1,x:160+(site.x-(east+west)/2)*scale,y:78+((north+south)/2-site.y)*scale,
-    done:site.tone==='ready',progress:site.progress??0,selected:selected===site.key,
-  })));
+    done:site.tone==='ready',progress:site.progress??0,selected:selected===site.key,label:site.label,
+    compact:site.index>6 && !site.activity && selected!==site.key,
+  }));
+  // Match the terrain overview. Keep every roster coordinate, but only number
+  // stations, projected work and the selected resource. Never offset the dots.
+  return [
+    ...placeMarkers(points.filter(p=>!p.compact)),
+    ...points.filter(p=>p.compact).map(p=>({...p,cx:p.x,cy:p.y})),
+  ];
 }
 
 // Keep the last finished model in view during gaps and after completion.
