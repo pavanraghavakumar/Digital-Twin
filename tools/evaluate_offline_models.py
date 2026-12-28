@@ -384,8 +384,13 @@ def schedule_prediction(p, b, data, at):
     }
     ids = [row.option_version_id for row in item.candidates]
     require(2 <= len(ids) == len(set(ids)) <= 8 and b.option_version_id in ids, "OPTION_IDENTITY")
+    # Manual and pre-outlook studies did not store an outlook key. The response
+    # schema supplies null for them. Every populated paired outlook is sealed
+    # evidence, including its sample identity, counts and interval. Preserve all
+    # other nulls exactly as recorded (for example an unfinished schedule).
     payload["candidates"] = [
-        {k: v for k, v in row.items() if k != "option_version_id"} for row in data["candidates"]
+        {k: v for k, v in row.items() if k != "option_version_id" and not (k == "outlook" and v is None)}
+        for row in data["candidates"]
     ]
     eligible = [
         i

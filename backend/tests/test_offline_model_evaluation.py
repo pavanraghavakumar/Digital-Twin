@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from test_admin_support import grant
 from test_admin_support import runtime as runtime
 from test_admin_support import store as store
+from test_auto_study import drain, pair
 from test_batches import candidates
 from test_simulation_support import planning as planning
 
@@ -168,6 +169,14 @@ def test_scoped_schedule_baseline_and_training_rate(planning):
     before = x.request(path)
     report = run(x.client, p, labels)
     assert x.request(path) == before
+    # The same immutable recommendation can be returned by both wire schemas.
+    legacy = deepcopy(before)
+    for candidate in legacy["candidates"]:
+        assert candidate.pop("outlook") is None
+    pinned = ev.Protocol.model_validate(p)
+    assert ev.schedule_prediction(
+        pinned, pinned.episodes[1].binding, legacy, instant(x.ready["baseline_xt"])
+    ) == (row["candidates"][0]["score"], None)
     assert before["model"] == row["model"] and checksum(before["model"]) == row["model_sha256"]
     assert before["approval_required"] and before["validation_state"] == ev.advice.LIMIT
     assert report["overall"]["score"] == pytest.approx(row["candidates"][0]["score"] ** 2)
@@ -192,6 +201,37 @@ def test_scoped_schedule_baseline_and_training_rate(planning):
     grant(x.db, "owner", "DT_PLANNER", x.xid)
     with pytest.raises(ev.Hold, match="READ_ONLY_REVIEWER"):
         run(x.client, p, labels)
+
+
+def test_automatic_schedule_keeps_every_paired_outlook_in_the_result_digest(planning):
+    x = planning
+    path, _ = pair(x)
+    drain(x)
+    study = x.request(path)
+    assert study["state"] == "complete"
+    x.client.cookies.set("aimi_session", "owner")
+    url = "/recommendations/" + study["recommendation_id"]
+    row = x.request(url)
+    assert all(candidate["outlook"] for candidate in row["candidates"])
+    p, labels = protocol(row, x.ready["baseline_xt"], x.xid, "owner")
+    report = run(x.client, p, labels)
+    assert report["overall"]["score"] == pytest.approx(row["candidates"][0]["score"] ** 2)
+    assert report["release"] == "hold"
+    pinned = ev.Protocol.model_validate(p)
+    for mode in ("change", "remove", "clear"):
+        altered = deepcopy(row)
+        other = altered["candidates"][1]
+        if mode == "change":
+            other["outlook"]["finished"] -= 1
+        elif mode == "remove":
+            del other["outlook"]
+        else:
+            other["outlook"] = None
+        with pytest.raises(ev.Hold, match="SCHEDULE_RESULT_DIGEST"):
+            ev.schedule_prediction(
+                pinned, pinned.episodes[1].binding, altered, instant(x.ready["baseline_xt"])
+            )
+    assert x.request(url) == row
 
 
 def test_unsupported_schedule_never_opens_references_or_changes_saved_public_view(planning):
