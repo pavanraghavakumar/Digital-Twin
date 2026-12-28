@@ -4,71 +4,9 @@
   gap:12px 20px;
 }
 .run-fields > * {min-width:0}
-.run-picker .choose-runs {
-  display:flex; width:100%; min-height:44px; margin-top:5px; padding:8px 12px;
-  justify-content:flex-start; text-align:left; font-size:var(--label-size); font-weight:500;
-  border:1px solid var(--control); border-radius:8px; color:var(--ink); background:var(--field);
-  --icon-size:17px;
-}
-.run-label {display:flex; justify-content:space-between; align-items:baseline; gap:6px; flex-wrap:wrap}
-.run-label .total {font-size:13px; color:var(--muted)}
-.choose-runs .chevron {margin-left:auto; transform:rotate(180deg)}
-.choose-runs[aria-expanded=true] .chevron {transform:none}
-.run-picker .choose-runs:is(:enabled:hover,[aria-expanded=true]) {border-color:var(--blue); background:var(--surface)}
-.run-picker .soft {font-size:13px; margin:5px 0 0}
-
-/* The CDK panel sits outside the form. Keep search and actions in view while scrolling. */
-.picker-panel {
-  display:flex; flex-direction:column; width:100%; min-width:0; max-height:min(445px,68dvh);
-  overflow:auto; overscroll-behavior:contain; background:var(--surface); color:var(--ink);
-  border:1px solid var(--control); border-radius:12px; padding:10px; box-shadow:0 12px 32px #001d3830;
-  font:14px/1.4 var(--font); --icon-size:17px;
-}
-.picker-panel :is(.picker-tools,.picker-footer,.choice-heading) {
-  display:flex; align-items:center; gap:6px 10px; justify-content:space-between; flex-wrap:wrap;
-}
-.find-run {display:flex; align-items:center; position:relative; flex:none; color:var(--muted)}
-.find-run > app-icon {position:absolute; left:11px; pointer-events:none}
-.find-run input {
-  min-width:0; width:100%; height:40px; padding:0 36px; margin:0;
-  color:var(--ink); background:var(--field); font:inherit;
-}
-.find-run input::-webkit-search-cancel-button {display:none}
-.find-run button,.picker-tools button {min-height:32px; font-size:13px; padding:4px 8px; color:var(--blue)}
-.find-run button {position:absolute; right:4px; padding:4px 7px}
-.picker-tools {padding:6px 0; color:var(--muted); font-size:13px}
-.picker-tools button[aria-pressed=true] {color:var(--aqua); background:var(--selected)}
-.picker-panel .limit,.no-matches {margin:4px 6px 8px; font-size:13px; color:var(--muted)}
-.picker-panel .limit {color:var(--amber)}
-.run-choices {
-  overflow-y:auto; min-height:60px; overscroll-behavior:contain; scrollbar-gutter:stable;
-  padding:3px; scroll-padding:4px; border-block:1px solid var(--line);
-}
-.run-choice {
-  display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:8px;
-  cursor:pointer; text-align:left; font-weight:400;
-}
-.run-choice + .run-choice {margin-top:3px}
-.run-choice:not(:has(:disabled)):hover {background:var(--hover)}
-.run-choice:has(:checked) {background:var(--selected)}
-.run-choice:has(:focus-visible) {outline:2px solid var(--blue); outline-offset:-2px}
-.run-choice:has(:disabled) {cursor:default; color:var(--muted)}
-.run-choice input {width:18px; height:18px; margin:0; flex:none; accent-color:var(--blue)}
+.choice-heading {display:flex; align-items:center; gap:6px 10px; justify-content:space-between; flex-wrap:wrap}
 .choice-info {display:grid; flex:1; min-width:0; gap:2px; overflow-wrap:anywhere; color:var(--muted); font-size:13px}
 .choice-heading {font-size:13px; font-weight:550}
 .choice-heading strong {font-size:14px; font-weight:600; color:var(--ink)}
 .choice-heading .success {color:var(--green,#066552)}
 .run-id {font-size:12px; font-variant-numeric:tabular-nums}
-.picker-footer {padding-top:9px}
-.picker-footer button {min-height:36px; padding:6px 12px}
-@media (max-width:520px) {
-  .picker-panel {padding:8px; max-height:72dvh}
-  .run-choice {padding:8px 6px; align-items:flex-start}
-  .run-choice input {margin-top:2px}
-  .picker-footer button {padding-inline:8px}
-  .picker-panel .picker-tools {gap:3px 6px}
-  .run-picker .choose-runs {gap:6px; padding:8px}
-}
-@media (max-height:470px) {
-  .picker-panel {max-height:92dvh}
-}

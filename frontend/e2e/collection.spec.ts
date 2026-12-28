@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { button, dialog, field, link } from './planning-driver';
+import { button, dialog, field, link, openVersions } from './planning-driver';
 import { captureScreen } from './screen-capture';
 import { openAssignedExercises } from './landing';
 
@@ -153,10 +153,13 @@ for(const [index,[slug,domain]] of scenarios.entries()){
     const study=page.locator('app-analysis');
     const choose=async()=>{
       await field(study,'baseline_id').selectOption(snapshot.id);
-      const options=study.locator('.study-choices .choice');
+      const picker=await openVersions(page);
+      const options=picker.locator('label.picker-choice');
       await expect(options).toHaveCount(2);
       await options.filter({hasText:plan.name}).getByRole('checkbox').check();
       await options.filter({hasNotText:plan.name}).getByRole('checkbox').check();
+      await button(picker,'Done').click();
+      await expect(study.locator('.version-summary strong')).toContainText(plan.name);
     };
     await choose();
     await study.locator('summary').filter({hasText:'Create a fixed'}).click();

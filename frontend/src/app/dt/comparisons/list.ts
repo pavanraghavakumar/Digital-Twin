@@ -1,5 +1,5 @@
-import { Component, ElementRef, afterRenderEffect, computed, effect, inject, signal, viewChild } from '@angular/core';
-import { CdkConnectedOverlay, CdkOverlayOrigin, type ConnectedPosition } from '@angular/cdk/overlay';
+import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { SelectionPickerComponent, type PickerSettings } from '../planning/selection-picker';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -43,8 +43,8 @@ export function comparisonSummary(rows:readonly Comparison[]){
 
 @Component({
   selector:'app-comparison-list',host:{class:'planning'},
-  styleUrl:'./list.css',
-  imports:[DatePipe,RouterLink,CdkConnectedOverlay,CdkOverlayOrigin,IconComponent,XtPipe,LabelPipe,ReactiveFormsModule,
+  styleUrls:['./list.css','../planning/picker-choice.css'],
+  imports:[DatePipe,RouterLink,SelectionPickerComponent,IconComponent,XtPipe,LabelPipe,ReactiveFormsModule,
     QueryStatusComponent,SubmitProblemComponent,FieldErrorComponent,PlanTotalsComponent],
   template:`
     <div class="intro">
@@ -109,69 +109,25 @@ export function comparisonSummary(rows:readonly Comparison[]){
           }
           @if(prefill()){<p class="notice" role="status">{{prefill()}}</p>}
           <div class="run-fields">
-          <div class="run-picker">
-            <div class="run-label">
-              <label id="include-runs" for="choose-runs">Include runs</label>
-              <span class="total" id="run-total">{{values.length}} total</span>
-            </div>
-            @let count=form.controls.run_ids.value.length;
-            <button #trigger cdkOverlayOrigin #origin="cdkOverlayOrigin" type="button" id="choose-runs"
-              [disabled]="!values.length" class="choose-runs" aria-haspopup="dialog"
-              [attr.aria-expanded]="pickerOpen()" [attr.aria-controls]="pickerOpen()?'run-picker-panel':null"
-              aria-labelledby="include-runs chosen-count" aria-describedby="run-total run-hint"
-              (click)="pickerOpen()?closePicker():openPicker()" (keydown.arrowdown)="$event.preventDefault();openPicker()">
-              <app-icon name="layers"/>
-              <span id="chosen-count">{{count ? count+(count===1?' run selected':' runs selected') : values.length?'Choose runs':'No runs yet'}}</span>
-              <app-icon name="up" class="chevron"/>
-            </button>
-            <p class="soft" id="run-hint">{{values.length?'Select 2–100 completed runs.':'Submit at least two runs before saving a comparison.'}}</p>
-            @if(values.length){
-              <ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="origin"
-                [cdkConnectedOverlayOpen]="pickerOpen()" [cdkConnectedOverlayPositions]="positions"
-                [cdkConnectedOverlayWidth]="pickerOpen()?trigger.offsetWidth:0"
-                [cdkConnectedOverlayPush]="true" [cdkConnectedOverlayViewportMargin]="10"
-                [cdkConnectedOverlayDisableClose]="true" (overlayOutsideClick)="closePicker(false)"
-                (overlayKeydown)="pickerKey($event)" (detach)="closePicker(false)">
-                @let shown=visibleRuns(values);
-                <div class="picker-panel" id="run-picker-panel" role="dialog" aria-label="Choose comparison runs">
-                  <div class="find-run">
-                    <app-icon name="search"/>
-                    <input #search type="search" aria-label="Find a run" placeholder="Plan, baseline, status or ID"
-                      autocomplete="off" [value]="term()" (input)="term.set(search.value);choices.scrollTop=0"/>
-                    @if(term()){
-                      <button type="button" aria-label="Clear search" (click)="term.set('');search.focus();choices.scrollTop=0"><app-icon name="close"/></button>
-                    }
-                  </div>
-                  <div class="picker-tools">
-                    <span role="status">{{shown.length}} of {{values.length}} shown · {{count}} selected</span>
-                    <button type="button" [attr.aria-pressed]="selectedOnly()" (click)="selectedOnly.set(!selectedOnly());choices.scrollTop=0">Selected only</button>
-                  </div>
-                  @if(count>=100){<p class="limit" role="status">100 runs selected. Remove a run to add another.</p>}
-                  <div #choices class="run-choices" role="region" aria-label="Available projections" tabindex="0">
-                    @for(r of shown;track r.id){
-                      <label class="run-choice">
-                        <input type="checkbox" [checked]="selected(r)" [disabled]="!canToggle(r)" (change)="choose(r)"/>
-                        <span class="choice-info">
-                          <span class="choice-heading">
-                            <strong>{{r.option_name}} v{{r.version_no}}</strong>
-                            <span [class.success]="r.status==='succeeded'">{{r.status|label}}@if(r.completion_xt){ · {{r.completion_xt|xt}}}</span>
-                          </span>
-                          <span>{{r.baseline_name}} · {{r.created_at|date:'medium'}} local</span>
-                          <span class="run-id">{{r.id}}</span>
-                        </span>
-                      </label>
-                    } @empty {
-                      <p class="no-matches">{{selectedOnly() && !count?'No runs selected. Turn off Selected only to see all runs.':'No runs match this search.'}}</p>
-                    }
-                  </div>
-                  <div class="picker-footer">
-                    <button type="button" class="quiet" [disabled]="!count" (click)="clearSelection();search.focus()">Clear selection</button>
-                    <button #done type="button" class="primary" (click)="closePicker()">Done</button>
-                  </div>
-                </div>
-              </ng-template>
-            }
-          </div>
+          <app-selection-picker #picker [settings]="runSettings" [items]="values"
+            [selected]="form.controls.run_ids.value" [nextControl]="reference" (clear)="clearSelection()"
+            [hint]="values.length?'Select 2–100 completed runs.':'Submit at least two runs before saving a comparison.'">
+            <ng-template>
+              @for(r of picker.visible();track r.id){
+                <label class="picker-choice">
+                  <input type="checkbox" [checked]="selected(r)" [disabled]="!canToggle(r)" (change)="choose(r)"/>
+                  <span class="choice-info">
+                    <span class="choice-heading">
+                      <strong>{{r.option_name}} v{{r.version_no}}</strong>
+                      <span [class.success]="r.status==='succeeded'">{{r.status|label}}@if(r.completion_xt){ · {{r.completion_xt|xt}}}</span>
+                    </span>
+                    <span>{{r.baseline_name}} · {{r.created_at|date:'medium'}} local</span>
+                    <span class="run-id">{{r.id}}</span>
+                  </span>
+                </label>
+              }
+            </ng-template>
+          </app-selection-picker>
           <label>Reference run
             <select #reference formControlName="reference_run_id" required>
               <option value="">Choose a successful included run</option>
@@ -194,19 +150,12 @@ export function comparisonSummary(rows:readonly Comparison[]){
 export class ComparisonListPageComponent {
   readonly ws=new Workspace();
   private host=inject<ElementRef<HTMLElement>>(ElementRef);
-  readonly term=signal('');
-  readonly pickerOpen=signal(false);
-  readonly selectedOnly=signal(false);
-  private readonly search=viewChild<ElementRef<HTMLInputElement>>('search');
-  private readonly trigger=viewChild<ElementRef<HTMLButtonElement>>('trigger');
-  private readonly overlay=viewChild(CdkConnectedOverlay);
+  private readonly picker=viewChild(SelectionPickerComponent);
   private readonly reference=viewChild<ElementRef<HTMLSelectElement>>('reference');
-  private readonly done=viewChild<ElementRef<HTMLButtonElement>>('done');
-  private readonly choices=viewChild<ElementRef<HTMLElement>>('choices');
-  readonly positions:ConnectedPosition[]=[
-    {originX:'start',originY:'bottom',overlayX:'start',overlayY:'top',offsetY:6},
-    {originX:'start',originY:'top',overlayX:'start',overlayY:'bottom',offsetY:-6},
-  ];
+  readonly runSettings:PickerSettings<Run>={
+    noun:'run',label:'Include runs',dialog:'Choose comparison runs',region:'Available projections',
+    placeholder:'Plan, baseline, status or ID',limit:100,idFor:run=>run.id,search:searchRuns,
+  };
   private api=inject(DtComparisonService);
   private simulation=inject(DtSimulationService);
   private params=inject(ActivatedRoute).snapshot.queryParamMap;
@@ -229,21 +178,6 @@ export class ComparisonListPageComponent {
   });
   private forget=this.ws.draft('comparison-'+(this.match?'plans-':'')+(this.initial??''),this.form);
   constructor(){
-    afterRenderEffect(cleanup=>{
-      const search=this.search()?.nativeElement;
-      const trigger=this.trigger()?.nativeElement;
-      const panel=this.overlay()?.overlayRef;
-      if(!search || !trigger || !panel)return;
-      search.focus({preventScroll:true});
-      // The form can change columns while the panel is open, including on sidebar resize.
-      const sizing=new ResizeObserver(()=>{
-        if(!panel.hasAttached())return;
-        panel.updateSize({width:trigger.offsetWidth});
-        panel.updatePosition();
-      });
-      sizing.observe(trigger);
-      cleanup(()=>sizing.disconnect());
-    });
     // Seed only on first load. Subsequent feed updates must preserve manual edits and drafts.
     let seeded=false;
     effect(()=>{
@@ -262,39 +196,6 @@ export class ComparisonListPageComponent {
       this.prefill.set('Started with '+selected.length+' of '+matched.length+' matching plan versions. Review the selection and reference before saving.');
     });
   }
-  openPicker(){
-    if(this.runs.value()?.length)this.pickerOpen.set(true);
-  }
-  closePicker(restoreFocus=true){
-    this.pickerOpen.set(false);
-    this.term.set('');
-    this.selectedOnly.set(false);
-    if(restoreFocus)this.trigger()?.nativeElement.focus();
-  }
-  pickerKey(event:KeyboardEvent){
-    const search=this.search()?.nativeElement;
-    if(event.key==='Escape'||(event.key==='Tab' && event.shiftKey && event.target===search)){
-      event.preventDefault();
-      this.closePicker();
-    }else if(event.key==='Tab' && !event.shiftKey && event.target===this.done()?.nativeElement){
-      event.preventDefault();
-      this.closePicker(false);
-      this.reference()?.nativeElement.focus();
-    }else if(event.key==='ArrowDown' || event.key==='ArrowUp'){
-      const inputs=this.choices()?.nativeElement.querySelectorAll<HTMLInputElement>('input:enabled');
-      if(!inputs?.length)return;
-      const index=Array.from(inputs).findIndex(input=>input===event.target);
-      if(index<0 && event.target!==search)return;
-      event.preventDefault();
-      const next=index+(event.key==='ArrowDown'?1:-1);
-      if(next<0)search?.focus();
-      else inputs[Math.min(next,inputs.length-1)]?.focus();
-    }
-  }
-  visibleRuns(values:Run[]){
-    const rows=searchRuns(values,this.term());
-    return this.selectedOnly()?rows.filter(run=>this.selected(run)):rows;
-  }
   selected(run:Run){return this.form.controls.run_ids.value.includes(run.id);}
   canToggle(run:Run){
     return (run.status==='failed'||run.status==='succeeded') &&
@@ -302,7 +203,6 @@ export class ComparisonListPageComponent {
   }
   clearSelection(){
     this.form.patchValue({run_ids:[],reference_run_id:''});
-    this.selectedOnly.set(false);
   }
   choose(run:Run){
     if(!this.canToggle(run))return;
@@ -332,7 +232,7 @@ export class ComparisonListPageComponent {
     if(!this.ws.can('dt.run.execute') || this.runs.state()!=='ready' || this.submit.busy())return;
     if(this.form.invalid || !this.valid()){
       if(this.form.controls.name.invalid)this.host.nativeElement.querySelector<HTMLInputElement>('[formControlName="name"]')?.focus();
-      else if(this.form.controls.run_ids.value.length<2)this.openPicker();
+      else if(this.form.controls.run_ids.value.length<2)this.picker()?.openPicker();
       else this.reference()?.nativeElement.focus();
       return;
     }

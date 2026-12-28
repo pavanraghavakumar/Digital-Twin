@@ -10,19 +10,18 @@ section > label {display:block;max-width:36rem;margin-block-start:14px;}
 section > .plan-form {margin-block-start:14px;}
 section > .panel-heading {min-height:0;padding:0 0 12px;margin-block-end:12px;}
 section > .panel-heading h2 {margin-bottom:0;}
-.study-choices {display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(212px,100%),1fr));}
-label.choice {display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 10px;cursor:pointer;
-  border-radius:7px;border:1px solid var(--line);font-weight:500;}
-label.choice:has(:checked) {border-color:var(--selected-line);}
-label.choice:has(:focus-visible) {outline:2px solid var(--amber);outline-offset:1px;}
-input[type=checkbox] {width:19px;height:19px;margin:0;flex-shrink:0;}
-.choice .badge {display:inline-block;padding:1px 5px;}
+.version-selection {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));
+  gap:12px 20px;align-items:center;margin-top:18px;}
+.version-summary {min-width:0;overflow-wrap:anywhere;font-size:14px;}
+.version-summary p {font-size:13px;line-height:1.5;margin:4px 0 0;color:var(--muted);}
+.version-summary div {display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;}
+.version-name {flex:1;min-width:0;font-weight:550;overflow-wrap:anywhere;}
+.version-name span {color:var(--muted);font-weight:450;white-space:nowrap;}
+.reference-tag {display:inline-block;color:#0a6659;background:#ddf6ef;
+  border-radius:999px;padding:3px 9px;font-size:12px;font-weight:650;}
 .attainment {font-size:18px;color:var(--aqua);font-weight:600;}
 .batch-progress progress {display:block;accent-color:#1377c2;width:100%;height:17px;margin:10px 0;}
 .study-design app-run-inputs {margin-top:16px;}
-.study-design .study-choices {margin-top:8px;gap:10px;}
-.study-design .reviewable {padding:14px;}
-.study-design .choice {min-height:54px;border-radius:10px;}
 .comparison-setup details[open] .plan-form {margin-top:14px;}
 .comparison-setup .actions button.quiet {background:#f3efff;color:#58429c;border:1px solid #d5cbf0;}
 .comparison-setup .actions button.quiet:enabled:hover {background:#e7e0fd;}

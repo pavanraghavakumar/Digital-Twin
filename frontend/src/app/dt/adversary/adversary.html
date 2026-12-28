@@ -2,13 +2,22 @@
   <div>
     <div class="eyebrow">AI-01 · SYNTHETIC DATA · DEMONSTRATION</div>
     <h1>Adversary model</h1>
-    <p>One fictional queue competes for service slots in a sealed exercise snapshot.</p>
+    <p>See how a fictional queue competes for service slots using a saved exercise baseline.</p>
   </div>
   <button type="button" class="quiet" (click)="refresh()">Refresh model and runs</button>
 </header>
-<div class="notice scope"><strong>Unvalidated</strong> · No independent historical evaluation. Use for software demonstration only.
-  AI simulation has no effect on reports, schedules, approvals or recorded outcomes.</div>
-<app-query-status [view]="catalogue" label="model"/>
+<div class="scope" role="note" aria-label="Model validation and use">
+  <app-icon name="flask"/>
+  <div>
+    <div class="scope-heading">
+      <strong>For demonstration only</strong>
+      @if(catalogue.value()?.model;as model){<span>{{model.validation_status}}</span>}
+    </div>
+    <p>@if(catalogue.value()?.model){The model has not been independently tested against historical data. }
+      Simulations leave reports, schedules, approvals and recorded outcomes unchanged.</p>
+  </div>
+</div>
+<app-query-status [view]="catalogue" label="model details" stamp="Last refreshed"/>
 @if(catalogue.value();as info){
   @if(info.model;as model){
     <section class="panel paper provenance">
@@ -36,7 +45,7 @@
     @if(canPlan()){
       <section class="panel paper">
         <h2>New simulation</h2>
-        <app-query-status [view]="library" label="baselines"/>
+        <app-query-status [view]="library" label="baselines" stamp="Last refreshed"/>
         @if(library.value();as rows){
           @if(rows.length){
             <form [formGroup]="controls" (ngSubmit)="submit()" class="plan-stack">
@@ -62,7 +71,7 @@
     }@else{<p class="notice">Read-only access · A planner can submit, repeat or cancel a simulation.</p>}
     <section class="panel paper">
       <h2>Simulation history</h2>
-      <app-query-status [view]="history" label="simulation history"/>
+      <app-query-status [view]="history" label="simulation history" stamp="Last refreshed"/>
       @if(history.value();as rows){
         @for(saved of rows;track saved.id){
           <button class="history-row" (click)="open(saved.id)" [attr.aria-pressed]="selected()===saved.id">
@@ -83,11 +92,11 @@
         @if(canPlan()){<p>For a new trace, choose a sealed baseline and run the model.</p>}
       </div>
     }
-    @else{<app-query-status [view]="current" label="run status"/>}
+    @else{<app-query-status [view]="current" label="run status" stamp="Last refreshed"/>}
     @if(row();as saved){
       <div class="panel-heading">
-        <strong role="status">{{saved.status|label}} · {{saved.validation_status}}</strong>
-        <span>Model {{saved.model_version}} · {{saved.engine_version}}</span>
+        <strong role="status">Run · {{saved.status|label}}</strong>
+        <span>Model {{saved.model_version}} · {{saved.engine_version}} · {{saved.validation_status}}</span>
       </div>
       <p class="small-code">Run {{saved.id}}</p>
       <p class="small-code">Frozen input SHA-256 {{saved.input_sha256}}</p>
@@ -105,7 +114,7 @@
         <p class="warning">No published trace · {{saved.error_code|label}}. Check access and restore missing evidence before repeating.</p>
       }
       @if(saved.status==='succeeded'){
-        <app-query-status [view]="result" label="trace"/>
+        <app-query-status [view]="result" label="trace" stamp="Last refreshed"/>
         @if(result.problem()){
           <p role="alert" class="warning">Trace unavailable. The original model, baseline and saved output must all be verified. No replacement is shown.</p>
         }

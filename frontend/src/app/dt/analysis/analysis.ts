@@ -14,6 +14,7 @@ import { InvalidPayload } from '../../core/identity';
 import { part, XtPipe, LabelPipe } from '../api';
 import { Action, collect, duration, exact, formatAssumption, margin, QueryStatusComponent, SubmitProblemComponent, View, Workspace, toggle } from '../planning/state';
 import { DtOptionService, type Option, type Version } from '../options/service';
+import { SelectionPickerComponent, type PickerSettings } from '../planning/selection-picker';
 import { matchingPlans } from '../runs/selection';
 import { DtSimulationService, type Run } from '../runs/service';
 import { RunInputsComponent } from '../runs/inputs';
@@ -96,9 +97,9 @@ export function visibleCells<T extends Pick<Cell,'name'|'sample_id'|'case_no'|'s
 @Component({
   selector:'app-analysis',host:{class:'planning'},
   imports:[FormsModule,RouterLink,DatePipe,DecimalPipe,KeyValuePipe,PercentPipe,LabelPipe,ObjectiveOutcomePipe,XtPipe,
-    QueryStatusComponent,SubmitProblemComponent,RunInputsComponent,PlaybackLauncherComponent,BasisLabelComponent,
+    QueryStatusComponent,SubmitProblemComponent,RunInputsComponent,PlaybackLauncherComponent,BasisLabelComponent,SelectionPickerComponent,
     DepthBarComponent,DistributionComponent,SampleReplayComponent],
-  templateUrl:'./analysis.html',styleUrl:'./analysis.css',
+  templateUrl:'./analysis.html',styleUrls:['./analysis.css','../planning/picker-choice.css'],
 })
 export class AnalysisPageComponent {
   readonly ws=new Workspace();
@@ -173,6 +174,14 @@ export class AnalysisPageComponent {
     return saved?describeSuggestion(saved.recommended_option_version_id,saved.candidates):null;
   });
   selected:string[]=[];
+  readonly versionSettings:PickerSettings<StudyChoice>={
+    noun:'version',label:'Option versions',dialog:'Choose option versions',region:'Available versions',
+    placeholder:'Plan name or version',limit:8,idFor:option=>option.head.id,
+    search:(options,term)=>{
+      const query=term.trim().toLowerCase();
+      return query?options.filter(o=>(o.name+' v'+o.head.version_no).toLowerCase().includes(query)):options;
+    },
+  };
   caseId='';
   eventId='';
   eventOffset=5;
@@ -268,7 +277,15 @@ export class AnalysisPageComponent {
     return studyStatus(row,this.tab(),this.kind(),this.id(),this.batch.value(),this.rehearsal.value());
   }
   nextTab(tab:Study){this.tab.set(tab);this.cursor.set('');}
-  select(id:string){this.selected=toggle(this.selected,id);}
+  select(id:string){
+    if(this.selected.length<this.versionSettings.limit || this.selected.includes(id))this.selected=toggle(this.selected,id);
+  }
+  selectionTitles(options:StudyChoice[]){
+    return this.selected.map(id=>{
+      const choice=options.find(o=>o.head.id===id);
+      return choice?choice.name+' · v'+choice.head.version_no:'Unavailable version';
+    });
+  }
   title(id:string){
     return this.analysis.value()?.alternatives.find(o=>o.option_version_id===id)?.name ??
       this.catalogue.value()?.options.find(o=>o.head.id===id)?.name ?? id;
@@ -334,7 +351,7 @@ export class AnalysisPageComponent {
     if(!conditions)return;
     const option_version_ids=this.selected.slice();
     if(!this.selected.length){this.message='Select at least one version.';return;}
-    if(this.selected.length>8 || this.selected.some(id=>!this.catalogue.value()?.options.some(o=>o.head.id===id))){
+    if(this.selected.length>this.versionSettings.limit || this.selected.some(id=>!this.catalogue.value()?.options.some(o=>o.head.id===id))){
       this.message='Choose up to eight listed option versions.';return;
     }
     if(type==='rehearsals'){

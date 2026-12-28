@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Locator, type Browser } from '@playwright/test';
 import { openAssignedExercises, exerciseLink, openExercisePage } from './landing';
+import { openVersions } from './planning-driver';
 import { AxeBuilder } from '@axe-core/playwright';
 import { captureScreen } from './screen-capture';
 import type { Run } from '../src/app/core/openapi';
@@ -261,8 +262,12 @@ for (const rehearsal of ['Fast 1','Fast 2','Lean'] as const) test('DR-05.T1 · N
     await projectionReplay(page,'Fast',lean.id);
     await link(page,'Assess alternatives with local AI').click();
     const study=page.locator('app-analysis');
-    await expect(study.locator('.study-choices input:checked')).toHaveCount(3);
-    await expect(study).toContainText('Reference Fast');
+    const versions=await openVersions(page);
+    await expect(versions.locator('input:checked')).toHaveCount(3);
+    await expect(versions.getByRole('checkbox',{name:/Fast.*Reference/})).toBeChecked();
+    await button(versions,'Done').click();
+    await expect(study.locator('.version-summary .reference-tag')).toHaveText('Reference');
+    await expect(study.locator('.version-summary strong')).toContainText('Fast · v1');
     await expect(field(study,'baseline_id')).toHaveValue(readiness);
     await expect(study.getByLabel('Shared case set')).not.toHaveValue('');
     await button(study,'Get local AI recommendation').click();
@@ -624,8 +629,23 @@ test('Analysis · shared cases, Monte Carlo, fitted advice and matched rehearsal
   const area=page.locator('app-analysis');
   const choose=async()=>{
     await field(page,'baseline_id').selectOption(baseline);
-    await area.getByRole('checkbox',{name:/Fast/}).check();
-    await area.getByRole('checkbox',{name:/Lean/}).check();
+    const versions=await openVersions(page);
+    const find=versions.getByRole('searchbox');
+    await find.fill('Fast');
+    await find.press('ArrowDown');
+    await expect(versions.getByRole('checkbox',{name:/Fast/})).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(versions.getByRole('checkbox',{name:/Fast.*Reference/})).toBeChecked();
+    await find.fill('no such version');
+    await expect(versions).toContainText('No versions match');
+    await find.fill('lean');
+    await versions.getByRole('checkbox',{name:/Lean/}).check();
+    await button(versions,'Clear search').click();
+    await button(versions,'Selected only').click();
+    await expect(versions.locator('input:checked')).toHaveCount(2);
+    await page.keyboard.press('Escape');
+    await expect(area.getByRole('button',{name:/^Option versions/})).toBeFocused();
+    await expect(area.locator('.version-summary strong')).toContainText('Fast');
     await area.getByLabel('Shared case set').selectOption({index:1});
   };
   await openExercisePage(page,'Scenario analysis');
@@ -678,7 +698,17 @@ test('Analysis · shared cases, Monte Carlo, fitted advice and matched rehearsal
   await captureScreen(page,'monte-carlo');
   await link(area,'New study').click();
   await field(page,'baseline_id').selectOption(baseline);
-  await area.getByRole('checkbox',{name:/Lean/}).check();
+  const versions=await openVersions(page);
+  await versions.getByRole('checkbox',{name:/Fast/}).check();
+  await versions.getByRole('checkbox',{name:/Lean/}).check();
+  await button(versions,'Selected only').click();
+  await versions.getByRole('checkbox',{name:/Fast/}).press('Space');
+  await expect(versions.getByRole('searchbox')).toBeFocused();
+  await expect(versions.getByRole('checkbox',{name:/Lean.*Reference/})).toBeChecked();
+  const scan=await new AxeBuilder({page}).include('#version-picker-panel')
+    .withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  expect(scan.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
+  await button(versions,'Done').click();
   await area.getByRole('combobox',{name:'Prepared event'}).selectOption({label:'Seven-minute handover'});
   await button(area,'Rehearse one option').click();
   await expect(area).toContainText('10:02',{timeout:35000});

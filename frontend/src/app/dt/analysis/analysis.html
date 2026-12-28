@@ -345,22 +345,45 @@
             <p class="warning" role="alert">A study accepts eight versions including the reference. {{data.excess}} additional {{data.excess===1?'request was':'requests were'}} omitted.</p>
           }
           <app-run-inputs [purpose]="origin().run?'study-'+origin().run:'study'" [initial]="origin().baseline" [catalog]="data.catalog" [problem]="submit.problem()"/>
-          <fieldset class="reviewable"><legend>Option versions · select the reference first</legend>
-            <p class="soft" role="status">{{selected.length}} selected @if(selected.length){ · Reference {{title(selected[0]!)}} }</p>
-            <div class="study-choices">
-            @for(o of data.options;track o.head.id){
-              <label class="choice"><input type="checkbox" [checked]="selected.includes(o.head.id)" (change)="select(o.head.id)"> <span>{{o.name}} · v{{o.head.version_no}}
-                @if(selected[0]===o.head.id){ <span class="badge">Reference</span> }</span></label>
-            } @empty {<a [routerLink]="ws.link('options')" [queryParams]="ws.query">Create options</a>}
+          @if(data.options.length){
+            <div class="version-selection">
+              <app-selection-picker #versions [settings]="versionSettings" [items]="data.options"
+                [selected]="selected" (clear)="selected=[]" [nextControl]="caseSet"
+                hint="Choose up to 8 versions. The first selection is the reference.">
+                <ng-template>
+                  @for(o of versions.visible();track o.head.id){
+                    @let included=selected.includes(o.head.id);
+                    <label class="picker-choice">
+                      <input type="checkbox" [checked]="included" (change)="select(o.head.id)"
+                        [disabled]="!included && selected.length>=versionSettings.limit"/>
+                      <span class="version-name">{{o.name}} <span>· v{{o.head.version_no}}</span></span>
+                      @if(selected[0]===o.head.id){<span class="reference-tag">Reference</span>}
+                    </label>
+                  }
+                </ng-template>
+              </app-selection-picker>
+              <div class="version-summary" role="status">
+                @let titles=selectionTitles(data.options);
+                @if(titles.length){
+                  <div><span class="reference-tag">Reference</span> <strong>{{titles[0]}}</strong></div>
+                  @if(titles.length>1){<p>Compare with {{titles.slice(1).join(', ')}}</p>}
+                  @else {<p>Add another version to compare plans or request a recommendation.</p>}
+                }@else {
+                  <strong>Which plans do you want to test?</strong>
+                  <p>Choose one version to rehearse an event, or two or more to compare plans.</p>
+                }
+              </div>
             </div>
-          </fieldset>
+          }@else {
+            <p class="notice">No option versions yet. <a [routerLink]="ws.link('options')" [queryParams]="ws.query">Create options</a></p>
+          }
         }
       </section>
       <section class="panel paper comparison-setup">
         <h2>Case comparison</h2>
         <p class="secondary">Choose a case set and at least one option. Recommendations require two or more options.</p>
         <app-query-status [view]="sets" label="saved cases"/>
-        <label>Shared case set <select [(ngModel)]="caseId">
+        <label>Shared case set <select #caseSet [(ngModel)]="caseId">
           <option value="">Choose a case set</option>
           @for(s of sets.value();track s.id){<option [value]="s.id">{{s.name}} · {{s.count}} {{s.method}}</option>}
         </select></label>

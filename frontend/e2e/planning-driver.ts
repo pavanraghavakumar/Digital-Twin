@@ -15,6 +15,13 @@ export async function press(control:Locator){
   await control.press('Enter');
 }
 
+export async function openVersions(page:Page){
+  await press(page.getByRole('button',{name:/^Option versions/}));
+  const picker=page.getByRole('dialog',{name:'Choose option versions'});
+  await expect(picker.getByRole('searchbox',{name:'Find a version'})).toBeFocused();
+  return picker;
+}
+
 export async function login(page:Page,username:string){
   await page.goto('/login');
   await page.getByLabel('Username').fill(username);

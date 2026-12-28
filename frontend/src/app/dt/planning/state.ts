@@ -55,10 +55,11 @@ export function formatAssumption(text:string):string {
 
 @Component({
   selector:'app-query-status',imports:[LoadStatusComponent],
-  template:`<app-load-status [state]="view()" [label]="label()"/>
+  template:`<app-load-status [state]="view()" [label]="label()" [stamp]="stamp()"/>
     @if(view().problem()){<button type="button" class="quiet" (click)="view().refresh()">Retry {{label()}}</button>}`,
 })
 export class QueryStatusComponent {
+  readonly stamp=input('Last verified');
   readonly view=input.required<Pick<View<unknown>,'refresh'|'checked'|'state'|'problem'|'busy'>>();
   readonly label=input('request');
 }

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { button, dialog, field, fits, link, login, prepare, press, reset } from './planning-driver';
+import { button, dialog, field, fits, link, login, openVersions, prepare, press, reset } from './planning-driver';
 
 test.skip(!!process.env['AIMI_BASE_URL'], 'Only the disposable North Hall database can be changed.');
 test.use({trace:'off',screenshot:'off',video:'off',actionTimeout:45_000});
@@ -13,8 +13,11 @@ test('Inspection changes, aligned playback, no-effect rehearsal and viewer acces
   await page.goto(url('/analysis'));
   await page.setViewportSize({width:360,height:800});
   await field(area,'baseline_id').selectOption(ready.id);
-  await area.getByRole('checkbox',{name:/Fast/}).check();
-  await area.getByRole('checkbox',{name:/Lean/}).check();
+  const picker=await openVersions(page);
+  await picker.getByRole('checkbox',{name:/Fast/}).check();
+  await picker.getByRole('checkbox',{name:/Lean/}).check();
+  await press(button(picker,'Done'));
+  await expect(area.getByRole('button',{name:/^Option versions/})).toBeFocused();
   await expect(area.getByLabel('Shared case set')).not.toHaveValue('');
   await press(button(area,'Run paired cases'));
   await expect(area).toContainText('Met in 3 of 5 tested cases',{timeout:45_000});
@@ -48,7 +51,9 @@ test('Inspection changes, aligned playback, no-effect rehearsal and viewer acces
   await page.goto(url('/runs/'+lean.id));
   await press(link(page,'Rehearse this version'));
   await expect(field(area,'baseline_id')).toHaveValue(ready.id);
-  await expect(area.getByRole('checkbox',{name:/Lean/})).toBeChecked();
+  await openVersions(page);
+  await expect(picker.getByRole('checkbox',{name:/Lean/})).toBeChecked();
+  await press(button(picker,'Done'));
   await area.getByLabel('Prepared event').selectOption({label:'Seven-minute handover'});
   const offset=area.getByLabel('Minutes from baseline',{exact:true});
   await offset.fill('61');

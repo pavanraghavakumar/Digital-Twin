@@ -38,6 +38,13 @@ test('AI-01 • local queue, decision branch, sealed repeat and read-only replay
   const baseline=await (await response).json();
   await expect(box).toHaveCount(0);
   await openExercisePage(page,'Adversary model');
+  const scope=page.getByRole('note',{name:'Model validation and use'});
+  await expect(scope).toContainText('Unvalidated');
+  await expect(scope).toContainText('For demonstration only');
+  await expect(scope).toContainText('independently tested against historical data');
+  await expect(page.locator('app-adversary app-query-status').first()).toContainText('Last refreshed');
+  await click(page,'Refresh model and runs');
+  await expect(scope).toContainText('Unvalidated');
   await page.getByLabel('Sealed baseline').selectOption(baseline.id);
   const requests=page.getByLabel('Initial requests');
   await requests.fill('-1');
@@ -46,6 +53,8 @@ test('AI-01 • local queue, decision branch, sealed repeat and read-only replay
   await click(page,'Run model');
   const heading=page.locator('.decision h3');
   await expect(heading).toContainText('Idle',{timeout:20000});
+  await expect(page.locator('.trace .panel-heading')).toContainText('Run · Succeeded');
+  await expect(page.locator('.trace .panel-heading')).toContainText('Unvalidated');
   const trace=page.locator('.small-code').filter({hasText:'Trace SHA-256'});
   const first=await trace.innerText();
   const firstHeading=await heading.innerText();

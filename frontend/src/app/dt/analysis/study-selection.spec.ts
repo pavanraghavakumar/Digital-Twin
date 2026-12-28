@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { NEVER, of } from 'rxjs';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InvalidPayload } from '../../core/identity';
 import { SessionStore } from '../../core/session';
 import { ScopedApi } from '../api';
@@ -25,7 +25,8 @@ function saved(option_id:string,version_no:number,changes:Partial<Run>={}):Run{
 }
 const reference=saved('fast',1);
 
-function openStudy(viewer=false,anchor=reference){
+function openStudy(viewer=false,anchor=reference,available=options){
+  vi.stubGlobal('ResizeObserver',class {observe(){} disconnect(){}});
   const params=convertToParamMap({});
   const query=convertToParamMap({option:'fast',version:'fast-1',baseline:'b',run:reference.id,
     study:'alternatives',consider:['lean-1','fast-2','fast-1','lean-1','unavailable']});
@@ -38,7 +39,7 @@ function openStudy(viewer=false,anchor=reference){
   TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),
     {provide:ActivatedRoute,useValue:route},
     {provide:DtSimulationService,useValue:{catalog:()=>of(catalog),run:()=>of(anchor),runs}},
-    {provide:DtOptionService,useValue:{list:()=>of(options),version:()=>of(version)}},
+    {provide:DtOptionService,useValue:{list:()=>of(available),version:()=>of(version)}},
   ]});
   const session=TestBed.inject(SessionStore);
   session.establish({actor:'operator',csrf:'token',expiresAt:Date.now()+300000,permissions:[],
@@ -55,15 +56,24 @@ function openStudy(viewer=false,anchor=reference){
   const fixture=TestBed.createComponent(AnalysisPageComponent);
   fixture.detectChanges();
   fixture.detectChanges();
-  return {component:fixture.componentInstance,host:fixture.nativeElement as HTMLElement,post,runs};
+  const host=fixture.nativeElement as HTMLElement;
+  function openPicker(){
+    host.querySelector<HTMLButtonElement>('#choose-versions')!.click();
+    fixture.detectChanges();
+    return document.querySelector<HTMLElement>('#version-picker-panel')!;
+  }
+  return {component:fixture.componentInstance,host,post,runs,fixture,openPicker};
 }
 
 describe('saved Digital Twin alternatives',()=>{
+  afterEach(()=>vi.unstubAllGlobals());
   it('shows and submits the pinned revisions in link order, warning when a match is unavailable',()=>{
-    const {component,host,post}=openStudy();
+    const {component,host,post,openPicker}=openStudy();
     const ids=['fast-1','lean-1','fast-2'];
     expect(component.selected).toEqual(ids);
-    const labels=Array.from(host.querySelectorAll('.study-choices input:checked'),
+    expect(host.querySelector('#choose-versions')?.getAttribute('aria-expanded')).toBe('false');
+    expect(host.querySelector('.version-summary strong')?.textContent).toBe('Fast · v1');
+    const labels=Array.from(openPicker().querySelectorAll('input:checked'),
       input=>input.closest('label')?.textContent?.replace(/\s+/g,' '));
     expect(labels).toHaveLength(3);
     expect(labels).toEqual(expect.arrayContaining([expect.stringMatching(/Fast .*v1.*Reference/),
@@ -77,14 +87,45 @@ describe('saved Digital Twin alternatives',()=>{
   it('does not load the additional history or allow a viewer to launch a study',()=>{
     const {component,host,post,runs}=openStudy(true);
     expect(runs).not.toHaveBeenCalled();
-    expect(host.querySelector('.study-choices')).toBeNull();
+    expect(host.querySelector('app-selection-picker')).toBeNull();
     component.launch('recommendations');
     expect(post).not.toHaveBeenCalled();
   });
   it('rejects a reference whose saved version number disagrees with the option record',()=>{
     const {component,host}=openStudy(false,saved('fast',1,{version_no:2}));
     expect(component.catalogue.problem()?.code).toBe('INVALID_RESPONSE');
-    expect(host.querySelector('.study-choices')).toBeNull();
+    expect(host.querySelector('app-selection-picker')).toBeNull();
+  });
+  it('keeps filtered selections in order and promotes the next reference when the first is removed',()=>{
+    const {component,openPicker,fixture,host}=openStudy();
+    const panel=openPicker();
+    const search=panel.querySelector<HTMLInputElement>('input[type=search]')!;
+    search.value=' FAST v1 ';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(panel.querySelectorAll('input:checked')).toHaveLength(1);
+    expect(component.selected).toEqual(['fast-1','lean-1','fast-2']);
+    panel.querySelector<HTMLInputElement>('input:checked')!.click();
+    fixture.detectChanges();
+    expect(component.selected).toEqual(['lean-1','fast-2']);
+    expect(host.querySelector('.version-summary strong')?.textContent).toBe('Lean · v1');
+  });
+  it('prevents a ninth selection until one version is removed',()=>{
+    const extra=Array.from({length:6},(_,i)=>({id:'plan-'+i,name:'Plan '+i,head:{id:'p-'+i,version_no:1}} as Option));
+    const {component,openPicker,fixture}=openStudy(false,reference,[...options,...extra]);
+    const panel=openPicker();
+    const rows=Array.from(panel.querySelectorAll<HTMLInputElement>('input[type=checkbox]:not(:checked)'));
+    for(const row of rows.slice(0,5)){row.click();fixture.detectChanges();}
+    expect(component.selected).toHaveLength(8);
+    expect(rows[5]?.disabled).toBe(true);
+    expect(panel.textContent).toContain('8 versions selected');
+    rows[0]!.click();
+    fixture.detectChanges();
+    expect(rows[5]?.disabled).toBe(false);
+    rows[5]!.click();
+    fixture.detectChanges();
+    expect(component.selected).toHaveLength(8);
+    expect(component.selected[0]).toBe('fast-1');
   });
   it('never preselects a current head without a matching successful, authorised projection',()=>{
     const history=[saved('lean',4,{conditions_sha256:'other'}),saved('lean',3,{run_generation:'old'}),

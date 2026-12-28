@@ -1,0 +1,14 @@
+.picker-choice {
+  display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:8px;
+  cursor:pointer; text-align:left; font-weight:400;
+}
+.picker-choice + .picker-choice {margin-top:3px}
+.picker-choice:not(:has(:disabled)):hover {background:var(--hover)}
+.picker-choice:has(:checked) {background:var(--selected)}
+.picker-choice:has(:focus-visible) {outline:2px solid var(--blue); outline-offset:-2px}
+.picker-choice:has(:disabled) {cursor:default; color:var(--muted)}
+.picker-choice input {width:18px; height:18px; margin:0; flex:none; accent-color:var(--blue)}
+@media (max-width:520px) {
+  .picker-choice {padding:8px 6px; align-items:flex-start}
+  .picker-choice input {margin-top:2px}
+}

@@ -1,7 +1,12 @@
 :host {display:block;min-width:0;overflow-wrap:anywhere}
 .scope,.provenance,.workspace {margin-block:1rem}
-.scope strong,.warning {color:var(--amber)}
-.notice.scope {background:var(--warning-bg);border-color:#bc6b1b;}
+.warning {color:var(--amber)}
+.scope {display:flex;align-items:flex-start;gap:12px;padding:14px 16px;background:#fff9ef;
+  border:1px solid #efd7aa;border-radius:12px;color:#623d14;}
+.scope app-icon {--icon-size:20px;flex:none;margin-top:2px;color:#94500e;}
+.scope-heading {display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;font-size:15px;}
+.scope-heading span {padding:3px 10px;border-radius:999px;color:#804007;background:#ffebc7;font-size:12px;font-weight:650;}
+.scope p {margin:4px 0 0;font-size:14px;color:#634e34;text-wrap:pretty;}
 .paper .panel-heading {padding:0 0 12px;margin-bottom:12px;min-height:0;}
 .provenance .status {color:#0c6757;background:#e3f7f2;padding:5px 10px;border-radius:18px;}
 .model-context,.queue-state {display:grid;gap:14px;margin:14px 0;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));}

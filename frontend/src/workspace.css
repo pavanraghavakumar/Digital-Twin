@@ -129,11 +129,15 @@ app-exercise-shell { --cover-position:50%; }
 .authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) :is(a,button):focus-visible {
   outline:3px solid #7ee9ff; outline-offset:3px;
 }
-.authenticated app-exercise-shell .intro:has(h1) app-basis-label .status {
-  margin-top:8px; padding:3px 9px; border-radius:6px; background:#f3f9ff; color:#154978;
+.authenticated app-exercise-shell .intro:has(h1) app-basis-label .basis {
+  padding:4px 10px; gap:7px; border-radius:999px; line-height:1.35;
+  background:#f3f9ff; color:#154978; vertical-align:middle;
 }
 .authenticated app-exercise-shell .intro:has(h1) app-basis-label [data-basis=projected] {
-  color:#6343a4; background:#f4edff;
+  color:#ece6ff; background:#302e5d; border:1px solid #9184c1;
+}
+.authenticated app-exercise-shell .intro:has(h1) app-basis-label [data-basis=projected]::before {
+  background:#c4afff;
 }
 .authenticated app-exercise-shell .intro:has(h1) .refresh span {
   flex-basis:100%; font-size:13px; font-weight:500;

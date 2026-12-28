@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { IconComponent } from '../../shared/icon';
 import { map, of } from 'rxjs';
 import type { AdversaryCatalogue, AdversaryInput, AdversaryResult, AdversaryRun, AdversaryStatus } from '../../core/openapi';
 import { LabelPipe, part, XtPipe } from '../api';
@@ -15,7 +16,7 @@ const positive=(min:number,max:number)=>[Validators.required,Validators.min(min)
 
 @Component({
   selector:'app-adversary',host:{class:'planning'},
-  imports:[ReactiveFormsModule, RouterLink, LabelPipe, XtPipe, QueryStatusComponent, SubmitProblemComponent, PlanTotalsComponent],
+  imports:[ReactiveFormsModule, RouterLink, IconComponent, LabelPipe, XtPipe, QueryStatusComponent, SubmitProblemComponent, PlanTotalsComponent],
   templateUrl:'./adversary.html',styleUrl:'./adversary.css'
 })
 export class AdversaryPageComponent {
