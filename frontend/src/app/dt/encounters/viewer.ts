@@ -7,7 +7,10 @@ import { craft } from './models';
 import { horizon } from './world';
 
 export type Camera = 'Director'|'Overview'|'Follow'|'Overhead';
-export interface Tag {id:number;x:number;y:number}
+export interface Tag {
+  id:number;x:number;y:number;
+  bounds?:{left:number;right:number;top:number;bottom:number};
+}
 const vec=(p:{x:number;y:number;z:number})=>new T.Vector3(p.x,p.y,p.z);
 
 export class Viewer {
@@ -15,6 +18,7 @@ export class Viewer {
   private readonly lens=new T.PerspectiveCamera(46,1,.25,660);
   private readonly controls:OrbitControls;
   private readonly objects:ReturnType<typeof craft>[];
+  private readonly modelBoxes:T.Box3[];
   private readonly renderer?:T.WebGLRenderer;
   private readonly lightProfile:boolean;
   private readonly context?:CanvasRenderingContext2D;
@@ -65,6 +69,12 @@ export class Viewer {
       this.context=context;
     }
     this.objects=sim.units.map(u=>craft(u));
+    // Capture the model before contact shadows and wakes are added. Reproject
+    // its eight corners instead of traversing every mesh while the camera moves.
+    this.modelBoxes=this.objects.map(({group})=>{
+      group.updateMatrixWorld();
+      return new T.Box3().setFromObject(group).applyMatrix4(group.matrixWorld.clone().invert());
+    });
     let wakeGeometry:T.PlaneGeometry|undefined;
     this.objects.forEach((model,i)=>{
       this.world.add(model.group);
@@ -324,6 +334,22 @@ export class Viewer {
     this.dirty=false;
     const labels:Tag[]=[];
     if(!includeLabels)return labels;
+    if(motion){
+      // Saved activities have their own layout pass. Include all visible models
+      // as obstacles, even those too near another model to display their name.
+      const pv=new T.Matrix4().multiplyMatrices(this.lens.projectionMatrix,this.lens.matrixWorldInverse);
+      const clip=new T.Matrix4(),box=new T.Box3();
+      for(const {id} of sim.units){
+        const group=this.objects[id]!.group;
+        if(!group.visible)continue;
+        box.copy(this.modelBoxes[id]!).applyMatrix4(clip.multiplyMatrices(pv,group.matrixWorld));
+        const {min,max}=box;
+        if(min.z<=-1 || min.z>=1 || max.x<-1 || min.x>1 || max.y<-1 || min.y>1)continue;
+        const left=50+50*min.x,right=50+50*max.x,top=50-50*max.y,bottom=50-50*min.y;
+        labels.push({id,x:(left+right)/2,y:top,bounds:{left,right,top,bottom}});
+      }
+      return labels;
+    }
     for(const u of sim.units){
       if(t>=u.lost)continue;
       const v=this.objects[u.id]!.group.position.clone();

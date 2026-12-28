@@ -1,5 +1,7 @@
 # Digital Twin v2.4 · capability and acceptance record
 
+**28 December 2026 · Plan review and playback.** [Screens and traceable workflow](../docs/test-rounds/plan-and-replay.md) cover the Wave 6 comparison and replay changes and targeted Wave 7 checks for #103, #104, #107, #113 and #118. The example schedule is fictional. Human release approval remains open.
+
 **28 December 2026 · Synthetic AI and session controls.** The [model comparison and security retest](../docs/test-rounds/synthetic-models-v3.md) cover #109, #113, #117 and #118. Version 3 ranked the successful alternative higher in 340 of 341 synthetic pairs with different outcomes. The two queue packages each replayed 1,200 generated workloads. Historical validation, independent assessment and release approval remain open.
 
 **28 December 2026 · Performance and assurance.** The [capability matrix, raw observations and offline checker](../docs/test-rounds/performance-and-assurance.md) cover #101, #109, #111–118 and tracker #107. Both 100,100-entity trials on `aa681d9` reconciled after restart. The strict synchronization and throughput targets were missed. The [internal model review](../docs/ai-internal-review.md) and [recovery findings](../docs/security-internal-review.md) leave independent decisions open.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { battles, pose } from '../encounters/battles';
 import type { Activity } from '../runs/service';
 import { project } from './projection';
-import { activityScene, defaultScene, followActivity, groupSize, laneOrder, sceneMotion } from './scene';
+import { activityScene, defaultScene, followActivity, groupSize, laneOrder, replayTags, sceneMotion } from './scene';
 
 const start=Date.parse('2026-12-25T09:30:00Z');
 const minute=(m:number)=>start+60_000*m;
@@ -14,6 +14,28 @@ const task=(code:string,changes:Partial<Activity>={}):Activity=>({
 const sample=(activity:Activity,t:number)=>project(activity,minute(t),minute(60),start);
 
 describe('saved scene motion',()=>{
+  it('moves a name below the hull if it would cover another hull, or defers to the legend',()=>{
+    const rows=['EQUIP','INSPECT','REPORT'].map(code=>sample(task(code),10));
+    const hull=(id:number,top:number)=>({id,x:50,y:top,bounds:{left:40,right:60,top,bottom:top+10}});
+    const pair=[hull(0,30),hull(1,44)];
+    const shown=replayTags(pair,rows,1,480,300);
+    expect(shown.map(({id,y,below})=>({id,y,below}))).toEqual([
+      {id:1,y:191,below:true},{id:0,y:83,below:false},
+    ]);
+    expect(replayTags([...pair,hull(2,58)],rows,1,480,300).map(t=>t.id)).toEqual([0,2]);
+  });
+  it('keeps projected labels in bounds, prioritizes focus and preserves the displayed frame',()=>{
+    const rows=['EQUIP','INSPECT','REPORT'].map(code=>sample(task(code),10));
+    const tags=[{id:0,x:40,y:40},{id:1,x:50,y:45},{id:2,x:80,y:80}];
+    const shown=replayTags(tags,rows,1,420,240);
+    expect(shown.map(t=>t.id)).toEqual([1,2]);
+    expect(shown[0]).toMatchObject({x:210,y:108,row:{percent:50}});
+    expect(shown.every(t=>t.x-t.width/2>=4 && t.x+t.width/2<=416)).toBe(true);
+    expect(replayTags([...tags,{id:9,x:40,y:40}],rows,0,0,0)).toEqual([]);
+    expect(replayTags([{id:0,x:1,y:55},{id:1,x:50,y:1},{id:9,x:10,y:60}],rows,0,320,240)).toEqual([]);
+    expect(replayTags(tags,rows,0,420,240)[0]?.id).toBe(0);
+    expect(rows[1]?.percent).toBe(50);
+  });
   it('follows the active model and holds the last finish through gaps and the end of a replay',()=>{
     const tasks=[task('B',{start_xt:iso(25),end_xt:iso(35)}),task('A')];
     const focus=(at:number)=>followActivity(tasks.map(a=>sample(a,at)));

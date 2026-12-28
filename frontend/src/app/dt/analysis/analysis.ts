@@ -21,6 +21,7 @@ import { PlaybackLauncherComponent } from '../run-playback/launcher';
 import { BasisLabelComponent } from '../../shared/primitives';
 import { DepthBarComponent } from '../../shared/depth-bar';
 import { DistributionComponent } from './distribution';
+import { describeSuggestion } from './suggestion';
 import { casePage, inspectionStudy, needsResults, statusOf } from './evidence';
 
 type Study='batches'|'rehearsals'|'recommendations';
@@ -166,6 +167,10 @@ export class AnalysisPageComponent {
     ?this.api.get<GetRehearsalResponse>('/rehearsals/'+part(this.id())).pipe(exact<GetRehearsalResponse>(this.id())):of(null),this.id);
   readonly advice=new View(()=>this.kind()==='recommendations' && this.id()
     ?this.api.get<GetRecommendationResponse>('/recommendations/'+part(this.id())).pipe(exact<GetRecommendationResponse>(this.id())):of(null),this.id);
+  readonly suggestion=computed(()=>{
+    const saved=this.advice.value();
+    return saved?describeSuggestion(saved.recommended_option_version_id,saved.candidates):null;
+  });
   selected:string[]=[];
   caseId='';
   eventId='';

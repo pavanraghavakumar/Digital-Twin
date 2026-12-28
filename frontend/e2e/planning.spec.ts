@@ -591,6 +591,17 @@ test('Analysis · shared cases, Monte Carlo, fitted advice and matched rehearsal
   await choose();
   await button(area,'Get local AI recommendation').click();
   await expect(area).toContainText('Independent approval required',{timeout:30000});
+  const recommendation=area.getByRole('region',{name:'Saved AI recommendation'});
+  await expect(recommendation.getByRole('heading',{name:'Suggested plan · Fast'})).toBeVisible();
+  await expect(recommendation).toContainText('5 min earlier and uses 45 more staff-minutes');
+  await expect(recommendation).toContainText('The score ranges overlap');
+  await expect(recommendation).toContainText('Unvalidated');
+  await captureScreen(page,'suggestion-summary');
+  await page.setViewportSize({width:390,height:844});
+  await expect(recommendation).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  await captureScreen(page,'suggestion-mobile');
+  await page.setViewportSize({width:1440,height:900});
   await area.locator('summary').filter({hasText:'Model, evaluation and evidence'}).click();
   await expect(area).toContainText('held-out examples');
   await expect(area).toContainText('95% interval for held-out loss');

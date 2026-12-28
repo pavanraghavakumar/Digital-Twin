@@ -39,7 +39,20 @@ test('saved simulation drives the scene, clock and model states across land, sea
   });
   await expect(box.locator('.legend button').filter({hasText:'REPORT'})).toContainText('Complete');
   await expect(box.locator('.count')).toContainText('09:50');
+  const camera=box.getByRole('combobox',{name:'Camera',exact:true});
+  await press(button(box,'Show all tasks'));
+  await expect(camera).toHaveValue('overhead');
+  await expect(landscape.locator('.tag').first()).toContainText('100%');
+  await expect.poll(()=>landscape.evaluate(el=>{
+    const rect=el.getBoundingClientRect();
+    const tags=Array.from(el.querySelectorAll('.tag'),t=>t.getBoundingClientRect());
+    return tags.length>0 && tags.every((a,i)=>a.left>=rect.left && a.right<=rect.right && a.top>=rect.top &&
+      a.bottom<=rect.bottom && tags.slice(i+1).every(b=>b.right<=a.left || a.right<=b.left || b.bottom<=a.top || a.bottom<=b.top));
+  })).toBe(true);
   await captureScreen(page,'scene-results-land');
+  await press(button(box,'Follow active task'));
+  await expect(camera).toHaveValue('auto');
+  await expect(box.locator('.count')).toContainText('09:50');
   await box.getByLabel('Compare at this time').selectOption(lean.id);
   await rendered(lean.id,'ridge');
   await expect(box.locator('.legend button').filter({hasText:'REPORT'})).toContainText('In progress');
@@ -49,15 +62,34 @@ test('saved simulation drives the scene, clock and model states across land, sea
   await rendered(lean.id,'strait');
   await expect(box.locator('.legend')).toContainText('Frigate');
   await box.getByRole('combobox',{name:'Camera',exact:true}).selectOption('overview');
+  await expect(landscape.locator('.tag').filter({hasText:'REPORT'})).toBeVisible();
   await captureScreen(page,'scene-results-sea');
   await choose.selectOption('escort');
   await rendered(lean.id,'escort');
   await expect(box.locator('.legend')).toContainText('Fighter');
   await expect(box.locator('.count')).toContainText('09:50');
+  await press(button(box,'Show all tasks'));
+  await expect(landscape.locator('.tag').first()).toBeVisible();
+  await captureScreen(page,'scene-results-air');
   await page.setViewportSize({width:360,height:800});
   await fits(page);
   await choose.selectOption('stations');
   await expect(box.getByRole('group',{name:'Station minimap'})).toBeVisible();
+  const station=box.locator('.screen canvas');
+  const retry=button(box,'Retry 3D in Low');
+  await box.getByLabel('Replay speed').selectOption('2');
+  await expect(station.or(retry)).toBeVisible();
+  if(await station.count()){
+    await station.dispatchEvent('webglcontextlost',{cancelable:true});
+  }
+  await expect(retry).toBeVisible();
+  await expect(box.locator('.count')).toContainText('09:50');
+  await press(retry);
+  await expect(station.or(retry)).toBeVisible();
+  await expect(box.getByLabel('Replay speed')).toHaveValue('2');
+  await expect(box.locator('.count')).toContainText('09:50');
+  await expect(box.getByRole('group',{name:'Station minimap'})).toContainText('In progress');
+  await fits(page);
   await choose.selectOption('escort');
   await rendered(lean.id,'escort');
   await box.getByLabel('Replay time').press('End');

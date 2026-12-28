@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { EMPTY, catchError, from, map, mergeMap, throwError, toArray } from 'rxjs';
 import { BasisLabelComponent, EffortPipe, SyntheticBannerComponent } from '../../shared/primitives';
@@ -79,10 +79,12 @@ export function replayConditions(run:Pick<Run,'conditions'|'case_id'>){
     .scene-select {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.9rem}
     .scene-select select {width:auto;max-width:100%;margin:0}
     .scene-caption {font-size:.875rem;color:var(--muted);margin:8px 0;line-height:1.45}
-    .screen {background:#091828;border-radius:10px;border:1px solid var(--line);overflow:hidden}
-    canvas {display:block;width:100%;height:clamp(185px,34vh,390px)}
+    .screen {--stage-height:clamp(185px,34vh,390px);background:#091828;border-radius:10px;border:1px solid var(--line);overflow:hidden}
+    canvas {display:block;width:100%;height:var(--stage-height)}
+    .station-recovery {display:grid;align-content:center;justify-items:center;gap:12px;text-align:center;padding:12px;min-height:var(--stage-height)}
+    .station-recovery p {margin:0;max-width:38ch}
     .stations {display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-around;padding:.6rem;font-size:.85rem;color:var(--blue)}
-    .stations span {display:inline-grid;text-align:center;gap:2px}
+    .stations span {display:inline-grid;text-align:center;gap:2px;font-variant-numeric:tabular-nums}
     .stations span::before{content:"";border-top:3px solid currentColor}
     .phase {border-left:3px solid var(--blue);padding:8px 12px;margin-bottom:.75rem;border-radius:0 9px 9px 0;background:#123451}
     .done {border-color:var(--aqua)}
@@ -120,9 +122,8 @@ export class RunPlaybackComponent {
   private frame=0;
   private renderer?:ProjectedStage;
   private refresh=signal(0);
-  private retryCount=signal(0);
+  private low=false;
   private resume?:ReplayCursor;
-  readonly unavailable=signal(false);
   readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   readonly selected=signal(this.data.id);
   readonly options=new View(()=>from(this.data.choices).pipe(
@@ -133,6 +134,7 @@ export class RunPlaybackComponent {
   readonly run=computed(()=>this.options.value()?.find(r=>r.id===this.selected()));
   readonly scenes=['Land','Sea','Air'].map(domain=>({domain,items:battles.filter(b=>b.domain===domain)}));
   readonly setting=signal<string|undefined>(this.data.scene);
+  readonly unavailable=linkedSignal(()=>{this.run();this.setting();return false;});
   readonly terrain=landscapes;
   readonly area=computed(()=>runLandscape(this.run()));
   readonly areaView=computed(()=>!this.setting()||this.setting()==='area'?this.area():null);
@@ -165,17 +167,15 @@ export class RunPlaybackComponent {
     effect(onCleanup=>{
       const canvas=this.canvas()?.nativeElement;
       const run=this.run();
-      const low=this.retryCount()>0;
       if(!canvas || !run || !run.activities.length || run.status!=='succeeded')return;
       let cancelled=false;
-      const lose=(e:Event)=>{e.preventDefault();this.pause();this.unavailable.set(true);};
+      const failed=()=>{if(!cancelled)this.stationFailure();};
+      const lose=(e:Event)=>{e.preventDefault();failed();};
       canvas.addEventListener('webglcontextlost',lose);
-      this.unavailable.set(false);
       import('./stage').then(({ProjectedStage})=>{
-        if(cancelled)return;
-        this.renderer=new ProjectedStage(canvas,this.stations(),low);
-        this.renderer.render(this.stations());
-      }).catch(()=>{if(!cancelled)this.unavailable.set(true);});
+        if(cancelled || this.unavailable())return;
+        this.renderer=new ProjectedStage(canvas,this.stations(),this.low,failed);
+      }).catch(failed);
       onCleanup(()=>{cancelled=true;canvas.removeEventListener('webglcontextlost',lose);this.renderer?.dispose();this.renderer=undefined;});
     });
     effect(()=>{this.rows();untracked(()=>this.draw());});
@@ -183,7 +183,13 @@ export class RunPlaybackComponent {
   }
   private draw(){
     if(this.unavailable())return;
-    try{this.renderer?.render(this.stations());}catch{this.unavailable.set(true);}
+    try{this.renderer?.render(this.stations());}catch{this.stationFailure();}
+  }
+  private stationFailure(){
+    if(this.unavailable())return;
+    this.pause();
+    // Removing the failed canvas also releases its renderer and resize listener.
+    this.unavailable.set(true);
   }
   private update(){this.refresh.update(value=>value+1);}
   retryChoices(){
@@ -218,7 +224,7 @@ export class RunPlaybackComponent {
   speed(value:number){this.window()?.clock.speed(value);this.update();}
   reset(){this.pause();this.window()?.clock.reset();this.update();}
   pause(){cancelAnimationFrame(this.frame);this.window()?.clock.pause();this.update();}
-  retry(){this.retryCount.update(n=>n+1);}
+  retry(){this.low=true;this.unavailable.set(false);}
   play(){
     this.pause();
     const clock=this.window()?.clock;

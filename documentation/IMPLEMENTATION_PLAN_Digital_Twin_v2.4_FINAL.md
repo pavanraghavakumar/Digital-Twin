@@ -1,5 +1,7 @@
 # AIMI Labs Digital Twin · Implementation plan
 
+**28 December 2026 · Plan review and playback.** Use the saved recommendation identity to explain schedule and staffing tradeoffs. Show model support, case ranges and rule-based timing separately. Preserve owner approval, run digests and the current time when comparing options. A failed renderer must leave the timeline and task list usable. See [workflow and checks](../docs/test-rounds/plan-and-replay.md).
+
 **28 December 2026 · Information and recovery.** Preserve synchronous FULL commits, retry and audit evidence, and authorisation on every live subscription. The [engineering record](../docs/test-rounds/performance-and-assurance.md) covers the measured throughput ceiling, five-session synchronization, model exclusions and recovery tests. The release stays on hold for the missed timing and rate targets and independent model, security and human reviews.
 
 **Guided exercise collection.** The [ten guided exercises](../docs/exercise-collection.md) extend the existing package, permission, live feed, scenario analysis, decision and review paths. Each adds a scoped terrain, movement and availability reports, staffing limits, fixed cases and two authored options. Projected replay resolves saved positions against the exact baseline. Preserve the five earlier examples and independent decision ownership.

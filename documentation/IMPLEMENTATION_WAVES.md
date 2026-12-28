@@ -1,5 +1,7 @@
 # Digital Twin v2.4 implementation waves
 
+**28 December 2026 · Plan review and playback.** Wave 6 uses saved model results and activity schedules for the recommendation summary and recoverable 3D comparison. Wave 7 checks [case overlap, graphics loss, switching and unchanged evidence](../docs/test-rounds/plan-and-replay.md). Independent model validation, security review and presentation acceptance remain separate gates.
+
 **28 December 2026 · Performance and assurance.** Wave 6 retains transactional intake, bounded per-session delivery, protected study exclusions and offline recovery. Wave 7 repeats [the load, latency and restoration checks](../docs/test-rounds/performance-and-assurance.md) on a frozen candidate. Keep #101, #109 and #114–118 open with the original acceptance gates. No device integration or additional wave is required.
 
 **Workspace and visualization.** Wave 6 groups the role menu, Dashboard landing page, exercise guides, guarded destinations and interactive charts with their corresponding data views. Wave 7 checks route selection, authorization, stable card positions, keyboard focus, mobile layouts, 3D chart geometry, numeric alternatives and disconnected installation. The [workspace review](../docs/test-rounds/workspace-refresh.md#dashboard-and-exercise-guides) records the evidence for #103 and #107. The seven waves and release gates are unchanged.

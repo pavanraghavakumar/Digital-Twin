@@ -66,14 +66,18 @@
               <app-combat-replay [run]="r" [battle]="battle" [rows]="rows()" [at]="now()" (suspended)="pause()"/>
             } @else {
             <p>Illustrative paths · generic station models. Activity timing comes from the saved projection.</p>
-            @if(unavailable()){<p role="status">3D graphics unavailable. The timeline and station list remain active.</p>
-              <button type="button" class="quiet" (click)="retry()">Retry 3D in Low</button>}
             <div class="screen">
-              @if(stations().length){<canvas #stage [style.display]="unavailable()?'none':'block'" aria-hidden="true"></canvas>}
+              @if(unavailable()){
+                <div class="station-recovery">
+                  <p role="status">3D graphics unavailable. The timeline and station list remain active.</p>
+                  <button type="button" class="quiet" (click)="retry()">Retry 3D in Low</button>
+                </div>
+              }
+              @else if(stations().length){<canvas #stage aria-hidden="true"></canvas>}
               @else{<p class="notice">No station bindings available. Follow the projected activity list.</p>}
               <div class="stations" role="group" aria-label="Station minimap">
                 @for(row of rows();track row.activity.activity_code){
-                  <span [class.good]="row.finished">{{row.activity.binding||row.activity.activity_code}} · {{row.state}}</span>
+                  <span [class.good]="row.finished">{{row.activity.binding||row.activity.activity_code}} · {{row.state}}{{row.started?' · '+row.percent+'%':''}}</span>
                 }
               </div>
             </div>

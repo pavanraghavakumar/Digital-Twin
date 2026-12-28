@@ -211,20 +211,38 @@
 @if(id()&&kind()==='recommendations'){
   <app-query-status [view]="advice" label="recommendation"/>
   @if(advice.value();as r){
-    <section class="panel paper">
-      <span class="eyebrow">Local AI estimate · Independent approval required</span>
-      <h2>{{r.model.name}} · {{r.model.version}}</h2>
-      <p class="notice validation-state"><strong>{{r.validation_state}}</strong></p>
-      @if(!r.recommended_option_version_id){
+    <section class="panel paper recommendation" aria-label="Saved AI recommendation">
+      <div class="advice-heading">
+        <span class="eyebrow">Local AI estimate · {{r.case_count}} shared {{r.case_count===1?'case':'cases'}}</span>
+        <span class="approval-note">Independent approval required</span>
+      </div>
+      @if(suggestion();as suggestion){
+        @let plan=suggestion.plan;
+        <div class="advice-lead">
+          <div>
+            <h2>Suggested plan · {{plan.name}}</h2>
+            <p>{{suggestion.summary}}</p>
+            @if(suggestion.overlap){<p class="soft">The score ranges overlap. Review how both plans handle delays before choosing.</p>}
+          </div>
+          <dl class="advice-kpis">
+            <div><dt>Projected finish</dt><dd>{{plan.completion_xt | xt}}</dd></div>
+            <div><dt>Time to spare</dt><dd>{{plan.deadline_margin_min==null?'Unknown':(plan.deadline_margin_min | number:'1.0-2')+' min'}}</dd></div>
+            <div><dt>Staff effort</dt><dd>{{plan.staff_min | number}} <span>staff-min</span></dd></div>
+          </dl>
+        </div>
+      } @else {
         <p class="notice" role="status"><strong>No suggested alternative.</strong> Review the constraints and model limits below before starting a new study. No selection or approval was recorded.</p>
       }
-      <p>{{r.explanation}}</p>
+      <p class="notice validation-state"><strong>{{r.validation_state}}</strong></p>
+      <p class="guidance">Use the scores to compare these plans. Only a decision owner can approve a saved comparison.</p>
       @if(returnRun();as source){
         <a [routerLink]="ws.link('twin')" [queryParams]="{generation:ws.scope.generation,run:source}">Return to the selected simulation</a>
       }
-      <p>{{r.case_count}} shared cases · model target {{r.model.target}}</p>
       @for(a of r.assumptions;track $index){<p>{{formatAssumption(a)}}</p>}
       <details><summary>Model, evaluation and evidence</summary>
+        <h3>{{r.model.name}} · {{r.model.version}}</h3>
+        <p>{{r.explanation}}</p>
+        <p>Model target · {{r.model.target}}</p>
         @let v=r.model.validation;
         <p>{{v.training_count}} training and {{v.held_out_count}} held-out examples · {{v.exclusions}} exclusions · {{v.outliers}} outliers</p>
         <p>{{v.metric}} · {{v.brier | number:'1.3-4'}} compared with {{v.baseline_brier | number:'1.3-4'}} for {{v.baseline}}</p>
@@ -252,12 +270,12 @@
     </section>
     <div class="plan-grid">
       @for(c of r.candidates;track c.option_version_id){
-        @let suggested=r.recommended_option_version_id===c.option_version_id;
+        @let suggested=suggestion()?.plan?.option_version_id===c.option_version_id;
         <section class="panel paper model-result" [class.selected-card]="suggested">
           <div class="wide-link alternative"><h2>{{c.name}}</h2>
             @if(suggested){<strong class="badge">Suggested alternative</strong>}
           </div>
-          <p><strong [class.miss]="!c.feasible">{{c.feasible?'Feasible':'Infeasible'}}</strong> · {{c.support | label}}</p>
+          <p class="support-line"><strong [class.miss]="!c.feasible">{{c.feasible?'Feasible':'Infeasible'}}</strong> · {{c.support | label}}</p>
           <p class="score">Mean model score <strong>{{c.score | number:'1.2-3'}}</strong></p>
           <div class="score-scale" aria-hidden="true">
             <span>0</span>
@@ -268,10 +286,26 @@
             <span>1</span>
           </div>
           <p class="soft">Range across {{r.case_count}} shared cases · {{c.score_min | number:'1.2-3'}}–{{c.score_max | number:'1.2-3'}}</p>
-          <p>Rule-based projection · {{c.completion_xt | xt}} · {{c.staff_min}} staff-min</p>
-          <p>Time margin {{c.deadline_margin_min==null?'Unknown':c.deadline_margin_min+' min'}} · effort margin {{c.staff_margin_min==null?'Unrestricted':c.staff_margin_min+' staff-min'}}</p>
-          @for(reason of c.reasons;track $index){<p>{{reason}}</p>}
-          @for(reason of c.limitations;track $index){<p>{{reason}}</p>}
+          <div class="rule-summary">
+            <h3>Rule-based projection</h3>
+            <dl>
+              <div><dt>Finish</dt><dd>{{c.completion_xt | xt}}</dd></div>
+              <div><dt>Time margin</dt><dd>{{c.deadline_margin_min==null?'Unknown':(c.deadline_margin_min | number:'1.0-2')+' min'}}</dd></div>
+              <div><dt>Effort</dt><dd>{{c.staff_min | number}} staff-min</dd></div>
+              <div><dt>Effort margin</dt><dd>{{c.staff_margin_min==null?'Unrestricted':(c.staff_margin_min | number)+' staff-min'}}</dd></div>
+            </dl>
+          </div>
+          @for(reason of c.reasons;track $index){<p class="warning">{{reason | label}}</p>}
+          @for(reason of c.limitations;track $index){<p class="warning">{{reason}}</p>}
+          <h3>Service schedule</h3>
+          @for(slot of c.timeline;track slot.activity_code){
+            <div class="schedule-row">
+              <strong>{{slot.activity_code}}</strong><span>{{slot.start_xt | xt}}–{{slot.end_xt | xt}}</span><span>{{slot.staff}} staff</span>
+              <span class="full">{{slot.status | label}} · {{slot.staff_min ?? 'Unknown'}} staff-min</span>
+              @if(slot.required_refs.length){<span class="soft full">Required records · {{slot.required_refs.join(', ')}}</span>}
+              @if(slot.delay_cause){<span class="warning full">{{slot.delay_cause | label}}</span>}
+            </div>
+          }
           <details><summary>Feature contributions</summary>
             <p>The model multiplies each mean input by its fitted weight. Positive values raise the log odds of meeting the objective. Negative values lower them.</p>
             @for(f of c.contributions | keyvalue;track f.key){
@@ -282,15 +316,6 @@
               </div>
             }
           </details>
-          <h3>Service schedule</h3>
-          @for(slot of c.timeline;track slot.activity_code){
-            <div class="schedule-row">
-              <strong>{{slot.activity_code}}</strong><span>{{slot.start_xt | xt}}–{{slot.end_xt | xt}}</span><span>{{slot.staff}} staff</span>
-              <span class="full">{{slot.status | label}} · {{slot.staff_min ?? 'Unknown'}} staff-min</span>
-              @if(slot.required_refs.length){<span class="soft full">Required records · {{slot.required_refs.join(', ')}}</span>}
-              @if(slot.delay_cause){<span class="warning full">{{slot.delay_cause}}</span>}
-            </div>
-          }
         </section>
       }
     </div>

@@ -1,9 +1,9 @@
 import { Component, ElementRef, computed, effect, input, linkedSignal, output, signal, viewChild } from '@angular/core';
-import type { Tag, Viewer } from '../encounters/viewer';
+import type { Viewer } from '../encounters/viewer';
 import { names, type Battle } from '../encounters/battles';
 import type { Run } from '../runs/service';
 import type { Projection } from './projection';
-import { activityScene, followActivity, groupSize, laneOrder, sceneMotion } from './scene';
+import { activityScene, followActivity, groupSize, laneOrder, replayTags, sceneMotion } from './scene';
 
 @Component({
   selector:'app-combat-replay',
@@ -26,6 +26,9 @@ import { activityScene, followActivity, groupSize, laneOrder, sceneMotion } from
           </select>
         </label>
       }
+      <button type="button" class="quiet" (click)="view.set(view()==='overhead'?'auto':'overhead')">
+        {{view()==='overhead'?'Follow active task':'Show all tasks'}}
+      </button>
       <button type="button" class="quiet" (click)="resetCamera()">Reset view</button>
     </div>
     <div class="landscape" [attr.data-scene]="battle().id" [attr.data-run]="run().id" [attr.data-renderer]="state()">
@@ -35,11 +38,10 @@ import { activityScene, followActivity, groupSize, laneOrder, sceneMotion } from
       @if(state()==='loading'){<p role="status">Loading 3D scene…</p>}
       @if(state()==='failed'){<p role="alert">Scene unavailable. The saved timeline is still available.</p>}
       @for(tag of tags();track tag.id){
-        @if(visible()[tag.id];as row){
-          <span class="tag" [style.left.%]="tag.x" [style.top.%]="tag.y" [class.done]="row.finished">
-            {{row.activity.activity_code}} · {{row.percent}}%
-          </span>
-        }
+        <span aria-hidden="true" class="tag" [style.left.px]="tag.x" [style.top.px]="tag.y"
+          [style.max-width.px]="tag.width" [class.done]="tag.row.finished" [class.below]="tag.below">
+          <span>{{tag.row.activity.activity_code}}</span> {{tag.row.percent}}%
+        </span>
       }
     </div>
     @if(state()==='software' || state()==='failed'){
@@ -48,7 +50,8 @@ import { activityScene, followActivity, groupSize, laneOrder, sceneMotion } from
         <button type="button" class="quiet" (click)="restart(false)">Retry 3D</button>
       </div>
     }
-    <div class="legend" aria-label="Activity models">
+    <p class="hint">Select a task to follow its model. Drag to rotate and scroll or pinch to zoom.</p>
+    <div class="legend" role="group" aria-label="Activity models">
       @for(unit of sim().units;track unit.name){
         <button type="button" class="quiet" [attr.aria-pressed]="view()===unit.id.toString()" (click)="view.set(unit.id.toString())">
           {{unit.name}} · {{names[unit.kind]}} · {{visible()[unit.id]?.state}}
@@ -58,16 +61,21 @@ import { activityScene, followActivity, groupSize, laneOrder, sceneMotion } from
   styles:`
     :host{display:flex;flex-direction:column;min-width:0}
     .tools,.legend{display:flex;gap:6px 12px;align-items:end;flex-wrap:wrap}
-    .tools{margin:8px 0 12px}
-    label{min-width:0;max-width:100%;font-size:.9rem}
+    .tools{margin:10px 0 0}
+    label{min-width:0;max-width:100%;font-size:.9rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     select{max-width:100%;margin-bottom:0}
+    .hint{font-size:.85rem;color:var(--muted);line-height:1.45;margin:8px 0}
     .landscape{order:-1;position:relative;border-radius:12px;overflow:hidden;background:#091828;color:white}
     canvas{width:100%;height:clamp(240px,calc(98dvh - 420px),640px);display:block;touch-action:none}
     .landscape p{position:absolute;top:45%;margin:0;width:100%;text-align:center;color:white}
-    .tag{pointer-events:none;position:absolute;transform:translate(-50%,-100%);font:600 .75rem var(--font);
-      white-space:nowrap;max-width:45%;text-overflow:ellipsis;overflow:hidden;padding:3px 7px;border-radius:5px;
-      background:#061d35ed;color:white;border-bottom:2px solid #66cbff}
-    .tag.done{border-color:#7ef2c2}
+    .tag{pointer-events:none;position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;
+      padding:3px 7px;gap:7px;font:600 12px/16px var(--font);font-variant-numeric:tabular-nums;box-sizing:border-box;
+      white-space:nowrap;border-radius:6px;background:#061d35ed;color:#8be9ff;box-shadow:0 1px 4px #061d3566}
+    .tag span{min-width:0;overflow:hidden;text-overflow:ellipsis;color:white}
+    .tag::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);
+      border:4px solid transparent;border-top-color:#061d35ed}
+    .tag.below::after{top:auto;bottom:100%;border-color:transparent transparent #061d35ed}
+    .tag.done{color:#91f3cb}
     .legend{gap:5px}
     .legend button{font-size:.8rem;white-space:normal;overflow-wrap:anywhere;min-height:40px;padding:6px 9px;max-width:100%;border:1px solid var(--line)}
     .legend button[aria-pressed=true]{background:var(--selected);border-color:var(--selected-line)}
@@ -94,7 +102,7 @@ export class CombatReplayComponent {
   private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   readonly view=linkedSignal<string>(()=>{this.sim();return this.reduced?'overview':'auto';});
   readonly state=signal<'loading'|'webgl'|'software'|'failed'>('loading');
-  readonly tags=signal<Tag[]>([]);
+  readonly tags=signal<ReturnType<typeof replayTags>>([]);
   private readonly attempt=signal({cpu:false});
   readonly surfaceKey=computed(()=>({scene:this.sim(),attempt:this.attempt()}));
   private readonly canvas=viewChild<ElementRef<HTMLCanvasElement>>('stage');
@@ -133,7 +141,9 @@ export class CombatReplayComponent {
           if((viewer.dirty || at!==prior) && (!last || stamp-last>=(viewer.software?80:32))){
             prior=at;last=stamp;
             const elapsed=Math.max(0,(at-baseline)/60000);
-            this.tags.set(viewer.render(scene,elapsed,this.reduced,sceneMotion(scene.battle,rows)));
+            const anchors=viewer.render(scene,elapsed,this.reduced,sceneMotion(scene.battle,rows));
+            // Publish percentages and positions together, including on a throttled software frame.
+            this.tags.set(replayTags(anchors,rows,focus,canvas.clientWidth,canvas.clientHeight));
             this.state.set(viewer.software?'software':'webgl');
           }
           frame=requestAnimationFrame(draw);
