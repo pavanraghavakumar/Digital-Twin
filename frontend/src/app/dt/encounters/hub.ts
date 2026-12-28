@@ -50,8 +50,12 @@ import { BattlePlayerComponent } from './player';
                 <option value="missing" selected disabled>{{history.busy()?'Checking saved runs…':waiting()?'Run in progress':'Saved run unavailable'}}</option>
               }
               <option value="practice" [selected]="practising()">Practice scenarios</option>
-              @for(r of available();track r.id){
-                <option [value]="r.id" [selected]="r.id===selected()?.id">{{r.option_name}} v{{r.version_no}} · {{r.baseline_name}} · {{r.id.slice(0,8)}}</option>
+              @if(available().length){
+                <optgroup label="Saved projections · activity timelines">
+                  @for(r of available();track r.id){
+                    <option [value]="r.id" [selected]="r.id===selected()?.id">{{r.option_name}} v{{r.version_no}} · {{r.baseline_name}} · {{r.id.slice(0,8)}}</option>
+                  }
+                </optgroup>
               }
             </select>
           </label>
@@ -63,7 +67,7 @@ import { BattlePlayerComponent } from './player';
           @else if(selected();as r){
             <div>
               <strong>Projected · {{r.activities.length}} activities · {{r.baseline_xt|xt}}–{{r.horizon_xt|xt}}</strong>
-              <p>Choose a scene to replay the saved timing and delays. The vehicles illustrate activity progress.</p>
+              <p>These vehicles show saved task progress. Choose practice for battles and the blueprint.</p>
               <a [routerLink]="ws.link('runs',r.id)" [queryParams]="ws.query">Open simulation result</a>
             </div>
           } @else if(waiting() && !practising()){
@@ -71,8 +75,11 @@ import { BattlePlayerComponent } from './player';
           } @else if(requested().length && !practising()){
             <p role="alert">This result has no available replay. Choose another run or practice mode.</p>
           } @else {
-            <p>{{available().length?'Practice uses its own rules and scores.':'A completed run with saved activities is needed for result playback.'}}
+            <p>Choose a card to play a fictional battle. Select a saved projection to review a plan from
               <a [routerLink]="ws.link('runs')" [queryParams]="ws.query">Simulation runs</a></p>
+          }
+          @if(selected()){
+            <button type="button" class="to-practice" (click)="choose('practice')"><app-icon name="package"/>Back to battles</button>
           }
           <button type="button" class="refresh" [disabled]="history.busy()" (click)="refresh()">
             <app-icon name="refresh"/>
@@ -89,7 +96,7 @@ import { BattlePlayerComponent } from './player';
       @if(player.failed()){<p role="alert">The saved replay could not open. Try again or open the simulation result.</p>}
       <div class="library-guide">
         @if(practising()){
-          <p class="start">Choose Land, Sea or Air, then open a scenario. Follow the four phases or pause to try a different choice. With reduced motion, press Play to begin.</p>
+          <p class="start">Play through four phases or use <b>Next exchange</b> to see the action. The blueprint tracks both teams.</p>
         }
         <div class="library-links">
           @if(current();as x){
@@ -140,8 +147,10 @@ export class BattleHubComponent {
   private readonly pendingRefresh=signal(false);
   private readonly verified=computed(()=>this.history?.state()==='ready'||this.history?.state()==='refreshing');
   readonly practising=computed(()=>this.query().get('mode')==='practice' || (!this.requested().length &&
-    (!this.ws || this.implicitPractice() || (this.verified() && !this.available().length))));
-  readonly selected=computed(()=>this.verified() && !this.practising()
+    (!this.ws || this.implicitPractice() || this.verified())));
+  // A saved result is opt-in. Populating the exercise with new projections
+  // must never turn the battle cards into a task replay.
+  readonly selected=computed(()=>this.requested().length===1 && this.verified() && !this.practising()
     ? selectedRun(this.available(),this.requested()) : undefined);
   readonly waiting=computed(()=>this.requested().length===1 && this.history?.value()?.some(r=>
     r.id===this.requested()[0] && (r.status==='queued'||r.status==='running')));
@@ -170,10 +179,10 @@ export class BattleHubComponent {
     });
     const stream=this.stream,history=this.history;
     if(!stream || !history)return;
-    // Once an empty gallery has offered practice, arriving results should
-    // populate the selector without interrupting a game in progress.
+    // Keep an established practice session available through refresh failures.
+    // A failed first read still requires an explicit choice of practice.
     effect(()=>{
-      if(!this.requested().length && history.state()==='ready' && !this.available().length)
+      if(!this.requested().length && history.state()==='ready')
         this.implicitPractice.set(true);
     });
     // The last packet of a burst need not be a run. Observe the committed
@@ -223,7 +232,7 @@ export class BattleHubComponent {
     const dialog=this.theater().nativeElement;
     if(!dialog.open){
       this.opener=card;
-      // The dialog fills the tab. Leave Chrome's window and fullscreen state alone.
+      // Opening a card fills the tab. Fullscreen is opt-in inside the player.
       dialog.showModal();
     }
   }
@@ -236,6 +245,7 @@ export class BattleHubComponent {
     if(!dialog.open)return;
     const card=this.opener;
     this.opener=undefined;
+    if(document.fullscreenElement&&dialog.contains(document.fullscreenElement))void document.exitFullscreen().catch(()=>{});
     dialog.close();
     this.sessions.set([]);
     if(card?.isConnected)card.focus({preventScroll:true});

@@ -1,34 +1,91 @@
 import { airborne, naval, plans, pose, sea, simulate, snapshot, terrain, trajectory, type Battle, type Simulation, type Unit } from './battles';
 
-// Orthographic projection of the same x/y/z coordinates as the perspective camera.
-function project(x:number,y:number,z:number) {
-  return {x:180+1.83*x-.76*z,y:114+.37*x+.93*z-.99*y};
+// Both views project the trial's same coordinates. Use top view to resolve
+// items on different ground tracks that align in the oblique projection.
+export type BlueprintView='angled'|'top';
+function project(x:number,y:number,z:number,view:BlueprintView) {
+  return view==='top'?{x:180+2.35*x,y:101+1.48*z}:{x:180+1.83*x-.76*z,y:114+.37*x+.93*z-.99*y};
 }
-const point=(p:{x:number;y:number;z:number})=>project(p.x,p.y,p.z);
 const path=(points:{x:number;y:number}[])=>points.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ');
-export function relief(b:Battle){
+type Point={x:number;y:number};
+
+// Keep the projected glyph and track at the model's actual position. Move
+// only the nameplate when formations bunch together in the oblique view.
+function placeLabels(units:(Point & {alive:boolean;label:Point})[]){
+  const living=units.filter(u=>u.alive);
+  const used:Point[]=[];
+  const fits=(x:number,y:number)=>x>=13&&x<=347&&y>=10&&y<=192&&!(x>314&&y<58)
+    && !living.some(u=>Math.abs(x-u.x)<20&&Math.abs(y-u.y)<16)
+    && !used.some(p=>Math.abs(x-p.x)<25&&Math.abs(y-p.y)<18);
+  for(const u of living){
+    const outward=u.x<180?-1:1;
+    let found=false;
+    for(const distance of [1,2,3,4]){
+      for(const [dx,dy] of offsets){
+        const x=u.x+outward*dx*distance,y=u.y+dy*distance;
+        if(!fits(x,y))continue;
+        u.label={x,y};found=true;break;
+      }
+      if(found)break;
+    }
+    if(!found){
+      // A bounded fallback for a dense cluster near an edge.
+      let best=Infinity;
+      for(let y=11;y<193;y+=18)for(let x=14;x<348;x+=25){
+        const d=(u.x-x)**2+(u.y-y)**2;
+        if(d<best&&fits(x,y)){best=d;u.label={x,y};}
+      }
+    }
+    used.push(u.label);
+  }
+}
+const offsets=[[22,-7],[22,10],[7,-18],[7,18],[-22,-7],[-22,10],[-10,-18],[-10,18],[21,-21],[21,21],[-21,-21],[-21,21]] as const;
+export function relief(b:Battle,view:BlueprintView='angled'){
   const mesh:string[]=[];
-  const sample=(x:number,z:number)=>project(x,terrain(b,x,z),z);
+  const sample=(x:number,z:number)=>project(x,terrain(b,x,z),z,view);
   for(let i=-6;i<=6;i++){
     mesh.push(path(Array.from({length:57},(_,j)=>sample(j*2.5-70,i*10))));
     mesh.push(path(Array.from({length:49},(_,j)=>sample(i*11.66,j*2.5-60))));
   }
   return mesh;
 }
-export function picture(sim:Simulation,time:number,hp:number[]){
+
+// Land inside the exchange on a real tenth-of-a-second transport tick.
+export function nextExchange(sim:Simulation,time:number){
+  for(const e of sim.events){
+    const stop=Math.round((e.at+(e.end-e.at)*.62)*10)/10;
+    if(stop>time)return stop;
+  }
+  return null;
+}
+
+// A previous impact can still be fading after another shot has launched.
+// Keep both effects but use the newest shot for the caption and highlights.
+export function exchangeAt(sim:Simulation,time:number){
+  for(let i=sim.events.length-1;i>=0;i--){
+    const event=sim.events[i]!;
+    if(event.at<=time&&time<event.end+.75)return event;
+  }
+  return undefined;
+}
+
+export function picture(sim:Simulation,time:number,hp:number[],view:BlueprintView='angled'){
+  const point=(p:{x:number;y:number;z:number})=>project(p.x,p.y,p.z,view);
   const glyph=(u:Unit)=>airborne(u.kind)?'M0-7 2-2 8 2 8 4 2 2 2 5 4 7 -4 7 -2 5 -2 2 -8 4 -8 2 -2-2Z':
     naval(u.kind)?'M0-8 4-1 4 7 -4 7 -4-1Z':u.kind==='patrol'?'M0-6 6 0 0 6 -6 0Z':'M-5-5H5V5H-5Z M-1-8H1V0H-1Z';
   const units=sim.units.map(u=>{
     const pos=pose(sim,u,time),p=point(pos);
-    const ahead=project(pos.x+Math.cos(pos.yaw),pos.y,pos.z-Math.sin(pos.yaw));
+    const ahead=project(pos.x+Math.cos(pos.yaw),pos.y,pos.z-Math.sin(pos.yaw),view);
     const angle=Math.atan2(ahead.y-p.y,ahead.x-p.x)*180/Math.PI+90;
     const tail=path(Array.from({length:10},(_,i)=>point(pose(sim,u,Math.max(0,time-(9-i)*.7)))));
-    return {...p,angle,tail,base:project(pos.x,sea(sim.battle)?0:terrain(sim.battle,pos.x,pos.z),pos.z),
+    return {...p,angle,tail,label:p,base:project(pos.x,sea(sim.battle)?0:terrain(sim.battle,pos.x,pos.z),pos.z,view),
       glyph:glyph(u),unit:u,alive:hp[u.id]!>0,health:Math.round(hp[u.id]!/u.hull*100)};
   });
+  placeLabels(units);
   const exchanges=sim.events.filter(e=>e.at<=time&&time<e.end+.75).map(e=>{
     const a=point(trajectory(sim,e,0)),head=point(trajectory(sim,e,(time-e.at)/(e.end-e.at)));
-    return {a,head,at:e.at,impact:time>=e.end,hit:!!e.hit};
+    const arc=path(Array.from({length:13},(_,i)=>point(trajectory(sim,e,Math.min(1,(time-e.at)/(e.end-e.at))*i/12))));
+    return {a,head,arc,at:e.at,impact:time>=e.end,hit:!!e.hit};
   });
   const sides=(['Blue','Red'] as const).map(side=>{
     const all=units.filter(v=>v.unit.side===side);

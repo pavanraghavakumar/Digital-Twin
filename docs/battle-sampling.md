@@ -6,8 +6,8 @@ The 24 fictional Land, Sea and Air practice scenarios calculate their outcomes l
 
 The [view guide and latest screenshots](test-rounds/scene-usability.md) show the difference between Battle Library, six-turn practice and the recorded area map. Select **Cinema** to enlarge playback. Press **Escape** to restore the analysis panel.
 
-1. Sign in with exercise read access and open **3D Combat**. If a scene source selector is present, choose **Practice scenarios**. Choose **Land**, **Sea** or **Air**, then open a scenario.
-2. The player calculates automatically. With reduced motion enabled, press **Play** when ready. Use **Pause**, the time slider and the phase buttons to inspect events.
+1. Sign in with exercise read access and open **3D Combat**. The sidebar opens **Practice scenarios**. Choose **Land**, **Sea** or **Air**, then open a scenario. If you followed a link to a saved simulation, use **Back to battles** first.
+2. The player calculates automatically. With reduced motion enabled, press **Play** when ready. Use **Pause**, the time slider and the phase buttons to inspect events. **Next exchange** pauses inside the next exchange from the selected trial. It leaves the sample, phase choices and scores at earlier times unchanged. Follow the same exchange on the **Battle blueprint**.
 3. Open **Monte Carlo** below the map. On a narrow screen the **Monte Carlo ↓** shortcut pauses playback and moves focus to the results. The coloured strip and text show Blue wins, draws and Red wins across all trials. The team scores below it apply to the current moment of the selected trial.
 4. Choose a different move under **Next phase** to recalculate. The current and earlier phases stay fixed. The new estimates describe the remaining phases given that history. Playback pauses for inspection. Press **Play** to continue.
 5. **Replay this run** repeats the selected trial with its original events. **New variation** uses a new seed and the initial choices. The trial-count selector supports 1,000, 5,000 and 10,000 games. Changing the count restarts the full calculation at zero and keeps the choices.

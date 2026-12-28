@@ -66,11 +66,11 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
   }).catch(()=>{}));
   const ground=new T.PlaneGeometry(600,600,186,186).rotateX(-Math.PI/2);
   const pos=ground.getAttribute('position'),paint:number[]=[];
-  const stone=new T.Color(snow?'#efefed':dry?'#bd8a60':'#66775e');
+  const stone=new T.Color(snow?'#efefed':dry?'#bfa78b':'#66775e');
   for(let i=0;i<pos.count;i++) {
     const x=pos.getX(i),z=pos.getZ(i),h=terrain(b,x,z);
     pos.setY(i,h);
-    const c=stone.clone().lerp(new T.Color(snow?'#a4b0c4':dry?'#a47759':'#36503b'),Math.max(0,Math.sin(x*.11+z*.07)*.32+Math.cos(z*.16)*.18))
+    const c=stone.clone().lerp(new T.Color(snow?'#a4b0c4':dry?'#958676':'#36503b'),Math.max(0,Math.sin(x*.11+z*.07)*.32+Math.cos(z*.16)*.18))
       .multiplyScalar(.76+.32*rng());
     if(h>35)c.lerp(new T.Color('#e2d7c7'),Math.min(.8,(h-35)/30));
     paint.push(c.r,c.g,c.b);
@@ -94,7 +94,7 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
         if(type==='diff'){
           texture.colorSpace=T.SRGBColorSpace;
           land.material.map=texture;
-          land.material.color.setScalar(snow?2.25:dry?2.6:3.75);
+          land.material.color.setScalar(snow?2.25:dry?2.08:3.75);
           land.material.onBeforeCompile=shader=>{
             // A second rotated texture scale breaks up the repeated rows
             // visible from the high camera. Both samples use the offline map.
@@ -106,6 +106,9 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
               'vec2 offsetUV=mat2(.57,-.32,.32,.57)*vMapUv;',
               'float weight=.36+.21*sin(vMapUv.x*2.1+sin(vMapUv.y*3.3))+.13*cos(vMapUv.y*4.5);',
               'vec4 top=mix(texture2D(map,vMapUv),texture2D(map,offsetUV),weight);',
+              // Fine wind-blown sediment softens the valley floor. Preserve
+              // the sharp local stone detail on slopes and outcrops.
+              dry?'top.rgb=mix(top.rgb,vec3(.28,.235,.18),.36*smoothstep(.82,.99,abs(terrainNormal.y)));':'',
               // Project steep faces vertically so cliff details retain their scale.
               'float cliff=1.-smoothstep(.38,.80,abs(terrainNormal.y));',
               'vec2 wall=vec2(terrainVertex.x+.23*terrainVertex.z,terrainVertex.y)/31.;',

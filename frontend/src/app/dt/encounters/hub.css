@@ -49,6 +49,8 @@ p[role=alert] {color:var(--amber); font-weight:550}
 .source strong {font-size:14px; display:block; margin-bottom:3px; color:#254582}
 .source .refresh {padding:8px 12px; white-space:normal; font-size:14px; font-weight:550; color:var(--blue); --icon-size:17px; gap:8px}
 .source .refresh:hover:enabled {background:var(--hover)}
+.source .to-practice {background:#123953; color:white; font-weight:600; font-size:14px; gap:8px; --icon-size:17px}
+.source .to-practice:hover {background:#165275}
 .source button:disabled {cursor:wait; opacity:.65}
 .source [role=alert] button {margin-top:6px}
 .cards {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px}
@@ -98,7 +100,7 @@ dialog[open] {position:fixed; inset:0}
   .filters button {flex:1; gap:5px; padding:6px 0}
   .library-links {gap:6px 12px}
   .source {gap:8px}
-  .source .refresh {justify-content:center; width:100%}
+  .source .refresh,.source .to-practice {justify-content:center; flex:1 1 150px}
 }
 @container gallery (max-width:440px) {
   .cards {gap:10px}

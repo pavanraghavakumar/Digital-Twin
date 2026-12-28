@@ -4,6 +4,7 @@ import { renderContext } from '../render-context';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { airborne, naval, pose, sea, seedOf, terrain, town, trajectory, water, type Simulation } from './battles';
 import { craft } from './models';
+import { directorFrame } from './action-view';
 import { horizon } from './world';
 
 export type Camera = 'Director'|'Overview'|'Follow'|'Overhead';
@@ -133,7 +134,7 @@ export class Viewer {
       .multiplyScalar(zoom).add(this.controls.target);
     this.controls.update();this.invalidate();
   }
-  private compose(sim:Simulation,t:number,reduced:boolean) {
+  private compose(sim:Simulation,t:number,reduced:boolean,practice:boolean) {
     const air=sim.battle.domain==='Air',seaFight=sim.battle.domain==='Sea';
     const high=air?(sim.battle.id==='escort'?41:sim.battle.id==='coast'?22:27):seaFight?6:3;
     const chapter=Math.floor(t/8);
@@ -149,7 +150,12 @@ export class Viewer {
     const afloat=naval(subject.kind),flying=airborne(subject.kind);
     const aim=subject.kind==='carrier'?2.75:afloat?1.65:flying?.15:subject.kind==='patrol'?.96:1.24;
     original.y=Math.max(original.y,0)+aim;
-    if(this.manual){
+    const scene=practice&&this.mode==='Director'&&!this.manual&&!reduced?
+      directorFrame(sim,t,this.lens.aspect,this.lens.fov):undefined;
+    if(scene){
+      target.copy(scene.target);
+      this.lens.position.copy(scene.position);
+    }else if(this.manual){
       if(this.mode==='Follow'){
         this.lens.position.add(original.clone().sub(target));target.copy(original);
       }
@@ -211,7 +217,10 @@ export class Viewer {
     if(this.world.fog instanceof T.FogExp2){
       const b=sim.battle;
       const strength=b.id==='fog'?.014:b.id==='storm'?.009:b.light==='Night'?.0064:.0042;
-      this.world.fog.density=this.mode==='Overhead'?strength*.35:strength;
+      // Distance changes with the aspect ratio. Preserve visibility across
+      // camera cuts without losing the scene's relative weather conditions.
+      const scale=scene?Math.min(.85,55/this.lens.position.distanceTo(target)):1;
+      this.world.fog.density=this.mode==='Overhead'?strength*.35:strength*scale;
     }
     this.controls.update();this.lens.updateMatrixWorld();
   }
@@ -297,30 +306,49 @@ export class Viewer {
       }
       if(b.light==='Night')this.puff(centre.clone().add(new T.Vector3(0,2.5,0)),1.8,u.side==='Blue'?'#61dbff':'#ff6351',.92);
     }
-    this.compose(sim,t,reduced);
-    if(this.context) this.softwareFrame(sim,t,reduced);
+    this.compose(sim,t,reduced,!motion);
+    if(this.context) this.softwareFrame(sim,t,reduced,!motion);
     else {
-      if(!reduced)for(const e of sim.events) {
+      if(!motion)for(const e of sim.events) {
         if(t<e.at||t>e.end+3)continue;
         const flight=(p:number)=>vec(trajectory(sim,e,p));
         const a=flight(0),end=flight(1);
         const f=(t-e.at)/(e.end-e.at);
+        if(reduced){
+          // A steady route instead of flashes, particles and camera cuts.
+          if(f<1)for(let i=0;i<8;i++)this.beam(flight(i/8),flight((i+1)/8),.22,'#ffdc8c',.96);
+          continue;
+        }
         if(f<1) {
           const head=flight(f);
-          this.beam(flight(Math.max(0,f-.13)),head,.19,'#ffe2a0',1);
-          this.puff(head,2.3,'#ffba4c',1);
+          this.beam(flight(Math.max(0,f-.17)),head,.30,'#ff9b40',.97);
+          this.beam(flight(Math.max(0,f-.09)),head,.19,'#fff5bd',1);
+          this.puff(head,3.4,'#ffba4c',1);
           if(e.effect==='trail')for(let i=0;i<9;i++){
             const k=f-i*.064;if(k<.064)break;
             this.beam(flight(k-.064),flight(k),.16+.046*i,'#e5e2d8',.62-.06*i);
           }
           if(f<.24)this.puff(a,5.2,'#fff2aa',1-f*4);
+          if(!airborne(sim.units[e.source]!.kind)){
+            const plume=a.clone();plume.y+=f*1.6;plume.x+=f;
+            this.puff(plume,2.2+f*4,'#dad2c1',.6*(1-f));
+          }
         }else{
-          const age=t-e.end, splash=!e.hit&&sea(b);
+          const age=t-e.end, splash=!e.hit&&sea(b)&&end.y<2;
           if(age<.72){
             const size=(e.lost?18:10)*(1-age/.72);
-            this.puff(end,size,splash?'#d4f4ff':'#ff7219',1.0);
-            this.puff(end,size*.5,'#fff2b7',1);
-            if(!splash){
+            this.puff(end,size,splash?'#d4f4ff':e.hit?'#ff7219':'#d2b693',1.0);
+            this.puff(end,size*.5,splash?'#f2fdff':'#fff2b7',1);
+            // Each trial leaves the same short-lived spray or falling embers
+            // at a given time, including when the user seeks backwards.
+            if(splash||e.hit)for(let i=0;i<9;i++){
+              const angle=e.at+i*2.4,spread=(splash?3:6)*(1+i%3*.35);
+              const particle=(s:number)=>end.clone().add(new T.Vector3(
+                Math.cos(angle)*s*spread,(splash?16:8+i%4)*s-13*s*s,Math.sin(angle)*s*spread));
+              this.beam(particle(Math.max(0,age-.09)),particle(age),splash?.24:.12,
+                splash?'#dcf8ff':'#ffbe68',1-age/.72);
+            }
+            if(e.hit){
               this.light.position.copy(end);this.light.position.y+=2;this.light.intensity=390*(1-age/.72);
             }
           }
@@ -363,7 +391,7 @@ export class Viewer {
   }
 
   // WebGL-free path projects the same 3D models through the same camera.
-  private softwareFrame(sim:Simulation,t:number,reduced:boolean) {
+  private softwareFrame(sim:Simulation,t:number,reduced:boolean,practice:boolean) {
     const ctx=this.context!,w=this.canvas.width,h=this.canvas.height;
     const night=sim.battle.light==='Night',water=sea(sim.battle);
     const sky=ctx.createLinearGradient(0,0,0,h);
@@ -408,13 +436,29 @@ export class Viewer {
       }
     }
     paint();
-    if(!reduced)for(const e of sim.events){
+    if(practice)for(const e of sim.events){
       if(t<e.at||t>=e.end+1)continue;
-      const p=vec(trajectory(sim,e,(t-e.at)/(e.end-e.at)));project(p);
+      const f=(t-e.at)/(e.end-e.at);
+      const p=vec(trajectory(sim,e,f));project(p);
       if(Math.abs(p.z)>1)continue;
+      if(f<1){
+        const end=reduced?1:f,start=reduced?0:Math.max(0,f-.36);
+        ctx.beginPath();
+        for(let i=0;i<=10;i++){
+          const v=project(vec(trajectory(sim,e,start+(end-start)*i/10)));
+          if(Math.abs(v.z)>1)continue;
+          ctx.lineTo(v.x,v.y);
+        }
+        ctx.lineWidth=3;ctx.strokeStyle='#b95015';ctx.stroke();
+        ctx.lineWidth=1.6;ctx.strokeStyle='#fff1aa';ctx.stroke();
+      }
+      if(reduced)continue;
       const size=t<e.end?5:26*(1-(t-e.end));
       const bloom=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,size);
-      bloom.addColorStop(0,'#fff9bf');bloom.addColorStop(.43,'#f98032');bloom.addColorStop(1,'#ff762700');
+      const splash=water&&!e.hit&&f>=1&&trajectory(sim,e,1).y<2;
+      bloom.addColorStop(0,splash?'#ffffff':'#fff9bf');
+      bloom.addColorStop(.43,splash?'#adeaff':'#f98032');
+      bloom.addColorStop(1,splash?'#adeaff00':'#ff762700');
       ctx.fillStyle=bloom;ctx.fillRect(p.x-size,p.y-size,size*2,size*2);
     }
   }

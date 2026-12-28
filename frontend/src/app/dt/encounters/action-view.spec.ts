@@ -1,0 +1,71 @@
+import { PerspectiveCamera, Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { directorFrame } from './action-view';
+import { battles, simulate, snapshot, trajectory } from './battles';
+import { exchangeAt, nextExchange, picture } from './picture';
+
+describe('battle playback',()=>{
+  it('highlights the next exchange even while the previous impact is fading',()=>{
+    let overlaps=0;
+    for(const b of battles)for(let run=1;run<=20;run++){
+      const sim=simulate(b,run,[0,0,0,0]);
+      let cursor=0;
+      for(const [i,event] of sim.events.entries()){
+        const time=nextExchange(sim,cursor)!;
+        if(i>0 && sim.events[i-1]!.end+.75>time)overlaps++;
+        if(exchangeAt(sim,time)!==event)throw new Error('Wrong exchange in '+b.name+' at '+time);
+        cursor=time;
+      }
+      expect(exchangeAt(sim,b.seconds)).toBeUndefined();
+    }
+    expect(overlaps).toBeGreaterThan(0);
+  });
+
+  it('frames actual exchanges and never invents one for a projection',()=>{
+    const camera=new PerspectiveCamera(46,1,.25,660);
+    for(const b of battles){
+      const sim=simulate(b,3,[0,1,2,0]);
+      const projection={...sim,events:[]};
+      expect(directorFrame(projection,2,2,46)).toBeUndefined();
+      expect(nextExchange(projection,0)).toBeNull();
+      let cursor=0,framed=0;
+      for(const event of sim.events){
+        const t=nextExchange(sim,cursor)!;
+        expect(t>cursor && event.at<t && t<event.end).toBe(true);
+        cursor=t;
+        for(const aspect of [1,1.7,2.6]){
+          camera.aspect=aspect;camera.updateProjectionMatrix();
+          const {position,target}=directorFrame(sim,t,aspect,46)!;
+          camera.position.copy(position);camera.lookAt(target);camera.updateMatrixWorld();
+          for(const f of [0,.5,1]){
+            const {x,y,z}=trajectory(sim,event,f);
+            const ndc=new Vector3(x,y,z).project(camera);
+            if(Math.max(Math.abs(ndc.x),Math.abs(ndc.y),Math.abs(ndc.z))<1)framed++;
+          }
+        }
+      }
+      expect(framed,b.name).toBe(sim.events.length*9);
+      expect(nextExchange(sim,cursor)).toBeNull();
+    }
+  });
+
+  it('keeps live blueprint labels inside the map and apart from names and models',()=>{
+    for(const b of battles){
+      const sim=simulate(b,1,[0,1,2,0]);
+      for(let t=0;t<=b.seconds;t+=2){
+        const {hp}=snapshot(sim,t);
+        for(const view of ['angled','top'] as const){
+          const units=picture(sim,t,hp,view).units.filter(u=>u.alive);
+          for(const {label} of units){
+            const {x,y}=label;
+            if(x<12||x>348||y<9||y>193||
+              units.some(u=>Math.abs(u.x-x)<19&&Math.abs(u.y-y)<15)||
+              units.some(u=>u.label!==label&&Math.abs(u.label.x-x)<24&&Math.abs(u.label.y-y)<17)){
+              throw new Error('Overlapping label in '+b.name+' at '+t+' in '+view);
+            }
+          }
+        }
+      }
+    }
+  });
+});

@@ -1,12 +1,22 @@
-<header>
+<header [inert]="expanded()">
   <div class="title"><strong>{{battle().name}}</strong><small>{{battle().domain}} · {{battle().light}} · Simulation {{run()}}</small></div>
   <div class="tools">
+    @if(canExpandScreen){
+      <button type="button" class="fullscreen" (click)="toggleScreen()" [attr.aria-pressed]="fullscreen()"
+        [attr.aria-label]="fullscreen()?'Exit full screen':'Full screen'" [title]="fullscreen()?'Exit full screen':'Full screen'">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path [attr.d]="fullscreen()?'M2 7H7V2M13 2V7H18M18 13H13V18M7 18V13H2':'M2 7V2H7M13 2H18V7M18 13V18H13M7 18H2V13'"/>
+        </svg><span>{{fullscreen()?'Exit full screen':'Full screen'}}</span>
+      </button>
+    }
     <button (click)="variation.emit()">New variation</button>
     <button (click)="next.emit()">Next battle</button>
     <button type="button" class="exit" (click)="leave.emit()" title="Return to the battle library">Close battle</button>
   </div>
 </header>
-<div class="notice">SYNTHETIC DATA · DEMONSTRATION / SYNTHETIC DATA · FICTIONAL SCENARIO</div>
+<div class="notice">SYNTHETIC DATA · DEMONSTRATION / SYNTHETIC DATA · FICTIONAL SCENARIO
+  @if(screenError()){<span role="status">Full screen unavailable. Use Cinema to expand the scene.</span>}
+</div>
 @if(!scene()){
   <div class="sample-loading">
     <section>
@@ -23,12 +33,13 @@
   </div>
 }@else{
 <div class="layout" [class.cinema]="cinema()">
-  <div class="playback" role="region" aria-label="Scene playback">
+  <div class="playback" role="region" aria-label="Scene playback" [inert]="expanded()">
     <details class="instructions" (toggle)="guide.open && playing.set(false)" #guide>
       <summary>Scene guide <span aria-live="polite">{{error()?'Retry graphics or use the map':!ready()?'Preparing the scene…':end()?'Review the score or replay':playing()?'Pause to inspect the map':recovering()?'Graphics changed. Press Play to continue.':'Paused. Press Play or choose a phase.'}}</span></summary>
       <ol>
         <li><b>Follow the objective.</b> {{battle().objective}} The caption names the current phase. The map and model share one clock.</li>
-        <li><b>Inspect the scene.</b> Pause, drag the slider or select a chapter. Select Follow and a name to inspect an item. Choose Overview for the whole scene. Cinema hides the side panel. Press Escape to bring it back.</li>
+        <li><b>Watch an exchange.</b> Next exchange pauses during the next shot. Press Play to see the result. Director frames the action. The gold track on the blueprint follows the same shot.</li>
+        <li><b>Inspect the scene.</b> Pause, drag the slider or select a chapter. Enlarge the blueprint to see both teams. Select a map marker or an active unit in the team list to follow it in 3D. Choose Overview for the whole scene. Cinema hides the side panel. Press Escape to bring it back.</li>
         <li><b>Read the odds.</b> Monte Carlo plays many games locally and picks a real trial for the animation. Expand the results below the map to see trial counts, uncertainty and the seed.</li>
         <li><b>Try another choice.</b> In Next phase, select an option, then press Play. Monte Carlo resamples the remaining phases and keeps earlier events. Single run uses the original game rules once.</li>
         <li><b>Review the result.</b> After phase four, Replay repeats your choices. New variation starts over. Close returns to the library. Choices stay in this session and never update exercise records.</li>
@@ -48,6 +59,7 @@
         }
       </select>
       <button [attr.aria-pressed]="labels()" (click)="toggleLabels()">Labels</button>
+      <button class="map-shortcut" #mapShortcut (click)="toggleMap(mapShortcut)">Blueprint</button>
     </div>
     <div class="view">
       @for(key of [surface()];track key){
@@ -98,6 +110,10 @@
       }
       <div class="scene-caption">
         <span>0{{index()+1}} / 04 &nbsp; {{state().phase.name}}</span>
+        @if(exchange();as e){
+          <span class="exchange"><b [class.red]="e.source.side==='Red'">{{e.source.name}}</b> →
+            <b [class.red]="e.target.side==='Red'">{{e.target.name}}</b> · {{e.status}}</span>
+        }
         @if(camera()==='Follow'){
           <span>{{current().unit.name}} · {{names[current().unit.kind]}} · {{current().health}}%</span>
         }
@@ -105,6 +121,8 @@
     </div>
     <div class="transport">
       <button class="play" (click)="toggle()" [disabled]="!ready()||blocked()">{{end()?'Replay':playing()?'Pause':'Play'}}</button>
+      <button class="jump" (click)="showExchange()" [disabled]="!ready()||blocked()||upcoming()===null"
+        title="Pause during the next exchange in Director view">Next exchange</button>
       <time>{{clock(time())}}</time>
       <input #playhead aria-label="Simulation time" type="range" min="0" [disabled]="blocked()" [max]="battle().seconds" step=".1" [value]="time()" (input)="seek(+$any($event.target).value)">
       <time>{{clock(battle().seconds)}}</time>
@@ -117,42 +135,106 @@
         <button [attr.aria-pressed]="i===index()" [disabled]="blocked()" (click)="seek(p.at)"><small>{{clock(p.at)}}</small>{{p.name}}</button>
       }
     </div>
-    <div class="objective">{{battle().objective}} <small>Hit +1 · Unit disabled +3 · Highest score wins.</small></div>
   </div>
   <aside aria-label="Simulation details">
-    <section class="chart" [class.large]="expanded()">
+    <section class="chart" aria-label="Battle blueprint" [class.large]="expanded()">
       <div class="row">
         <h2>Battle blueprint</h2>
         <time>{{clock(time())}}</time>
-        <button (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()">{{expanded()?'Shrink':'Enlarge'}}</button>
+        <button class="resize" #mapButton (click)="toggleMap()" [attr.aria-expanded]="expanded()">{{expanded()?'Shrink':'Enlarge'}}</button>
       </div>
-      <svg viewBox="0 0 360 202" role="img" [attr.aria-label]="'Projected unit positions at '+clock(time())">
-        <g fill="none" stroke="#264870" stroke-width=".65">
-          @for(line of mesh();track $index){<polyline [attr.points]="line"/>}
+      <div class="map-tools" role="group" aria-label="Blueprint display">
+        <div>
+          <button [attr.aria-pressed]="blueprint()==='angled'" (click)="blueprint.set('angled')">Angled</button>
+          <button [attr.aria-pressed]="blueprint()==='top'" (click)="blueprint.set('top')">Top view</button>
+        </div>
+        <button class="tracks" [attr.aria-pressed]="tracks()" (click)="tracks.set(!tracks())">Tracks</button>
+      </div>
+      @let active = exchange();
+      @if(expanded()){
+        @for(team of chart().sides;track team.side){
+          <div class="roster" [class.opponent]="team.side==='Red'" role="group" [attr.aria-label]="team.side+' units'">
+            <div class="roster-title">{{team.side}} team <span>{{team.side==='Blue'?state().blue:state().red}} pts</span></div>
+            @for(v of chart().units;track v.unit.id){
+              @if(v.unit.side===team.side){
+                @let firing = active && active.source.id===v.unit.id;
+                @let target = active && active.target.id===v.unit.id;
+                <button type="button" [class.engaged]="firing||target" [disabled]="!v.alive"
+                  [attr.aria-pressed]="v.unit.id===follow() && camera()==='Follow'"
+                  [title]="v.alive?'Follow '+v.unit.name+' in 3D':'Unit disabled'"
+                  (click)="followFromMap(v.unit.id)">
+                  <b>{{v.unit.name}}</b>
+                  <span>{{names[v.unit.kind]}}</span>
+                  <small>{{firing?'Source':target?'Target':''}}</small>
+                  <span class="strength">{{v.alive?v.health+'%':'Out'}}</span>
+                  <span class="gauge" aria-hidden="true"><span [style.width.%]="v.health"></span></span>
+                </button>
+              }
+            }
+          </div>
+        }
+      }
+      <svg viewBox="0 0 360 202" role="group" [attr.aria-label]="'Fictional unit positions at '+clock(time())">
+        <g fill="none" stroke="#33648a" stroke-width=".65">
+          @for(line of mesh();track $index){<polyline [attr.points]="line" [class.axis]="$index===12||$index===13"/>}
+          <path stroke="#6cb9da" stroke-width="1.2" d="M5 15V5H15M345 5H355V15M355 187V197H345M15 197H5V187"/>
         </g>
-        <g stroke="#7597c1" fill="none"><path d="M334 35V14L330 22M334 14L338 22"/></g>
-        <text x="330" y="46" fill="#a6bfde" font-size="10">N</text>
+        <g transform="translate(335 27)">
+          <circle r="14" stroke="#618cb1" fill="#081d34"/>
+          <path [attr.transform]="blueprint()==='angled'?'rotate(39)':null" d="M0-11 5 8 0 5-5 8Z" fill="#b5ebff"/>
+          <text text-anchor="middle" y="25" fill="#adcee7" font-size="9">N</text>
+        </g>
+        @for(e of chart().exchanges;track e.at){
+          <polyline [attr.points]="e.arc" stroke="#f69a19" stroke-width="4" opacity=".28" fill="none"/>
+          <polyline [attr.points]="e.arc" stroke="#ffdb7b" stroke-width="1.5" stroke-dasharray="4 2.5" fill="none"/>
+        }
         @for(v of chart().units;track v.unit.id){
           @if(v.alive){
-            <g [attr.color]="v.unit.side==='Blue'?'#83b7ff':'#ff897a'">
-              <polyline [attr.points]="v.tail" fill="none" stroke="currentColor" stroke-opacity=".75" stroke-dasharray="3 2"/>
+            @let engaged = active && (active.source.id===v.unit.id||active.target.id===v.unit.id);
+            @let tracking = v.unit.id===follow() && camera()==='Follow';
+            <g [attr.color]="v.unit.side==='Blue'?'#7fc6ff':'#ff9787'">
+              @if(tracks()){<polyline class="trail" [attr.points]="v.tail" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/>}
               <line [attr.x1]="v.x" [attr.y1]="v.y" [attr.x2]="v.base.x" [attr.y2]="v.base.y" stroke="currentColor" opacity=".5"/>
-              <g class="symbol" [attr.transform]="'translate('+v.x+' '+v.y+')'" (click)="setCamera('Follow',v.unit.id)">
+              <line [attr.x1]="v.x" [attr.y1]="v.y" [attr.x2]="v.label.x" [attr.y2]="v.label.y" stroke="currentColor" stroke-width=".85" opacity=".7"/>
+              <g class="symbol" [class.engaged]="engaged" [attr.transform]="'translate('+v.x+' '+v.y+')'"
+                role="button" tabindex="0" [attr.aria-pressed]="tracking"
+                [attr.aria-label]="'Follow '+v.unit.side+' '+v.unit.name+' '+names[v.unit.kind]+' · '+v.health+'%'"
+                (click)="followFromMap(v.unit.id)" (keydown.enter)="$event.preventDefault();followFromMap(v.unit.id)"
+                (keydown.space)="$event.preventDefault();followFromMap(v.unit.id)">
                 <title>{{v.unit.name}} · {{names[v.unit.kind]}} · {{v.health}}%</title>
-                <circle r="10" fill="transparent" [attr.stroke]="v.unit.id===follow()&&camera()==='Follow'?'#ffda81':'none'"/>
+                <circle class="ring" r="9.5" fill="transparent" [attr.stroke]="tracking?'#bffff4':engaged?'#ffd36a':'none'"/>
                 <path [attr.d]="v.glyph" [attr.transform]="'rotate('+v.angle+')'" fill="currentColor" stroke="#061226" stroke-width=".7"/>
-                <text x="7" y="-6" fill="currentColor" font-size="10" font-weight="bold" stroke="#071126" stroke-width="2.6" paint-order="stroke">{{v.unit.name}}</text>
+                <g [attr.transform]="'translate('+(v.label.x-v.x)+' '+(v.label.y-v.y)+')'">
+                  <rect x="-11" y="-8" width="22" height="16" rx="3" [attr.fill]="v.unit.side==='Blue'?'#082643':'#361e29'"
+                    [attr.stroke]="tracking?'#bffff4':engaged?'#ffd36a':'currentColor'" stroke-width=".8"/>
+                  <text text-anchor="middle" y="4" fill="currentColor" font-size="11.5" font-weight="bold">{{v.unit.name}}</text>
+                </g>
               </g>
             </g>
           }
         }
         @for(e of chart().exchanges;track e.at){
-          <line [attr.x1]="e.a.x" [attr.y1]="e.a.y" [attr.x2]="e.head.x" [attr.y2]="e.head.y" stroke="#ffd16a" stroke-width="1.5" stroke-dasharray="4 3"/>
-          <circle [attr.cx]="e.head.x" [attr.cy]="e.head.y" [attr.r]="e.impact?8:2.5" [attr.fill]="e.impact?'none':'#fff1b7'" [attr.stroke]="e.impact&&!e.hit?'#9cabbd':'#ffc456'"/>
+          <circle pointer-events="none" [attr.cx]="e.head.x" [attr.cy]="e.head.y" [attr.r]="e.impact?8:2.5" [attr.fill]="e.impact?'none':'#fff1b7'" [attr.stroke]="e.impact&&!e.hit?'#9cabbd':'#ffc456'"/>
         }
       </svg>
-      <small>Tracks · Recent movement &nbsp; / &nbsp; Gold · Exchange</small>
+      <div class="map-key">
+        <span>Blue {{chart().sides[0]!.active}}/{{chart().sides[0]!.total}}</span>
+        @if(active){<strong>{{active.source.name}} → {{active.target.name}} · {{active.status}}</strong>}
+        @else if(camera()==='Follow'){<strong>Following {{current().unit.name}}</strong>}
+        @else{<span>Choose a unit</span>}
+        <span>Red {{chart().sides[1]!.active}}/{{chart().sides[1]!.total}}</span>
+      </div>
+      @if(expanded()){
+        <div class="map-playback">
+          <button (click)="toggle()" [disabled]="!ready()||blocked()">{{end()?'Replay':playing()?'Pause':'Play'}}</button>
+          <input #mapPlayhead aria-label="Blueprint time" type="range" min="0" step=".1" [disabled]="blocked()"
+            [max]="battle().seconds" [value]="time()" (input)="seek(+$any($event.target).value)">
+          <button (click)="showExchange()" [disabled]="!ready()||blocked()||upcoming()===null">Next exchange</button>
+        </div>
+      }
     </section>
+    <div class="analysis" [inert]="expanded()">
+    <div class="objective">{{battle().objective}} <small>Hit +1 · Unit disabled +3 · Highest score wins.</small></div>
     @let result = sample();
     <details #samplePanel class="sampling" [attr.data-status]="status()" [attr.data-engine]="result?engine():null"
       [attr.data-locked]="locked()" [attr.data-seed]="result?.seed" [attr.data-trials]="result?.trials"
@@ -214,7 +296,9 @@
     <section class="now">
       <h2>Blue · {{plans[state().phase.blue]!.name}} <span>Red · {{plans[state().phase.red]!.name}}</span></h2>
       <p>{{state().phase.reason}}</p>
-      @if(last();as hit){
+      @if(exchange()?.status==='In flight'){
+        <p class="event">{{exchange()!.source.name}} → {{exchange()!.target.name}} · In flight</p>
+      }@else if(last();as hit){
         @let a=sim().units[hit.source]!;
         @let b=sim().units[hit.target]!;
         <p class="event">{{clock(hit.end)}} &nbsp; {{a.name}} {{names[a.kind]}} → {{b.name}} {{names[b.kind]}} · {{hit.lost?'Disabled':hit.hit?'−'+hit.hit:'Miss'}}</p>
@@ -236,6 +320,7 @@
     }@else{
       <section><h2>{{end()?'Result':'Final phase'}}</h2><p>{{end()?'Choose a phase on the timeline to revisit the result.':'No further orders. The last exchange and objective bonus determine the result.'}}</p></section>
     }
+    </div>
   </aside>
 </div>
 }

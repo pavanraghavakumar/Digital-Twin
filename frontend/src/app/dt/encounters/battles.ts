@@ -225,8 +225,14 @@ export function terrain(b:Battle,x:number,z:number) {
   if(town(b)&&Math.abs(z)<42)return 0;
   const ridge=Math.min(1,Math.max(0,(Math.abs(z)-40)/65));
   const height=b.id==='canyon'||b.id==='glacier'?52:town(b)?6:b.id==='escort'?14:23;
+  // Break up the repeating scalloped skyline only beyond the playable valley.
+  // Keep all the ground under the actors and their trajectories unchanged.
+  const distant=Math.min(1,Math.max(0,(Math.abs(z)-60)/60));
+  const crest=distant>0?distant*(.24*Math.sin(.059*x+.029*z+Math.cos(.094*x))+
+    .18*Math.abs(Math.sin(.15*x-.041*z)+.32*Math.cos(.34*x+.136*z))+
+    .065*Math.sin(.4*x-.39*z)*Math.cos(.21*x+.14*z)-.12):0;
   return .24*Math.sin(x*.115+z*.12)+.18*Math.sin(z*.28-x*.15)+ridge*ridge*height*
-    (1+.22*Math.sin(x*.12)+.23*Math.sin(z*.24+x*.053)+.19*Math.cos(x*.036+z*.073));
+    (1+.22*Math.sin(x*.12)+.23*Math.sin(z*.24+x*.053)+.19*Math.cos(x*.036+z*.073)+crest);
 }
 export function pose(sim:Simulation,u:Unit,time:number):Pose {
   const t=Math.min(time,u.lost), b=sim.battle, side=u.side==='Blue'?1:-1;

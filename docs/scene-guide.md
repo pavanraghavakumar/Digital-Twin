@@ -4,10 +4,18 @@
 
 Sign in with an account assigned to the exercise. Choose or switch exercises on **Exercises**. On narrow screens, open the navigation menu. If an exercise is missing, check its status and your assignment with the administrator.
 
+## Watch a fictional battle
+
+1. Open **3D Combat** in the sidebar or workspace search. You start in **Practice scenarios** even when the exercise has saved plans. Choose **Land**, **Sea** or **Air** and select a card. Practice scores stay in this tab.
+2. In **Director**, follow the exchanges in the selected trial. **Next exchange** pauses during the next shot. Press **Play** to watch the hit or miss and check the score. With reduced motion enabled, playback starts paused and uses a steady indicator in place of flashes.
+3. The **Battle blueprint** tracks both teams at the time shown under the scene. **Angled** shows height above the surface. **Top view** shows positions from directly above. Use **Tracks** to hide or restore recent movement. Gold identifies the current exchange. Blue and Red counts show active units out of each team's initial total.
+4. Choose **Enlarge** or use **Blueprint** on a phone. You can play, pause, move the slider or jump to the next exchange in the enlarged map. Wide screens show team lists alongside the map with live scores, unit types and remaining strength. Gold marks the source and target of the current exchange. Units marked **Out** remain in the list for review. Select an active unit in the list or a marker by click, Enter or Space to return to the 3D camera following that unit. **Shrink** or Escape returns to the scene without changing the camera. You can also select a name under **Follow unit**.
+5. **Full screen** expands the player and map together when the browser supports it. **Cinema** hides the side panel so the action fills the width. **Exit cinema** restores the map and analysis. Neither action restarts the trial.
+
 ## Replay a simulation result in 3D
 
 1. On **Exercises**, choose **Open digital twin** and select a successful **Simulation result** with saved activities. Choose **Play in 3D** for the default view or **Choose a 3D combat scene** to pick any of the 24 land, sea and air environments. The same controls are available on the full result page.
-2. You can also open **3D Combat** from the sidebar. Check **Scene source** before opening a card. The exercise opens with its newest eligible result when one is available. A link from a result keeps that specific run selected. An unavailable link requires you to choose another source.
+2. You can also open **3D Combat** from the sidebar and select a saved result under **Scene source**. A link from a result keeps that specific run selected. An unavailable link requires you to choose another source. To return to fictional battles, close the replay and choose **Back to battles**.
 3. Choose **Play**, step to the next event or drag **Replay time**. Each model moves during its activity's saved interval. Delayed activities wait, and activities that never started stay at the beginning. The activity list shows times, staffing, delays and completion. Use **Camera** to follow a model or see the whole scene. When there are more than six activities, use **Activity group** to see the others.
 4. Switch **3D scene** or choose **Station diagram** at the same time. When a matching plan is available, **Compare at this time** pauses the replay and shows the other plan at that instant. Check **Projection evidence** for the saved run and input details.
 

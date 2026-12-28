@@ -200,6 +200,7 @@ export class WorkspaceTools {
   }
   go(result:Destination){
     this.close();
-    void this.router.navigate(result.commands,{queryParams:result.generation ? {generation:result.generation} : null});
+    const mode=result.commands.at(-1)==='combat'?'practice':undefined;
+    void this.router.navigate(result.commands,{queryParams:result.generation ? {generation:result.generation,mode} : null});
   }
 }

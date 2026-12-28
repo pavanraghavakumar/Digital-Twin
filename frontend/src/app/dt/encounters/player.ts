@@ -1,13 +1,14 @@
 import { afterNextRender, ChangeDetectorRef, Component, computed, DestroyRef, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { names, phaseAt, plans, simulate, snapshot, type Battle, type Simulation } from './battles';
-import { comparePlans, picture, relief } from './picture';
+import { comparePlans, exchangeAt, nextExchange, picture, relief, type BlueprintView } from './picture';
 import { sampleScene, type SampleEngine } from './sampling-job';
 import type { SampleRequest, SampleResult } from './sampling';
 import type { Camera, Tag, Viewer } from './viewer';
 
 @Component({
-  selector:'app-battle-player',templateUrl:'./player.html',styleUrls:['./player.css','./sampling.css','./cinema.css'],
-  host:{'(document:visibilitychange)':'visibility()','(document:keydown.escape)':'escape($event)'},
+  selector:'app-battle-player',templateUrl:'./player.html',styleUrls:['./player.css','./sampling.css','./cinema.css','./blueprint.css'],
+  host:{'(document:visibilitychange)':'visibility()','(document:keydown.escape)':'escape($event)',
+    '(document:fullscreenchange)':'syncScreen()'},
 })
 export class BattlePlayerComponent {
   readonly battle=input.required<Battle>();
@@ -33,6 +34,12 @@ export class BattlePlayerComponent {
   readonly labels=signal(false);
   readonly tags=signal<Tag[]>([]);
   readonly expanded=signal(false);
+  private readonly host=inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly mapButton=viewChild.required<ElementRef<HTMLButtonElement>>('mapButton');
+  private mapOrigin?:HTMLElement;
+  readonly canExpandScreen=!!document.fullscreenEnabled;
+  readonly fullscreen=signal(false);
+  readonly screenError=signal(false);
   readonly surface=signal(0);
   readonly scene=signal<Simulation|null>(null);
   readonly sim=computed(()=>this.scene()!);
@@ -47,16 +54,28 @@ export class BattlePlayerComponent {
   private request?:SampleRequest;
   private cancelJob?:()=>void;
   readonly state=computed(()=>snapshot(this.sim(),this.time()));
-  readonly chart=computed(()=>picture(this.sim(),this.time(),this.state().hp));
-  readonly mesh=computed(()=>relief(this.battle()));
+  readonly blueprint=signal<BlueprintView>('angled');
+  readonly tracks=signal(true);
+  readonly chart=computed(()=>picture(this.sim(),this.time(),this.state().hp,this.blueprint()));
+  readonly mesh=computed(()=>relief(this.battle(),this.blueprint()));
   readonly index=computed(()=>phaseAt(this.battle(),this.time()));
   readonly alternatives=computed(()=>comparePlans(this.sim(),this.index()+1));
   readonly end=computed(()=>this.time()>=this.battle().seconds);
   readonly last=computed(()=>this.state().impacts.at(-1));
+  readonly upcoming=computed(()=>nextExchange(this.sim(),this.time()));
+  readonly exchange=computed(()=>{
+    const t=this.time(),sim=this.sim();
+    const event=exchangeAt(sim,t);
+    if(!event)return null;
+    const source=sim.units[event.source]!,target=sim.units[event.target]!;
+    const status=t<event.end?'In flight':event.lost?'Disabled':event.hit?'Hit':'Miss';
+    return {source,target,status};
+  });
   readonly current=computed(()=>this.chart().units[this.follow()]!);
   readonly winner=computed(()=>this.state().blue===this.state().red?'Draw':this.state().blue>this.state().red?'Blue wins':'Red wins');
   private readonly canvas=viewChild.required<ElementRef<HTMLCanvasElement>>('surface3d');
   private readonly playhead=viewChild<ElementRef<HTMLInputElement>>('playhead');
+  private readonly mapPlayhead=viewChild<ElementRef<HTMLInputElement>>('mapPlayhead');
   private readonly samplePanel=viewChild.required<ElementRef<HTMLDetailsElement>>('samplePanel');
   private readonly ref=inject(ChangeDetectorRef);
   private readonly destroy=inject(DestroyRef);
@@ -66,13 +85,43 @@ export class BattlePlayerComponent {
   private epoch=0;
 
   constructor(){
-    afterNextRender(()=>this.calculate(this.orders(),[]));
+    afterNextRender(()=>{this.syncScreen();this.calculate(this.orders(),[]);});
     this.destroy.onDestroy(()=>{
       this.cancelJob?.();
       this.epoch++;cancelAnimationFrame(this.frame);this.viewer?.dispose();
     });
   }
   percent(value:number){return (value*100).toFixed(1)+'%';}
+  syncScreen(){
+    this.fullscreen.set(!!document.fullscreenElement&&document.fullscreenElement===this.host.nativeElement.parentElement);
+  }
+  async toggleScreen(){
+    this.screenError.set(false);
+    try{
+      // The stage survives changing battles. The native modal itself cannot
+      // request fullscreen. Only enter on a deliberate user action.
+      if(this.fullscreen())await document.exitFullscreen();
+      else await this.host.nativeElement.parentElement!.requestFullscreen();
+    }catch{this.screenError.set(true);}
+    this.syncScreen();
+  }
+  toggleMap(origin?:HTMLElement){
+    if(!this.expanded())this.mapOrigin=origin??this.mapButton().nativeElement;
+    this.expanded.update(v=>!v);
+    this.ref.detectChanges();
+    const focus=this.expanded()?this.mapButton().nativeElement:this.mapOrigin;
+    focus?.focus({preventScroll:true});
+  }
+  followFromMap(id:number){
+    if(this.expanded())this.toggleMap();
+    this.setCamera('Follow',id);
+  }
+  showExchange(){
+    const at=this.upcoming();
+    if(at===null||this.blocked()||!this.ready())return;
+    this.setCamera('Director');
+    this.seek(at);
+  }
   toggleCinema(){
     this.cinema.update(on=>!on);
     this.expanded.set(false);
@@ -219,8 +268,9 @@ export class BattlePlayerComponent {
   escape(e:Event){
     if(e.defaultPrevented)return;
     e.preventDefault();
-    if(this.expanded())this.expanded.set(false);
+    if(this.expanded())this.toggleMap();
     else if(this.cinema())this.toggleCinema();
+    else if(this.fullscreen())void this.toggleScreen();
     else this.leave.emit();
   }
   toggle(){
@@ -237,8 +287,9 @@ export class BattlePlayerComponent {
     // The browser moves a range thumb before firing input. If seek and
     // reset share a frame, Angular can see zero again and skip the DOM write.
     // Reconcile the native control on explicit seeks, never on each tick.
-    const slider=this.playhead()?.nativeElement;
-    if(slider && slider.valueAsNumber!==seconds)slider.valueAsNumber=seconds;
+    for(const slider of [this.playhead()?.nativeElement,this.mapPlayhead()?.nativeElement]){
+      if(slider && slider.valueAsNumber!==seconds)slider.valueAsNumber=seconds;
+    }
   }
   seek(value:number){
     if(this.blocked()||!Number.isFinite(value))return;

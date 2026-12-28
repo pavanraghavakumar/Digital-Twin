@@ -19,7 +19,7 @@
       }
       @let battleScope = link.url === '/dt/combat' ? menu.current() : null;
       <a [routerLink]="battleScope ? ['/dt/exercises',battleScope.id,'combat'] : link.url"
-        [queryParams]="battleScope ? {generation:battleScope.generation} : null"
+        [queryParams]="battleScope ? {generation:battleScope.generation,mode:'practice'} : null"
         routerLinkActive="selected" ariaCurrentWhenActive="page" (isActiveChange)="$event && revealPage(navigationList)"
         [routerLinkActiveOptions]="battleScope ? matchPage : exactPage"
         [attr.aria-label]="link.label" [title]="link.label" (click)="closeMenu()">
