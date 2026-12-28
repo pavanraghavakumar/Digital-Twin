@@ -159,12 +159,37 @@ async function compare(page:Page,runs:Run[],name:string,fromTwin=false){
     for(const run of runs)await expect(page.getByRole('checkbox',{name:new RegExp(run.id)})).toBeChecked();
     await expect(field(page,'reference_run_id')).toHaveValue(runs[0]!.id);
   }
+  // An eligible pair enables the form. An incomplete selection must still
+  // focus the field to correct and must never send an invalid request.
+  const save=button(page,'Save comparison');
+  const submissions:string[]=[];
+  const observe=(request:import('@playwright/test').Request)=>{
+    if(request.method()==='POST' && request.url().endsWith('/comparisons'))submissions.push(request.url());
+  };
+  page.on('request',observe);
+  await expect(save).toBeEnabled();
+  await field(page,'name').fill('   ');
+  await save.click();
+  await expect(field(page,'name')).toBeFocused();
+  await expect(page.getByText('Name this comparison.',{exact:true})).toBeVisible();
   await field(page,'name').fill(name);
+  if(!fromTwin){
+    await save.click();
+    await expect(page.getByRole('searchbox',{name:'Find a run'})).toBeFocused();
+  }
   for(const run of runs)await page.getByRole('checkbox',{name:new RegExp(run.id)}).check();
+  await field(page,'reference_run_id').selectOption('');
+  await save.click();
+  await expect(field(page,'reference_run_id')).toBeFocused();
+  await expect(page.getByText('Select a successful run as the reference.',{exact:true})).toBeVisible();
+  expect(submissions).toHaveLength(0);
   await field(page,'reference_run_id').selectOption(runs[0]!.id);
+  await expect(save).toBeEnabled();
   const saved=page.waitForResponse(r=>r.request().method()==='POST' && r.url().endsWith('/comparisons'));
   await button(page,'Save comparison').click();
   const result=await saved;
+  page.off('request',observe);
+  expect(submissions).toHaveLength(1);
   expect(result.status()).toBe(200);
   await expect(page).toHaveURL(new RegExp('/comparisons/'+(await result.json()).id));
   return page.url();
@@ -233,6 +258,13 @@ for (const rehearsal of ['Fast 1','Fast 2','Lean'] as const) test('DR-05.T1 · N
   await reset(page);
   await expect(page.locator('.picture-table tbody tr')).toHaveCount(10);
   expect(new URL(page.url()).searchParams.get('generation')).not.toBe(prior);
+  // Check the empty-state contract on a guaranteed fresh generation, even
+  // when later tests leave completed runs for the workspace layout checks.
+  await tab(page,'Comparisons').click();
+  await expect(page.getByText('Submit at least two runs before saving a comparison.')).toBeVisible();
+  await expect(button(page,'Save comparison')).toBeDisabled();
+  await expect(link(page,'Review simulation runs')).toBeVisible();
+  await expect(link(page,'Review simulation runs')).toHaveAttribute('href',/\/runs\?generation=/);
   await tab(page,'Decisions').click();
   await expect(page.locator('app-decision-list')).toContainText('No decision recorded');
   if(rehearsal==='Lean'){

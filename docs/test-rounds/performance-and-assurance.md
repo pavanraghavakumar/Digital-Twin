@@ -151,6 +151,21 @@ Three interrupted Edge attempts are retained as failures. The [original](../meas
 
 A separate 10-second, 10,000-entity [baseline](../measurements/assurance/b139-base.json) committed 17,000 reports at 1,236.33/s including drain. The [early candidate](../measurements/assurance/readers-10k.json) committed 9,000 at 516.04/s under desktop contention. Both reconciled receipts. No result is selected or averaged to claim the target.
 
+### Planning, comparison and simulation regression
+
+The [718f29d run](https://github.com/pavanraghavakumar/Digital-Twin/actions/runs/52269231830) and [381c3be run](https://github.com/pavanraghavakumar/Digital-Twin/actions/runs/52270442736) each failed one planner layout assertion. The shared exercise already had eligible completed runs. The original check always expected an empty exercise. [The workspace test](../../frontend/e2e/workspace-layout.spec.ts) now uses the authorised, paged run list for the selected generation to check both available and unavailable choices. The [planning test](../../frontend/e2e/planning.spec.ts) checks a guaranteed empty generation after reset, including the disabled Save button and the link back to simulation runs. With eligible results already present it checks whitespace, missing selections and missing references, focus on the relevant field, zero invalid requests and exactly one valid submission. The existing submission and permission rules remain in force.
+
+The [queue-inclusive simulation run](../measurements/assurance/simulation-381.json) used the application at `381c3be` and two worker processes. Run `python tools/measure_simulation.py --output artifacts/simulation-check` in the locked backend environment. The benchmark uses a disposable SQLite home, an in-process HTTP client and a process pool. It measures submission, queueing, engine, return, publication and retrieval. It does not measure network transit to an external client.
+
+| Workload | Wall seconds in trial order | Verification |
+| --- | --- | --- |
+| 48 consecutive handovers spanning 24 hours | 6.5674385, 0.1779348, 0.3670135 | Cold run represented 13,155.8 simulated seconds per wall second. All three met the 900-second budget with one result digest. |
+| 30-minute readiness case | 0.3015199, 0.3491147, 0.0907455 | All three results matched each other. |
+| Two options across 100, 1,000 and 2,000 sampled cases | 2.1987370, 70.5829022, 210.3174087 | 200, 2,000 and 4,000 completed jobs respectively. |
+| Separate 4,000-job cancellation | 3.8413173 | The worker could not publish its late result. |
+
+All 6,206 measured jobs had distinct workload and case pairs with zero failures, missing results or duplicates. The cancellation was a separate batch. The day result applies only to the discrete service schedule. It does not predict scene rendering speed or live-report capacity.
+
 ### Additional engineering checks
 
 - The [alternating process profile](../measurements/assurance/ab-process.json) used the earlier baseline, the first candidate twice and the baseline again. CPU totals for the two 12,000-report runs per version were 14.25 s and 11.8125 s respectively. Each run reconciled 12,000 receipts. Wall times varied widely under competing workloads. This is an in-process observation, with no inference about production throughput.

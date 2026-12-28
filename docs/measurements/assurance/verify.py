@@ -95,10 +95,39 @@ def recovery(data, entry):
     check(data["sequence"] == 13 and sum(data["counts"].values()) == 12, "restored projection")
 
 
+def simulation(data):
+    rows = data["samples"]
+    check(
+        [r["workload"] for r in rows]
+        == [
+            "day-1",
+            "day-2",
+            "day-3",
+            "fast-1",
+            "fast-2",
+            "fast-3",
+            "paired-100",
+            "paired-1000",
+            "paired-2000",
+        ],
+        "missing simulation workload",
+    )
+    check([r["jobs"] for r in rows] == [1] * 6 + [200, 2000, 4000], "simulation job counts")
+    check(all(r["failures"] == r["missing"] == r["duplicates"] == 0 for r in rows), "incomplete simulation")
+    for group, represented, budget in ((rows[:3], 86400, 900), (rows[3:6], 1800, 60)):
+        check(len({r["result_sha256"] for r in group}) == 1, "different repeat result")
+        for row in group:
+            check(row["represented_s"] == represented and 0 < row["elapsed_s"] <= budget, "simulation time")
+            check(close(row["speed_ratio"], represented / row["elapsed_s"]), "simulation speed")
+    cancelled = data["cancellation"]
+    check(cancelled["jobs"] == 4000 and cancelled["late_publication_denied"], "late simulation publication")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--enforce", action="store_true", help="Also fail for any missed performance target.")
     args = parser.parse_args()
+    simulation(read("simulation-381"))
     passed = True
     for stem in ("c5", "651", "aa6", "repeat", "workspace"):
         chrome, edge, rate = [read(f"{stem}-{name}") for name in ("chrome", "msedge", "rate")]
