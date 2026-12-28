@@ -2,7 +2,7 @@
 @let brief = profile();
 @let label = exercise.status==='open' ? 'How to run' : 'Package details';
 <button type="button" class="guide-link" aria-haspopup="dialog" (click)="show(panel)">
-  <app-icon name="book"/>{{label}}<app-icon name="right"/>
+  <app-icon name="book"/>{{label}}
 </button>
 <dialog #panel class="guide-panel" [class.reserve-scrollbar]="reserveScrollbar()" [attr.aria-label]="label+' · '+exercise.name"
   (click)="$event.target===panel && panel.close()" (close)="expanded.set(false)">

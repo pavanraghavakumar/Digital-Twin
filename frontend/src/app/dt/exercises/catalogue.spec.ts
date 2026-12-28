@@ -62,6 +62,57 @@ function screen(assignments: Exercise[],permissions: string[]=[],management=fals
 }
 
 describe('authorised exercise catalogue',()=>{
+  it('matches running and review filters to the header and excludes closed or obsolete feeds',()=>{
+    const records=rows.slice(0,4).map((item,i)=>({
+      ...item, stale:i===0 ? 1 : 0, unreported:0, status:i===3 ? 'closed' : 'open',
+      feed:{generation:i===1 ? 'obsolete' : item.generation, state:i===2 ? 'paused' : 'running',
+        error:null,not_responding:false},
+    } as Exercise));
+    const {cards,host,fill,fixture}=screen(records);
+    const filter='.catalogue-filters label:nth-of-type(3) select';
+    const counts=host.querySelector('.assignment-summary')!;
+    expect(counts.textContent).toContain('1 feed running');
+    expect(counts.textContent).toContain('2 need review');
+    expect(host.querySelectorAll('.attention .running')).toHaveLength(1);
+    expect(host.querySelectorAll('.attention .review')).toHaveLength(2);
+    expect(cards()[3]!.querySelector('.attention')).toBeNull();
+    fill(filter,'running');
+    expect(cards().map(el=>el.dataset['exercise'])).toEqual(['EX-TRAIL-01']);
+    fill(filter,'review');
+    expect(cards().map(el=>el.dataset['exercise'])).toEqual(['EX-TRAIL-01','EX-BRIDGE-01']);
+    fill('input[type=search]','river');
+    expect(cards().map(el=>el.dataset['exercise'])).toEqual(['EX-BRIDGE-01']);
+    host.querySelector<HTMLButtonElement>('.catalogue-filters button')!.click();
+    fixture.detectChanges();
+    expect(cards()).toHaveLength(4);
+  });
+
+  it('changes layout without replacing filtered cards, adding privileges or reloading data',()=>{
+    const {host,fixture,directory,cards,fill}=screen(rows);
+    const grid=host.querySelector('#exercise-results')!;
+    const [tiles,list]=host.querySelectorAll<HTMLButtonElement>('.layout-switch button');
+    expect(tiles!.getAttribute('aria-pressed')).toBe('true');
+    // The shorter "Ridge" also matches the package code EX-BRIDGE-01.
+    fill('input[type=search]','Ridge Pass');
+    const row=cards()[0]!;
+    const targets=()=>[...row.querySelectorAll('a')].map(a=>a.href);
+    const expected=targets();
+    expect(expected).toHaveLength(3);
+    expect(row.classList.contains('current-exercise')).toBe(true);
+    for(const toggle of [list!,tiles!]){
+      toggle.click();
+      fixture.detectChanges();
+      expect(grid.classList.contains('list-view')).toBe(toggle===list);
+      expect(toggle.getAttribute('aria-pressed')).toBe('true');
+      expect(host.querySelectorAll('.layout-switch [aria-pressed=true]')).toHaveLength(1);
+      expect(cards()).toHaveLength(1);
+      expect(cards()[0]).toBe(row);
+      expect(row.querySelector('.manage')).toBeNull();
+      expect(targets()).toEqual(expected);
+    }
+    expect(directory).toHaveBeenCalledTimes(1);
+  });
+
   it('matches the ten supplied profiles to independent objectives and event guidance',()=>{
     const briefs=rows.map(profile);
     expect(briefs.map(b=>b.domain)).toEqual(collection.map(([, ,domain])=>domain));
@@ -217,6 +268,8 @@ describe('authorised exercise catalogue',()=>{
   it('keeps management actions separate from the exercise directory',()=>{
     const {host,cards}=screen([rows[0]!],['dt.exercise.manage','dt.feed.control'],true);
     expect(host.textContent).toContain('Demo management');
+    expect(host.querySelector('.layout-switch')).toBeNull();
+    expect(host.querySelector('option[value=review]')).toBeNull();
     expect(cards()[0]!.textContent).toContain('Replace package');
     expect(cards()[0]!.textContent).toContain('Feed controls');
     expect(cards()[0]!.querySelector('a')).toBeNull();

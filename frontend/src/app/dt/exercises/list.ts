@@ -15,7 +15,7 @@ import { ProblemPanelComponent } from '../../shared/primitives';
 import { FeedControlComponent } from '../../shared/feed-control';
 import { DtExerciseService, Exercise, Management, Target, XtPipe, LabelPipe } from '../api';
 import { PackageImportDialogComponent } from './import-dialog';
-import { directoryEntry, domains, matches, searchTerms, type Domain } from './catalogue';
+import { domains, matches, searchTerms, type Domain } from './catalogue';
 import { overview } from './activity';
 import { ExercisePreview } from './preview';
 import { ExerciseGuide } from './guide';
@@ -53,18 +53,20 @@ export class ExerciseListPageComponent implements OnInit {
     emergency:'medical', 'multi-domain':'layers', other:'package',
   };
   readonly filters = Object.entries(domains);
+  readonly layout = signal<'cards' | 'list'>('cards');
   readonly search = signal('');
   readonly domain = signal('');
   readonly status = signal('');
   readonly filtered = computed(() => !!(this.search() || this.domain() || this.status()));
-  readonly summary = computed(() => overview(this.records.value() ?? []));
-  // Derive everything from the complete authorised directory, never from
-  // a search API or a second list of names that could expose other scopes.
-  private readonly entries = computed(() => (this.records.value() ?? []).map(row =>
-    directoryEntry(row, this.management() ? undefined : this.roles(row.id))));
+  // Filter the same authorised snapshot used for the header totals and feed badges.
+  readonly summary = computed(() => overview(this.records.value() ?? [],
+    this.management() ? undefined : id=>this.roles(id)));
   readonly visible = computed(() => {
     const terms = searchTerms(this.search());
-    return this.entries().filter(entry => matches(entry, terms, this.domain(), this.status()));
+    const status = this.status();
+    const flag = status==='running' || status==='review' ? status : undefined;
+    return this.summary().entries.filter(entry =>
+      (!flag || entry[flag]) && matches(entry,terms,this.domain(),flag ? '' : status));
   });
   readonly managementPosition:ConnectedPosition[] = [
     {originX:'end',originY:'bottom',overlayX:'end',overlayY:'top',offsetY:6},

@@ -128,6 +128,65 @@ test('Directory, open instructions and all ten areas reflow and support keyboard
   expect(errors).toEqual([]);
 });
 
+test('Card and list layouts keep every assignment, scoped link, filter and guide accessible',async({page})=>{
+  test.setTimeout(90_000);
+  await page.goto('/login');
+  await page.getByLabel('Username').fill('collection-planner');
+  await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
+  await button(page,'Sign in').click();
+  await openAssignedExercises(page);
+  const cards=page.locator('.directory-cards .exercise-row');
+  await expect(cards).toHaveCount(10);
+  const snapshot=()=>cards.evaluateAll(nodes=>nodes.map(node=>({
+    code:node.getAttribute('data-exercise'), selected:node.matches('.current-exercise'),
+    targets:Array.from(node.querySelectorAll('a'),link=>link.href),
+  })));
+  const initial=await snapshot();
+  const layout=page.getByRole('group',{name:'Exercise layout'});
+  for(const mode of ['List','Cards']){
+    const choice=button(layout,mode);
+    await choice.press('Enter');
+    await expect(choice).toHaveAttribute('aria-pressed','true');
+    await expect(layout.locator('[aria-pressed=true]')).toHaveCount(1);
+    expect(await snapshot()).toEqual(initial);
+    for(const [width,height] of [...viewports,[390,844] as const]){
+      await page.setViewportSize({width,height});
+      await page.evaluate(async()=>{
+        await document.fonts.ready;
+        await new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())));
+      });
+      const metrics=await cards.evaluateAll(nodes=>({
+        columns:new Set(nodes.map(el=>el.getBoundingClientRect().left)).size,
+        overflow:document.documentElement.scrollWidth-innerWidth,
+        clipped:nodes.filter(node=>[node,...node.querySelectorAll('.card-meta,.exercise-facts,.actions,a,button')]
+          .some(el=>el.clientWidth && el.scrollWidth>el.clientWidth+1)).map(node=>node.getAttribute('data-exercise')),
+      }));
+      expect(metrics.overflow).toBe(0);
+      expect(metrics.clipped).toEqual([]);
+      if(mode==='List'||width<=480)expect(metrics.columns).toBe(1);
+      if(mode==='Cards' && width>=1366)expect(metrics.columns).toBeGreaterThanOrEqual(3);
+      if(width===1536||width===390)await captureScreen(page,'library-'+mode.toLowerCase());
+    }
+    await button(cards.first(),'How to run').press('Enter');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(button(cards.first(),'How to run')).toBeFocused();
+    const report=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+    expect(report.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
+  }
+  const domain=page.getByRole('combobox',{name:'Domain',exact:true});
+  await domain.selectOption('air');
+  await expect(cards).toHaveCount(2);
+  const filtered=await snapshot();
+  await button(layout,'List').click();
+  await expect(domain).toHaveValue('air');
+  expect(await snapshot()).toEqual(filtered);
+  await button(page,'Clear filters').click();
+  await expect(cards).toHaveCount(10);
+  await expect(button(layout,'List')).toHaveAttribute('aria-pressed','true');
+  expect(await snapshot()).toEqual(initial);
+});
+
 test('All ten dashboard assignments, pages, filters and report links',async({page})=>{
   test.setTimeout(90000);
   const failures:string[]=[];

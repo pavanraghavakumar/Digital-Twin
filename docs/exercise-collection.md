@@ -2,11 +2,13 @@
 
 Sign in to the [local demo](http://127.0.0.1:8765/login) as a planner, decision owner, reviewer or viewer. You start on **Dashboard**. Choose **View exercises** or [Exercises](http://127.0.0.1:8765/dt/exercises) in the sidebar. Search by code, name, objective, domain or role. Domain and status combine with the search. **Clear filters** restores all authorised rows.
 
-The selected card has a check mark. Each built-in card shows a local reference photo. A generic landscape is used for unfamiliar packages or a missing photo. A drawing remains available if neither image loads.
+Choose **Cards** for large previews or **List** to compare more exercises at once. Switching layouts keeps your filters, the selected exercise and the same authorised links. A check mark identifies the selected exercise. Each built-in exercise shows a local reference photo. A generic landscape is used for unfamiliar packages or a missing photo. A drawing remains available if neither image loads.
+
+The **Status** filter includes **Running feeds** and **Needs review**. These use the same criteria as the Dashboard totals. An exercise can appear in both groups. **Open** means you can enter an exercise, even when its feed is paused. **Refresh** checks the assignments and their latest status.
 
 - Choose **How to run** to read the instructions for your role in a side panel. On a phone, the guide fills the screen. Scroll through the steps and select a link to start that step for this exercise. Use **Back to exercises**, the close button or Escape to return to the same card. The other cards stay in place.
-- **Open digital twin** opens the workspace, **Open picture** shows evidence and **Explore in 3D** opens the map.
-- If you manage the exercise, **Manage** opens a small menu with **Replace package** and **Close**. Escape dismisses the menu. Closed exercises have **Package details** and, for managers, **Reopen**.
+- **Open digital twin** opens the workspace. **Picture** opens the site picture and **3D** opens the map when available. Wider cards show the full labels **Open picture** and **Explore in 3D**. Training packages offer **Training areas**.
+- If you manage the exercise, the three-dot **Manage** button on the photo opens **Replace package** and **Close**. Escape dismisses the menu. Closed exercises have **Package details** and, for managers, **Reopen**.
 
 The ten scenarios are synthetic civilian exercises. Data, decision history, trial inputs and runs stay scoped to the selected exercise and its current generation. The photos show similar real settings. They provide visual context only. The exercise data, 3D terrain and local models describe fictional scenarios. See **Photo credits** below the cards for the [authors, sources and licences](../frontend/public/exercise-photos/credits.txt). The exercises use no sensor, network map, hardware device or military protocol.
 

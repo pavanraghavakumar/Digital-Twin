@@ -51,6 +51,10 @@
         <select #statusFilter [value]="status()" (change)="status.set(statusFilter.value)" aria-controls="exercise-results">
           <option value="">All statuses</option>
           <option value="open">Open</option>
+          @if(directory){
+            <option value="running">Running feeds</option>
+            <option value="review">Needs review</option>
+          }
           <option value="closed">Closed</option>
         </select>
       </label>
@@ -61,10 +65,22 @@
         @if(directory && !filtered()){Assigned exercises}
         @else {Showing {{ visible().length }} of {{rows.length}} {{rows.length === 1 ? 'exercise' : 'exercises'}}}
       </span>
-      @if(directory){<span>Reference photos · Exercise times in UTC</span>}
+      @if(directory){
+        <div class="layout-switch" role="group" aria-label="Exercise layout">
+          <button type="button" aria-controls="exercise-results" aria-label="Cards" title="Cards"
+            [attr.aria-pressed]="layout()==='cards'" (click)="layout.set('cards')">
+            <app-icon name="overview"/><span>Cards</span>
+          </button>
+          <button type="button" aria-controls="exercise-results" aria-label="List" title="List"
+            [attr.aria-pressed]="layout()==='list'" (click)="layout.set('list')">
+            <app-icon name="listRows"/><span>List</span>
+          </button>
+        </div>
+      }
     </div>
   }
-  <dl id="exercise-results" class="records exercise-list" [class.directory-cards]="directory">
+  <dl id="exercise-results" class="records exercise-list" [class.directory-cards]="directory"
+    [class.list-view]="directory && layout()==='list'">
     @for (entry of visible(); track entry.row.id) {
       @let row = entry.row;
       @let active = !management() && row.id===selected()?.id && row.generation===selected()?.generation;
@@ -75,25 +91,53 @@
           <dt class="exercise-identity">
             <div class="preview-frame">
               <app-exercise-preview [scene]="entry.brief.illustration" [name]="row.name"/>
-              <div class="photo-tags">
-                <span class="domain-tag"><app-icon [name]="domainIcons[entry.brief.domain]"/>{{domains[entry.brief.domain]}}</span>
-                @if(active){<span class="selected-exercise"><app-icon name="checkCircle"/>Selected</span>}
-              </div>
-              <div class="photo-caption">
-                <span class="exercise-code">{{row.code}}</span>
-                <h2>{{row.name}}</h2>
-              </div>
+              @if(active){
+                <span class="selected-exercise"><app-icon name="checkCircle"/><span>Selected</span></span>
+              }
+              @if(manageToggle){
+                <button type="button" class="manage" aria-label="Manage" title="Manage" #manage [cdkMenuTriggerFor]="actions" [cdkMenuPosition]="managementPosition"
+                  [disabled]="!!pending() || records.state()!=='ready'">
+                  <app-icon name="more"/>
+                </button>
+                <ng-template #actions>
+                  <div cdkMenu class="package-menu" [attr.aria-label]="'Manage '+row.name">
+                    <span>{{row.name}}</span>
+                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="manage.focus(); upload(row)">
+                      <app-icon name="package"/>Replace package
+                    </button>
+                    <button type="button" cdkMenuItem class="close-exercise" (cdkMenuItemTriggered)="manage.focus(); change(row,'close')">
+                      <app-icon name="lock"/>Close
+                    </button>
+                  </div>
+                </ng-template>
+              }
             </div>
           </dt>
           <dd class="brief">
-            <p>{{entry.brief.objective}}</p>
-            <div class="exercise-facts">
+            <div class="card-meta">
+              <span class="domain-tag" [attr.data-domain]="entry.brief.domain">
+                <app-icon [name]="domainIcons[entry.brief.domain]"/>{{domains[entry.brief.domain]}}
+              </span>
+              <span class="exercise-code">{{row.code}}</span>
               <span class="status" [class.warning]="row.status !== 'open'">{{row.status | label}}</span>
-              <span class="directory-time"><app-icon name="clock"/><span class="sr-only">Exercise time </span><time [attr.datetime]="row.clock_xt">{{row.clock_xt | xt}} UTC</time></span>
-              @if(entry.role){
-                <span class="assignment" [title]="entry.role"><app-icon name="user"/>{{entry.role.replaceAll('DT_', '').toLowerCase() | label}}</span>
-              }
             </div>
+            <h2>{{row.name}}</h2>
+            <p>{{entry.brief.objective}}</p>
+          </dd>
+          @if (entry.running || entry.review) {
+            <dd class="attention">
+              @if(entry.running){<span class="running"><app-icon name="pulse"/>Feed running</span>}
+              @if(entry.review){<span class="review"><app-icon name="alertCircle"/>Needs review</span>}
+            </dd>
+          }
+          <dd class="exercise-facts">
+            <span class="directory-time"><app-icon name="clock"/><span class="sr-only">Exercise time </span><time [attr.datetime]="row.clock_xt">{{row.clock_xt | xt}} UTC</time></span>
+            @if(entry.role){
+              <span class="assignment" [title]="entry.role"><app-icon name="user"/>{{entry.role.replaceAll('DT_', '').toLowerCase() | label}}</span>
+            }
+            <app-exercise-guide [row]="row" [profile]="entry.brief"
+              [canPlan]="!!can(row,'dt.baseline.create')" [canRun]="!!can(row,'dt.run.execute')"
+              [canDecide]="!!can(row,'dt.decision.record')" [canFeed]="!!can(row,'dt.feed.control')"/>
           </dd>
         } @else {
           <dt>
@@ -112,12 +156,15 @@
           }
           <div class="actions">
             @if (!management() && row.status==='open') {
-              <a class="cta" [routerLink]="['/dt/exercises',row.id,'twin']" [queryParams]="{generation:row.generation}"><app-icon name="package"/>Open digital twin<app-icon name="arrow"/></a>
-              <a class="minor" [routerLink]="['/dt/exercises',row.id,'picture']" [queryParams]="{generation:row.generation}"><app-icon name="eye"/>Open picture</a>
+              <a class="cta" [routerLink]="['/dt/exercises',row.id,'twin']" [queryParams]="{generation:row.generation}">Open digital twin<app-icon name="arrow"/></a>
+              <a class="minor" aria-label="Open picture" title="Open picture" [routerLink]="['/dt/exercises',row.id,'picture']" [queryParams]="{generation:row.generation}"><app-icon name="eye"/><span><span class="full-label">Open </span>picture</span></a>
               @if (has(row,'training_areas')) {
-                <a class="minor" [routerLink]="['/dt/exercises',row.id,'geography']" [queryParams]="{generation:row.generation}"><app-icon name="location"/>Training areas</a>
+                <a class="minor training" aria-label="Training areas" title="Training areas"
+                  [routerLink]="['/dt/exercises',row.id,'geography']" [queryParams]="{generation:row.generation}">
+                  <app-icon name="location"/><span>Training<span class="full-label"> areas</span></span>
+                </a>
               } @else if(entry.brief.change && has(row,'geography')) {
-                <a class="minor" [routerLink]="['/dt/exercises',row.id,'geography']" [queryParams]="{generation:row.generation}"><app-icon name="layers"/>Explore in 3D</a>
+                <a class="minor" aria-label="Explore in 3D" title="Explore in 3D" [routerLink]="['/dt/exercises',row.id,'geography']" [queryParams]="{generation:row.generation}"><app-icon name="layers"/><span><span class="full-label">Explore in </span>3D</span></a>
               }
             }
             @if (canManage && !manageToggle) {
@@ -134,30 +181,6 @@
               <button type="button" class="quiet" [attr.aria-expanded]="focused()===row.id" (click)="focused.set(focused()===row.id ? '' : row.id)">Feed controls</button>
             }
           </div>
-          @if(directory){
-            <div class="card-footer">
-              <app-exercise-guide [row]="row" [profile]="entry.brief"
-                [canPlan]="!!can(row,'dt.baseline.create')" [canRun]="!!can(row,'dt.run.execute')"
-                [canDecide]="!!can(row,'dt.decision.record')" [canFeed]="!!can(row,'dt.feed.control')"/>
-              @if(manageToggle){
-                <button type="button" class="manage" #manage [cdkMenuTriggerFor]="actions" [cdkMenuPosition]="managementPosition"
-                  [disabled]="!!pending() || records.state()!=='ready'">
-                  <app-icon name="settings"/>Manage<app-icon name="right"/>
-                </button>
-                <ng-template #actions>
-                  <div cdkMenu class="package-menu" [attr.aria-label]="'Manage '+row.name">
-                    <span>{{row.name}}</span>
-                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="manage.focus(); upload(row)">
-                      <app-icon name="package"/>Replace package
-                    </button>
-                    <button type="button" cdkMenuItem class="close-exercise" (cdkMenuItemTriggered)="manage.focus(); change(row,'close')">
-                      <app-icon name="lock"/>Close
-                    </button>
-                  </div>
-                </ng-template>
-              }
-            </div>
-          }
         </dd>
         @if (management() && focused()===row.id) {
           <dd class="wide"><app-feed-control [target]="row" [management]="true" (updated)="refresh()"/></dd>

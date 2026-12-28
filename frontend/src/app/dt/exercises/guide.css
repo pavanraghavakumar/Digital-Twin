@@ -1,10 +1,9 @@
 :host { display:block; min-width:0; }
 .guide-link {
-  justify-content:flex-start; min-height:44px; padding:7px var(--inset); border-radius:0;
-  color:var(--blue); font-size:14px; font-weight:600; --icon-size:17px;
+  min-height:38px; padding:6px 5px; gap:6px;
+  color:var(--blue); font-size:13px; font-weight:600; --icon-size:16px;
 }
-.guide-link app-icon:last-child { --icon-size:15px; }
-.guide-link:focus-visible { outline-offset:-4px; }
+.guide-link:focus-visible { outline-offset:-2px; }
 .guide-panel {
   --padding:clamp(16px,4vw,28px);
   position:fixed; inset:0 0 0 auto; margin:0; padding:0; border:none;

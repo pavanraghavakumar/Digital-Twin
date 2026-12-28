@@ -2,6 +2,8 @@ import { Component, input } from '@angular/core';
 
 // Inline line icons keep the workspace self-contained, including when disconnected.
 const paths = {
+  listRows: 'M3 5h2v2H3zM9 6h12M3 11h2v2H3zM9 12h12M3 17h2v2H3zM9 18h12',
+  more: 'M4 11a1 1 0 1 1 0 2 1 1 0 1 1 0-2M12 11a1 1 0 1 1 0 2 1 1 0 1 1 0-2M20 11a1 1 0 1 1 0 2 1 1 0 1 1 0-2',
   mountains: 'M2 19 9 5l5 10 3-6 5 10H2ZM6.8 9.5 9 11l2.2-1.5',
   plane: 'm3 17 2 2 2 2 1-4 4-4 6 8 2-2-4-10 4-4q2-2 0-3-1-1-3 1l-4 4L3 3 1 5l8 6-4 4-2 2Z',
   waves: 'M2 6q2.5-3 5 0t5 0 5 0 5 0M2 12q2.5-3 5 0t5 0 5 0 5 0M2 18q2.5-3 5 0t5 0 5 0 5 0',

@@ -210,8 +210,10 @@ try {
       const open = async (code, label) => {
         await waitFor("document.querySelectorAll('.exercise-row').length >= 2");
         await checkLayout();
+        // Compact links show Picture or Training and keep their full accessible names.
         await run("const row = [...document.querySelectorAll('.exercise-row')].find(r => r.innerText.includes(" +
-          JSON.stringify(code) + ")); [...row.querySelectorAll('a')].find(a => a.innerText.trim() === " +
+          JSON.stringify(code) + ")); [...row.querySelectorAll('a')].find(a => a.getClientRects().length && " +
+          "(a.getAttribute('aria-label') || a.innerText.trim()) === " +
           JSON.stringify(label) + ").focus()");
         await press('\uE007');
       };

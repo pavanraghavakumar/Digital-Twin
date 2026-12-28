@@ -15,7 +15,7 @@ import type { Illustration } from './catalogue';
       display:block; width:100%; height:var(--preview-height,auto); aspect-ratio:12/5; stroke:none;
       background:linear-gradient(168deg,#4193c9,#bce4ef 43%,#f2f3df 68%);
     }
-    @container (max-width:100px) { .photo,svg { height:46px; } }
+    @container (max-width:100px) { .photo,svg { height:var(--preview-height,46px); } }
     .dawn { background:linear-gradient(165deg,#375781,#96bdd1 34%,#ffd4a2 60%,#ffe7c7); }
     .dusk { background:linear-gradient(157deg,#12365b,#3c719e 42%,#ffb371 70%); }
     .smoke { background:linear-gradient(164deg,#897785,#e8a877 48%,#ffe3b8); }

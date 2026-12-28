@@ -22,8 +22,8 @@ export function activity(row: DirectoryRow) {
   return {open, state, running, review, stale, unreported, incomplete, alert:open && !!issue};
 }
 
-export function overview(rows: DirectoryRow[]) {
-  const entries = rows.map(row => ({...directoryEntry(row,undefined), ...activity(row)}));
+export function overview(rows: DirectoryRow[], roleFor?: (id:string)=>string|undefined) {
+  const entries = rows.map(row => ({...directoryEntry(row,roleFor?.(row.id)), ...activity(row)}));
   const open = entries.filter(entry => entry.open);
   const groups = (Object.keys(domains) as Domain[]).map(id => ({
     id, label:domains[id], count:entries.filter(entry => entry.brief.domain===id).length,
