@@ -97,6 +97,7 @@
     [class.list-view]="directory && layout()==='list'">
     @for (entry of visible(); track entry.row.id) {
       @let row = entry.row;
+      @let authored = entry.brief.training?.authored;
       @let active = !management() && row.id===selected()?.id && row.generation===selected()?.generation;
       @let canManage = can(row,'dt.exercise.manage');
       @let manageToggle = directory && canManage && row.status==='open';
@@ -128,8 +129,9 @@
           <dd class="card-heading">
             <span class="domain-tag" [attr.data-domain]="entry.brief.domain">
               <app-icon [name]="domainIcons[entry.brief.domain]"/>{{domains[entry.brief.domain]}}
-              @if(entry.brief.training){ <span class="edition">Readiness</span> }
-              @else if(entry.brief.historical){ <span class="edition">Package {{row.package_version}}</span> }
+              @if(entry.brief.historical){ <span class="edition">Package {{row.package_version}}</span> }
+              @else if(authored){ <span class="edition">AI-assisted</span> }
+              @else if(entry.brief.training){ <span class="edition">Readiness</span> }
             </span>
             <h3>{{row.name}}</h3>
             <div class="card-meta">
@@ -141,7 +143,12 @@
           </dd>
           <dd class="brief">
             <p>{{entry.brief.objective}}</p>
-            @if (entry.brief.training?.schedule; as schedule) {
+            @if (authored) {
+              <div class="limits" aria-label="Exercise limits">
+                <span><app-icon name="clock"/>{{authored.deadline_minutes}} min deadline</span>
+                <span><app-icon name="users"/>{{authored.staff_limit}} concurrent staff</span>
+              </div>
+            } @else if (entry.brief.training?.schedule; as schedule) {
               <div class="limits" aria-label="Exercise limits">
                 <span><app-icon name="clock"/>{{schedule.deadline}} min deadline</span>
                 <span><app-icon name="users"/>{{schedule.effort}} staff-min</span>
@@ -162,7 +169,8 @@
             }
             <app-exercise-guide [row]="row" [profile]="entry.brief"
               [canPlan]="!!can(row,'dt.baseline.create')" [canRun]="!!can(row,'dt.run.execute')"
-              [canDecide]="!!can(row,'dt.decision.record')" [canFeed]="!!can(row,'dt.feed.control')"/>
+              [canDecide]="!!can(row,'dt.decision.record')" [canFeed]="!!can(row,'dt.feed.control')"
+              [canApply]="!!can(row,'dt.update.apply')"/>
           </dd>
         } @else {
           <dt>
@@ -188,7 +196,7 @@
                   [routerLink]="['/dt/exercises',row.id,'geography']" [queryParams]="{generation:row.generation}">
                   <app-icon name="location"/><span>Training<span class="full-label"> areas</span></span>
                 </a>
-              } @else if(entry.brief.change && has(row,'geography')) {
+              } @else if((authored || entry.brief.change) && has(row,'geography')) {
                 <a class="minor" aria-label="Explore in 3D" title="Explore in 3D" [routerLink]="['/dt/exercises',row.id,'geography']" [queryParams]="{generation:row.generation}"><app-icon name="layers"/><span><span class="full-label">Explore in </span>3D</span></a>
               }
             }

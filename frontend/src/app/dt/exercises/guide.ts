@@ -16,6 +16,7 @@ export class ExerciseGuide {
   readonly canRun = input(false);
   readonly canDecide = input(false);
   readonly canFeed = input(false);
+  readonly canApply = input(false);
   readonly hasArea = computed(()=>{
     const row=this.row();
     return 'views' in row && Array.isArray(row.views) &&

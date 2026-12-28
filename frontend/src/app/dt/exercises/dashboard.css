@@ -173,6 +173,7 @@ li.activity-row:is(:hover,:focus-within) { background:#f7fbff; }
   .tools { gap:8px; }
 }
 @container (max-width:940px) {
+  .objective.saved-brief { display:block; grid-column:1/-1; order:1; line-height:1.4; color:var(--muted); }
   .dashboard-grid { grid-template-columns:1fr; }
   .insights { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
   .banner { background-size:auto,112% auto; }

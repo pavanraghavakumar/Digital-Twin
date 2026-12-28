@@ -154,7 +154,7 @@
 .cover-view .card-meta { color:#dce6e9; min-height:21px; }
 .cover-view .selected-exercise { color:#84f4d8; border-left-color:#b2d8fc88; }
 .directory-cards .exercise-row .brief { grid-area:brief; min-width:0; padding:14px var(--inset) 0; color:#334d66; }
-.brief p { margin:0; font-size:15px; line-height:1.45; text-wrap:pretty; }
+.brief p { margin:0; font-size:15px; line-height:1.45; text-wrap:pretty; overflow-wrap:anywhere; }
 .directory-cards .attention {
   grid-area:flags; display:flex; flex-wrap:wrap; gap:6px; font-size:12px; font-weight:600;
   --icon-size:15px; margin:9px var(--inset) 0;

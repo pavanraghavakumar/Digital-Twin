@@ -161,6 +161,7 @@ def preview(request, actor, body, package, members, now):
         code=package.code,
         sha256=package.checksum,
         token=token,
+        max_staff_min=package.content["objectives"][0]["max_staff_min"],
         assignments=[dict(username=m["username"], role=m["role"]) for m in members],
     )
 

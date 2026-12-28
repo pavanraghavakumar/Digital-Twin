@@ -1072,6 +1072,11 @@ export type AreaScene = {
  * AssignedExercise
  */
 export type AssignedExercise = {
+    brief?: StoredBrief | null;
+    /**
+     * Brief Unavailable
+     */
+    brief_unavailable?: boolean;
     /**
      * Clock State
      */
@@ -3036,6 +3041,10 @@ export type DraftPreview = {
      * Data Origin
      */
     data_origin?: 'synthetic';
+    /**
+     * Max Staff Min
+     */
+    max_staff_min: number;
     /**
      * Sha256
      */

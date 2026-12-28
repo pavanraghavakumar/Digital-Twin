@@ -40,6 +40,10 @@ _FIELDS = {
     "instructions": "two short sentences telling the planner what to check and compare",
 }
 _WORDS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split()
+_NUMBER_WORD = "|".join(_WORDS)
+_NUMBER = rf"(?:[0-9]+|{_NUMBER_WORD})"
+_MINUTES = r"min(?:ute)?s?"
+_OBJECTIVE_LIMIT = 121
 _COUNTS = {
     "places": (
         r"bases?|workshops?|garrisons?|sites?|locations?|islands?|airbases?|airfields?|ports?|stations?|depots?|hangars?|piers?|yards?|shelters?",
@@ -73,32 +77,58 @@ def _check_model(path, size, modified):
         return hashlib.file_digest(file, "sha256").hexdigest() == DIGEST
 
 
+def _timings(text):
+    """Bind each duration to its own cue, even when the delay precedes the deadline."""
+    limits = {}
+    implied_deadline = None
+    for duration in re.finditer(rf"(?<![\w.-])(-?[0-9]+|{_NUMBER_WORD})\s*[-‑]?\s*{_MINUTES}\b", text):
+        before, after = text[: duration.start()], text[duration.end() :]
+        raw = duration[1]
+        minutes = _WORDS.index(raw) if raw in _WORDS else int(raw)
+        # "have a 10-minute delay" and "have 10 minutes of delay" must not
+        # be interpreted as a ten-minute deadline. Keep the object of "delays"
+        # bounded to the current clause, as in "delays a vehicle inspection by".
+        if re.match(r"\s+(?:of\s+)?(?:(?:inspection|supply|weather)\s+)?delays?\b", after) or re.search(
+            r"\bdelay(?:s|ed)?(?:\s+(?:of|is|by|for)|(?:\s+[a-z-]+){1,8}\s+(?:by|for))?"
+            r"(?:\s+up to)?\s*:?\s*$",
+            before,
+        ):
+            if not 1 <= minutes <= 60:
+                raise ValueError("Use a readiness delay of 1 to 60 minutes.")
+            limits.setdefault("delay_minutes", minutes)
+        elif re.match(r"\s+deadline\b", after) or re.search(
+            r"\b(?:within|deadline(?:\s+(?:of|is))?)\s*:?\s*$", before
+        ):
+            limits.setdefault("deadline_minutes", minutes)
+        elif implied_deadline is None and re.search(r"\b(?:have|has|in)\s+$", before):
+            # "Rain starts in 10 minutes" must not override an explicit deadline.
+            implied_deadline = minutes
+    if implied_deadline is not None:
+        limits.setdefault("deadline_minutes", implied_deadline)
+    if "deadline_minutes" in limits and not 20 <= limits["deadline_minutes"] <= 180:
+        raise ValueError("Use a readiness deadline of 20 to 180 minutes.")
+    return limits
+
+
 def _constraints(description):
     """Pin explicit quantities. Only the model supplies unspecified values and story content."""
+    description = description.lower()
     limits = {}
     for name, (noun, low, high) in _COUNTS.items():
         # Permit role qualifiers such as 'two emergency rescue teams', but
         # never skip another quantity, a list separator or a conjunction.
-        number = r"(?:[0-9]+|" + "|".join(_WORDS) + ")"
-        qualifier = rf"(?!(?:and|or|with|{number})\b)[a-z-]+\s+"
-        match = re.search(rf"\b({number})\s+(?:{qualifier}){{0,3}}(?:{noun})\b", description.lower())
+        qualifier = rf"(?!(?:and|or|with|{_NUMBER}|{_MINUTES})\b)[a-z-]+\s+"
+        match = re.search(rf"\b({_NUMBER})\s+(?:{qualifier}){{0,3}}(?:{noun})\b", description)
         if match:
             raw = match[1]
             value = int(raw) if raw.isdigit() else _WORDS.index(raw)
             if not low <= value <= high:
                 raise ValueError(f"Use between {low} and {high} {name} in this exercise.")
             limits[name] = value
-    match = re.search(r"\b(limited|ample|normal)\s+supplies\b", description.lower())
+    match = re.search(r"\b(limited|ample|normal)\s+supplies\b", description)
     if match:
         limits["supplies"] = match[1]
-    deadline = re.search(
-        r"\b(?:within|deadline(?: of)?|have|has|in)\s+(\d{1,4})\s*(?:min(?:ute)?s?)\b", description, re.I
-    )
-    if deadline:
-        minutes = int(deadline[1])
-        if not 20 <= minutes <= 180:
-            raise ValueError("Use a readiness deadline of 20 to 180 minutes.")
-        limits["deadline_minutes"] = minutes
+    limits.update(_timings(description))
     domains = {
         "multi": r"multi[ -]?domain|joint (?:air and sea|services?)|interservice",
         "equipment": r"equipment readiness|equipment maintenance|pump sets?|pump readiness|equipment drill",
@@ -108,7 +138,7 @@ def _constraints(description):
         "land": r"land|ground|army|garrisons?",
     }
     for domain, pattern in domains.items():
-        if re.search(rf"\b(?:{pattern})\b", description.lower()):
+        if re.search(rf"\b(?:{pattern})\b", description):
             limits["domain"] = domain
             break
     return limits
@@ -153,13 +183,15 @@ def _grammar(fields, limits):
         "space ::= [ \\t\\n]{0,3}\n"
         'name ::= "\\"" [a-zA-Z0-9] [^"\\\\\\x00-\\x1F<>]{1,56} "\\""\n'
         'task ::= [a-zA-Z] [^"\\\\\\x00-\\x1F<>,.!?:;]{3,49} "\\""\n'
-        'change ::= [a-zA-Z] [^"\\\\\\x00-\\x1F<>.!?:;]{7,87} [a-zA-Z0-9] "." "\\""\n'
+        'sentence ::= [a-zA-Z0-9] [^"\\\\\\x00-\\x1F<>,.!?:;()]{5,87} [a-zA-Z0-9] "."\n'
+        'change ::= sentence "\\""\n'
         'heading ::= "\\"" [a-zA-Z] [^"\\\\\\x00-\\x1F<>]{3,85} "\\""\n'
         'brief ::= "\\"" ("The " | "A " | "") ("military" | "Military" | "defence" | "Defence" | '
         '"Army" | "naval" | "Naval" | "Air Force" | "joint service" | "Joint service") " " '
         '[a-zA-Z] [^"\\\\\\x00-\\x1F<>.!?]{15,189} "." "\\""\n'
-        'story ::= "\\"" [a-zA-Z0-9] [^"\\\\\\x00-\\x1F<>]{15,300} "\\""\n'
-        'update ::= "\\"" [a-zA-Z] [^"\\\\\\x00-\\x1F<>]{10,120} "\\""\n'
+        'story ::= "\\"" ("Check " | "Review " | "Verify " | "Assess " | "Confirm " | "Inspect ") '
+        'sentence " Compare " sentence "\\""\n'
+        f'update ::= "\\"" [a-zA-Z] [^"\\\\\\x00-\\x1F<>()]{{10,{_OBJECTIVE_LIMIT - 1}}} "\\""\n'
     )
 
 
@@ -204,6 +236,8 @@ def _task_label(raw):
     label = re.split(
         r"\s+(?:in order to|so that|to ensure|to make sure|and then)\s+", label, maxsplit=1, flags=re.I
     )[0]
+    # A duration without its unit can be cut off at the label boundary.
+    label = re.sub(r"\s+within\s+\d+$", "", label, flags=re.I)
     label = re.sub(
         r"(?:\s+(?:of|at|for|by|as|the|a|an|to|on|in|with|and|or|from|that|their|its|each))+$",
         "",
@@ -215,14 +249,63 @@ def _task_label(raw):
     return label
 
 
+def _objective_sentence(raw):
+    """Keep the main objective when the local grammar cuts off a secondary task."""
+    text = defence_text(raw)
+    if len(raw) == _OBJECTIVE_LIMIT and not text.endswith((".", "!", "?")):
+        parts = re.split(r",\s+and to(?:\s+|$)", text, maxsplit=1, flags=re.I)
+        if len(parts) == 2 and len(parts[0].split()) >= 4 and not _PROMPT_ECHO.search(text):
+            return parts[0] + "."
+    return text
+
+
 def _event_sentence(raw):
-    """Check the entire field before removing an accidental numbered list."""
+    """Check the entire field before removing an accidental list or clipped example."""
     text = defence_text(raw)
     text = re.split(r"\s+\d{1,2}\s*:\s*[A-Za-z]", text, maxsplit=1)[0]
     text = re.sub(r"\s+([,.])", r"\1", text)
-    if len(text.split()) < 2 or re.search(r"\b(?:and|with|from|the|for|to|of)\.?$", text, re.I):
+    head, opening, tail = text.rpartition(" (")
+    if (
+        opening
+        and ")" not in tail
+        and re.match(r"(?:e\.|for example\b|such as\b)", tail, re.I)
+        and len(head.split()) >= 3
+        and not _PROMPT_ECHO.search(text)
+    ):
+        text = head.rstrip(" ,.") + "."
+    if len(text.split()) < 2 or _incomplete(text):
         raise ValueError("Provide a complete change in the training conditions.")
     return text
+
+
+# Catch obvious truncations at the grammar's length limit without rejecting
+# natural endings such as "Fog rolls in" and "The crew checks in".
+_UNFINISHED = re.compile(
+    r"\b(?:and|or|with|from|the|for|to|of|at|by|into|until|their|its|which|that|any|"
+    r"(?:are|is|was|were|be|been)(?:(?:\s+(?:fully|partially))?\s+in)?)(?=$|[.!?](?:\s|$))",
+    re.I,
+)
+_PROMPT_ECHO = re.compile(
+    r"\b(?:results,\s*tactics or real locations|real locations,\s*operational tactics|"
+    r"plain English JSON|short noun phrase|invented proper names|output only these keys)\b",
+    re.I,
+)
+
+
+def _incomplete(text):
+    return text.count("(") != text.count(")") or _UNFINISHED.search(text) is not None
+
+
+def _check_generated(draft, fields, limits):
+    """Validate new output without reinterpreting edits to other fields."""
+    for key in fields:
+        value = getattr(draft, key)
+        if key in limits and (len(value) if key == "places" else value) != limits[key]:
+            raise ValueError
+        prose = key in {"description", "objective", "events", "instructions"}
+        for text in value if isinstance(value, list) else (value,):
+            if isinstance(text, str) and (_PROMPT_ECHO.search(text) or prose and _incomplete(text)):
+                raise ValueError
 
 
 def _local(system, user, fields, limits):
@@ -235,14 +318,12 @@ def _local(system, user, fields, limits):
     # The grammar already supplies the keys. Repeating the field dictionary in
     # the text prompt can cause smaller models to copy its prose into the draft.
     system = (
-        "Write a new fictional military readiness drill for a training officer. "
-        "Return plain English JSON. Give it a short descriptive name. "
-        "Name the fictional bases individually. State what the military team must verify. "
-        "Use three different actions. Start each action with a verb and name the item being checked. "
-        "Describe a specific weather change, a supply delay and when access resumes. "
-        "Use one short sentence per update. No numbered lists or repeated instructions. "
-        "Ask the trainee to compare the plans. Never provide results, tactics or real locations. "
-        "Keep each entry short. Respect all quantities in the request."
+        "Write the fictional military readiness drill itself in plain English JSON. "
+        "Use a short noun phrase for the title and invented proper names for the bases. "
+        "State one short, measurable objective for the military handover. Name the item in each action. "
+        "Describe changes in weather, resources and access in one short sentence each. "
+        "Keep all quantities exact. Exclude real locations, operational tactics and simulation results. "
+        "Address participants directly. Specify what to check and which criteria to compare."
         + (" Revise only the requested part of the existing drill." if len(fields) == 1 else "")
         + (
             " Give each location and action a different name."
@@ -390,14 +471,18 @@ def generate(
                     raise ValueError
                 if any(data[field] == _FIELDS[field] for field in fields):
                     raise ValueError
+                if provider == LOCAL and "objective" in data:
+                    data["objective"] = _objective_sentence(data["objective"])
+                if provider == LOCAL and "instructions" in data:
+                    data["instructions"] = re.sub(
+                        r"\s+to (?:ensure|assess)(?=\.(?:\s|$))",
+                        "",
+                        defence_text(data["instructions"]),
+                        flags=re.I,
+                    )
                 merged = current.model_dump() | data if section != "all" else data
                 draft = Draft.model_validate(merged)
-                if any(
-                    (len(draft.places) if key == "places" else getattr(draft, key)) != value
-                    for key, value in limits.items()
-                    if key in fields
-                ):
-                    raise ValueError
+                _check_generated(draft, fields, limits)
                 return draft
             except ValidationError, ValueError, TypeError:
                 if provider == REMOTE or attempt:

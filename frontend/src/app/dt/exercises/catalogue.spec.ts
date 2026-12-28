@@ -7,7 +7,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { ExerciseMenu } from '../../core/exercise-menu';
 import { AuthService } from '../../core/session';
 import { DtExerciseService, Exercise } from '../api';
+import { exerciseDraft } from '../creator/draft.fixture';
 import { directoryEntry, domains, matches, profile, searchTerms } from './catalogue';
+import { ExerciseDashboardComponent } from './dashboard';
 import { ExerciseListPageComponent } from './list';
 
 const collection = [
@@ -27,6 +29,11 @@ const rows = collection.map(([short,name]) => ({
   id:short, generation:short+'-one', name, code:'EX-'+short+'-01', package_version:'1.0.0',
   status:'open', version:1, views:['picture','geography'], clock_xt:'2026-12-25T06:00:00Z',
 } as Exercise));
+
+const authored:Exercise = {
+  ...rows[0]!, id:'created', generation:'fresh', name:exerciseDraft.title, code:'EX-AI-41B7A392',
+  package_version:'1.2.0', brief:{...exerciseDraft,domain:'logistics'},
+};
 
 function screen(assignments: Exercise[],permissions: string[]=[],management=false) {
   const grants=assignments.map(e=>({exercise:e.id,generation:e.generation,permissions}));
@@ -62,6 +69,88 @@ function screen(assignments: Exercise[],permissions: string[]=[],management=fals
 }
 
 describe('authorised exercise catalogue',()=>{
+  it('uses the saved training brief and limits in the directory and guide without borrowing the photo’s package',()=>{
+    const {host,cards,fill,expand,directory}=screen([rows[0]!,authored],
+      ['dt.baseline.create','dt.run.execute','dt.feed.control','dt.update.apply']);
+    expect(host.querySelector('option[value=other]')).toBeNull();
+    fill('select:first-of-type','logistics');
+    for(const text of ['defence readiness','copper bay','rain arrives','load crates','cloudy','finish both deliveries']){
+      fill('input[type=search]',text);
+      expect(cards().map(el=>el.dataset['exercise'])).toEqual([authored.code]);
+    }
+    const card=cards()[0]!;
+    expect(card.dataset['training']).toBe('logistics');
+    expect(card.querySelector('.brief')?.textContent).toContain(exerciseDraft.objective);
+    expect(card.querySelector('.limits')?.textContent).toContain('80 min deadline');
+    expect(card.querySelector('.limits')?.textContent).toContain('4 concurrent staff');
+    expect(card.querySelector('img')?.getAttribute('src')).toBe('/exercise-photos/EX-DEPOT-01.jpg');
+    expect(card.querySelector('a[href*="/geography"]')).toBeTruthy();
+    const guide=expand();
+    for(const text of [exerciseDraft.description,exerciseDraft.instructions,...exerciseDraft.events,
+      ...exerciseDraft.activities,...exerciseDraft.places,'Additional staff','+5 min','+10 min','Prepared updates',
+      '10 minutes','80-minute deadline','before applying the update','paired Monte Carlo']){
+      expect(guide.textContent).toContain(text);
+    }
+    for(const text of ['60-minute horizon','Recovery report','cooling cabinet','seal checks','confirm the decision']){
+      expect(guide.textContent).not.toContain(text);
+    }
+    for(const link of card.querySelectorAll('a')){
+      expect(new URL(link.href).pathname).toMatch(/^\/dt\/exercises\/created\//);
+      expect(new URL(link.href).searchParams.get('generation')).toBe('fresh');
+    }
+    expect(directory).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the authored guide read-only for a viewer and blocks controls for stale grants',()=>{
+    const {expand,session,fixture}=screen([authored]);
+    const guide=expand();
+    session.update(value=>({...value,grants:[{exercise:authored.id,generation:'older',
+      permissions:['dt.feed.control','dt.run.execute','dt.baseline.create','dt.decision.record','dt.update.apply']}]}));
+    fixture.detectChanges();
+    expect(guide.textContent).toContain('Review the planner');
+    expect(guide.textContent).toContain('Inspect completed projections');
+    expect(guide.querySelector('a[href*="controls="]')).toBeNull();
+    expect(guide.textContent).not.toMatch(/choose Start|confirm the decision|varying staff|Capture the current|applying the update/);
+  });
+
+  it('uses the same domain, objective and search index in the dashboard chart and activity list',()=>{
+    const directory=vi.fn(()=>of([rows[0]!,authored]));
+    TestBed.configureTestingModule({providers:[provideHttpClient(),provideRouter([]),
+      {provide:DtExerciseService,useValue:{directory}},
+    ]});
+    const fixture=TestBed.createComponent(ExerciseDashboardComponent);
+    fixture.detectChanges();
+    const host=fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('path[data-domain=logistics][data-count="1"]')).toBeTruthy();
+    expect(host.querySelector('path[data-domain=other]')).toBeNull();
+    fixture.componentInstance.chooseDomain('logistics');
+    fixture.componentInstance.query.set('Cloudy copper');
+    fixture.detectChanges();
+    const shown=host.querySelectorAll('li.activity-row');
+    expect(shown).toHaveLength(1);
+    expect(shown[0]!.textContent).toContain(exerciseDraft.objective);
+    expect(shown[0]!.textContent).toContain('Logistics');
+    expect(shown[0]!.querySelector('.identity a')?.getAttribute('href')).toContain('created/twin?generation=fresh');
+    expect(directory).toHaveBeenCalledOnce();
+  });
+
+  it('keeps verified legacy domains and excludes mismatched, replaced or unverified briefs from search',()=>{
+    for(const domain of ['land','air','maritime','logistics','equipment','multi','emergency'] as const){
+      const item={...authored,brief:{...exerciseDraft,domain},package_version:domain==='emergency'?'1.0.0':'1.1.0'};
+      expect(profile(item).domain).toBe(domain==='multi'?'multi-domain':domain);
+      expect(profile(item).historical).toBe(domain==='emergency');
+    }
+    for(const row of [{...authored,brief_unavailable:true},{...authored,name:'Renamed'}, {...authored,package_version:'2.0.0'},
+      {...authored,code:'../path'},{...authored,brief:null}]){
+      const entry=directoryEntry(row,undefined);
+      expect(entry.brief.illustration).toBe('other');
+      expect(entry.brief.training).toBeUndefined();
+      expect(matches(entry,searchTerms('Copper Bay'),'','')).toBe(false);
+    }
+    const {cards}=screen([{...authored,brief:null,brief_unavailable:true}]);
+    expect(cards()[0]!.textContent).toContain('could not be verified');
+  });
+
   it('shows only assigned domains and keeps equipment training distinct from legacy emergency exercises',()=>{
     const current={...rows[7]!,id:'next',name:'Alder pump readiness',package_version:'1.1.0',generation:'new'};
     const {host,fill,cards,expand}=screen([rows[7]!,current],['dt.baseline.create','dt.feed.control']);

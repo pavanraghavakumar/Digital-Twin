@@ -72,6 +72,7 @@ class DraftPreview(Synthetic):
     code: str
     sha256: str
     token: str
+    max_staff_min: int = Field(gt=0)
     assignments: list[CreatorAssignment]
 
 

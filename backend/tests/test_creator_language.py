@@ -12,6 +12,12 @@ from test_creator_routes import ROOT, call, draft
 
 from aimi.dt.creator import language, vault
 
+LOGISTICS = (
+    "Create a fictional Army logistics readiness exercise at three supply depots with two service teams, "
+    "four trucks and limited supplies. Prepare a handover of winter equipment within 60 minutes. "
+    "Heavy rain delays a vehicle inspection by 10 minutes. Compare supply readiness and staffing."
+)
+
 
 @pytest.fixture(autouse=True)
 def isolated_profile(monkeypatch, tmp_path):
@@ -40,17 +46,151 @@ def test_quantity_constraints_and_missing_model():
         language.generate("A naval supply shortage")
 
 
+def test_distinct_readiness_timings_are_pinned_in_grammar_and_provider_request():
+    limits = language._constraints(LOGISTICS)
+    assert limits == dict(
+        places=3,
+        teams=2,
+        vehicles=4,
+        supplies="limited",
+        domain="logistics",
+        deadline_minutes=60,
+        delay_minutes=10,
+    )
+    fields = ["deadline_minutes", "delay_minutes"]
+    root = language._grammar(fields, limits).splitlines()[0]
+    for field in fields:
+        assert f'{language._literal(field)} space ":" space "{limits[field]}"' in root
+    _, user = language._messages(LOGISTICS, None, "all", fields, limits)
+    assert json.loads(user)["exact_constraints"] == limits
+
+
+@pytest.mark.parametrize(
+    ("description", "expected"),
+    [
+        ("A 10-minute delay before the 60-minute deadline.", dict(delay_minutes=10, deadline_minutes=60)),
+        ("The crew has ten minutes of delay.", dict(delay_minutes=10)),
+        ("A 15-minute inspection delay.", dict(delay_minutes=15)),
+        ("Rain starts in 10 minutes. Finish within 60 minutes.", dict(deadline_minutes=60)),
+        ("A delay of up to 5 minutes.", dict(delay_minutes=5)),
+        ("DELAY: 1 min. Deadline: 180 mins.", dict(delay_minutes=1, deadline_minutes=180)),
+        ("The truck is delayed for 60 minutes.", dict(delay_minutes=60)),
+        ("Delay of 15 min for vehicles. Finish in 80 minutes.", dict(delay_minutes=15, deadline_minutes=80)),
+        ("Finish within 20 minutes. Rain delays inspections.", dict(deadline_minutes=20)),
+        ("Rain delays inspection. Finish within 45 minutes.", dict(deadline_minutes=45)),
+        ("Trials start after 30 minutes.", {}),
+    ],
+)
+def test_timing_cues_are_scoped_to_the_duration(description, expected):
+    assert language._constraints(description) == expected
+
+
+@pytest.mark.parametrize(
+    "description", ["Delay of 0 min", "61-minute delay", "Rain delays checks by 90 mins", "Delay of -5 min"]
+)
+def test_unsupported_delay_never_reaches_a_provider(monkeypatch, description):
+    monkeypatch.setattr(language, "availability", lambda: (True, language.LOCAL))
+    monkeypatch.setattr(vault, "configured", lambda: True)
+    monkeypatch.setattr(language, "_local", lambda *_: pytest.fail("Invalid delay sent to local model"))
+    monkeypatch.setattr(language, "_deepseek", lambda *_: pytest.fail("Invalid delay sent to external model"))
+    for consent in (False, True):
+        with pytest.raises(ValueError, match="delay"):
+            language.generate(f"Army training. {description}", external_consent=consent)
+
+
+@pytest.mark.parametrize("external", [False, True])
+def test_regeneration_checks_only_the_requested_timing(monkeypatch, external):
+    previous = language.Draft.model_validate(dict(draft(), delay_minutes=5))
+    response = {"delay_minutes": 60}
+    monkeypatch.setattr(language, "availability", lambda: (True, language.LOCAL))
+    monkeypatch.setattr(vault, "configured", lambda: True)
+    monkeypatch.setattr(language, "_local", lambda *_: json.dumps(response))
+    monkeypatch.setattr(language, "_deepseek", lambda *_: json.dumps(response))
+    with pytest.raises(ValueError, match="incomplete or invalid"):
+        language.generate(LOGISTICS, previous, "delay_minutes", external_consent=external)
+    response["delay_minutes"] = 10
+    result = language.generate(LOGISTICS, previous, "delay_minutes", external_consent=external)
+    assert result.model_dump() == previous.model_dump() | {"delay_minutes": 10}
+
+
 def test_local_labels_preserve_quantities_without_numbered_instruction_spillover():
     assert language._task_label("Prepare 1: Check 5 pumps") == "Check 5 pumps"
     assert language._task_label("Review the safety kit inspection and handover with the a)") == (
         "Review the safety kit inspection and handover"
     )
     assert language._task_label("Inspect pumps (5 vehicles)") == "Inspect pumps (5 vehicles)"
+    assert language._task_label("Check 4 vehicles within 10") == "Check 4 vehicles"
+    assert language._task_label("Check 4 vehicles within 10 minutes") == "Check 4 vehicles within 10 minutes"
     assert language._event_sentence("Access resumes at 09:30 .") == "Access resumes at 09:30."
     assert language._event_sentence("Rain delays checks 1: Inspect pumps") == "Rain delays checks"
-    for update in ("Cloud moves to.", "Access resumes 2: Visit a civilian shelter"):
+    assert language._event_sentence("Fog rolls in.") == "Fog rolls in."
+    for update in ("Cloud moves to.", "Supplies are fully in.", "Access resumes 2: Visit a civilian shelter"):
         with pytest.raises(ValueError):
             language._event_sentence(update)
+
+
+def test_local_clipped_examples_preserve_complete_event_and_check_discarded_text():
+    event = "The team must verify the number of troops and the use of resources"
+    assert language._event_sentence(event + " (e.") == event + "."
+    complete = "A delivery arrives (5 vehicles)."
+    assert language._event_sentence(complete) == complete
+    for invalid in ("The team (e.", "Supplies arrive (5 vehicles.", event + " (e.g. civilian transport"):
+        with pytest.raises(ValueError):
+            language._event_sentence(invalid)
+
+
+def test_only_clipped_local_objectives_drop_the_secondary_clause(monkeypatch):
+    primary = "To ensure the supply depots and vehicles are ready for winter conditions"
+    clipped = primary + ", and to compare the number of troops and the use"
+    assert len(clipped) == language._OBJECTIVE_LIMIT
+    initial = language.Draft.model_validate(draft())
+    monkeypatch.setattr(language, "availability", lambda: (True, language.LOCAL))
+    replies = iter([clipped])
+    monkeypatch.setattr(language, "_local", lambda *_: json.dumps({"objective": next(replies)}))
+    result = language.generate(LOGISTICS, initial, "objective")
+    assert result.model_dump() == initial.model_dump() | {"objective": primary + "."}
+    for text in (primary + ", and to compare staffing", clipped.replace("the use", "trucks.")):
+        assert language._objective_sentence(text) == text
+    with pytest.raises(ValueError):
+        language._objective_sentence(clipped.replace("troops and", "civilians,"))
+
+
+def test_local_guidance_preserves_complete_infinitives_and_quantities(monkeypatch):
+    initial = language.Draft.model_validate(draft())
+    instructions = "Inspect 4 vehicles to ensure. Compare plans to assess staffing."
+    monkeypatch.setattr(language, "availability", lambda: (True, language.LOCAL))
+    monkeypatch.setattr(language, "_local", lambda *_: json.dumps({"instructions": instructions}))
+    updated = language.generate(LOGISTICS, initial, "instructions")
+    assert updated.instructions == "Inspect 4 vehicles. Compare plans to assess staffing."
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        "Trainee: Compare the plans. Do not provide results, tactics or real locations.",
+        "Check available supplies and ensure that. Compare supply readiness and staffing.",
+    ],
+)
+def test_local_retry_replaces_invalid_instructions_and_preserves_other_fields(monkeypatch, invalid):
+    initial = language.Draft.model_validate(draft())
+    correct = "Review supply levels. Compare staffing for both plans."
+    replies = iter([invalid, correct])
+    monkeypatch.setattr(language, "availability", lambda: (True, language.LOCAL))
+    monkeypatch.setattr(language, "_local", lambda *_: json.dumps({"instructions": next(replies)}))
+    result = language.generate(LOGISTICS, initial, "instructions")
+    assert result.model_dump() == initial.model_dump() | {"instructions": correct}
+
+
+def test_only_generated_prose_is_checked_for_truncation(monkeypatch):
+    initial = language.Draft.model_validate(dict(draft(), instructions="Check the. Compare the tasks."))
+    monkeypatch.setattr(vault, "configured", lambda: True)
+    response = {"events": ["Fog rolls in.", "The supplies are fully in."]}
+    monkeypatch.setattr(language, "_deepseek", lambda *_: json.dumps(response))
+    with pytest.raises(ValueError, match="incomplete or invalid"):
+        language.generate(LOGISTICS, initial, "events", external_consent=True)
+    response["events"][1] = "The supplies arrive."
+    updated = language.generate(LOGISTICS, initial, "events", external_consent=True)
+    assert updated.model_dump() == initial.model_dump() | response
 
 
 def test_repeated_updates_are_not_published_as_distinct_events(monkeypatch):

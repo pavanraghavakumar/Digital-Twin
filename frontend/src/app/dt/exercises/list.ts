@@ -61,7 +61,7 @@ export class ExerciseListPageComponent implements OnInit {
   // Filter the same authorised snapshot used for the header totals and feed badges.
   readonly summary = computed(() => overview(this.records.value() ?? [],
     this.management() ? undefined : id=>this.roles(id)));
-  readonly trainingCount = computed(()=>this.summary().entries.filter(e=>e.brief.training).length);
+  readonly trainingCount = computed(()=>this.summary().entries.filter(e=>e.brief.training && !e.brief.historical).length);
   readonly filters = computed(()=>Object.entries(domains).filter(([id])=>
     id===this.domain() || this.summary().groups.some(group=>group.id===id)));
   readonly visible = computed(() => {

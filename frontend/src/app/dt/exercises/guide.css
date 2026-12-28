@@ -11,7 +11,7 @@
   background:var(--surface); color:var(--ink); box-shadow:-12px 0 48px #00183124; text-align:left;
 }
 .guide-panel::backdrop { background:#041c35a3; }
-.sheet { display:flex; flex-direction:column; height:100%; overflow:auto; overscroll-behavior:contain; }
+.sheet { display:flex; flex-direction:column; height:100%; overflow:auto; overscroll-behavior:contain; overflow-wrap:anywhere; }
 header {
   position:relative; padding:24px var(--padding); color:white;
   background:linear-gradient(115deg,#031e39,#0e4363);
@@ -48,6 +48,8 @@ header p { font-size:15px; color:#e8f5ff; }
 .training-summary span { font-size:13px; font-weight:550; }
 .training-summary strong { font-size:16px; }
 .training-summary p { margin:0; }
+.training-summary summary { cursor:pointer; padding:5px 0; font-weight:650; }
+.training-summary .focus,.activities { margin:6px 0; }
 .training-summary+ol { margin-top:20px; }
 .focus { margin:7px 0 0; padding-left:10px; border-left:3px solid #168378; color:#153d53; }
 li>strong { display:block; line-height:29px; margin-bottom:4px; font-size:16px; }

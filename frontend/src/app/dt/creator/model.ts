@@ -17,7 +17,7 @@ export interface Field {
 export const groups:{title:string;fields:Field[]}[]=[
   {title:'Exercise brief',fields:[
     {key:'title',label:'Exercise title',kind:'text',limit:120},
-    {key:'objective',label:'Objective',kind:'text',limit:150},
+    {key:'objective',label:'Objective',kind:'long',limit:150},
     {key:'description',label:'Scenario description',kind:'long',limit:1200},
     {key:'domain',label:'Environment',kind:'choice',choices:[
       ['land','Land'],['air','Air'],['maritime','Maritime'],['logistics','Logistics'],

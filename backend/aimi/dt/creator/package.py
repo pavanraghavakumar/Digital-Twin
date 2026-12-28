@@ -15,7 +15,7 @@ from hashlib import sha256
 
 from .schema import Draft, StoredBrief
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 GENERATED = re.compile(r"EX-AI-[A-Z0-9]{8}")
 LANDSCAPE = dict(
     land="TRAIL", air="LIFT", maritime="REEF", logistics="DEPOT", equipment="FLOOD", multi="ISLAND"
@@ -279,7 +279,10 @@ def _planning(draft, stations, supply, teams, vehicles):
         completion=[t["code"] for t in templates],
         deadline_xt=_stamp(draft.deadline_minutes),
         max_concurrent_staff=draft.staff_limit,
-        max_staff_min=draft.deadline_minutes * draft.staff_limit,
+        # The three activities run in sequence. Even at full utilisation only
+        # the largest crew can work at once. Reserve staff are a concurrency
+        # ceiling, not hours of work assigned to the plan.
+        max_staff_min=draft.deadline_minutes * surge,
     )
     options = [
         dict(name="Current plan", is_reference=True, plan=standard),

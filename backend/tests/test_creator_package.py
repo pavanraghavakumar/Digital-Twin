@@ -109,6 +109,16 @@ def test_untrusted_draft_never_supplies_protocols_paths_or_invalid_counts(change
         draft(**change)
 
 
+@pytest.mark.parametrize("teams,limit,peak", [(2, 10, 3), (1, 9, 2), (15, 4, 4), (15, 20, 18)])
+def test_effort_follows_the_largest_usable_crew_without_changing_the_staff_ceiling(teams, limit, peak):
+    d = draft(teams=teams, staff_limit=limit, deadline_minutes=60, domain="logistics")
+    doc = unpack(compile_package(d, CODE)).content
+    assert doc["exercise"]["version"] == "1.2.0"
+    assert doc["objectives"][0]["max_concurrent_staff"] == limit
+    assert max(m["staff"] for a in doc["activities"] for m in a["modes"]) == peak
+    assert doc["objectives"][0]["max_staff_min"] == peak * 60
+
+
 def test_edits_recompile_inputs_and_no_path_is_caller_controlled():
     d = draft()
     raw = compile_package(d, CODE)

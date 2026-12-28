@@ -1,15 +1,12 @@
 """One small authorised read for the exercise navigation. Never infer approval from a run."""
 
-import hashlib
-import json
-from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Request
 
-from aimi.core.archives.files import ArchiveError, local_file, package_files
 from aimi.core.http import Strict
 
+from .creator.brief import saved_brief
 from .creator.schema import StoredBrief
 from .picture.common import invalid
 from .simulation.http import view
@@ -39,31 +36,6 @@ class Journey(Meta):
 
 
 Kind = Literal["workspace", "baseline", "option", "version", "run", "comparison", "decision"]
-
-
-def _brief(db, g, result):
-    # The approved instructions belong to this exact package version. No model
-    # request, raw description, roster or provider credential is replayed here.
-    pkg = db.execute(
-        """SELECT p.* FROM dt_package p JOIN dt_exercise e ON e.package_id=p.id
-           WHERE e.id=? AND p.code GLOB 'EX-AI-*'""",
-        (g,),
-    ).fetchone()
-    if not pkg:
-        return
-    try:
-        filename = pkg["id"] + "/exercise.json"
-        root = Path(db.execute("PRAGMA database_list").fetchone()[2]).parent / "content"
-        expected = package_files(db, pkg)[filename]
-        path = local_file(root, filename)
-        if path.is_symlink() or path.stat().st_size > 65536:
-            raise ValueError("Exercise brief unavailable")
-        data = path.read_bytes()
-        if hashlib.sha256(data).hexdigest() != expected:
-            raise ValueError("Exercise evidence changed")
-        result["brief"] = StoredBrief.model_validate(json.loads(data)["creator"])
-    except ArchiveError, OSError, ValueError, KeyError, TypeError:
-        result["brief_unavailable"] = True
 
 
 def progress(db, g, kind, key):
@@ -207,7 +179,7 @@ def journey(
             raise invalid("key", "Select one saved item for this exercise.")
         result = progress(db, g, kind, key)
         if result["available"]:
-            _brief(db, g, result)
+            result.update(saved_brief(db, g))
         return result
 
     return view(request, xid, lookup)

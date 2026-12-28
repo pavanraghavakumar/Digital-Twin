@@ -113,6 +113,7 @@ def test_creator_preview_and_publish_preserve_original_and_restrict_handoff(runt
     original = [tuple(r) for r in db.execute("SELECT id,active_id,code FROM dt_exercise_scope ORDER BY id")]
     body, receipt = prepare(client, db)
     assert len(receipt["sha256"]) == 64
+    assert receipt["max_staff_min"] == 5 * 75
     assert {a["role"] for a in receipt["assignments"]} == {
         "DT_PLANNER",
         "DT_DECISION_OWNER",

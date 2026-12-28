@@ -119,7 +119,9 @@
                       }
                     </div>
                   </div>
-                  <span class="objective">{{item.brief.objective}}</span>
+                  <span class="objective" [class.saved-brief]="item.brief.training?.authored || item.brief.unavailable">
+                    {{item.brief.objective}}
+                  </span>
                   <span class="clock"><app-icon name="clock"/><span class="sr-only">Exercise time </span>
                     <time [attr.datetime]="row.clock_xt" [title]="row.clock_xt">{{row.clock_xt | xt}}</time><span class="mobile-label">UTC</span>
                   </span>

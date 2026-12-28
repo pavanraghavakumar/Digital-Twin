@@ -6,6 +6,8 @@ from pydantic import Field, field_validator
 
 from aimi.core.http import Strict, Synthetic
 
+from .creator.schema import StoredBrief
+
 
 class Pending(Strict):
     id: str
@@ -77,6 +79,8 @@ class PlanningTotals(Strict):
 
 class AssignedExercise(ExerciseStatus):
     planning: PlanningTotals | None = None
+    brief: StoredBrief | None = None
+    brief_unavailable: bool = False
 
 
 class Speed(Strict):

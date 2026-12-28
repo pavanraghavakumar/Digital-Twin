@@ -2,6 +2,8 @@
 
 ### Connected MVP
 
+The [Winter Stores Chrome walkthrough](../docs/test-rounds/winter-stores.md) traces #119–#124 from a locally generated brief to an after-action report. It records the distinct trial and replay counts, the plan trade-off, approval by a separate demo account and the observed variance. The business-record restart check is documented separately from the exercise feed.
+
 The [29 December workflow and recovery record](../docs/test-rounds/queue-review.md) covers replay, human approval, concurrent review, signed evidence handling and disconnected recovery. Historical evaluation and independent release review remain open.
 
 | Capability | Wave 6 integration | Scope and evidence boundary | Wave 7 status |

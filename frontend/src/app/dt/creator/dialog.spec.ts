@@ -12,7 +12,7 @@ const local='Qwen · offline CPU',remote='DeepSeek Flash · external API';
 const team={id:'source',generation:'team-v1',code:'EX-ONE',name:'Existing team'};
 const status={data_origin:'synthetic',provider:local,ready:true,can_save:true,scopes:[team],
   deepseek_available:false,key_management_enabled:false};
-const preview={data_origin:'synthetic',token:'review',sha256:'1'.repeat(64),code:'EX-AI-5A24F207',assignments:[
+const preview={data_origin:'synthetic',token:'review',sha256:'1'.repeat(64),code:'EX-AI-5A24F207',max_staff_min:180,assignments:[
   {username:'planner',role:'DT_PLANNER'},{username:'owner',role:'DT_DECISION_OWNER'},
   {username:'reviewer',role:'DT_REVIEWER'},{username:'feed',role:'INGEST_SERVICE'},
 ]};
@@ -84,6 +84,24 @@ describe('Exercise creator',()=>{
     http.verify();
   });
 
+  it('shows the full objective in a wrapping editor and includes manual edits in validation',()=>{
+    const {fill,field,generate,click,post,http}=screen();
+    fill('#brief',draft.description);
+    generate();
+    const objective=field('#draft-objective');
+    expect(objective.tagName).toBe('TEXTAREA');
+    expect(objective.maxLength).toBe(150);
+    expect(objective.value).toBe(draft.objective);
+    const goal='Check all depot supplies within 60 minutes, with three teams sharing four vehicles and a ten-minute inspection delay.';
+    fill('#draft-objective',goal);
+    fill('#team',team.id);
+    click('Validate exercise');
+    const req=post('validate');
+    expect(req.request.body.draft.objective).toBe(goal);
+    req.flush(preview);
+    http.verify();
+  });
+
   it('requests a single replacement, keeps other edits and supports undo',()=>{
     const {fill,generate,click,post,fixture,field,http}=screen();
     fill('#brief',draft.description);
@@ -110,6 +128,7 @@ describe('Exercise creator',()=>{
     fill('#team',team.id);
     validate();
     expect(host.textContent).toContain('Exercise feed service');
+    expect(host.textContent).toContain('180 staff-minutes');
     expect(button('Save exercise').disabled).toBe(true);
     component.save();
     http.expectNone(url+'/save');

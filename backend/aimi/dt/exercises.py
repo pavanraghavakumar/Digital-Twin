@@ -14,6 +14,7 @@ from aimi.core.permissions import grants
 
 from .access import READ, change, missing, read, seq
 from .contracts import AssignedExercise, ExerciseStatus, ManagementExercise
+from .creator.brief import saved_brief
 from .feed import pending, status
 from .picture import clock_now, freshness_summary
 
@@ -93,6 +94,9 @@ def listing(request, limit, cursor, management):
             items = [details(db, r["active_id"], now, management=management) for r in remaining[:limit]]
             if not management:
                 planning_totals(db, items)
+                for item in items:
+                    if item["code"].startswith("EX-AI-"):
+                        item.update(saved_brief(db, item["generation"]))
             next_cursor = (
                 encode_cursor(permission, user, items[-1]["code"], secret) if len(remaining) > limit else None
             )

@@ -19,6 +19,7 @@ from ..batches.analysis import frequency, stats, summary
 from ..batches.cases import VERSION, materialize, persist, sample
 from ..batches.models import BatchInput
 from ..batches.routes import queue_batch
+from ..creator.brief import saved_brief
 from ..picture.common import checksum, iso
 from ..simulation.engine import ENGINE, simulate
 from ..simulation.http import view, write
@@ -30,6 +31,7 @@ from . import advice
 router = APIRouter(tags=["Automatic analysis"])
 LOG = logging.getLogger(__name__)
 POLICY = "shared-delay-2"
+BRIEF_POLICY = "exercise-delay-1"
 DRAWS = 24
 OUTLOOK_DRAWS = 2000
 MAX_ALTERNATIVES = 8
@@ -167,11 +169,40 @@ def _source(db, g, ref, members):
             state="waiting", message="Run a second plan under the same conditions to compare alternatives."
         )
         return status, []
-    # Include the complete frozen inputs, not ephemeral result identifiers or
-    # the viewing order. Advice has its own identity for model-only upgrades.
-    key = checksum([POLICY, VERSION, DRAWS, OUTLOOK_DRAWS, [r["input_sha256"] for r in selected]])
-    status.update(state="ready", study_key=key, message="These saved plans can be analysed together.")
     return status, selected
+
+
+def _delay(code, minutes):
+    return dict(kind="duration", code=code, unit="min", distribution="uniform", low=0, high=minutes)
+
+
+def _study(db, g, ref, members):
+    """Resolve the policy once so the study key and the sample use the same verified inputs."""
+    status, selected = _source(db, g, ref, members)
+    if not selected:
+        return status, None
+    saved = saved_brief(db, g)
+    if saved.get("brief_unavailable"):
+        status["message"] = (
+            "The saved exercise brief could not be verified. Automatic analysis is unavailable."
+        )
+        return status, None
+    brief = saved.get("brief")
+    # The creator applies its delay to the second activity. The separate 128-case
+    # study also varies headcount. Here each plan retains its saved staffing limits.
+    delay = _delay("ACTION-2", brief.delay_minutes) if brief else None
+    # Keep the original identity for ordinary exercises. Prior automatic results
+    # from generated exercises remain separate from the brief-based study.
+    policy = [BRIEF_POLICY, delay] if delay else POLICY
+    key = checksum([policy, VERSION, DRAWS, OUTLOOK_DRAWS, [r["input_sha256"] for r in selected]])
+    status.update(state="ready", study_key=key, message="These saved plans can be analysed together.")
+    result = _progress(db, g, status)
+    if brief:
+        result["message"] += (
+            f" The study applies the exercise brief’s {brief.delay_minutes}-minute delay limit"
+            f" to {brief.activities[1]} ({delay['code']})."
+        )
+    return result, delay
 
 
 def _batch(db, g, key):
@@ -211,16 +242,13 @@ def _saved(db, g, dataset, versions, key):
     return None
 
 
-def _status(db, g, ref, members):
-    result, chosen = _source(db, g, ref, members)
-    if not chosen:
-        return result
+def _progress(db, g, result):
     key = result["study_key"]
     batch = _batch(db, g, key)
     if not batch:
         return result
     report = summary(db, g, batch["id"])
-    versions = [r["option_version_id"] for r in chosen]
+    versions = result["option_version_ids"]
     require(
         report["option_version_ids"] == versions
         and report["baseline_id"] == result["baseline_id"]
@@ -277,22 +305,18 @@ def _inputs(anchor, versions, dataset):
     )
 
 
-def _sample(db, g, key, actor, stamp, anchor):
-    plan = json.loads(anchor["inputs_json"])["plan"]
-    # A reproducible stress test, not an inferred distribution. Vary the
-    # longest activity of the canonical reference under exactly the same draws.
-    target = max(plan, key=lambda step: (step["duration_min"], step["code"]))
-    minutes = min(1440, max(1, round(target["duration_min"] / 2)))
+def _sample(db, g, key, actor, stamp, anchor, delay):
+    if delay is None:
+        # Ordinary exercises stress the longest activity of the canonical reference.
+        plan = json.loads(anchor["inputs_json"])["plan"]
+        target = max(plan, key=lambda step: (step["duration_min"], step["code"]))
+        delay = _delay(target["code"], min(1440, max(1, round(target["duration_min"] / 2))))
     spec = dict(
         name=_name(key),
         count=DRAWS,
         seed=int(key[:12], 16),
         generator_version=VERSION,
-        ranges=[
-            dict(
-                kind="duration", code=target["code"], unit="min", distribution="uniform", low=0, high=minutes
-            )
-        ],
+        ranges=[delay],
     )
     require(
         not db.execute(
@@ -341,7 +365,7 @@ def _features(workload):
 
 
 def _schedule(db, g, actor, stamp, ref, members, action="start", expected=None):
-    status = _status(db, g, ref, members)
+    status, delay = _study(db, g, ref, members)
     if expected is not None and status.get("study_key") != expected:
         raise Conflict("STUDY_CHANGED", ref)
     if action == "retry_advice":
@@ -355,7 +379,7 @@ def _schedule(db, g, actor, stamp, ref, members, action="start", expected=None):
     versions = [r["option_version_id"] for r in rows]
     submitted = time.monotonic_ns()
     if action == "start":
-        dataset = _sample(db, g, key, actor, stamp, rows[0])
+        dataset = _sample(db, g, key, actor, stamp, rows[0], delay)
         dataset_id = dataset["id"]
         _record(db, g, actor, stamp, "dt.case_set.sampled", dataset_id, scope)
     else:
@@ -402,7 +426,7 @@ def _schedule(db, g, actor, stamp, ref, members, action="start", expected=None):
             model_sha256=advice.MODEL_SHA256,
         ),
     )
-    return _status(db, g, ref, members)
+    return _study(db, g, ref, members)[0]
 
 
 def after_run(db, row, stamp):
@@ -523,7 +547,7 @@ def publish_advice(db, job, output, stamp):
 
 @router.get("/runs/{id}/automatic-study", operation_id="getAutomaticStudy")
 def status(request: Request, xid: str, id: str, members: str = Query("", max_length=1300)) -> AutomaticStudy:
-    return view(request, xid, lambda db, g: _status(db, g, id, members.split(",") if members else []))
+    return view(request, xid, lambda db, g: _study(db, g, id, members.split(",") if members else [])[0])
 
 
 @router.post("/runs/{id}/automatic-study", operation_id="startAutomaticStudy", status_code=202)

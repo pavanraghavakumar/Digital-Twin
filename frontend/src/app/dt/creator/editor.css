@@ -12,6 +12,7 @@ label {font-size:.9rem;font-weight:600}
 input,textarea,select {display:block;font:inherit;font-size:.93rem;color:var(--ink);background:var(--field);
   width:100%;min-width:0;min-height:42px;border:1px solid var(--control);border-radius:7px;padding:8px 10px}
 textarea {resize:vertical;min-height:82px}
+#draft-objective {field-sizing:content;overflow-wrap:anywhere}
 .number span,.item span,.hint,.error {flex:none;color:var(--muted);font-size:.84rem}
 .item span {width:18px;text-align:center;font-weight:600}
 .item+.item {margin-top:8px}

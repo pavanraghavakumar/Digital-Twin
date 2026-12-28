@@ -51,6 +51,7 @@ export class CreatorService {
       timeout(60_000),map((result):Checked=>{
         synthetic(result);
         if(!/^EX-AI-[A-Z0-9]{8}$/.test(result.code) || !text(result.token) || !text(result.sha256)
+          || !Number.isSafeInteger(result.max_staff_min) || result.max_staff_min<=0
           || !Array.isArray(result.assignments) || !result.assignments.length
           || result.assignments.some(a=>!a || !text(a.username) || !text(a.role)))throw new InvalidPayload();
         // One key per reviewed save. Retrying a lost response must return the same exercise.

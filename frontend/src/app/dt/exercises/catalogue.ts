@@ -1,3 +1,4 @@
+import type { StoredBrief } from '../../core/openapi';
 import type { Exercise, Management } from '../api';
 
 export type DirectoryRow = Exercise | Management;
@@ -108,6 +109,7 @@ export interface Training {
   compare:string;
   check:string;
   schedule?:{deadline:number;effort:number};
+  authored?:StoredBrief;
 }
 type TrainingBrief = Omit<Brief,'versions'> & {training:Training};
 
@@ -246,9 +248,34 @@ export interface Profile {
   change?: string;
   training?: Training;
   historical?: boolean;
+  unavailable?: boolean;
 }
 
-export function profile(row: Pick<DirectoryRow, 'code'|'name'|'package_version'>): Profile {
+// Match the creator's terrain to an existing local reference photo. Authored
+// names, codes and free text must never become paths or select a bundled guide.
+const terrain:Record<StoredBrief['domain'], Illustration> = {
+  land:'EX-TRAIL-01', air:'EX-LIFT-01', maritime:'EX-REEF-01', logistics:'EX-DEPOT-01',
+  equipment:'EX-FLOOD-01', multi:'EX-ISLAND-01', emergency:'EX-FLOOD-01',
+};
+
+export function profile(row: Pick<Exercise, 'code'|'name'|'package_version'|'brief'|'brief_unavailable'>): Profile {
+  const authored = row.brief;
+  if (row.brief_unavailable) {
+    return {illustration:'other',domain:'other',unavailable:true,
+      objective:'The saved exercise brief could not be verified. Check the installed package.'};
+  }
+  if (authored && /^EX-AI-[A-Z0-9]{8}$/.test(row.code) && authored.title===row.name &&
+      Object.hasOwn(terrain,authored.domain) && ['1.0.0','1.1.0','1.2.0'].includes(row.package_version)) {
+    return {
+      illustration:terrain[authored.domain], domain:authored.domain==='multi' ? 'multi-domain' : authored.domain,
+      objective:authored.objective, historical:row.package_version==='1.0.0',
+      training:{
+        authored,area:authored.places.join(' · '),inspect:authored.instructions,
+        compare:'Compare Current plan with Additional staff under the same limit of '+authored.staff_limit+' concurrent staff.',
+        check:'Check the completion reports for each activity against the approved projection and the '+authored.deadline_minutes+'-minute deadline.',
+      },
+    };
+  }
   // A replacement or custom import may reuse a code. Do not give operators
   // the original package's objective or event schedule after it changes.
   if (Object.hasOwn(historical, row.code)) {
@@ -273,9 +300,12 @@ export function searchTerms(text: string) {
 export function directoryEntry(row: DirectoryRow, role: string | undefined) {
   const brief = profile(row);
   const training=brief.training;
+  const authored=training?.authored;
   const search = searchTerms([row.code, row.name, domains[brief.domain], row.status, role,
     brief.objective, brief.change, row.package_version,
-    training && 'fictional defence military readiness training',training?.area,training?.inspect,
+    training && !brief.historical ? 'fictional defence military readiness training' : '',training?.area,training?.inspect,
+    authored && 'AI assisted authored',authored?.description,authored?.weather,authored?.supplies,
+    authored?.activities.join(' '),authored?.events.join(' '),
     training?.compare,training?.check,brief.historical?'historical':''].join(' ')).join(' ');
   return {row, role, brief, search};
 }

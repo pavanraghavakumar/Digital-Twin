@@ -1799,6 +1799,21 @@
       "AssignedExercise": {
         "additionalProperties": false,
         "properties": {
+          "brief": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoredBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "brief_unavailable": {
+            "default": false,
+            "title": "Brief Unavailable",
+            "type": "boolean"
+          },
           "clock_state": {
             "enum": [
               "paused",
@@ -5405,6 +5420,11 @@
             "title": "Data Origin",
             "type": "string"
           },
+          "max_staff_min": {
+            "exclusiveMinimum": 0.0,
+            "title": "Max Staff Min",
+            "type": "integer"
+          },
           "sha256": {
             "title": "Sha256",
             "type": "string"
@@ -5418,6 +5438,7 @@
           "code",
           "sha256",
           "token",
+          "max_staff_min",
           "assignments"
         ],
         "title": "DraftPreview",
