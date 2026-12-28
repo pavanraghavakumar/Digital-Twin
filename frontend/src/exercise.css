@@ -35,6 +35,12 @@ html:has(dialog.guide-panel.reserve-scrollbar[open]) { scrollbar-gutter:stable; 
 .authenticated > .page > main:has(app-exercises > .directory-heading, app-exercise-dashboard) {
   padding-block:14px; padding-inline:clamp(12px,1.25vw,20px);
 }
+.authenticated > .page > main:has(app-exercises > .directory-heading) {
+  background:#f4f1eb;
+}
+.authenticated .page app-exercises .intro.directory-heading:has(+ .directory-tools) {
+  margin-bottom:0; border-radius:15px 15px 0 0; padding:16px clamp(14px,1.7cqi,24px);
+}
 .authenticated > .page main app-exercise-dashboard h1::after { content:none; }
 app-exercise-dashboard .verified :is(.stamp,.loading) { margin:0; font-size:13px; color:inherit; }
 app-exercise-dashboard .verified time { color:inherit; font-weight:600; }

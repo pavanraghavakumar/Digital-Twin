@@ -61,10 +61,12 @@
       <button type="button" class="quiet" [disabled]="!filtered()" (click)="clearFilters(); query.focus()">Clear filters</button>
     </div>
     <div class="catalogue-summary">
-      <span role="status" aria-atomic="true">
-        @if(directory && !filtered()){Assigned exercises}
-        @else {Showing {{ visible().length }} of {{rows.length}} {{rows.length === 1 ? 'exercise' : 'exercises'}}}
-      </span>
+      <div class="results-title">
+        @if(directory){ <h2 id="assignment-title">Assigned exercises</h2> }
+        <span role="status" aria-atomic="true" [class.sr-only]="directory && !filtered()">
+          Showing {{visible().length}} of {{rows.length}} {{rows.length === 1 ? 'exercise' : 'exercises'}}
+        </span>
+      </div>
       @if(directory){
         <div class="layout-switch" role="group" aria-label="Exercise layout">
           <button type="button" aria-controls="exercise-results" aria-label="Cards" title="Cards"
@@ -80,6 +82,8 @@
     </div>
   }
   <dl id="exercise-results" class="records exercise-list" [class.directory-cards]="directory"
+    [attr.aria-labelledby]="directory && rows.length ? 'assignment-title' : null"
+    [class.cover-view]="directory && layout()==='cards' && visible().length>1"
     [class.list-view]="directory && layout()==='list'">
     @for (entry of visible(); track entry.row.id) {
       @let row = entry.row;
@@ -91,9 +95,6 @@
           <dt class="exercise-identity">
             <div class="preview-frame">
               <app-exercise-preview [scene]="entry.brief.illustration" [name]="row.name"/>
-              @if(active){
-                <span class="selected-exercise"><app-icon name="checkCircle"/><span>Selected</span></span>
-              }
               @if(manageToggle){
                 <button type="button" class="manage" aria-label="Manage" title="Manage" #manage [cdkMenuTriggerFor]="actions" [cdkMenuPosition]="managementPosition"
                   [disabled]="!!pending() || records.state()!=='ready'">
@@ -113,17 +114,19 @@
               }
             </div>
           </dt>
-          <dd class="brief">
+          <dd class="card-heading">
+            <span class="domain-tag" [attr.data-domain]="entry.brief.domain">
+              <app-icon [name]="domainIcons[entry.brief.domain]"/>{{domains[entry.brief.domain]}}
+            </span>
+            <h3>{{row.name}}</h3>
             <div class="card-meta">
-              <span class="domain-tag" [attr.data-domain]="entry.brief.domain">
-                <app-icon [name]="domainIcons[entry.brief.domain]"/>{{domains[entry.brief.domain]}}
-              </span>
               <span class="exercise-code">{{row.code}}</span>
-              <span class="status" [class.warning]="row.status !== 'open'">{{row.status | label}}</span>
+              @if(active){
+                <span class="selected-exercise"><app-icon name="checkCircle"/>Selected</span>
+              }
             </div>
-            <h2>{{row.name}}</h2>
-            <p>{{entry.brief.objective}}</p>
           </dd>
+          <dd class="brief"><p>{{entry.brief.objective}}</p></dd>
           @if (entry.running || entry.review) {
             <dd class="attention">
               @if(entry.running){<span class="running"><app-icon name="pulse"/>Feed running</span>}
@@ -131,6 +134,7 @@
             </dd>
           }
           <dd class="exercise-facts">
+            <span class="status" [class.warning]="row.status !== 'open'">{{row.status | label}}</span>
             <span class="directory-time"><app-icon name="clock"/><span class="sr-only">Exercise time </span><time [attr.datetime]="row.clock_xt">{{row.clock_xt | xt}} UTC</time></span>
             @if(entry.role){
               <span class="assignment" [title]="entry.role"><app-icon name="user"/>{{entry.role.replaceAll('DT_', '').toLowerCase() | label}}</span>

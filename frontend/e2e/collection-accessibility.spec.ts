@@ -137,6 +137,10 @@ test('Card and list layouts keep every assignment, scoped link, filter and guide
   await openAssignedExercises(page);
   const cards=page.locator('.directory-cards .exercise-row');
   await expect(cards).toHaveCount(10);
+  const heading=page.getByRole('heading',{level:2,name:'Assigned exercises'});
+  const count=page.locator('.catalogue-summary').getByRole('status');
+  await expect(heading).toBeVisible();
+  await expect(cards.getByRole('heading',{level:3})).toHaveCount(10);
   const snapshot=()=>cards.evaluateAll(nodes=>nodes.map(node=>({
     code:node.getAttribute('data-exercise'), selected:node.matches('.current-exercise'),
     targets:Array.from(node.querySelectorAll('a'),link=>link.href),
@@ -158,11 +162,18 @@ test('Card and list layouts keep every assignment, scoped link, filter and guide
       const metrics=await cards.evaluateAll(nodes=>({
         columns:new Set(nodes.map(el=>el.getBoundingClientRect().left)).size,
         overflow:document.documentElement.scrollWidth-innerWidth,
-        clipped:nodes.filter(node=>[node,...node.querySelectorAll('.card-meta,.exercise-facts,.actions,a,button')]
+        clipped:nodes.filter(node=>[node,...node.querySelectorAll('.card-heading,.card-meta,.brief,.attention,.exercise-facts,.actions,a,button')]
           .some(el=>el.clientWidth && el.scrollWidth>el.clientWidth+1)).map(node=>node.getAttribute('data-exercise')),
+        overlaps:nodes.filter(node=>{
+          const regions=Array.from(node.querySelectorAll('.manage,.card-heading,.brief,.attention,.exercise-facts,.card-controls'),
+            el=>el.getBoundingClientRect()).filter(box=>box.width>0 && box.height>0);
+          return regions.some((box,i)=>regions.slice(i+1).some(next=>
+            box.left<next.right && next.left<box.right && box.top<next.bottom && next.top<box.bottom));
+        }).map(node=>node.getAttribute('data-exercise')),
       }));
       expect(metrics.overflow).toBe(0);
       expect(metrics.clipped).toEqual([]);
+      expect(metrics.overlaps,`${mode} at ${width} × ${height}`).toEqual([]);
       if(mode==='List'||width<=480)expect(metrics.columns).toBe(1);
       if(mode==='Cards' && width>=1366)expect(metrics.columns).toBeGreaterThanOrEqual(3);
       if(width===1536||width===390)await captureScreen(page,'library-'+mode.toLowerCase());
@@ -177,12 +188,15 @@ test('Card and list layouts keep every assignment, scoped link, filter and guide
   const domain=page.getByRole('combobox',{name:'Domain',exact:true});
   await domain.selectOption('air');
   await expect(cards).toHaveCount(2);
+  await expect(heading).toBeVisible();
+  await expect(count).toHaveText('Showing 2 of 10 exercises');
   const filtered=await snapshot();
   await button(layout,'List').click();
   await expect(domain).toHaveValue('air');
   expect(await snapshot()).toEqual(filtered);
   await button(page,'Clear filters').click();
   await expect(cards).toHaveCount(10);
+  await expect(count).toHaveText('Showing 10 of 10 exercises');
   await expect(button(layout,'List')).toHaveAttribute('aria-pressed','true');
   expect(await snapshot()).toEqual(initial);
 });
