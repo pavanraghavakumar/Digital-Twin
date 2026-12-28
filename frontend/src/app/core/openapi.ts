@@ -2718,6 +2718,76 @@ export type CreateUser = {
 };
 
 /**
+ * CreatorAssignment
+ */
+export type CreatorAssignment = {
+    /**
+     * Role
+     */
+    role: string;
+    /**
+     * Username
+     */
+    username: string;
+};
+
+/**
+ * CreatorInfo
+ */
+export type CreatorInfo = {
+    /**
+     * Can Save
+     */
+    can_save: boolean;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Deepseek Available
+     */
+    deepseek_available: boolean;
+    /**
+     * Key Management Enabled
+     */
+    key_management_enabled: boolean;
+    /**
+     * Provider
+     */
+    provider: string;
+    /**
+     * Ready
+     */
+    ready: boolean;
+    /**
+     * Scopes
+     */
+    scopes: Array<CreatorScope>;
+};
+
+/**
+ * CreatorScope
+ */
+export type CreatorScope = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
  * Credentials
  */
 export type Credentials = {
@@ -2877,6 +2947,102 @@ export type DecisionReview = {
      * Unlinked Count
      */
     unlinked_count: number;
+};
+
+/**
+ * Draft
+ */
+export type Draft = {
+    /**
+     * Activities
+     */
+    activities: [
+        string,
+        string,
+        string
+    ];
+    /**
+     * Deadline Minutes
+     */
+    deadline_minutes: number;
+    /**
+     * Delay Minutes
+     */
+    delay_minutes: number;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Domain
+     */
+    domain: 'land' | 'air' | 'maritime' | 'logistics' | 'emergency' | 'multi';
+    /**
+     * Events
+     */
+    events: Array<string>;
+    /**
+     * Instructions
+     */
+    instructions: string;
+    /**
+     * Objective
+     */
+    objective: string;
+    /**
+     * Places
+     */
+    places: Array<string>;
+    /**
+     * Staff Limit
+     */
+    staff_limit: number;
+    /**
+     * Supplies
+     */
+    supplies: 'limited' | 'normal' | 'ample';
+    /**
+     * Teams
+     */
+    teams: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Vehicles
+     */
+    vehicles: number;
+    /**
+     * Weather
+     */
+    weather: string;
+};
+
+/**
+ * DraftPreview
+ */
+export type DraftPreview = {
+    /**
+     * Assignments
+     */
+    assignments: Array<CreatorAssignment>;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Sha256
+     */
+    sha256: string;
+    /**
+     * Token
+     */
+    token: string;
 };
 
 /**
@@ -3514,6 +3680,40 @@ export type FullExecution = {
 };
 
 /**
+ * GenerateDraft
+ */
+export type GenerateDraft = {
+    current?: Draft | null;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * External Consent
+     */
+    external_consent?: boolean;
+    /**
+     * Section
+     */
+    section?: string;
+};
+
+/**
+ * GeneratedDraft
+ */
+export type GeneratedDraft = {
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    draft: Draft;
+    /**
+     * Provider
+     */
+    provider: string;
+};
+
+/**
  * Generation
  */
 export type Generation = {
@@ -3964,6 +4164,11 @@ export type Journey = {
      */
     available: boolean;
     baseline?: StepEvidence | null;
+    brief?: Draft | null;
+    /**
+     * Brief Unavailable
+     */
+    brief_unavailable?: boolean;
     /**
      * Comparison Id
      */
@@ -7309,6 +7514,20 @@ export type Projection = {
 };
 
 /**
+ * ProviderSettings
+ */
+export type ProviderSettings = {
+    /**
+     * Action
+     */
+    action: 'save' | 'remove';
+    /**
+     * Api Key
+     */
+    api_key?: null;
+};
+
+/**
  * Rationale
  */
 export type Rationale = {
@@ -8699,6 +8918,63 @@ export type SampleInput = {
 };
 
 /**
+ * SaveDraft
+ */
+export type SaveDraft = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Confirmed
+     */
+    confirmed: boolean;
+    draft: Draft;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Scope Id
+     */
+    scope_id: string;
+    /**
+     * Token
+     */
+    token: string;
+};
+
+/**
+ * SavedExercise
+ */
+export type SavedExercise = {
+    /**
+     * Can Open
+     */
+    can_open: boolean;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
  * ScopeSummary
  */
 export type ScopeSummary = {
@@ -9315,6 +9591,21 @@ export type UserPage = {
      * Total
      */
     total: number;
+};
+
+/**
+ * ValidateDraft
+ */
+export type ValidateDraft = {
+    draft: Draft;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Scope Id
+     */
+    scope_id: string;
 };
 
 /**
@@ -9938,6 +10229,20 @@ export type CredentialsWritable = {
      * Username
      */
     username: string;
+};
+
+/**
+ * ProviderSettings
+ */
+export type ProviderSettingsWritable = {
+    /**
+     * Action
+     */
+    action: 'save' | 'remove';
+    /**
+     * Api Key
+     */
+    api_key?: string | null;
 };
 
 /**
@@ -11479,6 +11784,395 @@ export type ChangePasswordResponses = {
 };
 
 export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
+
+export type GetCreatorData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/dt/creator';
+};
+
+export type GetCreatorErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetCreatorError = GetCreatorErrors[keyof GetCreatorErrors];
+
+export type GetCreatorResponses = {
+    /**
+     * Successful Response
+     */
+    200: CreatorInfo;
+};
+
+export type GetCreatorResponse = GetCreatorResponses[keyof GetCreatorResponses];
+
+export type GenerateExerciseDraftData = {
+    body: GenerateDraft;
+    headers: {
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/dt/creator/generate';
+};
+
+export type GenerateExerciseDraftErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GenerateExerciseDraftError = GenerateExerciseDraftErrors[keyof GenerateExerciseDraftErrors];
+
+export type GenerateExerciseDraftResponses = {
+    /**
+     * Successful Response
+     */
+    200: GeneratedDraft;
+};
+
+export type GenerateExerciseDraftResponse = GenerateExerciseDraftResponses[keyof GenerateExerciseDraftResponses];
+
+export type ConfigureExerciseProviderData = {
+    body: ProviderSettingsWritable;
+    headers: {
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/dt/creator/provider';
+};
+
+export type ConfigureExerciseProviderErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ConfigureExerciseProviderError = ConfigureExerciseProviderErrors[keyof ConfigureExerciseProviderErrors];
+
+export type ConfigureExerciseProviderResponses = {
+    /**
+     * Successful Response
+     */
+    200: CreatorInfo;
+};
+
+export type ConfigureExerciseProviderResponse = ConfigureExerciseProviderResponses[keyof ConfigureExerciseProviderResponses];
+
+export type SaveExerciseDraftData = {
+    body: SaveDraft;
+    headers: {
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/dt/creator/save';
+};
+
+export type SaveExerciseDraftErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type SaveExerciseDraftError = SaveExerciseDraftErrors[keyof SaveExerciseDraftErrors];
+
+export type SaveExerciseDraftResponses = {
+    /**
+     * Successful Response
+     */
+    200: SavedExercise;
+};
+
+export type SaveExerciseDraftResponse = SaveExerciseDraftResponses[keyof SaveExerciseDraftResponses];
+
+export type ValidateExerciseDraftData = {
+    body: ValidateDraft;
+    headers: {
+        /**
+         * Distinct retry key for this operation and payload.
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/dt/creator/validate';
+};
+
+export type ValidateExerciseDraftErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ValidateExerciseDraftError = ValidateExerciseDraftErrors[keyof ValidateExerciseDraftErrors];
+
+export type ValidateExerciseDraftResponses = {
+    /**
+     * Successful Response
+     */
+    200: DraftPreview;
+};
+
+export type ValidateExerciseDraftResponse = ValidateExerciseDraftResponses[keyof ValidateExerciseDraftResponses];
 
 export type ListExercisesData = {
     body?: never;

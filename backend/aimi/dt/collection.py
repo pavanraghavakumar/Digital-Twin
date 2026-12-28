@@ -7,7 +7,8 @@ CODES = tuple(f"EX-{slug}-01" for slug in SLUGS)
 def activity_bindings(db, generation, code, library):
     if code == "EX-NORTH-01":
         return {"INSPECT": "HALL", "EQUIP": "EQUIPMENT", "REPORT": "COORDINATION"}
-    if code not in CODES:
+    generated = code.startswith("EX-AI-")
+    if code not in CODES and not generated:
         return {}
     # Read the registered location in this generation. Never infer it from
     # the order of a proposed plan, or carry one from another exercise.
@@ -20,6 +21,16 @@ def activity_bindings(db, generation, code, library):
             (generation,),
         )
     )
+    if generated:
+        # Generated actions also require supplies and roster members. Bind only
+        # the action's own registered station, independent of sorted resource IDs.
+        return {
+            key: locations[ref]
+            for n in range(1, 4)
+            if (key := f"ACTION-{n}") in library
+            for ref in library[key]["required_refs"]
+            if ref.endswith(f"-0{n}") and locations.get(ref) == f"{ref[:-3]}-L{n}"
+        }
     return {
         key: locations[refs[0]]
         for key, template in library.items()

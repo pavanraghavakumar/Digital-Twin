@@ -39,6 +39,11 @@ POLICY = {
     "POST /api/v1/auth/logout": "signed in",
     "GET /api/v1/internal/feed/heartbeat": SERVICE,
     "GET /api/v1/admin/users": ADMIN,
+    "GET /api/v1/dt/creator": ADMIN,
+    "POST /api/v1/dt/creator/provider": ADMIN,
+    "POST /api/v1/dt/creator/generate": ADMIN,
+    "POST /api/v1/dt/creator/validate": ADMIN,
+    "POST /api/v1/dt/creator/save": ADMIN,
     "POST /api/v1/admin/users": ADMIN,
     "PATCH /api/v1/admin/users/{id}": ADMIN,
     "POST /api/v1/admin/users/{id}/role-assignments": ADMIN,
@@ -499,6 +504,37 @@ def test_all_operations(tmp_path, role):
             allowed = POLICY[operation] == role
             return call(operation, expected=code if allowed else 403 if signed else 401, **kw)
 
+        protected("GET /api/v1/dt/creator")
+        protected("POST /api/v1/dt/creator/provider", 403, body={"action": "save"})
+        protected(
+            "POST /api/v1/dt/creator/generate",
+            422,
+            body={"description": "A readiness drill", "section": "missing"},
+        )
+        intent = dict(
+            title="Community exercise",
+            domain="land",
+            objective="Deliver before the deadline",
+            description="Synthetic medical deliveries",
+            places=["Hilltop"],
+            teams=3,
+            vehicles=2,
+            supplies="normal",
+            weather="Fog",
+            events=["Storm", "Clear skies"],
+            activities=["Prepare", "Move", "Report"],
+            deadline_minutes=40,
+            staff_limit=5,
+            delay_minutes=7,
+            instructions="Compare saved projections.",
+        )
+        draft = dict(draft=intent, scope_id="scope", generation="gen")
+        protected("POST /api/v1/dt/creator/validate", 422, body=draft)
+        protected(
+            "POST /api/v1/dt/creator/save",
+            422,
+            body=dict(draft, code="EX-AI-AAAAAAAA", token="invalid", confirmed=False),
+        )
         users = protected("GET /api/v1/admin/users")
         if role == ADMIN:
             assert {s["id"] for s in users.json()["scopes"]} == {"scope", foreign}

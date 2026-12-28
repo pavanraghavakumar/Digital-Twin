@@ -35,6 +35,7 @@ from aimi.dt import (
     storyboard,
     stream,
 )
+from aimi.dt.creator import routes as creator
 from aimi.dt.decisions import routes as decisions
 from aimi.dt.fixture.router import router as fixture
 from aimi.dt.information.connections import information_lifespan
@@ -173,6 +174,7 @@ def create_app(
     for domain in (
         adversary,
         batches,
+        creator,
         decisions,
         exercises,
         feed,

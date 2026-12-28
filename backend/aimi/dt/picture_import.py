@@ -376,6 +376,10 @@ def install(db, generation, content, *, actor, now):
             _north(content)
         _register(db, generation, content)
         _plans(db, generation, content, actor, now)
+        if content["exercise"]["code"].startswith("EX-AI-") and "creator" in content["exercise"]:
+            from .creator.package import install_uncertainty
+
+            install_uncertainty(db, generation, content["exercise"], actor, now)
         project(db, generation)
         start = instant(content["exercise"]["clock_xt"])
         for i in range(0, len(content["reports"]), 1000):
