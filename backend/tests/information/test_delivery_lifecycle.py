@@ -187,6 +187,23 @@ def test_background_notification_registration_delivery_timeout_and_teardown():
 
 
 @pytest.mark.skipif(sqlite3.threadsafety != 3, reason="Serialized SQLite only")
+def test_identity_pool_reuses_three_overlapping_leases_and_discards_overflow(tmp_path):
+    path = tmp_path / "identity.sqlite"
+    path.touch()
+    with closing(StoreConnections(path, idle_limit=3)) as pool:
+        with pool.borrow() as a, pool.borrow() as b, pool.borrow() as c, pool.borrow() as d:
+            assert len({a, b, c, d}) == 4
+        with pytest.raises(sqlite3.ProgrammingError):
+            a.execute("SELECT 1")
+        with pool.borrow() as first, pool.borrow() as second, pool.borrow() as third:
+            assert {first, second, third} == {b, c, d}
+            assert all(not conn.in_transaction for conn in (first, second, third))
+    for conn in (b, c, d):
+        with pytest.raises(sqlite3.ProgrammingError):
+            conn.execute("SELECT 1")
+
+
+@pytest.mark.skipif(sqlite3.threadsafety != 3, reason="Serialized SQLite only")
 def test_exclusive_leases_are_bounded_and_rollback_on_release(tmp_path):
     path = tmp_path / "temporary.sqlite"
     path.touch()

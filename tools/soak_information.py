@@ -11,6 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, closing
 from datetime import UTC, datetime
 from hashlib import sha256
+from heapq import nlargest
+from operator import itemgetter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -26,6 +28,9 @@ from aimi.dt.information.connections import path_for
 WIDTH = 25
 POPULATION = 10000
 FIELDS = ("seq", "native_id", "id", "record_id")
+PHASES = ("intake", "processing", "persistence")
+DETAILS = ("admission", "guard", "session")
+EXAMPLES_PER_METRIC = 16
 
 
 def receipt_hash(items):
@@ -67,14 +72,110 @@ def verify_receipts(db, generation, expected):
 
 def resources(home):
     rss = 0
+    cpu = 0.0
     for proc in psutil.Process().children(recursive=True):
         try:
-            rss += proc.memory_info().rss
+            with proc.oneshot():
+                times = proc.cpu_times()
+                rss += proc.memory_info().rss
+                cpu += times.user + times.system
         except psutil.NoSuchProcess:
             continue
-    if shutil.disk_usage(home).free < 1024**3 or psutil.virtual_memory().available < 220 * 1024**2:
+    available = psutil.virtual_memory().available
+    if shutil.disk_usage(home).free < 1024**3 or available < 220 * 1024**2:
         raise RuntimeError("Insufficient headroom for a safe soak")
-    return dict(rss=rss, store=sum(p.stat().st_size for p in home.glob("*.sqlite*")))
+    return dict(
+        rss=rss,
+        store=sum(p.stat().st_size for p in home.glob("*.sqlite*")),
+        service_cpu_seconds=cpu,
+        available_memory_bytes=available,
+    )
+
+
+def cycle_request(started, actor, route, *args, **kwargs):
+    """Time each worker independently. Waiting for futures in submission order hides overlap."""
+    began = time.perf_counter()
+    result, timing = timed(actor, route, *args, **kwargs)
+    ended = time.perf_counter()
+    # Never copy arbitrary Server-Timing fields, request headers or receipt details into the log.
+    sample = dict(
+        start_ms=(began - started) * 1000,
+        finish_ms=(ended - started) * 1000,
+        http_ms=timing["http"],
+        retries=timing["retries"],
+    )
+    if route == "reports":
+        sample.update({f"{k}_ms": timing[k] for k in PHASES})
+        sample.update({f"{k}_ms": timing[k] for k in DETAILS if k in timing})
+        # Admission and guard are nested. Only session extends the three original phases.
+        # The remainder includes any previous attempts, retry sleeps and response transfer.
+        if "session" in timing:
+            sample["outside_phases_ms"] = timing["http"] - sum(timing[k] for k in (*PHASES, "session"))
+    return result, sample
+
+
+def cycle_sample(second, target, started, finished, previous_end, resource_ms, writes, read):
+    """Separate prior unfinished work from a delayed start and the current cycle's work."""
+    return dict(
+        second=second,
+        cycle_s=finished - target,
+        start_lag_s=started - target,
+        previous_overrun_s=max(0, previous_end - target),
+        dispatch_delay_s=started - max(previous_end, target),
+        active_s=finished - started,
+        resource_ms=resource_ms,
+        writes=writes,
+        read=read,
+    )
+
+
+def paced_metrics(cycles):
+    # Keep the original schedule-relative one-second deadline, including every catch-up cycle.
+    late = [c for c in cycles if c["cycle_s"] > 1]
+    runs = longest = streak = 0
+    for cycle in cycles:
+        if cycle["cycle_s"] > 1:
+            runs += streak == 0
+            streak += 1
+            longest = max(longest, streak)
+        else:
+            streak = 0
+    # A backlog can make dozens of fast cycles late. Retain the slow work and dispatch delays
+    # independently so the event that started a backlog cannot be crowded out by its tail.
+    examples = {
+        c["second"]: c
+        for field in ("active_s", "dispatch_delay_s", "cycle_s")
+        for c in nlargest(EXAMPLES_PER_METRIC, cycles, key=itemgetter(field))
+    }
+    writes = [w for c in cycles for w in c["writes"]]
+    details = {}
+    for field in (*DETAILS, "outside_phases"):
+        key = f"{field}_ms"
+        values = [w[key] for w in writes if key in w]
+        if values:
+            details[field] = percentiles(values)
+    return dict(
+        late_cycles=len(late),
+        cycle_s=percentiles([c["cycle_s"] for c in cycles]),
+        retries=sum(w["retries"] for w in writes),
+        read_ms=percentiles([c["read"]["http_ms"] for c in cycles]),
+        write_ms={k: percentiles([w[f"{k}_ms"] for w in writes]) for k in (*PHASES, "http")},
+        pacing=dict(
+            start_lag_s=percentiles([c["start_lag_s"] for c in cycles]),
+            dispatch_delay_s=percentiles([c["dispatch_delay_s"] for c in cycles]),
+            active_s=percentiles([c["active_s"] for c in cycles]),
+            late_with_active_at_most_1s=sum(c["active_s"] <= 1 for c in late),
+            started_after_deadline=sum(c["start_lag_s"] > 1 for c in cycles),
+            late_runs=runs,
+            longest_late_run=longest,
+            write_detail_ms=details,
+            phases="Admission is part of intake. Guard is part of processing. "
+            "Outside phases is HTTP minus intake, processing, persistence and session, including any retries.",
+            selection=f"Top {EXAMPLES_PER_METRIC} each by active_s, dispatch_delay_s and cycle_s. "
+            "Request offsets start at cycle wake. Writes are in submission order.",
+            examples=[examples[i] for i in sorted(examples)],
+        ),
+    )
 
 
 def run(home, seconds, out):
@@ -96,6 +197,11 @@ def run(home, seconds, out):
             for p in [
                 Path(__file__).resolve(),
                 ROOT / "tools/scale_information.py",
+                ROOT / "backend/aimi/core/auth/session.py",
+                ROOT / "backend/aimi/core/db/connection.py",
+                ROOT / "backend/aimi/core/http/middleware.py",
+                ROOT / "backend/aimi/dt/access.py",
+                ROOT / "backend/aimi/dt/information/schema.sql",
                 *sorted((ROOT / "backend/aimi/dt/information").glob("*.py")),
             ]
         },
@@ -107,10 +213,10 @@ def run(home, seconds, out):
     def launch():
         return start(home, DEFAULT_WEB, port, 180) + "/api/v1/"
 
+    expected, cycles = [], []
     try:
         base = launch()
         keys = json.loads((home / "credentials.json").read_bytes())
-        expected, reads, writes, durations = [], [], [], []
         with ExitStack() as stack, ThreadPoolExecutor(max_workers=3) as pool:
             first = Actor(stack, base, "demo-planner", keys["demo-planner"], True)
             password = first.password
@@ -124,11 +230,15 @@ def run(home, seconds, out):
             )[0]
             sources = [(first, operator["id"]), (second, business["id"])]
             generation = first.north["generation"]
-            begin = time.perf_counter()
+            previous_end = begin = time.perf_counter()
             for i in range(seconds):
-                time.sleep(max(0, begin + i - time.perf_counter()))
+                target = begin + i
+                time.sleep(max(0, target - time.perf_counter()))
+                started = time.perf_counter()
+                resource_ms = 0
                 if i % 30 == 0:
-                    log["resources"].append(dict(second=i, **resources(home)))
+                    log["resources"].append(dict(second=i, elapsed_s=started - begin, **resources(home)))
+                    resource_ms = (time.perf_counter() - started) * 1000
                 pending = []
                 for lane, (actor, sid) in enumerate(sources):
                     items = rows(sid, (i * WIDTH) % POPULATION, WIDTH, f"S{lane}-{i}")
@@ -136,9 +246,12 @@ def run(home, seconds, out):
                         for item in items[::2]:
                             item["values"]["status"] = "unknown"
                     body, key = dict(reports=items), str(uuid4())
-                    future = pool.submit(timed, actor, "reports", body, 1, retries=3, retry_key=key)
+                    future = pool.submit(
+                        cycle_request, started, actor, "reports", body, 1, retries=3, retry_key=key
+                    )
                     pending.append((sid, future, body, key))
-                sample = pool.submit(timed, reader, "snapshot?limit=25")
+                sample = pool.submit(cycle_request, started, reader, "snapshot?limit=25")
+                writes = []
                 for sid, future, body, key in pending:
                     result, timing = future.result()
                     assert result["accepted"] == len(result["items"]) == WIDTH
@@ -151,8 +264,11 @@ def run(home, seconds, out):
                         first_batch = body, key, result
                 page, timing = sample.result()
                 assert page["total"] == sum(page["counts"].values()) and len(page["items"]) <= 25
-                reads.append(timing["http"])
-                durations.append(time.perf_counter() - (begin + i))
+                finished = time.perf_counter()
+                cycles.append(
+                    cycle_sample(i, target, started, finished, previous_end, resource_ms, writes, timing)
+                )
+                previous_end = finished
                 if (i + 1) % 60 == 0:
                     log.update(completed_seconds=i + 1, acknowledgements=len(expected) * WIDTH)
                     save()
@@ -163,18 +279,14 @@ def run(home, seconds, out):
             assert before["seq"] == 2 + len(expected) * WIDTH
             assert before["total"] == min(POPULATION, seconds * WIDTH)
             assert before["conflicts"] == min(seconds, POPULATION // WIDTH) * len(range(0, WIDTH, 2))
-            log["resources"].append(dict(second=seconds, **resources(home)))
+            log["resources"].append(
+                dict(second=seconds, elapsed_s=time.perf_counter() - begin, **resources(home))
+            )
             log.update(
+                **paced_metrics(cycles),
+                completed_seconds=len(cycles),
                 elapsed_s=elapsed,
                 acknowledgements=len(expected) * WIDTH,
-                late_cycles=sum(t > 1 for t in durations),
-                cycle_s=percentiles(durations),
-                retries=sum(w["retries"] for w in writes),
-                read_ms=percentiles(reads),
-                write_ms={
-                    k: percentiles([w[k] for w in writes])
-                    for k in ("intake", "processing", "persistence", "http")
-                },
                 records=before["total"],
                 conflicts=before["conflicts"],
                 seq=before["seq"],
@@ -210,6 +322,11 @@ def run(home, seconds, out):
             )
     finally:
         stop(home)
+        if cycles and "pacing" not in log:
+            # Leave diagnostics for completed cycles on interruption without recording the failed request.
+            log.update(
+                **paced_metrics(cycles), completed_seconds=len(cycles), acknowledgements=len(expected) * WIDTH
+            )
         save()
 
 

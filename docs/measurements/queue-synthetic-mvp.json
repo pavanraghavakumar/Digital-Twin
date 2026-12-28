@@ -1,0 +1,51 @@
+{
+  "independent_validation": false,
+  "observation_counts": {
+    "conflicted": 2263,
+    "delayed_receipt": 8734,
+    "expired_on_receipt": 235,
+    "expires_at_capture": 587,
+    "known_available": 7112,
+    "known_limited": 1811,
+    "known_unavailable": 1686,
+    "unknown": 1764,
+    "unreported": 785
+  },
+  "origin": "synthetic_qa",
+  "paired_cases": 1200,
+  "pairs_with_distinct_actions": 345,
+  "release": "hold",
+  "scope": "Fictional queue software checks only. No observed labels or historical accuracy.",
+  "seed": 10911804,
+  "validation_status": "Unvalidated",
+  "versions": {
+    "1.0.0": {
+      "actions": {
+        "idle": 4064,
+        "submit_one": 8592,
+        "submit_pair": 11396,
+        "wait": 5066
+      },
+      "engine": "contention-tree-1",
+      "input_result_pairs_sha256": "a45b660b43db78ffb27b896846bcd08ac7ffbec6aa9c11681d046ffe9bb5c0a5",
+      "matching_replays": 1200,
+      "model_sha256": "92c255c428db17be8bfd98595be7b58d64f246736a7c3949ee2e2b643fbad1f0",
+      "steps": 29118,
+      "worker_runs": 1200
+    },
+    "1.1.0": {
+      "actions": {
+        "idle": 4042,
+        "submit_one": 12833,
+        "submit_pair": 7177,
+        "wait": 5066
+      },
+      "engine": "contention-tree-1",
+      "input_result_pairs_sha256": "f61e3c1bde6a54fb71ac28d9c843a39ee4f5097fe0df2447584c248c34167227",
+      "matching_replays": 1200,
+      "model_sha256": "582e43b4baca73988d03813d3731950b8f45a6b350bee1e4efa31b2562f5ef19",
+      "steps": 29118,
+      "worker_runs": 1200
+    }
+  }
+}

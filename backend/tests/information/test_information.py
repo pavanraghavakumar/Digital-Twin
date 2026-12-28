@@ -71,6 +71,30 @@ def evidence(d, rid, seq=None):
     return call(d, "/records/" + rid + "/evidence" + ("?as_of_seq=" + str(seq) if seq is not None else ""))
 
 
+def test_timing_cuts_cover_one_durable_publication_only(demo):
+    d = demo
+    source = register(d, "TIMING")
+    route = "dt/exercises/" + d.north["id"] + "/information/reports"
+    headers = {"X-Generation": d.north["generation"], "Idempotency-Key": str(uuid4()), "If-Match": '"1"'}
+    body = {"reports": [receipt(d, source, "timed-report")]}
+    fresh = d.http.post(route, json=body, headers=headers)
+    assert fresh.status_code == 200
+    times = {
+        k: float(v)
+        for part in fresh.headers["Server-Timing"].split(", ")
+        for k, v in [part.split(";dur=")]
+    }
+    assert 0 <= times["admission"] <= times["intake"]
+    assert 0 <= times["guard"] <= times["processing"]
+    assert times["persistence"] >= 0 and times["session"] >= 0
+    assert float(fresh.headers["X-Committed-At-Ms"]) > 0
+    replay = d.http.post(route, json=body, headers=headers)
+    assert replay.status_code == 200 and replay.json() == fresh.json()
+    assert "Server-Timing" not in replay.headers and "X-Committed-At-Ms" not in replay.headers
+    rejected = d.http.post(route, json={"reports": []}, headers=headers)
+    assert rejected.status_code == 422 and "Server-Timing" not in rejected.headers
+
+
 def test_reconciliation_evidence_resolution_and_replay(demo):
     d = demo
     north = d.call("/summary")

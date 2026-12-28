@@ -96,26 +96,28 @@ def session(db: sqlite3.Connection, request: Request, *, first_use=False, touch=
     now = request.app.state.now()
     key = digest(request.cookies.get(SESSION, ""))
     row = db.execute(
-        """SELECT s.*,u.username,u.display_name,u.must_change_password,u.version
+        """SELECT s.*,u.username,u.display_name,u.must_change_password,u.version,u.locked_until_at
            FROM core_session s JOIN core_user u ON s.user_id=u.id
-           WHERE s.token_hash=? AND s.revoked_at IS NULL AND u.status='active'
-             AND COALESCE(u.locked_until_at,0)<=?""",
-        (key, now),
+           WHERE s.token_hash=? AND s.revoked_at IS NULL AND u.status='active'""",
+        (key,),
     ).fetchone()
     if not row or not request.cookies.get(SESSION):
         raise Problem(401, "SESSION_EXPIRED", "Sign in to continue.")
+    locked = (row["locked_until_at"] or 0) > now
     if (
-        row["expires_at"] <= now
+        locked
+        or row["expires_at"] <= now
         or row["last_seen_at"] <= now - IDLE_MS
         or row["created_at"] <= now - ABSOLUTE_MS
     ):
-        # The caller's transaction will roll back. Persist a confirmed expiry with the
-        # rejection, rechecking the exact deadlines in case another request just refreshed.
+        # The caller's transaction will roll back. Persist expiry with the rejection.
+        # Recheck deadlines after concurrent refreshes. A lock observed by this session
+        # ends it even if the account unlocks before the rejection is recorded.
         def expire(connection):
             connection.execute(
                 """UPDATE core_session SET revoked_at=? WHERE token_hash=? AND revoked_at IS NULL
-                   AND (expires_at<=? OR last_seen_at<=? OR created_at<=?)""",
-                (now, key, now, now - IDLE_MS, now - ABSOLUTE_MS),
+                   AND (? OR expires_at<=? OR last_seen_at<=? OR created_at<=?)""",
+                (now, key, locked, now, now - IDLE_MS, now - ABSOLUTE_MS),
             )
 
         request.state.on_rejection = expire

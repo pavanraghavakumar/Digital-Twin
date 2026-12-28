@@ -12,7 +12,7 @@ from statistics import fmean, stdev
 from ..picture.common import checksum
 from ..simulation.engine import MINUTE, _nominal, simulate
 
-VERSION = "schedule-logit-2"
+VERSION = "schedule-logit-3"
 SEED = 693310
 METRIC = "Held-out Brier loss, lower is better"
 CRITERION = "Accept for synthetic ranking only when held-out Brier loss is below the training-rate baseline."
@@ -27,11 +27,47 @@ FEATURES = (
     "horizon_slack",
     "sequential_share",
     "tightest_margin",
+    "delay_buffer",
 )
 
 
 def _normal(value):
     return max(-2.0, min(2.0, value))
+
+
+def _delay_buffer(steps, conditions, available, bounds, peak, limit, blocked, effort):
+    """Spare minutes per task on the declared schedule, before any hidden delays."""
+    if blocked:
+        return -2.0
+    if peak > limit:
+        # Only the starts and finishes are used. Apply the case once, using the
+        # same queue discipline as the planner. Never use a realised outcome.
+        projection = simulate(
+            dict(
+                plan=list(steps.values()),
+                conditions=dict(conditions, max_concurrent_staff=limit, changes=[]),
+                availability=available,
+            )
+        )
+        bounds = {
+            row["activity_code"]: (row["start_xt"], row["end_xt"])
+            for row in projection["activities"]
+        }
+    budget = conditions["max_staff_min"]
+    spare = (budget - effort) / sum(a["staff"] for a in steps.values()) if budget is not None else math.inf
+    if any(end is None or end > conditions["horizon_xt"] for _, end in bounds.values()):
+        return -2.0
+    # Count consecutive work slots, including a task waiting for staff to
+    # finish other work. Parallel tasks sharing a slot count only once.
+    depth_at_end = {}
+    for code, (begin, end) in sorted(bounds.items(), key=lambda item: item[1]):
+        depth = depth_at_end.get(begin, 0) + 1
+        depth_at_end[end] = max(depth_at_end.get(end, 0), depth)
+        cutoff = conditions["horizon_xt"]
+        if code in conditions["completion"]:
+            cutoff = min(cutoff, conditions["deadline_xt"])
+        spare = min(spare, (cutoff - end) / (MINUTE * depth))
+    return _normal(spare - 1.5)
 
 
 def features(plan, conditions, available, changes=()):
@@ -93,6 +129,7 @@ def features(plan, conditions, available, changes=()):
         _normal((conditions["horizon_xt"] - finish) / (finish - start)),
         sum(bool(a["predecessors"]) for a in plan) / len(plan),
         _normal(margin),
+        _delay_buffer(steps, conditions, available, bounds, peak, limit, blocked, effort),
     ]
 
 
@@ -200,7 +237,14 @@ def fitted():
         seed=SEED,
         data_sha256=checksum(rows),
         target="Meeting the objective under unobserved synthetic task delays of 0 to 4 minutes.",
-        preprocessing="Input-only dependency schedule. Scale each margin by nominal need and clip to ±2. Tightest margin uses required activities and their ancestors by the deadline, all activities by the horizon, available staff-minutes at both cutoffs and the total effort budget. Binary unavailable flag and share with predecessors. Average per-case logits and scores separately.",
+        preprocessing=(
+            "Scale each margin by nominal need and clip to ±2. Tightest margin covers the deadline, "
+            "horizon, staff capacity, total effort and shared prerequisites. Delay buffer estimates "
+            "extra minutes per task after staffing waits. Take the smaller of time left per consecutive "
+            "work slot and effort left per assigned worker across tasks, subtract 1.5 minutes and clip "
+            "to ±2. Blocked or unfinished work takes the floor. Availability and the share of tasks "
+            "with predecessors are separate inputs. Average per-case logits and scores separately."
+        ),
         training_groups=train_ids,
         held_out_groups=held_ids,
         coefficients=dict(zip(FEATURES, weights, strict=True)),

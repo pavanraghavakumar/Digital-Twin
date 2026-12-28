@@ -19,10 +19,11 @@ def path_for(main_path):
 
 
 class StoreConnections:
-    """At most two idle handles per application. A lease has exactly one borrower."""
+    """A bounded idle pool. A lease has exactly one borrower."""
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, *, idle_limit=2):
         self.path = path
+        self.idle_limit = idle_limit
         self.lock = Lock()
         self.idle = []
         self.closed = False
@@ -52,7 +53,7 @@ class StoreConnections:
             # state, including an expired session, can reach the next borrower.
             if not db.in_transaction and key[1]:
                 with self.lock:
-                    if not self.closed and len(self.idle) < 2:
+                    if not self.closed and len(self.idle) < self.idle_limit:
                         self.idle.append((key, db))
                         db = None
         finally:
@@ -187,7 +188,9 @@ async def information_lifespan(app):
         yield {}
         return
     with (
-        closing(StoreConnections(app.state.db_path)) as pool,
+        # Two submitting sessions can hold identity leases while a reviewer
+        # reads. Reuse all three handles, never their grants or transactions.
+        closing(StoreConnections(app.state.db_path, idle_limit=3)) as pool,
         closing(JournalConnections(path_for(app.state.db_path))) as journal,
         closing(StreamReaders()) as readers,
     ):

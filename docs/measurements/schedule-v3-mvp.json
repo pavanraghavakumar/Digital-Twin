@@ -1,0 +1,1494 @@
+{
+  "measured_utc": "2026-12-28T12:34:18.469836+00:00",
+  "model": {
+    "name": "Local logistic schedule model",
+    "version": "schedule-logit-3",
+    "seed": 693310,
+    "data_sha256": "f64d45ab0e05bd61f2954f4db83548c91f0ada72fcd621a51ce47adc9f2729f7",
+    "target": "Meeting the objective under unobserved synthetic task delays of 0 to 4 minutes.",
+    "preprocessing": "Scale each margin by nominal need and clip to \u00b12. Tightest margin covers the deadline, horizon, staff capacity, total effort and shared prerequisites. Delay buffer estimates extra minutes per task after staffing waits. Take the smaller of time left per consecutive work slot and effort left per assigned worker across tasks, subtract 1.5 minutes and clip to \u00b12. Blocked or unfinished work takes the floor. Availability and the share of tasks with predecessors are separate inputs. Average per-case logits and scores separately.",
+    "training_groups": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      7,
+      8,
+      9,
+      11,
+      12,
+      13,
+      14,
+      16,
+      17,
+      18,
+      19,
+      21,
+      22,
+      23,
+      24,
+      26,
+      27,
+      28,
+      29,
+      31,
+      32,
+      33,
+      34,
+      36,
+      37,
+      38,
+      39,
+      41,
+      42,
+      43,
+      44,
+      46,
+      47,
+      48,
+      49,
+      51,
+      52,
+      53,
+      54,
+      56,
+      57,
+      58,
+      59,
+      61,
+      62,
+      63,
+      64,
+      66,
+      67,
+      68,
+      69,
+      71,
+      72,
+      73,
+      74,
+      76,
+      77,
+      78,
+      79,
+      81,
+      82,
+      83,
+      84,
+      86,
+      87,
+      88,
+      89,
+      91,
+      92,
+      93,
+      94,
+      96,
+      97,
+      98,
+      99,
+      101,
+      102,
+      103,
+      104,
+      106,
+      107,
+      108,
+      109,
+      111,
+      112,
+      113,
+      114,
+      116,
+      117,
+      118,
+      119,
+      121,
+      122,
+      123,
+      124,
+      126,
+      127,
+      128,
+      129,
+      131,
+      132,
+      133,
+      134,
+      136,
+      137,
+      138,
+      139,
+      141,
+      142,
+      143,
+      144,
+      146,
+      147,
+      148,
+      149,
+      151,
+      152,
+      153,
+      154,
+      156,
+      157,
+      158,
+      159,
+      161,
+      162,
+      163,
+      164,
+      166,
+      167,
+      168,
+      169,
+      171,
+      172,
+      173,
+      174,
+      176,
+      177,
+      178,
+      179,
+      181,
+      182,
+      183,
+      184,
+      186,
+      187,
+      188,
+      189,
+      191,
+      192,
+      193,
+      194,
+      196,
+      197,
+      198,
+      199,
+      201,
+      202,
+      203,
+      204,
+      206,
+      207,
+      208,
+      209,
+      211,
+      212,
+      213,
+      214,
+      216,
+      217,
+      218,
+      219,
+      221,
+      222,
+      223,
+      224,
+      226,
+      227,
+      228,
+      229,
+      231,
+      232,
+      233,
+      234,
+      236,
+      237,
+      238,
+      239,
+      241,
+      242,
+      243,
+      244,
+      246,
+      247,
+      248,
+      249,
+      251,
+      252,
+      253,
+      254,
+      256,
+      257,
+      258,
+      259,
+      261,
+      262,
+      263,
+      264,
+      266,
+      267,
+      268,
+      269,
+      271,
+      272,
+      273,
+      274,
+      276,
+      277,
+      278,
+      279,
+      281,
+      282,
+      283,
+      284,
+      286,
+      287,
+      288,
+      289,
+      291,
+      292,
+      293,
+      294,
+      296,
+      297,
+      298,
+      299,
+      301,
+      302,
+      303,
+      304,
+      306,
+      307,
+      308,
+      309,
+      311,
+      312,
+      313,
+      314,
+      316,
+      317,
+      318,
+      319,
+      321,
+      322,
+      323,
+      324,
+      326,
+      327,
+      328,
+      329,
+      331,
+      332,
+      333,
+      334,
+      336,
+      337,
+      338,
+      339,
+      341,
+      342,
+      343,
+      344,
+      346,
+      347,
+      348,
+      349,
+      351,
+      352,
+      353,
+      354,
+      356,
+      357,
+      358,
+      359
+    ],
+    "held_out_groups": [
+      0,
+      5,
+      10,
+      15,
+      20,
+      25,
+      30,
+      35,
+      40,
+      45,
+      50,
+      55,
+      60,
+      65,
+      70,
+      75,
+      80,
+      85,
+      90,
+      95,
+      100,
+      105,
+      110,
+      115,
+      120,
+      125,
+      130,
+      135,
+      140,
+      145,
+      150,
+      155,
+      160,
+      165,
+      170,
+      175,
+      180,
+      185,
+      190,
+      195,
+      200,
+      205,
+      210,
+      215,
+      220,
+      225,
+      230,
+      235,
+      240,
+      245,
+      250,
+      255,
+      260,
+      265,
+      270,
+      275,
+      280,
+      285,
+      290,
+      295,
+      300,
+      305,
+      310,
+      315,
+      320,
+      325,
+      330,
+      335,
+      340,
+      345,
+      350,
+      355
+    ],
+    "coefficients": {
+      "intercept": 0.042389644484,
+      "deadline_slack": 0.037380021427,
+      "effort_slack": 0.396828406855,
+      "capacity_slack": 0.137583959217,
+      "unavailable": -0.22519866956,
+      "horizon_slack": -0.045225467349,
+      "sequential_share": -0.410633543039,
+      "tightest_margin": 0.71406604794,
+      "delay_buffer": 2.308815067123
+    },
+    "validation": {
+      "metric": "Held-out Brier loss, lower is better",
+      "baseline": "Constant training success fraction 0.208333",
+      "brier": 0.007126678460018703,
+      "baseline_brier": 0.19328703703703703,
+      "lower_95": 0.0005856399663839327,
+      "upper_95": 0.013667716953653472,
+      "training_count": 576,
+      "held_out_count": 144,
+      "exclusions": 0,
+      "outliers": 0,
+      "domains": {
+        "readiness": {
+          "n": 48.0,
+          "brier": 0.008483895373153947,
+          "baseline_brier": 0.26215277777777773
+        },
+        "allocation": {
+          "n": 48.0,
+          "brier": 0.012367750119546073,
+          "baseline_brier": 0.21354166666666666
+        },
+        "service": {
+          "n": 48.0,
+          "brier": 0.000528389887356088,
+          "baseline_brier": 0.10416666666666667
+        }
+      },
+      "uncertainty": "Approximate 95% interval over independent held-out scenario-group mean losses. Outliers have absolute prediction error at least 0.75.",
+      "criterion": "Accept for synthetic ranking only when held-out Brier loss is below the training-rate baseline."
+    }
+  },
+  "model_sha256": "656cf211d3455dda222cbe90feb80075bcd935e9ceac0abb55ca9b298b260649",
+  "predecessor_sha256": "07a003c4af41a7678a8fc3d164ad08660a9fcee1c6c25b1c0ed46f1e251c9887",
+  "synthetic_only": true,
+  "independent_validation": false,
+  "method": "Twelve fixed synthetic cohorts, all paired alternatives, no refit. Descriptive accuracy uses 0.5. Approximate 95% interval over group mean Brier differences (v2 minus v3). Calibration uses ten equal-width bins weighted by count. Ordering compares raw scores only within pairs with different outcomes. Both versions use the same simulated labels.",
+  "case_digests": {
+    "11830001": "04f7819820c65b42773a02c8b91aa025b2aa6cfb723f5e1a62ffa9e54cf174b6",
+    "11830002": "aa18ab9e17df9169bb00fb11b42b2bd5e93378ed8ab812a03f38705778c88e95",
+    "11830003": "0941c2d16010c3b9e93f590c0953726594e87bd6517687299b631a4e25c47f1a",
+    "11830004": "cc5c4417acb7b60ffeecdd6acae41cd957674d662f45450d42a9817aba276cc1",
+    "11830005": "cafdfec653371a8c4aa0edefffb1446228ef90ae7690180406e247583c6f1ef7",
+    "11830006": "191d83d2043594ca3b0039744654be9b84804be137f6bcdadfd6d23cc90463b3",
+    "11830007": "733a0b69a36b90620e8f9413f1a5592683b9e3495693aa245c7badccd397bb3d",
+    "11830008": "d765a29af5dcb7c203d3aadc13738e470e6922dea6deed3e58b523ff5f146b8d",
+    "11830009": "2cfe1a06d4bb1ce19b2c12165a4f83ae3ae11b08cd22f459af605a9ad967db3a",
+    "11830010": "1a7cd868d08671e0df81d6853bd7de7a01e113a543cadd7009ec2e0adce82de3",
+    "11830011": "ddc67f30fd526047a4cf0aa27cefef8080b6e908bda1b9788b10379e90d47acd",
+    "11830012": "d8512b689518d62dd3f4fc358bdd780b9e8acba9e253154fa37e00d317dac946"
+  },
+  "results": {
+    "all": {
+      "cases": 8640,
+      "groups": 4320,
+      "brier_improvement": 0.049597989017471124,
+      "paired_group_95": [
+        0.04571696004586902,
+        0.05347901798907323
+      ],
+      "v2": {
+        "brier": 0.06766009380685432,
+        "correct": 7786,
+        "accuracy": 0.9011574074074075,
+        "outliers": 237,
+        "mean_absolute_calibration_gap": 0.08087520960256173,
+        "ordering": {
+          "preferred_met": 291,
+          "preferred_missed": 50,
+          "tied_scores": 0,
+          "same_outcome": 3979
+        },
+        "bins": [
+          {
+            "lower": 0.0,
+            "n": 4727,
+            "mean": 0.03278275697403528,
+            "met": 0
+          },
+          {
+            "lower": 0.1,
+            "n": 1035,
+            "mean": 0.14223749036721112,
+            "met": 58
+          },
+          {
+            "lower": 0.2,
+            "n": 538,
+            "mean": 0.2470828273362743,
+            "met": 168
+          },
+          {
+            "lower": 0.3,
+            "n": 376,
+            "mean": 0.3480284152814355,
+            "met": 235
+          },
+          {
+            "lower": 0.4,
+            "n": 275,
+            "mean": 0.44882985394417146,
+            "met": 209
+          },
+          {
+            "lower": 0.5,
+            "n": 253,
+            "mean": 0.5494493495387965,
+            "met": 214
+          },
+          {
+            "lower": 0.6,
+            "n": 206,
+            "mean": 0.6510873885209221,
+            "met": 182
+          },
+          {
+            "lower": 0.7,
+            "n": 230,
+            "mean": 0.7492508916513284,
+            "met": 213
+          },
+          {
+            "lower": 0.8,
+            "n": 272,
+            "mean": 0.8545661736118604,
+            "met": 244
+          },
+          {
+            "lower": 0.9,
+            "n": 728,
+            "mean": 0.9707469273050063,
+            "met": 652
+          }
+        ]
+      },
+      "v3": {
+        "brier": 0.018062104789383197,
+        "correct": 8415,
+        "accuracy": 0.9739583333333334,
+        "outliers": 96,
+        "mean_absolute_calibration_gap": 0.009479211527349254,
+        "ordering": {
+          "preferred_met": 340,
+          "preferred_missed": 1,
+          "tied_scores": 0,
+          "same_outcome": 3979
+        },
+        "bins": [
+          {
+            "lower": 0.0,
+            "n": 6170,
+            "mean": 0.009431996792194565,
+            "met": 16
+          },
+          {
+            "lower": 0.1,
+            "n": 131,
+            "mean": 0.14257919490434393,
+            "met": 25
+          },
+          {
+            "lower": 0.2,
+            "n": 82,
+            "mean": 0.24902914589370267,
+            "met": 34
+          },
+          {
+            "lower": 0.3,
+            "n": 48,
+            "mean": 0.3486163342200355,
+            "met": 17
+          },
+          {
+            "lower": 0.4,
+            "n": 67,
+            "mean": 0.4483133885745167,
+            "met": 37
+          },
+          {
+            "lower": 0.5,
+            "n": 61,
+            "mean": 0.5501910132550561,
+            "met": 38
+          },
+          {
+            "lower": 0.6,
+            "n": 66,
+            "mean": 0.6504651188115256,
+            "met": 39
+          },
+          {
+            "lower": 0.7,
+            "n": 64,
+            "mean": 0.7514290342828136,
+            "met": 49
+          },
+          {
+            "lower": 0.8,
+            "n": 102,
+            "mean": 0.8502441577703177,
+            "met": 86
+          },
+          {
+            "lower": 0.9,
+            "n": 1849,
+            "mean": 0.990496851795679,
+            "met": 1834
+          }
+        ]
+      }
+    },
+    "readiness": {
+      "cases": 2880,
+      "groups": 1440,
+      "brier_improvement": 0.05252550313031772,
+      "paired_group_95": [
+        0.04510629409908603,
+        0.05994471216154942
+      ],
+      "v2": {
+        "brier": 0.07186893877121407,
+        "correct": 2567,
+        "accuracy": 0.8913194444444444,
+        "outliers": 91,
+        "mean_absolute_calibration_gap": 0.08517294195201788,
+        "ordering": {
+          "preferred_met": 95,
+          "preferred_missed": 23,
+          "tied_scores": 0,
+          "same_outcome": 1322
+        },
+        "bins": [
+          {
+            "lower": 0.0,
+            "n": 1557,
+            "mean": 0.03296443818130888,
+            "met": 0
+          },
+          {
+            "lower": 0.1,
+            "n": 352,
+            "mean": 0.14147329543035123,
+            "met": 20
+          },
+          {
+            "lower": 0.2,
+            "n": 178,
+            "mean": 0.2460477217939688,
+            "met": 63
+          },
+          {
+            "lower": 0.3,
+            "n": 129,
+            "mean": 0.3465224722094923,
+            "met": 86
+          },
+          {
+            "lower": 0.4,
+            "n": 91,
+            "mean": 0.4468380149492231,
+            "met": 74
+          },
+          {
+            "lower": 0.5,
+            "n": 76,
+            "mean": 0.5483814623568474,
+            "met": 61
+          },
+          {
+            "lower": 0.6,
+            "n": 70,
+            "mean": 0.6481033445129784,
+            "met": 64
+          },
+          {
+            "lower": 0.7,
+            "n": 64,
+            "mean": 0.7550152175274321,
+            "met": 57
+          },
+          {
+            "lower": 0.8,
+            "n": 107,
+            "mean": 0.8585597295028626,
+            "met": 94
+          },
+          {
+            "lower": 0.9,
+            "n": 256,
+            "mean": 0.9709573655091838,
+            "met": 227
+          }
+        ]
+      },
+      "v3": {
+        "brier": 0.019343435640896363,
+        "correct": 2798,
+        "accuracy": 0.9715277777777778,
+        "outliers": 35,
+        "mean_absolute_calibration_gap": 0.01054592031511211,
+        "ordering": {
+          "preferred_met": 118,
+          "preferred_missed": 0,
+          "tied_scores": 0,
+          "same_outcome": 1322
+        },
+        "bins": [
+          {
+            "lower": 0.0,
+            "n": 2021,
+            "mean": 0.009638000269788376,
+            "met": 4
+          },
+          {
+            "lower": 0.1,
+            "n": 43,
+            "mean": 0.1395083339795261,
+            "met": 7
+          },
+          {
+            "lower": 0.2,
+            "n": 27,
+            "mean": 0.24457823870666692,
+            "met": 9
+          },
+          {
+            "lower": 0.3,
+            "n": 15,
+            "mean": 0.34594116460539126,
+            "met": 6
+          },
+          {
+            "lower": 0.4,
+            "n": 22,
+            "mean": 0.4529591196435016,
+            "met": 12
+          },
+          {
+            "lower": 0.5,
+            "n": 16,
+            "mean": 0.5515729345898344,
+            "met": 9
+          },
+          {
+            "lower": 0.6,
+            "n": 28,
+            "mean": 0.653365906219175,
+            "met": 15
+          },
+          {
+            "lower": 0.7,
+            "n": 23,
+            "mean": 0.7566672901431332,
+            "met": 15
+          },
+          {
+            "lower": 0.8,
+            "n": 49,
+            "mean": 0.8477624346110729,
+            "met": 40
+          },
+          {
+            "lower": 0.9,
+            "n": 636,
+            "mean": 0.9909398671065784,
+            "met": 629
+          }
+        ]
+      }
+    },
+    "11830001": {
+      "cases": 720,
+      "groups": 360,
+      "brier_improvement": 0.04864161612145443,
+      "paired_group_95": [
+        0.037074356988703164,
+        0.06020887525420569
+      ],
+      "v2": {
+        "brier": 0.06540000070693194,
+        "correct": 648,
+        "accuracy": 0.9,
+        "outliers": 16,
+        "mean_absolute_calibration_gap": 0.08250472313389576,
+        "ordering": {
+          "preferred_met": 28,
+          "preferred_missed": 4,
+          "tied_scores": 0,
+          "same_outcome": 328
+        }
+      },
+      "v3": {
+        "brier": 0.016758384585477504,
+        "correct": 702,
+        "accuracy": 0.975,
+        "outliers": 6,
+        "mean_absolute_calibration_gap": 0.016233641127346946,
+        "ordering": {
+          "preferred_met": 32,
+          "preferred_missed": 0,
+          "tied_scores": 0,
+          "same_outcome": 328
+        }
+      }
+    },
+    "allocation": {
+      "cases": 2880,
+      "groups": 1440,
+      "brier_improvement": 0.064437103036531,
+      "paired_group_95": [
+        0.056952728722254396,
+        0.0719214773508076
+      ],
+      "v2": {
+        "brier": 0.08222366605458784,
+        "correct": 2525,
+        "accuracy": 0.8767361111111112,
+        "outliers": 88,
+        "mean_absolute_calibration_gap": 0.09598432583985601,
+        "ordering": {
+          "preferred_met": 104,
+          "preferred_missed": 14,
+          "tied_scores": 0,
+          "same_outcome": 1322
+        },
+        "bins": [
+          {
+            "lower": 0.0,
+            "n": 1323,
+            "mean": 0.03514303008669958,
+            "met": 0
+          },
+          {
+            "lower": 0.1,
+            "n": 343,
+            "mean": 0.14324758282080055,
+            "met": 16
+          },
+          {
+            "lower": 0.2,
+            "n": 196,
+            "mean": 0.2478873720757865,
+            "met": 65
+          },
+          {
+            "lower": 0.3,
+            "n": 156,
+            "mean": 0.3505086592951769,
+            "met": 98
+          },
+          {
+            "lower": 0.4,
+            "n": 123,
+            "mean": 0.451747145062367,
+            "met": 95
+          },
+          {
+            "lower": 0.5,
+            "n": 110,
+            "mean": 0.5499829370226381,
+            "met": 96
+          },
+          {
+            "lower": 0.6,
+            "n": 78,
+            "mean": 0.6495302507672072,
+            "met": 66
+          },
+          {
+            "lower": 0.7,
+            "n": 95,
+            "mean": 0.748389114176806,
+            "met": 88
+          },
+          {
+            "lower": 0.8,
+            "n": 107,
+            "mean": 0.8522944809435807,
+            "met": 95
+          },
+          {
+            "lower": 0.9,
+            "n": 349,
+            "mean": 0.9716069950321264,
+            "met": 313
+          }
+        ]
+      },
+      "v3": {
+        "brier": 0.017786563018056836,
+        "correct": 2809,
+        "accuracy": 0.9753472222222223,
+        "outliers": 29,
+        "mean_absolute_calibration_gap": 0.01171193642625252,
+        "ordering": {
+          "preferred_met": 117,
+          "preferred_missed": 1,
+          "tied_scores": 0,
+          "same_outcome": 1322
+        },
+        "bins": [
+          {
+            "lower": 0.0,
+            "n": 1847,
+            "mean": 0.010570251905297891,
+            "met": 6
+          },
+          {
+            "lower": 0.1,
+            "n": 51,
+            "mean": 0.1453988182678397,
+            "met": 8
+          },
+          {
+            "lower": 0.2,
+            "n": 32,
+            "mean": 0.25337290695926157,
+            "met": 13
+          },
+          {
+            "lower": 0.3,
+            "n": 16,
+            "mean": 0.3432853305187739,
+            "met": 6
+          },
+          {
+            "lower": 0.4,
+            "n": 25,
+            "mean": 0.4513950683063724,
+            "met": 14
+          },
+          {
+            "lower": 0.5,
+            "n": 23,
+            "mean": 0.55343597274219,
+            "met": 16
+          },
+          {
+            "lower": 0.6,
+            "n": 23,
+            "mean": 0.6488810662170763,
+            "met": 17
+          },
+          {
+            "lower": 0.7,
+            "n": 23,
+            "mean": 0.7491366907902338,
+            "met": 19
+          },
+          {
+            "lower": 0.8,
+            "n": 28,
+            "mean": 0.8538220220860724,
+            "met": 24
+          },
+          {
+            "lower": 0.9,
+            "n": 812,
+            "mean": 0.991011959616396,
+            "met": 809
+          }
+        ]
+      }
+    },
+    "service": {
+      "cases": 2880,
+      "groups": 1440,
+      "brier_improvement": 0.031831360885564666,
+      "paired_group_95": [
+        0.027024038679525818,
+        0.036638683091603515
+      ],
+      "v2": {
+        "brier": 0.048887676594761065,
+        "correct": 2694,
+        "accuracy": 0.9354166666666667,
+        "outliers": 58,
+        "mean_absolute_calibration_gap": 0.06184901497465504,
+        "ordering": {
+          "preferred_met": 92,
+          "preferred_missed": 13,
+          "tied_scores": 0,
+          "same_outcome": 1335
+        },
+        "bins": [
+          {
+            "lower": 0.0,
+            "n": 1847,
+            "mean": 0.03093894594654213,
+            "met": 0
+          },
+          {
+            "lower": 0.1,
+            "n": 340,
+            "mean": 0.14200965185601558,
+            "met": 22
+          },
+          {
+            "lower": 0.2,
+            "n": 164,
+            "mean": 0.24724476646789614,
+            "met": 40
+          },
+          {
+            "lower": 0.3,
+            "n": 91,
+            "mean": 0.345911366821403,
+            "met": 51
+          },
+          {
+            "lower": 0.4,
+            "n": 61,
+            "mean": 0.4459188792065034,
+            "met": 40
+          },
+          {
+            "lower": 0.5,
+            "n": 67,
+            "mean": 0.5497846451000737,
+            "met": 57
+          },
+          {
+            "lower": 0.6,
+            "n": 58,
+            "mean": 0.6567829027510226,
+            "met": 52
+          },
+          {
+            "lower": 0.7,
+            "n": 71,
+            "mean": 0.7452079621303284,
+            "met": 68
+          },
+          {
+            "lower": 0.8,
+            "n": 58,
+            "mean": 0.8513896328389066,
+            "met": 55
+          },
+          {
+            "lower": 0.9,
+            "n": 123,
+            "mean": 0.9678685873291176,
+            "met": 112
+          }
+        ]
+      },
+      "v3": {
+        "brier": 0.017056315709196395,
+        "correct": 2808,
+        "accuracy": 0.975,
+        "outliers": 32,
+        "mean_absolute_calibration_gap": 0.011786310757729564,
+        "ordering": {
+          "preferred_met": 105,
+          "preferred_missed": 0,
+          "tied_scores": 0,
+          "same_outcome": 1335
+        },
+        "bins": [
+          {
+            "lower": 0.0,
+            "n": 2302,
+            "mean": 0.00833786550543569,
+            "met": 6
+          },
+          {
+            "lower": 0.1,
+            "n": 37,
+            "mean": 0.14226152539701636,
+            "met": 10
+          },
+          {
+            "lower": 0.2,
+            "n": 23,
+            "mean": 0.24821063023944528,
+            "met": 12
+          },
+          {
+            "lower": 0.3,
+            "n": 17,
+            "mean": 0.3559941932459091,
+            "met": 5
+          },
+          {
+            "lower": 0.4,
+            "n": 20,
+            "mean": 0.43935098473381357,
+            "met": 11
+          },
+          {
+            "lower": 0.5,
+            "n": 22,
+            "mean": 0.5457935219113955,
+            "met": 13
+          },
+          {
+            "lower": 0.6,
+            "n": 15,
+            "mean": 0.6474791962954021,
+            "met": 7
+          },
+          {
+            "lower": 0.7,
+            "n": 18,
+            "mean": 0.7476648129240349,
+            "met": 15
+          },
+          {
+            "lower": 0.8,
+            "n": 25,
+            "mean": 0.8511011271287923,
+            "met": 22
+          },
+          {
+            "lower": 0.9,
+            "n": 401,
+            "mean": 0.9887511528227255,
+            "met": 396
+          }
+        ]
+      }
+    },
+    "11830002": {
+      "cases": 720,
+      "groups": 360,
+      "brier_improvement": 0.04613264421816731,
+      "paired_group_95": [
+        0.033732569277518595,
+        0.05853271915881603
+      ],
+      "v2": {
+        "brier": 0.05874070113355071,
+        "correct": 663,
+        "accuracy": 0.9208333333333333,
+        "outliers": 12,
+        "mean_absolute_calibration_gap": 0.07610786607384205,
+        "ordering": {
+          "preferred_met": 24,
+          "preferred_missed": 4,
+          "tied_scores": 0,
+          "same_outcome": 332
+        }
+      },
+      "v3": {
+        "brier": 0.012608056915383404,
+        "correct": 709,
+        "accuracy": 0.9847222222222223,
+        "outliers": 4,
+        "mean_absolute_calibration_gap": 0.01376965153374962,
+        "ordering": {
+          "preferred_met": 28,
+          "preferred_missed": 0,
+          "tied_scores": 0,
+          "same_outcome": 332
+        }
+      }
+    },
+    "11830003": {
+      "cases": 720,
+      "groups": 360,
+      "brier_improvement": 0.04521250509689435,
+      "paired_group_95": [
+        0.029843070354204918,
+        0.06058193983958378
+      ],
+      "v2": {
+        "brier": 0.06772527269001863,
+        "correct": 646,
+        "accuracy": 0.8972222222222223,
+        "outliers": 23,
+        "mean_absolute_calibration_gap": 0.07074642111487334,
+        "ordering": {
+          "preferred_met": 17,
+          "preferred_missed": 1,
+          "tied_scores": 0,
+          "same_outcome": 342
+        }
+      },
+      "v3": {
+        "brier": 0.022512767593124285,
+        "correct": 695,
+        "accuracy": 0.9652777777777778,
+        "outliers": 13,
+        "mean_absolute_calibration_gap": 0.016044789797113,
+        "ordering": {
+          "preferred_met": 18,
+          "preferred_missed": 0,
+          "tied_scores": 0,
+          "same_outcome": 342
+        }
+      }
+    },
+    "11830004": {
+      "cases": 720,
+      "groups": 360,
+      "brier_improvement": 0.048267854117410094,
+      "paired_group_95": [
+        0.03562728452678899,
+        0.0609084237080312
+      ],
+      "v2": {
+        "brier": 0.0632375144221761,
+        "correct": 652,
+        "accuracy": 0.9055555555555556,
+        "outliers": 16,
+        "mean_absolute_calibration_gap": 0.09451523384092378,
+        "ordering": {
+          "preferred_met": 20,
+          "preferred_missed": 4,
+          "tied_scores": 0,
+          "same_outcome": 336
+        }
+      },
+      "v3": {
+        "brier": 0.014969660304766002,
+        "correct": 705,
+        "accuracy": 0.9791666666666666,
+        "outliers": 5,
+        "mean_absolute_calibration_gap": 0.01282584023180263,
+        "ordering": {
+          "preferred_met": 24,
+          "preferred_missed": 0,
+          "tied_scores": 0,
+          "same_outcome": 336
+        }
+      }
+    },
+    "11830005": {
+      "cases": 720,
+      "groups": 360,
+      "brier_improvement": 0.05453917001315441,
+      "paired_group_95": [
+        0.04033313092553312,
+        0.06874520910077571
+      ],
+      "v2": {
+        "brier": 0.0708276446207484,
+        "correct": 643,
+        "accuracy": 0.8930555555555556,
+        "outliers": 21,
+        "mean_absolute_calibration_gap": 0.09568421932614009,
+        "ordering": {
+          "preferred_met": 21,
+          "preferred_missed": 5,
+          "tied_scores": 0,
+          "same_outcome": 334
+        }
+      },
+      "v3": {
+        "brier": 0.016288474607593997,
+        "correct": 704,
+        "accuracy": 0.9777777777777777,
+        "outliers": 7,
+        "mean_absolute_calibration_gap": 0.018522641728022964,
+        "ordering": {
+          "preferred_met": 26,
+          "preferred_missed": 0,
+          "tied_scores": 0,
+          "same_outcome": 334
+        }
+      }
+    },
+    "11830006": {
+      "cases": 720,
+      "groups": 360,
+      "brier_improvement": 0.05186285355204813,
+      "paired_group_95": [
+        0.040213185782992336,
+        0.06351252132110392
+      ],
+      "v2": {
+        "brier": 0.068506026148033,
+        "correct": 646,
+        "accuracy": 0.8972222222222223,
+        "outliers": 16,
+        "mean_absolute_calibration_gap": 0.08449923915694814,
+        "ordering": {
+          "preferred_met": 19,
+          "preferred_missed": 7,
+          "tied_scores": 0,
+          "same_outcome": 334
+        }
+      },
+      "v3": {
+        "brier": 0.016643172595984863,
+        "correct": 705,
+        "accuracy": 0.9791666666666666,
+        "outliers": 6,
+        "mean_absolute_calibration_gap": 0.01891101978738367,
+        "ordering": {
+          "preferred_met": 26,
+          "preferred_missed": 0,
+          "tied_scores": 0,
+          "same_outcome": 334
+        }
+      }
+    },
+    "11830007": {
+      "cases": 720,
+      "groups": 360,
+      "brier_improvement": 0.05096868226792311,
+      "paired_group_95": [
+        0.038118184871888894,
+        0.06381917966395732
+      ],
+      "v2": {
+        "brier": 0.06989854557638084,
+        "correct": 645,
+        "accuracy": 0.8958333333333334,
+        "outliers": 21,
+        "mean_absolute_calibration_gap": 0.08431895011691325,
+        "ordering": {
+          "preferred_met": 30,
+          "preferred_missed": 4,
+          "tied_scores": 0,
+          "same_outcome": 326
+        }
+      },
+      "v3": {
+        "brier": 0.018929863308457726,
+        "correct": 697,
+        "accuracy": 0.9680555555555556,
+        "outliers": 9,
+        "mean_absolute_calibration_gap": 0.01533773545511767,
+        "ordering": {
+          "preferred_met": 34,
+          "preferred_missed": 0,
+          "tied_scores": 0,
+          "same_outcome": 326
+        }
+      }
+    },
+    "11830008": {
+      "cases": 720,
+      "groups": 360,
+      "brier_improvement": 0.05918122571239948,
+      "paired_group_95": [
+        0.04437344841683246,
+        0.0739890030079665
+      ],
+      "v2": {
+        "brier": 0.08005618857482577,
+        "correct": 635,
+        "accuracy": 0.8819444444444444,
+        "outliers": 24,
+        "mean_absolute_calibration_gap": 0.08781101787080117,
+        "ordering": {
+          "preferred_met": 30,
+          "preferred_missed": 7,
+          "tied_scores": 0,
+          "same_outcome": 323
+        }
+      },
+      "v3": {
+        "brier": 0.020874962862426297,
+        "correct": 694,
+        "accuracy": 0.9638888888888889,
+        "outliers": 5,
+        "mean_absolute_calibration_gap": 0.020860927632988222,
+        "ordering": {
+          "preferred_met": 36,
+          "preferred_missed": 1,
+          "tied_scores": 0,
+          "same_outcome": 323
+        }
+      }
+    },
+    "11830009": {
+      "cases": 720,
+      "groups": 360,
+      "brier_improvement": 0.052979765568930165,
+      "paired_group_95": [
+        0.03907781051886104,
+        0.06688172061899929
+      ],
+      "v2": {
+        "brier": 0.07041772974287783,
+        "correct": 644,
+        "accuracy": 0.8944444444444445,
+        "outliers": 25,
+        "mean_absolute_calibration_gap": 0.08075525926084769,
+        "ordering": {
+          "preferred_met": 24,
+          "preferred_missed": 4,
+          "tied_scores": 0,
+          "same_outcome": 332
+        }
+      },
+      "v3": {
+        "brier": 0.01743796417394765,
+        "correct": 703,
+        "accuracy": 0.9763888888888889,
+        "outliers": 8,
+        "mean_absolute_calibration_gap": 0.013813141006371656,
+        "ordering": {
+          "preferred_met": 28,
+          "preferred_missed": 0,
+          "tied_scores": 0,
+          "same_outcome": 332
+        }
+      }
+    },
+    "11830010": {
+      "cases": 720,
+      "groups": 360,
+      "brier_improvement": 0.04566608174812324,
+      "paired_group_95": [
+        0.03204617848922083,
+        0.05928598500702565
+      ],
+      "v2": {
+        "brier": 0.06797879376062474,
+        "correct": 652,
+        "accuracy": 0.9055555555555556,
+        "outliers": 24,
+        "mean_absolute_calibration_gap": 0.08563884285195675,
+        "ordering": {
+          "preferred_met": 21,
+          "preferred_missed": 5,
+          "tied_scores": 0,
+          "same_outcome": 334
+        }
+      },
+      "v3": {
+        "brier": 0.0223127120125015,
+        "correct": 697,
+        "accuracy": 0.9680555555555556,
+        "outliers": 13,
+        "mean_absolute_calibration_gap": 0.01692900902882912,
+        "ordering": {
+          "preferred_met": 26,
+          "preferred_missed": 0,
+          "tied_scores": 0,
+          "same_outcome": 334
+        }
+      }
+    },
+    "11830011": {
+      "cases": 720,
+      "groups": 360,
+      "brier_improvement": 0.04141780473080428,
+      "paired_group_95": [
+        0.027944584607621253,
+        0.05489102485398731
+      ],
+      "v2": {
+        "brier": 0.059166860668289176,
+        "correct": 665,
+        "accuracy": 0.9236111111111112,
+        "outliers": 18,
+        "mean_absolute_calibration_gap": 0.0739121633130917,
+        "ordering": {
+          "preferred_met": 26,
+          "preferred_missed": 4,
+          "tied_scores": 0,
+          "same_outcome": 330
+        }
+      },
+      "v3": {
+        "brier": 0.017749055937484895,
+        "correct": 703,
+        "accuracy": 0.9763888888888889,
+        "outliers": 9,
+        "mean_absolute_calibration_gap": 0.01702069126444826,
+        "ordering": {
+          "preferred_met": 30,
+          "preferred_missed": 0,
+          "tied_scores": 0,
+          "same_outcome": 330
+        }
+      }
+    },
+    "11830012": {
+      "cases": 720,
+      "groups": 360,
+      "brier_improvement": 0.050305665062344525,
+      "paired_group_95": [
+        0.035951638937079256,
+        0.0646596911876098
+      ],
+      "v2": {
+        "brier": 0.06996584763779477,
+        "correct": 647,
+        "accuracy": 0.8986111111111111,
+        "outliers": 21,
+        "mean_absolute_calibration_gap": 0.07951100818845964,
+        "ordering": {
+          "preferred_met": 31,
+          "preferred_missed": 1,
+          "tied_scores": 0,
+          "same_outcome": 328
+        }
+      },
+      "v3": {
+        "brier": 0.019660182575450255,
+        "correct": 701,
+        "accuracy": 0.9736111111111111,
+        "outliers": 11,
+        "mean_absolute_calibration_gap": 0.016671866408716936,
+        "ordering": {
+          "preferred_met": 32,
+          "preferred_missed": 0,
+          "tied_scores": 0,
+          "same_outcome": 328
+        }
+      }
+    }
+  }
+}

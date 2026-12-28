@@ -89,6 +89,7 @@ SCHEMA = Path(__file__).with_name("schema.sql")
 @contextmanager
 def admission(request, *, timeout=12.0):
     """Reserve the single SQLite writer in arrival order, without holding a DB transaction."""
+    began = time.perf_counter_ns()
     ticket = object()
     with WRITERS:
         if len(WAITING) >= 4:
@@ -105,6 +106,7 @@ def admission(request, *, timeout=12.0):
                 raise Problem(
                     429, "INFORMATION_BUSY", "Writer timed out. Retry the same operation after one second."
                 )
+        request.state.information_admission_ns = time.perf_counter_ns() - began
         yield
     finally:
         with WRITERS:
@@ -318,10 +320,12 @@ def write(request, xid, permission, topic, body, callback, guard=None):
                     # Guard the short publication window against concurrent revocation/reset.
                     # The main transaction changes session activity only. All business state,
                     # replay keys, receipts, audit and outbox live in the companion commit.
+                    guard_started = time.perf_counter_ns()
                     main.execute("BEGIN IMMEDIATE")
                     if authorise(main, request, xid, permission, touch=True) != scope:
                         raise missing()
                     request.state.information_commit_ns = time.perf_counter_ns()
+                    request.state.information_guard_ns = request.state.information_commit_ns - guard_started
                     db.commit()
                     request.state.information_durable_ns = time.perf_counter_ns()
                     # The outbox, audit, replay key and full projection are now
@@ -331,7 +335,9 @@ def write(request, xid, permission, topic, body, callback, guard=None):
                     # independently authorises before reading and again on send.
                     if j.seq != j.before:
                         signal_change()
+                    session_started = time.perf_counter_ns()
                     main.commit()
+                    request.state.information_session_ns = time.perf_counter_ns() - session_started
                 except BaseException:
                     db.rollback()
                     main.rollback()

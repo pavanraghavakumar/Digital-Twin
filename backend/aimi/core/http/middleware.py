@@ -315,10 +315,18 @@ class Boundary(BaseHTTPMiddleware):
                 state.information_commit_ns,
                 state.information_durable_ns,
             )
-            response.headers["Server-Timing"] = ", ".join(
+            phases = [
                 f"{name};dur={(end - begin) / 1e6:.4f}"
                 for name, begin, end in zip(("intake", "processing", "persistence"), cuts, cuts[1:])
-            )
+            ]
+            # Admission and the scope guard are parts of intake and processing.
+            # Session commit comes after journal durability. Keep the original
+            # three boundaries and the publication timestamp unchanged.
+            for name in ("admission", "guard", "session"):
+                elapsed = getattr(state, f"information_{name}_ns", None)
+                if elapsed is not None:
+                    phases.append(f"{name};dur={elapsed / 1e6:.4f}")
+            response.headers["Server-Timing"] = ", ".join(phases)
             response.headers["X-Committed-At-Ms"] = f"{(state.request_epoch + cuts[-1] - cuts[0]) / 1e6:.3f}"
         if hasattr(request.state, "retry_after"):
             response.headers["Retry-After"] = str(request.state.retry_after)

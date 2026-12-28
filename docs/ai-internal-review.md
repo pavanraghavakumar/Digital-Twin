@@ -1,5 +1,7 @@
 # Internal model review · 28 December 2026
 
+**Current synthetic release candidate.** New recommendations use [schedule-logit-3](test-rounds/synthetic-models-v3.md). The earlier schedule-logit-2 review below remains the record for that specific model. Both scheduling and queue behaviour still require independent validation.
+
 **Both models remain Unvalidated.** This engineering review covers #109, #113 and #118 on base `b139d0b` with the evaluator fix below. It uses synthetic exercises and generated workloads. No authorised historical labels, data rights clearance or independent reviewer decisions were supplied. The review neither grants approval nor changes a saved decision.
 
 ## Evidence separation

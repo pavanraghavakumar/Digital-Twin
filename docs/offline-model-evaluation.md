@@ -98,4 +98,6 @@ The [QA checks](../backend/tests/test_offline_model_evaluation.py) use disposabl
 
 ## Reproduce the synthetic schedule comparison
 
+Use `python tools/compare_schedule_models.py --version 3` to reproduce [the current paired study](measurements/schedule-v3-mvp.json). Both historical model packages stay pinned. New protected studies must use the new model, training and evaluator digests. Never reuse a frozen protocol with a different model. See the [interpretation and limitations](test-rounds/synthetic-models-v3.md).
+
 Run `python tools/compare_schedule_models.py` with the locked backend interpreter and the original [version 1 evidence](measurements/schedule-model.json). The tool verifies both model digests and the original feature columns before scoring additional deterministic synthetic cases. The [paired report](measurements/schedule-v2-mvp.json) separates each seed and domain. Keep version 1 records unchanged. Use the matching archived engine for a version 1 evaluation. A new study needs a new protocol, a frozen candidate and independently authorised cases.

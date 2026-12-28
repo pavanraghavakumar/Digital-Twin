@@ -330,6 +330,45 @@ def test_observed_expiry_is_final_even_after_clock_correction(env, lifetime):
     assert db.execute("SELECT count(*) FROM core_session WHERE revoked_at IS NULL").fetchone()[0] == 0
 
 
+@pytest.mark.parametrize("operation", ["me", "logout"])
+def test_session_reported_expired_during_lock_cannot_resume_after_unlock(env, operation):
+    client, db, now = env
+    with TestClient(client.app, base_url=URL) as other:
+        csrf = login(client).json()["csrf_token"]
+        key = digest(client.cookies[SESSION])
+        assert login(other).status_code == 200
+        now[0] += 5_000
+        db.execute(
+            "UPDATE core_user SET failed_login_count=5, locked_until_at=? WHERE id='a'",
+            (now[0] + 60_000,),
+        )
+        response = (
+            client.get(AUTH + "me") if operation == "me" else client.post(AUTH + "logout", headers={X: csrf})
+        )
+        problem(response, 401, "SESSION_EXPIRED")
+        assert db.execute("SELECT revoked_at FROM core_session WHERE token_hash=?", (key,)).fetchone()[0] == now[0]
+        assert db.execute(
+            "SELECT action FROM core_audit_event WHERE correlation_id=?", (response.headers["x-correlation-id"],)
+        ).fetchone()[0] == "security.SESSION_EXPIRED"
+        now[0] += 60_000
+        problem(client.get(AUTH + "me"), 401, "SESSION_EXPIRED")
+        assert other.get(AUTH + "me").status_code == 200
+        assert login(client).status_code == 200
+
+
+def test_lock_expiry_and_rejection_audit_commit_together(env):
+    client, db, now = env
+    assert login(client).status_code == 200
+    db.execute("UPDATE core_user SET locked_until_at=? WHERE id='a'", (now[0] + 60_000,))
+    db.execute("""CREATE TRIGGER reject_expiry BEFORE INSERT ON core_audit_event
+               WHEN NEW.action='security.SESSION_EXPIRED' BEGIN SELECT RAISE(ABORT,'test'); END""")
+    problem(client.get(AUTH + "me"), 503, "DATABASE_BUSY")
+    assert db.execute("SELECT revoked_at FROM core_session").fetchone()[0] is None
+    db.execute("DROP TRIGGER reject_expiry")
+    problem(client.get(AUTH + "me"), 401, "SESSION_EXPIRED")
+    assert db.execute("SELECT revoked_at FROM core_session").fetchone()[0] == now[0]
+
+
 def test_service_identity_cannot_resume_in_an_interactive_client(env):
     client, _, _ = env
     with TestClient(

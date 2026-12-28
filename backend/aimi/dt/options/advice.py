@@ -31,9 +31,9 @@ LIMIT = (
     "Synthetic-only evaluation. Unvalidated for real use pending independent validation and authorization."
 )
 # Pin the complete locally fitted package measured for this release, including
-# its coefficients and evaluation. See docs/measurements/schedule-v2-mvp.json.
+# its coefficients and evaluation. See docs/measurements/schedule-v3-mvp.json.
 # This identifies the synthetic package. It grants no operational approval.
-MODEL_SHA256 = "07a003c4af41a7678a8fc3d164ad08660a9fcee1c6c25b1c0ed46f1e251c9887"
+MODEL_SHA256 = "656cf211d3455dda222cbe90feb80075bcd935e9ceac0abb55ca9b298b260649"
 
 
 def _consistent(fitted: ModelEvidence) -> bool:
