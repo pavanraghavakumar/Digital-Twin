@@ -5,12 +5,12 @@ import { craft } from './models';
 import { picture } from './picture';
 
 describe('fictional battle movement',()=>{
-  it('advances then holds, with both formations on their own side even if everyone survives',()=>{
+  it('advances then holds ground vehicles and ships on their own side even if everyone survives',()=>{
     for(const b of battles)for(const run of [1,4,9]){
       const sim=simulate(b,run,[0,1,2,0]);
       const all={...sim,units:sim.units.map(u=>({...u,lost:Infinity}))};
       for(const u of all.units){
-        if(airborne(u.kind)&&u.kind!=='helicopter')continue;
+        if(airborne(u.kind))continue;
         const direction=u.side==='Blue'?-1:1;
         let previous=Infinity,paused=0,advancing=0;
         for(let i=0;i<=b.seconds*3;i++){
@@ -30,6 +30,65 @@ describe('fictional battle movement',()=>{
         }
       }
     }
+  });
+
+  it('gives each helicopter its own turns and hover times independent of surface orders and exchanges',()=>{
+    for(const battle of battles)for(const run of [1,4,9]){
+      const sim=simulate(battle,run,[0,0,1,2]);
+      const active={...sim,units:sim.units.map(u=>({...u,lost:Infinity}))};
+      const noSurfaceClock={...active,events:[],phases:[]};
+      const hovers=new Set<string>();
+      const aircraft=active.units.filter(u=>u.kind==='helicopter');
+      for(const heli of aircraft){
+        const hover:number[]=[];
+        let moving=0,whileHeld=0,near=Infinity,far=0,low=Infinity,high=0;
+        const ground=active.units.filter(u=>!airborne(u.kind));
+        for(let tick=0;tick<battle.seconds*5;tick++){
+          const t=tick/5,p=pose(active,heli,t),independent=pose(noSurfaceClock,heli,t);
+          if(p.x!==independent.x||p.y!==independent.y||p.z!==independent.z||p.yaw!==independent.yaw)
+            throw new Error(battle.id+' followed the surface clock '+heli.name);
+          const distance=(heli.side==='Blue'?-1:1)*p.x;
+          near=Math.min(near,distance);far=Math.max(far,distance);
+          low=Math.min(low,p.y);high=Math.max(high,p.y);
+          if(!p.pace){hover.push(tick);continue;}
+          const a=pose(active,heli,t-.001),c=pose(active,heli,t+.001);
+          const dx=c.x-a.x,dz=c.z-a.z;
+          if(p.pace>.05&&(dx*Math.cos(p.yaw)-dz*Math.sin(p.yaw))/Math.hypot(dx,dz)<.999)
+            throw new Error(battle.id+' flew sideways '+heli.name);
+          moving++;
+          if(ground.every(u=>!pose(active,u,t).pace))whileHeld++;
+        }
+        expect(near).toBeGreaterThan(14);
+        expect(far-near).toBeGreaterThan(20);
+        expect(high-low).toBeGreaterThan(3);
+        expect(hover.length).toBeGreaterThan(0);
+        expect(moving).toBeGreaterThan(hover.length*5);
+        expect(whileHeld).toBeGreaterThan(0);
+        hovers.add(hover.join(','));
+      }
+      expect(hovers.size).toBe(aircraft.length);
+    }
+  });
+
+  it('rotates eligible participants in air scenes without requiring vehicle motion',()=>{
+    let airborneExchanges=0;
+    for(const battle of battles)for(const run of [1,3,8]){
+      const sim=simulate(battle,run,[0,1,2,0]);
+      if(!sim.units.some(u=>airborne(u.kind)))continue;
+      const turns=sim.units.map(()=>0);
+      for(const e of sim.events){
+        const actor=sim.units[e.source]!;
+        const peers=sim.units.filter(u=>u.side===actor.side&&u.lost>e.at&&
+          !['transport','carrier','bomber'].includes(u.kind));
+        expect(peers).toContain(actor);
+        expect(turns[actor.id]).toBe(Math.min(...peers.map(u=>turns[u.id]!)));
+        turns[actor.id]=turns[actor.id]!+1;
+        const surface=sim.units.filter(u=>!airborne(u.kind)&&u.lost>e.at);
+        if(actor.kind==='helicopter'&&pose(sim,actor,e.at).pace>0&&surface.length&&
+          surface.every(u=>!pose(sim,u,e.at).pace))airborneExchanges++;
+      }
+    }
+    expect(airborneExchanges).toBeGreaterThan(0);
   });
 
   it('keeps hovering rotors clear of vehicles and ships in the overhead view',()=>{

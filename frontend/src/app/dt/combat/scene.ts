@@ -10,6 +10,26 @@ import { cues, heightField, position, units, type Exchange } from './scenario';
 
 export type Viewpoint = 'Valley' | 'Overhead' | 'Blue' | 'Red';
 
+// A whorl of tapered boughs. Different tip lengths, lifted inner branches
+// and a darker underside keep the silhouette readable from overhead.
+function pineWhorl(){
+  const shape=new T.ConeGeometry(.5,1,18,1);
+  const points=shape.getAttribute('position');
+  const colours:number[]=[];
+  for(let i=0;i<points.count;i++){
+    const x=points.getX(i),z=points.getZ(i),y=points.getY(i);
+    const spoke=Math.round(Math.atan2(x,z)*9/Math.PI);
+    const tip=spoke%2===0;
+    const spread=(tip?1:.56)+.13*Math.sin(spoke*4);
+    points.setXYZ(i,x*spread,y<0&&!tip?-.18:y,z*spread);
+    const light=y>0?1.32:tip?.92:.48;
+    colours.push(light,light,light);
+  }
+  shape.setAttribute('color',new T.Float32BufferAttribute(colours,3));
+  shape.computeVertexNormals();
+  return shape;
+}
+
 // Group repeated shapes into a single draw per material and shape. The terrain,
 // buildings and vehicles are original geometry with no network assets.
 function shapes(parent:T.Object3D) {
@@ -23,7 +43,7 @@ function shapes(parent:T.Object3D) {
   }
   const batches = new Map<T.BufferGeometry,{matrix:T.Matrix4;paint:T.Color;cluster?:Cluster}[]>();
   const box=new T.BoxGeometry(), wheel=new T.CylinderGeometry(.5,.5,1,9),
-    rock=new T.DodecahedronGeometry(.5), crown=new T.IcosahedronGeometry(.5,0);
+    rock=new T.DodecahedronGeometry(.5), crown=new T.IcosahedronGeometry(.5,0),pine=pineWhorl();
   const part = (shape:T.BufferGeometry, paint:string, x:number,y:number,z:number,
                 w:number,h:number,d:number, rx=0,ry=0,rz=0) => {
     const matrix = new T.Matrix4().compose(new T.Vector3(x,y,z),
@@ -32,9 +52,10 @@ function shapes(parent:T.Object3D) {
     batches.get(shape)!.push({matrix,paint:new T.Color(paint),cluster});
   };
   function finish() {
-    const material = new T.MeshStandardMaterial({roughness:.91,flatShading:true});
+    const material = new T.MeshStandardMaterial({roughness:.91});
     batches.forEach((parts,shape)=>{
-      const mesh = new T.InstancedMesh(shape,material,parts.length);
+      const paint=shape===pine?new T.MeshStandardMaterial({roughness:1,vertexColors:true}):material;
+      const mesh = new T.InstancedMesh(shape,paint,parts.length);
       parts.forEach(({matrix,paint,cluster},i)=>{
         mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,paint);
         cluster?.parts.push({mesh,index:i,matrix});
@@ -59,7 +80,7 @@ function shapes(parent:T.Object3D) {
       changed.forEach(mesh=>mesh.instanceMatrix.needsUpdate=true);
     };
   }
-  return {box,wheel,rock,crown,part,finish,group,ungroup:()=>{cluster=undefined;}};
+  return {box,wheel,rock,crown,pine,part,finish,group,ungroup:()=>{cluster=undefined;}};
 }
 
 // Reuse the detailed library mesh. These six vehicles share two immutable
@@ -76,7 +97,7 @@ function vehicles(){
 }
 
 function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aerial:T.Texture,
-                   light:boolean,actors:readonly T.Group[]) {
+                   light:boolean,actors:readonly T.Group[],redraw:()=>void) {
   let seed=80371;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const resolution=light?160:320;
@@ -87,12 +108,12 @@ function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aeri
     points.setY(i,h);
   }
   plane.computeVertexNormals();
-  const ground=new T.Mesh(plane,valleySurface(aerial,actors));
+  const ground=new T.Mesh(plane,valleySurface(aerial,actors,redraw));
   ground.receiveShadow=true;
   world.add(ground);
   // Fade into the same colour as distant terrain at the horizon.
   const sky=new T.SphereGeometry(262,32,20),vertices=sky.getAttribute('position');
-  const tint=new T.Color(),haze=new T.Color('#d2dace'),zenith=new T.Color('#649bd5');
+  const tint=new T.Color(),haze=new T.Color('#c4d7e2'),zenith=new T.Color('#4887c6');
   const skyColours:number[]=[];
   for(let i=0;i<vertices.count;i++){
     tint.copy(haze).lerp(zenith,Math.sqrt(Math.max(0,vertices.getY(i)/262))).toArray(skyColours,3*i);
@@ -101,7 +122,7 @@ function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aeri
   const dome=new T.Mesh(sky,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false}));
   dome.name='valley-sky';
   world.add(dome);
-  const {box,wheel,crown,rock,part,finish,group,ungroup}=shapes(world);
+  const {box,wheel,crown,pine,rock,part,finish,group,ungroup}=shapes(world);
   for(let i=0;i<(light?420:1650);i++) {
     const x=(random()-.5)*260,z=(random()-.5)*230;
     if((Math.abs(x)<62 && Math.abs(z)<39)||Math.abs(x-4*Math.sin(z*.07))<6||Math.abs(z)<6) continue;
@@ -112,22 +133,32 @@ function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aeri
     } else {
       group(x,y+size*.56,z,size*.72);
       part(wheel,'#503f32',x,y+size*.26,z,.31,size*.63,.31);
-      const leaf=random()<.5?'#415c3d':'#50693f';
+      const leaf=random()<.5?'#38523a':'#536539';
       for(let j=0;j<4;j++){
-        const width=size*(.61-j*.084),a=i*.77+j*2.4;
-        part(crown,j===0?'#344e35':j===3?'#647446':leaf,
-          x+Math.cos(a)*size*.062,y+size*(.45+j*.155),z+Math.sin(a)*size*.075,
-          width,size*.475,width*.96,.08,a,.12);
+        const width=size*(.73-j*.12),a=i*.77+j*2.4;
+        part(pine,j===0?'#273f31':j===3?'#627740':leaf,
+          x,y+size*(.39+j*.164),z,width,size*.44,width*.91,.03,a,.035);
       }
     }
   }
   for(const [x,z] of [[-21,-29],[15,-33],[26,-31],[-36,30],[39,30],[-9,-25]] as const) {
     const y=elevation(x,z);
+    const roof=x%2===0?'#46494b':x<0?'#84422e':'#654438';
     group(x,y+3,z,6.6);
-    part(box,'#998a70',x,y+2.05,z,7.4,4.7,5.7);
+    part(box,x%2===0?'#a3957c':'#c5af8a',x,y+2.05,z,7.4,4.7,5.7);
+    part(box,'#605a4e',x,y+.03,z,7.55,1.08,5.85);
+    part(box,'#4b3931',x,y+5.99,z,8.44,.26,.36);
     for(const side of [-1,1]) {
-      part(box,'#734a39',x,y+5.2,z+side*1.55,8.3,.36,3.82,side*.48);
-      for(const dx of [-2.35,0,2.35])part(box,'#363430',x+dx,y+2.5,z+side*2.86,1.12,1.6,.1);
+      part(box,roof,x,y+5.2,z+side*1.55,8.3,.26,3.82,side*.48);
+      // Narrow raised roof seams catch the low sun in the valley view.
+      for(let rib=-7;rib<=7;rib++){
+        part(box,roof,x+rib*.54,y+5.33,z+side*1.62,.054,.065,3.78,side*.48);
+      }
+      for(const dx of [-2.35,0,2.35]){
+        part(box,'#1e2e37',x+dx,y+2.5,z+side*2.86,1.12,1.6,.1);
+        for(const offset of [-.78,.78])
+          part(box,'#434b40',x+dx+offset,y+2.5,z+side*2.89,.37,1.66,.1);
+      }
     }
     for(const side of [-1,1]){
       part(box,'#685848',x+side*3.71,y+1.34,z,.12,2.72,1.58);
@@ -140,6 +171,7 @@ function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aeri
       part(box,'#695a48',x,y+4.28,z+side*3.12,8.12,.2,.15);
     }
     part(box,'#645849',x-2.6,y+5.4,z,.9,3,.9);
+    part(box,'#443e37',x-2.6,y+6.88,z,1.11,.21,1.11);
   }
   ungroup();
   for(let i=0;i<(light?170:680);i++) {
@@ -199,21 +231,23 @@ export class CombatScene {
     this.renderer.shadowMap.type=T.PCFShadowMap;
     this.world.background=new T.Color('#adcfdf');
     this.renderer.toneMapping=T.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure=1.05;
-    this.world.fog=new T.FogExp2('#d2dace',.005);
-    const key=new T.DirectionalLight('#ffe3b1',2.55);
-    key.position.set(-54,65,34);
+    this.renderer.toneMappingExposure=.96;
+    // Keep contrast on the near models, with haze beyond the clearing.
+    this.world.fog=new T.Fog('#c4d7e2',85,245);
+    const key=new T.DirectionalLight('#ffe5c2',3.14);
+    key.position.set(-65,58,38);
     key.castShadow=true;
     Object.assign(key.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:.1,far:200});
+    key.shadow.camera.updateProjectionMatrix();
     key.shadow.mapSize.set(1536,1536);
     key.shadow.normalBias=.045;
     key.shadow.bias=-.00025;
-    this.world.add(new T.HemisphereLight('#e6f3ff','#877562',1.78),key,this.effects,...this.vehicles);
+    this.world.add(new T.HemisphereLight('#dceaff','#92785e',this.light?1.25:.99),key,this.effects,...this.vehicles);
     this.aerial=new T.Texture(photo);
     this.aerial.colorSpace=T.SRGBColorSpace;
     this.aerial.anisotropy=this.light?1:Math.min(4,this.renderer.capabilities.getMaxAnisotropy());
     this.aerial.needsUpdate=true;
-    this.clearView=landscape(this.world,this.elevation,this.aerial,this.light,this.vehicles);
+    this.clearView=landscape(this.world,this.elevation,this.aerial,this.light,this.vehicles,()=>this.dirty=true);
     // Use the existing local daylight panorama for sky and indirect light.
     // Keep the lightweight sky for software WebGL and missing assets.
     if(!this.light){

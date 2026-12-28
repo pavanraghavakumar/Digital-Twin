@@ -3,6 +3,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { randomSource, sea, terrain, town, type Battle } from './battles';
 import { Parts } from './models';
 import { oceanSurface, rippleField } from './sea-surface';
+import { buildingHalfWidth, riverHalfWidth, settlementLots, streetCentres, streetEnd, streetHalfWidth } from './street-layout';
 
 export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light=false) {
   const night=b.light==='Night',dusk=b.light==='Dusk',marine=sea(b);
@@ -64,12 +65,16 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
     skydome.visible=false;orb.visible=night;
     redraw();
   }).catch(()=>{}));
+  const lots=settlementLots(b);
   const ground=new T.PlaneGeometry(600,600,186,186).rotateX(-Math.PI/2);
   const pos=ground.getAttribute('position'),paint:number[]=[];
   const stone=new T.Color(snow?'#efefed':dry?'#bfa78b':'#66775e');
   for(let i=0;i<pos.count;i++) {
     const x=pos.getX(i),z=pos.getZ(i),h=terrain(b,x,z);
-    pos.setY(i,h);
+    // Continue the river beyond the bridge without ridges cutting through
+    // the water. This affects scenery only, never the recorded actor poses.
+    const channel=b.id==='town'&&Math.abs(x)<riverHalfWidth+3;
+    pos.setY(i,channel?Math.min(.04,h):h);
     const c=stone.clone().lerp(new T.Color(snow?'#a4b0c4':dry?'#958676':'#36503b'),Math.max(0,Math.sin(x*.11+z*.07)*.32+Math.cos(z*.16)*.18))
       .multiplyScalar(.76+.32*rng());
     if(h>35)c.lerp(new T.Color('#e2d7c7'),Math.min(.8,(h-35)/30));
@@ -141,8 +146,8 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
       const s=marine?17+rng()*40:.42+Math.pow(rng(),2)*6;
       // Keep the nearest silhouette beyond the last navigation lane,
       // including large rotated outcrops in the narrow channels.
-      const shore=marine?side*Math.max(Math.abs(z),44+s*.99):z;
-      const y=marine?-2:terrain(b,x,z)-s*.19;
+      const shore=marine?side*Math.max(Math.abs(z),44+s*.99):b.id==='outpost'?side*(70+(Math.abs(z)-44)*.74+s):z;
+      const y=marine?-2:terrain(b,x,shore)-s*.19;
       item.position.set(x,y,shore);item.scale.set(s,s*(marine?.32:.53),s*.53);
       item.rotation.set(0,rng()*(marine?.4:3),rng()*.21);
       item.updateMatrix();rocks.setMatrixAt(i,item.matrix);
@@ -190,7 +195,9 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
       trunks.count=crowns.count=0;
       for(let i=0;i<count;i++){
         const x=(rng()-.5)*290,z=(rng()-.5)*260;
-        if(Math.abs(x)<70&&Math.abs(z)<37)continue;
+        if(town(b)){
+          if((Math.abs(x)<108&&Math.abs(z)<82)||(b.id==='town'&&Math.abs(x)<16))continue;
+        }else if(Math.abs(x)<70&&Math.abs(z)<(b.id==='runway'?68:37))continue;
         const y=terrain(b,x,z),s=1.8+rng()*6;
         tree.position.set(x,y+s*.25,z);tree.scale.set(1,s*.55,1);tree.rotation.y=0;
         tree.updateMatrix();trunks.setMatrixAt(trunks.count++,tree.matrix);
@@ -212,27 +219,87 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
       }
     }
     if(town(b)) {
-      p.box('#286880',0,.17,0,10,.17,97);
-      for(let j=-2;j<=2;j++){
-        const z=j*16;
-        p.box('#55595a',0,.23,z,157,.3,10.7);
+      const bridge=b.id==='town';
+      const paving=new Parts();
+      if(bridge){
+        const waves=rippleField();
+        waves.repeat.set(1.5,45);
+        textures.push(waves);
+        const river=new T.Mesh(new T.PlaneGeometry(2*riverHalfWidth,600).rotateX(-Math.PI/2),
+          new T.MeshStandardMaterial({color:'#316879',metalness:.22,roughness:.27,
+            normalMap:waves,normalScale:new T.Vector2(.28,.28)}));
+        river.position.y=.15;
+        river.receiveShadow=true;
+        world.add(river);
         for(const side of [-1,1]){
-          p.box('#acada6',0,.245,z+side*5.58,156,.38,.48);
-          p.box('#e1dcba',0,.395,z+side*4.98,156,.018,.075);
+          paving.box('#85857c',side*(riverHalfWidth+.3),.12,0,.6,.39,600);
         }
-        for(let k=-13;k<14;k++)p.box('#cfbc91',k*5,.39,z,2.75,.02,.12);
-        for(const side of [-1,1])p.box('#848581',0,.79,z+side*5.56,13,.96,.34);
+      }else{
+        // Station square is a pedestrian plaza, not a second river.
+        paving.box('#948f85',0,.14,0,streetEnd*2,.35,80);
       }
+      for(const side of [-1,1]){
+        paving.box('#585c5e',side*(streetEnd-5),.18,0,10,.37,80);
+      }
+      for(const z of streetCentres){
+        if(bridge)paving.box('#51565a',0,.24,z,streetEnd*2,.32,2*streetHalfWidth);
+        else for(const side of [-1,1]){
+          paving.box('#51565a',side*(streetEnd+riverHalfWidth)*.5,.24,z,streetEnd-riverHalfWidth,.32,2*streetHalfWidth);
+        }
+        for(const side of [-1,1]){
+          // Wide, low pavements separate the lanes without blocking
+          // diagonal effects. Narrow the deck edge over the river.
+          const length=streetEnd-10-riverHalfWidth;
+          for(const bank of [-1,1]){
+            const x=bank*(riverHalfWidth+length/2);
+            paving.box('#aea99a',x,.33,z+side*(streetHalfWidth+1.1),length,.25,2.2);
+            paving.box('#d3cfc1',x,.41,z+side*(streetHalfWidth+.12),length,.14,.24);
+            paving.box('#e1dcba',x,.415,z+side*5.04,length,.018,.1);
+          }
+          if(bridge){
+            paving.box('#707776',0,.24,z+side*(streetHalfWidth+.45),riverHalfWidth*2,.42,.9);
+            paving.box('#a1adb0',0,.48,z+side*(streetHalfWidth+.8),riverHalfWidth*2,.18,.2);
+          }
+        }
+        for(let k=-13;k<14;k++)if(bridge||Math.abs(k)>2)paving.box('#d9bf7b',k*5,.415,z,2.75,.02,.13);
+        for(const side of [-1,1])for(let k=-4;k<=4;k++){
+          paving.box('#d7d5c8',side*70,.415,z+k,2.4,.02,.47);
+        }
+      }
+      if(!bridge){
+        // Keep the central pedestrian crossing flush with the five roads.
+        paving.box('#776f68',0,.31,0,riverHalfWidth*2,.18,80);
+        for(const side of [-1,1]){
+          for(const z of streetCentres)for(let k=-4;k<=4;k++){
+            paving.box('#d7d5c8',side*12,.423,z+k,2.4,.02,.47);
+          }
+          paving.box('#b8a995',side*9.2,.415,0,.22,.018,80);
+          paving.box('#b8a995',0,.415,side*39.8,18.6,.018,.22);
+        }
+      }
+      // Flat, co-planar road markings receive the vehicle shadows without
+      // also casting an aliasing pattern across the deck at dusk.
+      const roads=paving.mesh();
+      roads.castShadow=false;
+      world.add(roads);
     }
-    for(let i=0;i<(town(b)?64:b.id==='outpost'||b.id==='runway'?10:0);i++){
-      const x=(i%2?1:-1)*(10+Math.floor(i/2)%8*8.6),z=town(b)?-24+Math.floor(i/16)*16:(i%2?1:-1)*(38+rng()*12);
+    for(const [i,{x,z,depth}] of lots.entries()){
       const h=town(b)?4+rng()*9:3+rng()*4;
-      const y=terrain(b,x,z),depth=town(b)?1.98:3.3;
-      p.box(i%3===0?'#ac9076':'#b6ac91',x,y+h*.5,z,6.4,h,2*depth);
-      p.box('#604f47',x,y+h,z,6.76,.57,2*depth+.24);
+      const y=terrain(b,x,z);
+      p.box(i%3===0?'#ac9076':'#b6ac91',x,y+h*.5-1.25,z,6.4,h+2.5,2*depth);
+      p.box('#604f47',x,y+h,z,2*buildingHalfWidth,.57,2*depth+.24);
       p.box('#776d61',x+1.4,y+h+.63,z-1,.88,.82,1.4);
+      if(town(b)){
+        const front=Math.abs(x)>streetEnd;
+        const dx=front?-Math.sign(x):0,dz=front?0:-Math.sign(z);
+        p.box('#594535',x+dx*3.21,y+1.22,z+dz*(depth+.01),front?.12:1.34,2.45,front?1.34:.12);
+        for(let level=2;front&&level<h;level+=3)for(const offset of [-1.93,1.93]){
+          p.box(night&&i%4===0?'#ffdca0':'#354454',x+dx*3.22,y+level,z+offset,.08,1.32,1.14);
+        }
+      }
       for(let level=2;level<h;level+=3)for(const side of [-1,1]){
         for(const dx of [-2,0,2]){
+          if(town(b)&&level===2&&dx===0&&Math.abs(x)<streetEnd&&side===-Math.sign(z))continue;
           p.box(night&&i%3===0?'#ffdca0':'#354454',x+dx,y+level,z+side*(depth+.03),1.14,1.32,.06);
           p.box('#796f60',x+dx,y+level-.69,z+side*(depth+.1),1.32,.1,.28);
           p.box('#988c7f',x+dx,y+level,z+side*(depth+.08),.049,1.35,.036);

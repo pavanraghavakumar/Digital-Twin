@@ -6,7 +6,7 @@ Sign in with an account assigned to the exercise. Choose or switch exercises on 
 
 ## Watch a fictional battle
 
-1. Open **3D Combat** in the sidebar or workspace search. You start in **Practice scenarios** even when the exercise has saved plans. Choose **Land**, **Sea** or **Air** and select a card. Practice scores stay in this tab.
+1. Open **3D Combat** in the sidebar or workspace search. You start in **Practice scenarios** even when the exercise has saved plans. **Quick guide** explains the controls. Choose **Land**, **Sea** or **Air** and select a card. Each card shows an in-engine preview, the objective, duration, light and starting team sizes. A preview shows one moment from a trial. Your trial may play out differently. Practice scores stay in this tab.
 2. In **Director**, follow the exchanges in the selected trial. **Next exchange** pauses during the next shot. Press **Play** to watch the hit or miss and check the score. With reduced motion enabled, playback starts paused and uses a steady indicator in place of flashes.
 3. The **Battle blueprint** tracks both teams at the time shown under the scene. **Angled** shows height above the surface. **Top view** shows positions from directly above. Use **Tracks** to hide or restore recent movement. Gold identifies the current exchange. Blue and Red counts show active units out of each team's initial total.
 4. Choose **Enlarge** or use **Blueprint** on a phone. You can play, pause, move the slider or jump to the next exchange in the enlarged map. Wide screens show team lists alongside the map with live scores, unit types and remaining strength. Gold marks the source and target of the current exchange. Units marked **Out** remain in the list for review. Select an active unit in the list or a marker by click, Enter or Space to return to the 3D camera following that unit. **Shrink** or Escape returns to the scene without changing the camera. You can also select a name under **Follow unit**.
@@ -14,14 +14,34 @@ Sign in with an account assigned to the exercise. Choose or switch exercises on 
 
 ### How units move in practice
 
-The compact **Practice** label identifies the fictional scene. Open **Scene guide** for the data notice and instructions. Use **Overhead** to see both formations. Vehicles, foot patrols and ships approach in stages and hold on their own side during exchanges. A stopped ship still rides the waves. Helicopters can hover. Planes turn, climb and bank continuously on separate paths. Flights may appear to cross in a top view because that view omits height. Use **Angled** or **Follow** to see the separation.
+The compact **Practice** label identifies the fictional scene. Open **Scene guide** for the data notice and instructions. Use **Overhead** to see both formations. Vehicles, foot patrols and ships approach in stages and hold on their own side during exchanges. A stopped ship still rides the waves.
+
+In **Iron bridge**, follow the lanes across the river. **Station square** has a paved plaza instead. Buildings sit around the perimeter so the routes and exchanges between streets stay in the open. **Overhead** shows the full layout. If the browser switches to the simplified renderer, the road and river markings still identify the crossing.
+
+Each helicopter flies its own circuit with individual turns, climbs and short hovers. Aircraft keep flying when vehicles or ships stop. In **Dust ridge**, select **Overhead** and watch A5 and R5 while the transports hold. Select either helicopter on the blueprint to follow it in 3D. Fixed-wing aircraft turn, climb and bank continuously. Routes at different heights may appear to cross in **Top view**. Use **Angled** or **Follow** to see the separation.
+
+In practice scenes with aircraft, each team rotates through its active participants. The trial chooses randomly among those with the fewest turns. Transports, carriers and heavy aircraft retain their protection objectives. No extra exchanges are added. The same trial still supplies the times, targets and scores. A disabled unit leaves the rotation.
 
 Choose **Next exchange**, then **Play**. The trial supplies the timing, participants and result. The animation illustrates those events. Selecting another phase, rewinding or changing the camera preserves the same positions at the same time. Saved exercise projections continue to follow their own activity intervals.
+
+## Check the exercise data
+
+Open **Digital twin** and read **01 Exercise data**. The current count shows how many site records are within their reporting intervals. **Feed updates** counts items in confirmed feed batches. A paused exercise can already have current records even if the feed has sent zero updates. **Exercise time** and **Last report** use the exercise clock. **Last verified** uses UTC and tells you when the app checked the exercise status.
+
+The card shows the named area when all records belong to one area. Check the package, record types, speed and pause settings before opening **View feed controls**. Read-only users see **View feed details**. **02 Common operating picture** breaks down availability, which is a separate measure from freshness.
+
+## Check the result and decision
+
+In **Digital twin**, **03 Simulate and compare** shows the objective, plan version, frozen baseline and deadline for the selected run. Check the projected finish, staff effort, objective status and number of matching versions. **Open full result** opens that run. When you select a different run, the URL keeps that selection. Choose **Follow latest run** to return to the newest one.
+
+On **Compare results**, enter a comparison name and open **Include runs**. Search by plan, version, baseline, status or run ID. Check 2–100 completed runs. Use **Selected only** to review the set. **Done** or Escape closes the dropdown and keeps the choices. **Clear selection** removes all choices and the reference. Select a successful included run under **Reference run**, then choose **Save comparison**. Removing the reference from the selection clears that field. Opening a saved comparison displays its evidence without changing it.
+
+**04 Decide, execute and review** shows the current exercise decision and any comparison for the selected result. An AI assessment leaves the decision with the owner. If the displayed run differs from the approved plan, choose **Show approved projection**. After execution, compare **Approved plan** with **Exercise outcome**. An outcome appears only when recorded.
 
 ## Replay a simulation result in 3D
 
 1. On **Exercises**, choose **Open digital twin** and select a successful **Simulation result** with saved activities. Choose **Play in 3D** for the default view or **Choose a 3D combat scene** to pick any of the 24 land, sea and air environments. The same controls are available on the full result page.
-2. You can also open **3D Combat** from the sidebar and select a saved result under **Scene source**. A link from a result keeps that specific run selected. An unavailable link requires you to choose another source. To return to fictional battles, close the replay and choose **Back to battles**.
+2. You can also open **3D Combat** from the sidebar and select a saved result under **Scene source**. The circular arrow refreshes the list. **Simulations** opens **Simulation runs** for the current exercise. Choose **Open simulation result** for only the selected projection. Browser Back returns to your previous source. An unavailable link requires you to choose another source. To return to fictional battles, close the replay and choose **Back to battles**.
 3. Choose **Play**, step to the next event or drag **Replay time**. Each model moves during its activity's saved interval. Delayed activities wait, and activities that never started stay at the beginning. The activity list shows times, staffing, delays and completion. Use **Camera** to follow a model or see the whole scene. When there are more than six activities, use **Activity group** to see the others.
 4. Switch **3D scene** or choose **Station diagram** at the same time. When a matching plan is available, **Compare at this time** pauses the replay and shows the other plan at that instant. Check **Projection evidence** for the saved run and input details.
 
@@ -36,7 +56,7 @@ The models and routes illustrate activity progress. These results contain schedu
 | Blue Quay · maritime | Choose **Blue Quay tour · Scripted**. Choose **Locate submarine** and **Details**. | With **Depth cutaway** enabled, compare the depth at 44 seconds to the surface position at 56 seconds. |
 | Lantern Basin · paired fictional stories | Open **Lantern Basin** from Geography or Review. Choose either story and use **Play** or **Next event** through the final hold at 45 seconds. | Watch the other story in the same tab. **Compare endings** unlocks when both are fully covered. It compares the maps at minute 40. A jump on the slider skips viewing credit. Use **Replay** or return to the missed interval. **Back** returns to the original screen. |
 | Battle library · 24 practice scenarios | Choose **3D Combat**, set **Scene source** to **Practice scenarios**, select **Land**, **Sea** or **Air**, then open a card. Each environment has eight scenarios. | Open **Scene guide** to pause, read the objective and check the controls. Press **Play** to start or resume. The map, model and phase title follow one timeline. |
-| Valley crossing · six-turn practice | Open **3D Combat**, choose **Practice scenarios**, select **Go to six-turn practice** and expand **How to play**. In Blue command choose a move. On a phone, **Choose move** takes you straight to the controls. | Watch Red respond, inspect the turn result and choose the next move. **Skip** finishes the current animation. Use **Turn history** to replay exchanges, then **Return to current turn**. **Restart** clears the game. |
+| Valley crossing · six-turn practice | Open **3D Combat**, choose **Practice scenarios**, select **Six-turn practice** and expand **How to play**. In Blue command choose a move. Each coloured bar shows the energy left out of four. On a phone, **Choose move** takes you straight to the controls. | Watch Red respond, inspect the turn result and choose the next move. **Skip** finishes the current animation. Use **Turn history** to replay exchanges, then **Return to current turn**. **Restart** clears the game. |
 
 ## Inspect a selected model
 

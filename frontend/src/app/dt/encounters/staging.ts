@@ -42,14 +42,14 @@ export function markFor(sim:Simulation,u:Unit){
       }else if(type==='rotor'){
         centre=(rank-(count-1)/2)*18;
         if(!independent){
-          // Hover beyond the outer lane, so even a straight-down camera
-          // keeps the rotor separate from the vehicles and hulls below.
+          // Reserve the whole turn, including the rotor disk, beyond
+          // the outer lane in a straight-down view.
           const team=sim.units.filter(v=>v.side===actor.side);
           const ground=team.filter(v=>group(v.kind)==='ground').length;
           const channel=team.filter(v=>group(v.kind)==='surface').reduce((sum,v)=>sum+berth(v.kind),0);
           const street=sim.battle.id==='town'||sim.battle.id==='station';
           const edge=ground?(street?34.65:2.5+(ground-1)*4.5):channel;
-          if(edge>0)centre=(rank%2?1:-1)*(edge+13);
+          centre=(rank%2?1:-1)*(edge+(street?16.5:20));
         }
       }
       return {rank,count,centre,road,independent};
@@ -79,7 +79,7 @@ function route(sim:Simulation,u:Unit){
     const share=[.45,.25,.18,.12][i]!*(choice===0?1:choice===1?.74:.56);
     // Ships need a longer run-in. Patrols and vehicles move in staggered
     // bursts. Leave a real hold at the end of each chapter.
-    const duration=(type==='surface'?1.32:type==='rotor'?.88:1)*(i===0?6.4:4.1)+offset;
+    const duration=(type==='surface'?1.32:1)*(i===0?6.4:4.1)+offset;
     const limit=phase.at+length*.78;
     let start=phase.at+(i===0?0:.45+offset*1.85),remaining=duration;
     const advanceUntil=(end:number)=>{
@@ -112,6 +112,42 @@ export function advanceAt(sim:Simulation,u:Unit,t:number){
     return {progress:leg.from+leg.distance*f*f*(3-2*f),pace:4*f*(1-f)};
   }
   return {progress:0,pace:0};
+}
+
+// Each helicopter flies its own circuit. The cursor is the only time input:
+// no convoy orders, chapter boundaries, shot windows or frame-to-frame state.
+// The smooth run-in and run-out make a short hover possible without a jump.
+export function rotorPath(sim:Simulation,u:Unit,t:number,phase:number){
+  const {centre,rank}=markFor(sim,u);
+  const side=u.side==='Blue'?1:-1;
+  const seed=phase+2.4*u.id+.71*side;
+  const period=19+2.6*Math.sin(seed)+1.2*Math.cos(seed*.73);
+  const hover=1.25+.45*Math.cos(seed*1.73);
+  const duration=period-hover,ramp=1.5;
+  const clock=t+period*(.12+.66*((phase*.137+u.id*.61803399)%1));
+  const cycle=Math.floor(clock/period),local=clock-period*cycle;
+  const elapsed=Math.min(duration,local),left=duration-elapsed;
+  const pace=Math.min(1,elapsed/ramp,left/ramp);
+  const distance=elapsed<ramp?elapsed**2/(2*ramp):
+    left<ramp?duration-ramp-left**2/(2*ramp):elapsed-ramp/2;
+  const direction=side*(rank%2?-1:1);
+  const a=seed+direction*2*Math.PI*(cycle+distance/(duration-ramp));
+  const street=sim.battle.id==='town'||sim.battle.id==='station';
+  const width=14+1.6*Math.sin(seed),depth=street?4.5:7.6+.9*Math.cos(seed);
+  // Two unequal bends and a slower drift vary successive passes. A pilot
+  // stays on their own side even at the nearest point of the turn.
+  const drift=.62*a+.37*seed;
+  const x=-side*(32+width*Math.cos(a)+1.8*Math.sin(drift));
+  const z=centre+depth*Math.sin(a)+.8*Math.cos(drift);
+  const dx=side*(width*Math.sin(a)-1.8*.62*Math.cos(drift));
+  const dz=depth*Math.cos(a)-.8*.62*Math.sin(drift);
+  const yaw=Math.atan2(-dz*direction,dx*direction);
+  const climb=t*(.35+.06*Math.sin(seed))+seed;
+  const y=(street?19:14)+2.2*Math.sin(climb)+.45*Math.sin(t*1.1+seed);
+  const speed=Math.hypot(dx,dz)*2*Math.PI/(duration-ramp)*pace;
+  const bank=-side*direction*pace*(.11+.18*Math.cos(a)**2);
+  const pitch=-.029*speed+.04*Math.cos(climb);
+  return {x,y,z,yaw,bank,pitch,pace};
 }
 
 // Different bends, climb cycles and turn rates within a formation. Bounded

@@ -37,7 +37,15 @@ test('every library scene has instructions, a matching timeline and a local resu
     await expect(library.locator('button.scene')).toHaveCount(list.length);
     for(const battle of list){
       const card=library.getByRole('button',{name:'Open '+battle.name,exact:true});
-      await card.locator('img').evaluate(el=>(el as HTMLImageElement).decode());
+      await expect(card.locator('.mission')).toHaveText(battle.objective.split('.')[0]+'.');
+      await expect(card.locator('.duration')).toHaveText(battle.seconds+'s');
+      await expect(card.locator('.teams span')).toHaveText([battle.blue.length+' Blue',battle.red.length+' Red']);
+      await expect(card.locator('img')).toHaveAttribute('src','/battles/'+battle.id+'.webp');
+      const size=await card.locator('img').evaluate(async(el:HTMLImageElement)=>{
+        await el.decode();
+        return [el.naturalWidth,el.naturalHeight];
+      });
+      expect(size).toEqual([840,420]);
       await card.click();
       await expect(control('Play')).toBeEnabled();
       await expect(player.locator('header .title')).toContainText('Practice');

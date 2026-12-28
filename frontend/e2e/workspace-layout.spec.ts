@@ -37,10 +37,20 @@ async function checkComparisonReadiness(page: Page) {
     } else expect(rows).toHaveLength(data.total);
   } while (cursor);
   const choices = page.getByRole('region', {name:'Available projections'});
-  await expect(choices).toBeVisible();
+  const picker = page.getByRole('button',{name:/^Include runs/});
+  await expect(picker).toHaveAttribute('aria-expanded','false');
+  await expect(choices).toBeHidden();
+  if(rows.length){
+    await picker.click();
+    await expect(choices).toBeVisible();
+  }else{
+    await expect(picker).toBeDisabled();
+    await expect(page.getByText('Submit at least two runs before saving a comparison.')).toBeVisible();
+  }
   const completed = rows.filter(row=>row.status==='succeeded'||row.status==='failed');
   await expect(choices.getByRole('checkbox')).toHaveCount(rows.length);
   await expect(choices.getByRole('checkbox',{disabled:false})).toHaveCount(completed.length);
+  if(rows.length)await page.getByRole('button',{name:'Done',exact:true}).click();
   const save = page.getByRole('button',{name:'Save comparison'});
   const review = page.getByRole('link',{name:'Review simulation runs'});
   if (completed.length < 2 || !completed.some(row=>row.status==='succeeded')) {
@@ -83,14 +93,18 @@ async function inspect(page:Page, name:string) {
       .filter(node=>node.getClientRects().length);
     const controls=visible('h1, h2, nav a, input, select, textarea, button, label, td, time, code');
     const actions=visible('button.primary:enabled, a.cta');
+    const underlinedLinks=visible('a, a strong, .text-link')
+      .filter(node=>getComputedStyle(node).textDecorationLine.includes('underline'))
+      .map(node=>node.textContent?.trim().slice(0,60));
     return {
+      underlinedLinks,
       fonts:[...new Set(controls.map(node=>getComputedStyle(node).fontFamily))],
       otherFills:actions.filter(node=>getComputedStyle(node).backgroundColor!=='rgb(24, 49, 72)')
         .map(node=>node.className),
     };
   });
   expect.soft(styles,name+' uses the sign-in typography and primary button colour')
-    .toEqual({fonts:['"IBM Plex Sans"'],otherFills:[]});
+    .toEqual({fonts:['"IBM Plex Sans"'],otherFills:[],underlinedLinks:[]});
   await expect(page.locator('.page > footer')).toHaveCount(0);
   await expect(page.locator('app-exercise-shell .exercise-tabs')).toHaveCount(0);
   await expect(page.locator('app-exercise-status-bar')).toHaveCount(name==='picture' ? 1 : 0);

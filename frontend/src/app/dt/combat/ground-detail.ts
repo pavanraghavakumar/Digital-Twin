@@ -19,18 +19,35 @@ export function soilGrain(){
   return texture;
 }
 
-export function valleySurface(aerial:T.Texture,vehicles:readonly T.Group[]){
+export function valleySurface(aerial:T.Texture,vehicles:readonly T.Group[],redraw?:()=>void){
   const grain=soilGrain();
   const centres=vehicles.map(vehicle=>vehicle.position);
   const surface=new T.MeshStandardMaterial({map:aerial,roughness:1});
-  surface.customProgramCacheKey=()=>'valley-soil-v1-'+centres.length;
+  // Keep the original aerial registration and add close-range detail from
+  // the library's offline meadow tile. Missing detail never blocks play.
+  const meadow={value:grain as T.Texture},detailWeight={value:0};
+  let disposed=false;
+  if(redraw)void new T.TextureLoader().loadAsync('/battles/aerial_grass_rock_diff_1k.jpg').then(tile=>{
+    if(disposed){tile.dispose();return;}
+    tile.colorSpace=T.SRGBColorSpace;
+    tile.wrapS=tile.wrapT=T.RepeatWrapping;
+    tile.anisotropy=aerial.anisotropy;
+    meadow.value=tile;
+    detailWeight.value=1;
+    redraw();
+  }).catch(()=>{ /* Keep the installed aerial and grain layer. */ });
+  surface.customProgramCacheKey=()=>'valley-soil-v2-'+centres.length;
   surface.onBeforeCompile=shader=>{
     shader.uniforms['soilGrain']={value:grain};
+    shader.uniforms['meadow'] = meadow;
+    shader.uniforms['detailWeight'] = detailWeight;
     // Positions are updated in place by the same cursor as the vehicle mesh.
     // Applying shade to the terrain avoids a floating quad on uneven slopes.
     shader.uniforms['valleyCentres']={value:centres};
     shader.fragmentShader=`
       uniform sampler2D soilGrain;
+      uniform sampler2D meadow;
+      uniform float detailWeight;
       uniform vec3 valleyCentres[${centres.length}];
     `+shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
@@ -42,14 +59,22 @@ export function valleySurface(aerial:T.Texture,vehicles:readonly T.Group[]){
       float moss=texture2D(soilGrain,fieldPos*.0039).r-.5;
       vec2 lane=abs(vec2(fieldPos.y-1.8*sin(fieldPos.x*.08),
                          fieldPos.x-4.*sin(fieldPos.y*.07)));
-      float edge=min(lane.x,lane.y)+.37*soil+.12*gravel+.53*moss;
-      float road=1.-smoothstep(2.72,3.96,edge);
-      vec2 rut=abs(lane-vec2(1.34)+.08*soil);
-      float worn=1.-smoothstep(.24,.56,min(rut.x,rut.y));
-      vec3 pasture=diffuseColor.rgb*mix(vec3(.58,.78,.46),vec3(1.04,.96,.69),moss+.5);
-      vec3 track=mix(diffuseColor.rgb,vec3(.34,.246,.148),.76);
-      track*=1.-.24*worn-.15*smoothstep(2.4,3.5,edge);
-      vec3 turf=mix(pasture,track,road)*(1.+.29*soil+.38*gravel);
+      float edge=min(lane.x,lane.y)+.51*soil+.18*gravel+.72*moss;
+      float road=1.-smoothstep(2.48,3.82,edge);
+      vec2 rut=abs(lane-vec2(1.34)+.12*soil+.18*moss);
+      float groove=min(rut.x,rut.y);
+      float worn=1.-smoothstep(.13,.45,groove);
+      // Rotate and blend a second scale to avoid a visible repeated grid.
+      vec2 uvGrass=fieldPos*vec2(1.,-1.)/26.;
+      vec3 cover=mix(texture2D(meadow,uvGrass).rgb,
+        texture2D(meadow,mat2(.49,-.39,.39,.49)*uvGrass).rgb,
+        .44+.24*sin(fieldPos.x*.19+fieldPos.y*.1));
+      float textureLight=clamp(dot(cover,vec3(2.,5.,1.)),.23,2.3);
+      vec3 pasture=diffuseColor.rgb*mix(vec3(.39,.61,.31),vec3(.85,.78,.47),moss+.5);
+      pasture*=mix(1.,.51+.61*textureLight,detailWeight);
+      vec3 track=mix(diffuseColor.rgb,vec3(.296,.205,.133),.85);
+      track*=1.-.37*worn-.22*smoothstep(2.2,3.5,edge)+.10*detailWeight*(textureLight-1.);
+      vec3 turf=mix(pasture,track,road)*(1.+.38*soil+.47*gravel);
       float shade=0.;
       for(int i=0;i<${centres.length};i++){
         vec2 q=fieldPos-valleyCentres[i].xz;
@@ -57,11 +82,15 @@ export function valleySurface(aerial:T.Texture,vehicles:readonly T.Group[]){
         float contact=1.-smoothstep(.76,1.16,max(under.x,under.y));
         vec2 spread=(q-vec2(.49,-.30))/vec2(5.25,3.16);
         float penumbra=1.-smoothstep(.30,1.,dot(spread,spread));
-        shade=max(shade,.39*contact+.24*penumbra);
+        shade=max(shade,.49*contact+.26*penumbra);
       }
       diffuseColor.rgb=turf*(1.-shade);
     `);
   };
-  surface.addEventListener('dispose',()=>grain.dispose());
+  surface.addEventListener('dispose',()=>{
+    disposed=true;
+    if(meadow.value!==grain)meadow.value.dispose();
+    grain.dispose();
+  });
   return surface;
 }

@@ -3,7 +3,7 @@ app-exercises, app-feed-control, app-record-table, app-evidence-panel, app-recor
 app-site-overview, app-exercise-status-bar, app-exercise-shell, app-picture { display:block; min-width:0; }
 .cta, .minor { font-size:14px; font-weight:600; border-radius:7px; padding:8px 16px; text-decoration:none; }
 .minor:hover { background:var(--hover); }
-a.selected { color:var(--aqua); text-underline-offset:6px; }
+a.selected { color:var(--aqua); }
 .confirmation { white-space:pre-line; }
 app-exercises > app-load-status .stamp { margin-left:0; }
 html:has(dialog.guide-panel.reserve-scrollbar[open]) { scrollbar-gutter:stable; }
@@ -139,7 +139,6 @@ app-exercise-status-bar { margin-bottom:16px; }
   background:radial-gradient(#284055 1px,transparent 1.2px) 7px 7px / 18px 18px,var(--field); }
 .site-grid section { border:1px solid #37546a; border-radius:8px; background:var(--surface); padding:4px 12px 12px; }
 .area-link { color:var(--blue); text-align:left; padding:6px 0; }
-.area-link:hover { text-decoration:underline; }
 .marker-grid { display:flex; flex-wrap:wrap; gap:6px; }
 .marker { background:var(--bg); padding:5px 9px; border:1px solid #395469; font:600 13px/1.4 var(--mono); }
 .marker span,.value { color:var(--tone); }

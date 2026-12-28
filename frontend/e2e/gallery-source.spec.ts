@@ -12,6 +12,17 @@ test('3D Combat opens battles even with saved results, and only replays a plan o
   const source=page.getByLabel('Scene source');
   await expect(source.locator('option[value="'+fast.id+'"]')).toHaveCount(1);
   await expect(source).toHaveValue('practice');
+  const summary=page.locator('.exercise-summary');
+  await expect(summary).toBeVisible();
+  const available=await source.locator('optgroup option').count();
+  await expect(summary.locator('span')).toHaveText(available+' saved '+(available===1?'replay':'replays'));
+  const guide=button(page,'Quick guide');
+  await expect(guide).toHaveAttribute('aria-expanded','false');
+  await press(guide);
+  await expect(page.locator('#scene-help')).toContainText('Next exchange');
+  await expect(page.locator('#scene-help')).toContainText('saved projection');
+  await press(guide);
+  await expect(page.locator('#scene-help')).toBeHidden();
   await press(button(page,'Refresh saved runs'));
   await expect(button(page,'Refresh saved runs')).toBeEnabled();
   await expect(source).toHaveValue('practice');
@@ -68,9 +79,27 @@ test('3D Combat opens battles even with saved results, and only replays a plan o
   await press(button(player,'Close battle'));
   await source.selectOption(fast.id);
   await expect(button(page,'Replay Fast in Dust ridge')).toBeEnabled();
+  await expect(page.locator('.library .mission,.library .teams,.practice-link')).toHaveCount(0);
   await press(button(page,'Back to battles'));
   await expect(source).toHaveValue('practice');
   await expect(button(page,'Open Dust ridge')).toBeEnabled();
+  const simulations=page.locator('.library-links a').filter({hasText:'Simulations'});
+  const exercise=new URL(page.url());
+  await simulations.click();
+  await expect(page.locator('app-runs h1')).toHaveText('Simulation runs');
+  const runs=new URL(page.url());
+  expect(runs.pathname).toBe(exercise.pathname.replace(/\/combat$/,'/runs'));
+  expect(runs.searchParams.get('generation')).toBe(exercise.searchParams.get('generation'));
+  expect(runs.searchParams.has('mode')||runs.searchParams.has('run')).toBe(false);
+  await expect(page.locator('app-runs .run-row a[href*="'+fast.id+'"]')).toBeVisible();
+  await page.goBack();
+  await expect(source).toHaveValue('practice');
+  await source.selectOption(fast.id);
+  await expect(link(page,'Open simulation result')).toBeVisible();
+  await simulations.click();
+  await expect(page).toHaveURL(runs.href);
+  await page.goBack();
+  await expect(source).toHaveValue(fast.id);
 });
 
 test('worker completion refreshes the gallery without replacing the selected run or leaving practice over it',async({page})=>{

@@ -116,7 +116,7 @@
 .planning .wide-link > :first-child {min-width:0;}
 .planning :is(a,button) {white-space:normal;overflow-wrap:anywhere;}
 .planning :is(button,a)[aria-pressed=true] {color:var(--aqua);background:var(--selected);}
-.planning .text-link {padding-inline:0;color:var(--blue);text-decoration:underline;justify-content:flex-start;}
+.planning .text-link {padding-inline:0;color:var(--blue);font-weight:600;justify-content:flex-start;}
 .planning .step-line {border-left:2px solid var(--line);padding-left:16px;}
 .planning .step-line > li {padding:8px 0;}
 .planning .step-line > li::marker {color:var(--blue);}
@@ -145,6 +145,21 @@
 .planning .state-pill::before {content:"";flex:none;width:6px;height:6px;border-radius:50%;background:currentColor;}
 .planning .state-pill.attention {background:var(--warning-bg);color:var(--amber);}
 .planning .state-pill.neutral {background:#eef2f7;color:#425878;}
+.planning .comparison-card {display:flex; flex-direction:column; gap:8px; align-self:stretch; padding:14px 16px;}
+.planning .comparison-card > h2:first-child {margin:0; font-size:1rem; letter-spacing:-.01em;}
+.planning .comparison-card > h2:first-child::before {content:none;}
+.planning .comparison-card h2 a {
+  justify-content:space-between; width:100%; min-width:0; min-height:32px;
+  font-weight:600; line-height:1.35; border-radius:6px; --icon-size:16px;
+}
+.planning .comparison-card h2 span {min-width:0; text-wrap:pretty;}
+.planning .comparison-card .wide-link {font-size:14px; gap:5px 10px;}
+.planning .comparison-card :is(.badge,.state-pill) {font-size:12px; padding:3px 8px;}
+.planning .comparison-card .soft {
+  display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin:auto 0 0;
+  padding-top:9px; border-top:1px solid var(--line); font-size:13px;
+}
+.planning .comparison-card time {margin-inline-start:auto;}
 .planning .evidence-strip,.planning .plan-form > p.muted.full {
   background:#f4f8fd;color:#40566e;border-radius:10px;padding:12px 15px;font-size:14px;
 }
@@ -189,7 +204,6 @@
   padding:6px 14px;border:1px solid var(--line);border-radius:9px;text-decoration:none;color:var(--blue);font-size:14px;font-weight:600;
 }
 .planning .versions a[aria-current=page] {background:var(--selected);border-color:var(--selected-line);}
-.planning .versions a:hover {text-decoration:underline;}
 .planning .decision-card .reconsider {color:var(--muted);margin-top:10px;}
 .planning .decision-card > a {font-weight:600;}
 .planning .execution-history .attempt {border-top:1px solid var(--line);padding-block:8px;font-size:14px;}

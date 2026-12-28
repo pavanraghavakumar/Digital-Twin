@@ -42,81 +42,119 @@ import { BattlePlayerComponent } from './player';
           }
         </div>
       </header>
-      @if(ws && history){
-        <div class="source">
-          <label>Scene source
-            <select #source [value]="selected()?.id ?? (practising()?'practice':'missing')" (change)="choose(source.value)">
-              @if(!practising() && !selected()){
-                <option value="missing" selected disabled>{{history.busy()?'Checking saved runs…':waiting()?'Run in progress':'Saved run unavailable'}}</option>
-              }
-              <option value="practice" [selected]="practising()">Practice scenarios</option>
-              @if(available().length){
-                <optgroup label="Saved projections · activity timelines">
-                  @for(r of available();track r.id){
-                    <option [value]="r.id" [selected]="r.id===selected()?.id">{{r.option_name}} v{{r.version_no}} · {{r.baseline_name}} · {{r.id.slice(0,8)}}</option>
-                  }
-                </optgroup>
-              }
-            </select>
-          </label>
+      <div class="source">
+        <div class="source-bar">
+          @if(ws && history){
+            <div class="picker">
+              <label for="scene-source">Scene source</label>
+              <select id="scene-source" #source [value]="selected()?.id ?? (practising()?'practice':'missing')" (change)="choose(source.value)">
+                @if(!practising() && !selected()){
+                  <option value="missing" selected disabled>{{history.busy()?'Checking saved runs…':waiting()?'Run in progress':'Saved run unavailable'}}</option>
+                }
+                <option value="practice" [selected]="practising()">Practice scenarios</option>
+                @if(available().length){
+                  <optgroup label="Saved projections · activity timelines">
+                    @for(r of available();track r.id){
+                      <option [value]="r.id" [selected]="r.id===selected()?.id">{{r.option_name}} v{{r.version_no}} · {{r.baseline_name}} · {{r.id.slice(0,8)}}</option>
+                    }
+                  </optgroup>
+                }
+              </select>
+              <button type="button" class="refresh" [disabled]="history.busy()" (click)="refresh()"
+                [attr.aria-label]="history.problem()?'Retry saved runs':'Refresh saved runs'"
+                [title]="history.problem()?'Retry saved runs':'Refresh saved runs'">
+                <app-icon name="refresh"/>
+              </button>
+            </div>
+            @if(current();as exercise){
+              <div class="exercise-summary">
+                <app-icon name="history"/>
+                <div>
+                  <strong [title]="exercise.name">{{exercise.name}}</strong>
+                  <span>
+                    @if(history.problem()){Replays unavailable}
+                    @else if(!history.value()){Checking saved runs…}
+                    @else if(!available().length){No saved replays}
+                    @else { {{available().length}} saved {{available().length===1?'replay':'replays'}} }
+                  </span>
+                </div>
+              </div>
+            }
+          }
+          <div class="library-links">
+            @if(current();as x){
+              <a [routerLink]="['/dt/exercises',x.id,'runs']" [queryParams]="{generation:x.generation}"
+                [attr.aria-label]="'View simulations for '+x.name" [title]="'Open simulation runs for '+x.name"><app-icon name="layers"/>Simulations</a>
+            } @else {<a routerLink="/dt/exercises"><app-icon name="layers"/>Choose exercise</a>}
+            @if(practising()){
+              <button type="button" class="help" aria-controls="scene-help" [attr.aria-expanded]="helpOpen()" (click)="helpOpen.set(!helpOpen())">
+                <app-icon name="book"/>Quick guide
+              </button>
+              <button type="button" class="practice-link" aria-label="Go to six-turn practice" (click)="goToPractice(practiceTitle)">
+                <app-icon name="package"/>Six-turn practice <app-icon name="right"/>
+              </button>
+            } @else if(selected()){
+              <button type="button" class="to-practice" (click)="choose('practice')"><app-icon name="rotate"/>Back to battles</button>
+            }
+          </div>
+        </div>
+        @if(practising()){
+          <div id="scene-help" class="library-guide" [hidden]="!helpOpen()">
+            <p><strong>Play a battle</strong>Pick Land, Sea or Air and open a scene. Press Play to watch all four phases, or use Next exchange to jump to the action.</p>
+            <p><strong>Follow the action</strong>The blueprint tracks both teams. Select a unit to follow it in 3D. For a turn-based game, choose Six-turn practice.</p>
+            @if(ws){
+              <p><strong>Review a plan</strong>Choose a saved projection in Scene source to follow its activities. These replays are separate from fictional battles.
+                <a [routerLink]="ws.link('runs')" [queryParams]="ws.query">Simulation runs <app-icon name="arrow"/></a></p>
+            }
+          </div>
+        }
+        @if(ws && history){
           @if(history.problem()){
             <p role="alert">Saved runs could not be verified.
               @if(!practising()){<button type="button" (click)="choose('practice')">Use practice scenarios</button>}
             </p>
           } @else if(!history.value()){<p role="status">Checking saved runs…</p>}
           @else if(selected();as r){
-            <div>
-              <strong>Projected · {{r.activities.length}} activities · {{r.baseline_xt|xt}}–{{r.horizon_xt|xt}}</strong>
-              <p>These vehicles show saved task progress. Choose practice for battles and the blueprint.</p>
+            <div class="projection">
+              <p><strong>Projected · {{r.activities.length}} activities · {{r.baseline_xt|xt}}–{{r.horizon_xt|xt}}</strong>
+              These vehicles show saved task progress. Choose practice for battles and the blueprint.</p>
               <a [routerLink]="ws.link('runs',r.id)" [queryParams]="ws.query">Open simulation result</a>
             </div>
           } @else if(waiting() && !practising()){
             <p role="status">This simulation is still running. Its saved replay will appear here when ready.</p>
           } @else if(requested().length && !practising()){
             <p role="alert">This result has no available replay. Choose another run or practice mode.</p>
-          } @else {
-            <p>Choose a card to play a fictional battle. Select a saved projection to review a plan from
-              <a [routerLink]="ws.link('runs')" [queryParams]="ws.query">Simulation runs</a></p>
           }
-          @if(selected()){
-            <button type="button" class="to-practice" (click)="choose('practice')"><app-icon name="package"/>Back to battles</button>
-          }
-          <button type="button" class="refresh" [disabled]="history.busy()" (click)="refresh()">
-            <app-icon name="refresh"/>
-            {{history.problem()?'Retry saved runs':'Refresh saved runs'}}
-          </button>
-        </div>
-      } @else if(!practising()){
-        <div class="source">
+        } @else if(!practising()){
           <p role="alert">A saved run needs its exercise. Open the result from Simulation runs, or choose practice explicitly.</p>
-          <a routerLink="/dt/exercises">Choose an exercise</a>
           <a routerLink="/dt/combat" [queryParams]="{mode:'practice'}">Use practice scenarios</a>
-        </div>
-      }
-      @if(player.failed()){<p role="alert">The saved replay could not open. Try again or open the simulation result.</p>}
-      <div class="library-guide">
-        @if(practising()){
-          <p class="start">Play through four phases or use <b>Next exchange</b> to see the action. The blueprint tracks both teams.</p>
         }
-        <div class="library-links">
-          @if(current();as x){
-            <a [routerLink]="['/dt/exercises',x.id,'twin']" [queryParams]="{generation:x.generation,run:selected()?.id}"><app-icon name="layers"/>View simulations for {{x.name}}</a>
-          } @else {<a routerLink="/dt/exercises"><app-icon name="layers"/>Choose an exercise for saved simulations</a>}
-          @if(practising()){
-            <button type="button" class="practice-link" (click)="practiceTitle.focus()">Go to six-turn practice ↓</button>
-          }
-        </div>
+        @if(player.failed()){<p role="alert">The saved replay could not open. Try again or open the simulation result.</p>}
       </div>
       <div class="cards">
         @for (b of visible(); track b.id) {
           <button #card type="button" class="scene" [disabled]="(!practising() && !selected()) || player.opening()"
             [attr.aria-label]="selected()?'Replay '+selected()?.option_name+' in '+b.name:'Open '+b.name" (click)="launch(b,card)">
-            <img [src]="'/battles/'+b.id+'.webp'" alt="" width="720" height="360">
-            <span class="duration"><app-icon name="clock"/>{{practising()?b.seconds+'s':'Replay'}}</span>
+            <span class="cover">
+              <img [src]="'/battles/'+b.id+'.webp'" alt="" width="840" height="420">
+              <span class="duration"><app-icon name="clock"/>{{practising()?b.seconds+'s':'Replay'}}</span>
+            </span>
             <span class="details">
-              <strong>{{b.name}} <app-icon name="arrow"/></strong>
-              @if(practising()){<span class="teams">{{b.light}} <span>{{b.blue.length}} Blue</span><span>{{b.red.length}} Red</span></span>}
-              @else {<span>{{b.domain}} · {{b.light}} · {{selected()?.option_name}}</span>}
+              <strong>{{b.name}} <span class="play" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5 3.9Q5 2.1 6.6 3L17 9Q18.5 10 17 11L6.6 17Q5 17.9 5 16.1Z"/></svg></span></strong>
+              @if(practising()){<span class="mission">{{b.objective.split('.')[0]}}.</span>}
+              <span class="meta">
+                <span class="light">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    @switch(b.light){
+                      @case('Night'){<path d="M20.8 14a9 9 0 0 1-11-11 9.1 9.1 0 1 0 11 11Z"/>}
+                      @case('Dusk'){<path d="M2 17h20M5 21h14M7 14a5 5 0 0 1 10 0M12 2v3M4 6l2 2m14-2-2 2M1 13h2m18 0h2"/>}
+                      @default{<circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6m12.8 12.8L20 20M4 20l1.6-1.6M18.4 5.6 20 4"/>}
+                    }
+                  </svg>{{b.light}}
+                </span>
+                @if(practising()){<span class="teams"><span>{{b.blue.length}} Blue</span><span>{{b.red.length}} Red</span></span>}
+                @else {<span>{{b.domain}} · {{selected()?.option_name}}</span>}
+              </span>
             </span>
           </button>
         }
@@ -129,7 +167,7 @@ import { BattlePlayerComponent } from './player';
         }
       </div>
     </dialog>
-    <div #practiceTitle tabindex="-1" role="region" aria-label="Six-turn practice" [hidden]="!practising()" [inert]="sessions().length>0">
+    <div class="practice" #practiceTitle tabindex="-1" role="region" aria-label="Six-turn practice" [hidden]="!practising()" [inert]="sessions().length>0">
       @if(practising()){<app-combat/>}
     </div>
   `,
@@ -156,6 +194,11 @@ export class BattleHubComponent {
     r.id===this.requested()[0] && (r.status==='queued'||r.status==='running')));
   readonly player=new PlaybackDialog();
   readonly battles=battles;
+  readonly helpOpen=signal(false);
+  goToPractice(region:HTMLElement){
+    region.focus({preventScroll:true});
+    region.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  }
   readonly domains:Domain[]=['Land','Sea','Air'];
   // A directory refresh replaces every row object. Only a different source
   // should reset the operator's environment filter.

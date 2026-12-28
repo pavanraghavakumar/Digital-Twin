@@ -4,7 +4,6 @@
   display:flex; align-items:center; gap:8px; font-size:14px; font-weight:550;
 }
 .section-line a { color:var(--blue); min-height:40px; text-decoration:none; --icon-size:17px; }
-.section-line a:hover { text-decoration:underline; text-underline-offset:5px; }
 .section-heading app-icon,.metrics app-icon {
   width:32px; height:32px; flex-shrink:0; border-radius:9px; color:#075d9d; background:#e3f1ff;
 }

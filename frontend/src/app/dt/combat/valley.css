@@ -1,11 +1,12 @@
 .camera-row .practice-label {
-  padding:.3rem .6rem;
+  display:inline-flex;
+  align-items:center;
+  --icon-size:18px;
+  gap:7px;
+  padding:.3rem .5rem;
   margin-inline:0 .45rem;
-  color:#ffdf9a;
-  background:#32281a;
-  border:1px solid #76623c;
-  border-radius:6px;
-  font-size:.75rem;
+  color:#9ce8f4;
+  font-size:13px;
   font-weight:600;
   white-space:nowrap;
 }
@@ -31,5 +32,8 @@
 .stage .stage-caption:not(.software) { color:#fff; background:#09172cf2 }
 .stage .stage-caption span { color:#85f3e3 }
 @container (max-width:600px){
-  .camera-row .practice-label { flex:1 0 100%; margin:0 0 .3rem; text-align:center; }
+  .camera-row .practice-label { flex:1 0 auto; margin:0; }
+  .camera-row .expand { order:0; flex:0 0 auto; }
+  .camera-row button[aria-pressed] {order:1; flex:1 0 19%; padding-inline:2px; }
+  .camera-row::after {content:''; order:0; flex-basis:100%; height:0}
 }

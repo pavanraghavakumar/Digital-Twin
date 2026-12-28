@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { airborne, mountPose, naval, pose, sea, seedOf, terrain, town, trajectory, water, type Simulation } from './battles';
 import { craft } from './models';
 import { directorFrame } from './action-view';
+import { riverHalfWidth, settlementLots, streetCentres, streetEnd, streetHalfWidth } from './street-layout';
 import { horizon } from './world';
 
 export type Camera = 'Director'|'Overview'|'Follow'|'Overhead';
@@ -36,6 +37,7 @@ export class Viewer {
   private mode:Camera='Director';
   private tracking=0;
   private readonly relative=new T.Vector3();
+  private readonly lots:ReturnType<typeof settlementLots>;
   dirty=true;
   private sizeChanged=true;
   private width=0;
@@ -45,6 +47,7 @@ export class Viewer {
 
   constructor(private readonly canvas:HTMLCanvasElement,sim:Simulation,lost:()=>void,forceCPU=false,
               private readonly wake?:()=>void){
+    this.lots=settlementLots(sim.battle);
     const context=forceCPU?null:renderContext(canvas);
     this.lightProfile=!!context?.light;
     if(context) {
@@ -167,8 +170,8 @@ export class Viewer {
         // Look along the street in town. Elsewhere, keep the foreground clear
         // by looking across a lane from above the height of the adjacent model.
         const street=town(sim.battle)&&!flying;
-        const lift=street?.79:flying?.32:afloat?.49:.61;
-        this.relative.set(-dist*(street?.84:.79),dist*lift,dist*(street?.10:flying?.62:.71))
+        const lift=street?.38:flying?.32:afloat?.49:.61;
+        this.relative.set(-dist*(street?.93:.79),dist*lift,dist*(street?.28:flying?.62:.71))
           .applyAxisAngle(new T.Vector3(0,1,0),object.rotation.y);
         this.lens.position.copy(original).addScaledVector(this.relative,ratio);target.copy(original);
       }else{
@@ -214,6 +217,19 @@ export class Viewer {
     }
     const floor=terrain(sim.battle,this.lens.position.x,this.lens.position.z);
     this.lens.position.y=Math.max(floor+2.5,this.lens.position.y);
+    // A low orbit behind a street block can hide the entire scene. Constrain
+    // only the eye, leaving the tracked subject and the simulation untouched.
+    if(this.lots.length && this.lens.position.y<30){
+      const eye=this.lens.position,dx=eye.x-target.x,dz=eye.z-target.z;
+      const length=dx*dx+dz*dz;
+      if(length>1)for(const lot of this.lots){
+        const t=Math.min(1,((lot.x-target.x)*dx+(lot.z-target.z)*dz)/length);
+        if(t<=0 || Math.hypot(target.x+t*dx-lot.x,target.z+t*dz-lot.z)>6)continue;
+        const edge=Math.max(.1,t-6/Math.sqrt(length));
+        const roof=terrain(sim.battle,lot.x,lot.z)+(town(sim.battle)?16:10);
+        eye.y=Math.max(eye.y,roof,target.y+(roof-target.y)/edge);
+      }
+    }
     if(this.world.fog instanceof T.FogExp2){
       const b=sim.battle;
       const strength=b.id==='fog'?.014:b.id==='storm'?.009:b.light==='Night'?.0064:.0042;
@@ -280,7 +296,10 @@ export class Viewer {
         legs.forEach((leg,j)=>leg.rotation.z=angle*(j?1:-1));
         arms.forEach((arm,j)=>arm.rotation.z=angle*(j?-1:1)*.67);
       });
-      if(model.rotor)model.rotor.rotation.y=reduced?0:local*27;
+      if(model.rotor){
+        const rotation=motion?local*27:local*(26+1.7*Math.sin(u.id+sim.run))+u.id*.73;
+        model.rotor.rotation.y=reduced?0:rotation;
+      }
       model.hull.material.color.set(down?'#393535':'#ffffff');
       if(this.context || !model.group.visible || track?.moving===false)continue;
       const centre=model.group.position;
@@ -427,6 +446,29 @@ export class Viewer {
       polygon([point(x,z),point(x+12,z),point(x+12,z+12),point(x,z+12)],'hsl('+(water?'199 55% ':sim.battle.id==='canyon'?'26 40% ':'73 24% ')+shade+'%)');
     }
     paint();
+    if(town(sim.battle)){
+      // Draw a clipped strip at a time so a low camera can look along the
+      // deck even when part of the road lies behind the near plane.
+      const strip=(left:number,right:number,z:number,half:number,y:number,tint:string)=>{
+        for(let x=left;x<right;x+=5){
+          const end=Math.min(right,x+5);
+          polygon([new T.Vector3(x,y,z-half),new T.Vector3(end,y,z-half),
+            new T.Vector3(end,y,z+half),new T.Vector3(x,y,z+half)].map(project),tint);
+        }
+      };
+      if(sim.battle.id==='town'){
+        for(let z=-180;z<180;z+=10)strip(-riverHalfWidth,riverHalfWidth,z+5,5,.15,'#3a7687');
+      }else strip(-streetEnd,streetEnd,0,40,.3,'#666669');
+      paint();
+      for(const z of streetCentres)strip(-streetEnd,streetEnd,z,streetHalfWidth,.4,night?'#2e3948':'#545d66');
+      paint();
+      for(const z of streetCentres)for(let x=-65;x<=65;x+=5)strip(x-1.3,x+1.3,z,.08,.42,'#e1ca92');
+      paint();
+      if(sim.battle.id==='station'){
+        for(let z=-40;z<40;z+=10)strip(-riverHalfWidth,riverHalfWidth,z+5,5,.4,'#635d59');
+        paint();
+      }
+    }
     for(const actor of this.objects){
       if(!actor.group.visible)continue;
       actor.group.updateMatrixWorld();

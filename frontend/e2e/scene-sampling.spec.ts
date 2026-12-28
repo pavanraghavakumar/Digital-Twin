@@ -368,3 +368,47 @@ test('cinema frames the selected model and preserves the sampled timeline across
   }
   expect(problems).toEqual([]);
 });
+
+test('Dust ridge helicopters move independently above parked trucks and replay the same exchanges',async({page})=>{
+  test.setTimeout(120_000);
+  const {player,problems}=await library(page);
+  const result=reference(battles.find(b=>b.id==='ridge')!);
+  await button(page.locator('.library'),'Open Dust ridge').click();
+  await verified(player,result);
+  await expect(button(player,'Play')).toBeEnabled({timeout:35_000});
+  await button(player,'Overhead').click();
+  await button(player,'Top view').click();
+  const seek=async(seconds:number)=>{
+    await slider(player).evaluate((input:HTMLInputElement,value)=>{
+      input.value=String(value);
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    },seconds);
+    await expect(slider(player)).toHaveValue(String(seconds));
+  };
+  const positions=()=>player.locator('.chart .symbol').evaluateAll(nodes=>
+    Object.fromEntries(nodes.map(el=>[el.querySelector('text')!.textContent!,el.getAttribute('transform')])));
+  await seek(14);
+  const before=await positions();
+  await seek(17);
+  const after=await positions();
+  for(const name of ['A2','A4','A5','R5']){
+    expect(before[name]).toBeTruthy();
+    expect(after[name]).toBeTruthy();
+    if(name.endsWith('5'))expect(after[name]).not.toBe(before[name]);
+    else expect(after[name]).toBe(before[name]);
+  }
+  await seek(14);
+  expect(await positions()).toEqual(before);
+  for(const name of ['A5','R5']){
+    const event=result.sim.events.find(e=>result.sim.units[e.source]!.name===name)!;
+    await seek(Math.round((event.at+event.end)*5)/10);
+    await expect(player.locator('.exchange b').first()).toHaveText(name);
+    await expect(player.locator('.exchange')).toContainText('In flight');
+    await player.locator('.symbol').filter({hasText:name}).press('Enter');
+    await expect(button(player,'Follow')).toHaveAttribute('aria-pressed','true');
+    await expect(player.locator('.scene-caption')).toContainText(name+' · Helicopter');
+  }
+  await finalScore(player,result.sample,result.end.bonus);
+  await button(player,'Close battle').click();
+  expect(problems).toEqual([]);
+});

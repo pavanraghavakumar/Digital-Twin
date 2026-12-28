@@ -103,7 +103,7 @@ export class DecisionListPageComponent {
     .linked-run {border-block-end:1px solid var(--line);padding-block:8px 12px;}
     .linked-run a {display:flex;align-items:flex-start;flex-direction:column;gap:2px;text-align:left;
       text-decoration:none;padding-block:4px;}
-    .linked-run a > strong {text-decoration:underline;font-weight:600;}
+    .linked-run a > strong {font-weight:600;}
     .linked-run a .small-code {user-select:text;}
   `,
   template:`<a [routerLink]="ws.link('decisions')" [queryParams]="ws.query">All decisions</a>

@@ -276,6 +276,24 @@ test('digital twin uses the selected exercise, scoped records and read-only perm
   await expect(page.locator('app-exercise-status-bar')).toHaveCount(0);
   await captureScreen(page,'twin-start');
   const north=new URL(page.url());
+  const data=twin.getByRole('region',{name:'01 Exercise data'});
+  const api='/api/v1'+north.pathname.replace(/\/twin$/,'');
+  const headers={'X-Generation':north.searchParams.get('generation')!};
+  const status=await page.request.get(api+'/status',{headers});
+  const summary=await page.request.get(api+'/summary?group_by=area',{headers});
+  expect(status.ok() && summary.ok()).toBe(true);
+  const {clock_xt,latest_report_xt,feed,code,package_version}=await status.json();
+  const {freshness,total,record_types}=await summary.json();
+  await expect(data.locator('.coverage')).toContainText(freshness.current+' of '+total+' records current');
+  await expect(data.locator('.readings dd')).toHaveText([
+    clock_xt.slice(11,19),latest_report_xt?.slice(11,19)??'No reports yet',feed.items_sent+' sent',
+  ]);
+  const types=record_types.length>3 ? record_types.length+' configured' : record_types.map((t:{name:string})=>t.name).join(' · ');
+  await expect(data.locator('.source-details dd')).toHaveText([
+    code+' · v'+package_version,types,feed.speed+'× speed · Pause points '+(feed.pause_points_on?'on':'off'),
+  ].filter(Boolean));
+  await expect(data.locator('app-load-status time')).toHaveText(/^\d\d:\d\d:\d\d UTC$/);
+  await expect(data.getByRole('link',{name:'View feed controls'})).toHaveAttribute('href',/controls=open/);
   await twin.getByRole('link',{name:'Inspect site picture'}).click();
   await expect(page.locator('.picture-table tbody tr')).toHaveCount(10);
   await link(page,'Review baselines').click();
@@ -284,12 +302,22 @@ test('digital twin uses the selected exercise, scoped records and read-only perm
   await rows.filter({hasText:'EX-YARD-01'}).getByRole('link',{name:'Open digital twin'}).click();
   await expect(twin).toContainText('Glass Yard');
   await expect(twin).not.toContainText('North Hall');
+  await expect(data).toContainText('EX-YARD-01');
+  await expect(data).not.toContainText('EX-NORTH-01');
+  await expect(data.getByRole('link',{name:'View feed controls'})).toHaveCount(0);
+  await expect(data.getByRole('link',{name:'View feed details'})).toHaveAttribute('href',/controls=open/);
   await expect(twin.getByRole('link',{name:'Open 3D scene'})).toBeVisible();
   await expect(twin).toContainText('No saved baseline yet');
   await expect(twin.getByRole('link',{name:'Prepare a baseline'})).toHaveCount(0);
   await expect(twin.getByRole('link',{name:'Set up a simulation'})).toHaveCount(0);
+  const yard=new URL(page.url());
   await link(page,'3D Combat').click();
   await link(page,'View simulations for Glass Yard depot inspection').click();
+  await expect(page.locator('app-runs h1')).toHaveText('Simulation runs');
+  await expect(page.locator('app-runs app-run-setup')).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe(yard.pathname.replace(/\/twin$/,'/runs'));
+  expect(new URL(page.url()).searchParams.get('generation')).toBe(yard.searchParams.get('generation'));
+  await page.locator('nav.areas').getByText('Digital twin',{exact:true}).click();
   await expect(twin).toContainText('Glass Yard');
   north.searchParams.set('generation','obsolete');
   await page.goto(north.href);

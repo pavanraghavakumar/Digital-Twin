@@ -108,7 +108,6 @@ li.activity-row:is(:hover,:focus-within) { background:#f7fbff; }
 .reports a.gaps { color:var(--amber); }
 .reports .go { --icon-size:14px; }
 .reports a span span { display:block; }
-.panel-heading a:hover,.identity a:hover,.reports a:hover { text-decoration:underline; text-underline-offset:3px; }
 .paging { margin:0; padding:12px var(--pad); border-top:1px solid var(--rule); gap:10px; flex-wrap:wrap; font-size:13px; }
 .paging button { padding:6px 10px; min-height:36px; gap:4px; --icon-size:16px; border-color:#adbed1; }
 .paging button:first-child app-icon { transform:rotate(180deg); }

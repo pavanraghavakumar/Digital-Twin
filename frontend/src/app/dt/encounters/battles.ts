@@ -1,4 +1,4 @@
-import { advanceAt, flightPath, markFor } from './staging';
+import { advanceAt, flightPath, markFor, rotorPath } from './staging';
 
 /** All coordinates, timings, effects and points are local to a fictional game. */
 export type Domain='Land'|'Sea'|'Air';
@@ -147,6 +147,10 @@ export function simulate(battle:Battle,run:number,orders:readonly number[],strea
     });
   }
   const hp=units.map(unit=>unit.hull);
+  // In scenes with aircraft, give every active participant a turn before
+  // repeating one. One draw still selects the source, so the score, target
+  // and timing streams stay exactly where they were for a given sample.
+  const turns=units.some(u=>airborne(u.kind))?new Uint8Array(units.length):null;
   const living=(side:Side)=>units.filter(unit=>unit.side===side&&hp[unit.id]!>0);
   for(let chapter=0;chapter<4;chapter++) {
     // Lanes and camera paths belong to the variation. Only a chapter's game events
@@ -179,7 +183,14 @@ export function simulate(battle:Battle,run:number,orders:readonly number[],strea
       const shooters=living(side).filter(u=>u.kind!=='transport'&&u.kind!=='carrier'&&u.kind!=='bomber');
       const targets=living(side==='Blue'?'Red':'Blue');
       if(!shooters.length||!targets.length)continue;
-      const shooter=shooters[Math.floor(random()*shooters.length)]!;
+      let pool=shooters;
+      if(turns){
+        let fewest=Infinity;
+        for(const u of shooters)fewest=Math.min(fewest,turns[u.id]!);
+        pool=shooters.filter(u=>turns[u.id]===fewest);
+      }
+      const shooter=pool[Math.floor(random()*pool.length)]!;
+      if(turns)turns[shooter.id]=turns[shooter.id]!+1;
       const target=targets[Math.floor(random()*targets.length)]!;
       const shield=(side==='Blue'?red:blue)===1;
       const power=(side==='Blue'?blue:red)===0;
@@ -241,8 +252,8 @@ export function pose(sim:Simulation,u:Unit,time:number):Pose {
   const flight=airborne(u.kind),ship=naval(u.kind);
   // Projections use the stored task clocks. Only a two-sided practice trial
   // gets movement windows and a separate stopping line for each team.
-  const route=mark.independent||flight&&u.kind!=='helicopter'?undefined:advanceAt(sim,u,t);
-  const pace=time>=u.lost?0:route?.pace??1;
+  const route=mark.independent||flight?undefined:advanceAt(sim,u,t);
+  let pace=route?.pace??1;
   let x=0,y=0,z=0,yaw=0,bank=0,pitch=0;
   if(flight&&u.kind!=='helicopter'){
     const deck=b.id==='escort'?34:b.id==='runway'||b.id==='coast'||b.domain==='Sea'?26:18;
@@ -255,16 +266,21 @@ export function pose(sim:Simulation,u:Unit,time:number):Pose {
       bank=.14*Math.sin(p*Math.PI*2);pitch=.06*Math.cos(p*Math.PI);
       y=deck+6*Math.sin(p*Math.PI)+k%2*5;
     }else{
-      ({x,y,z,yaw,bank,pitch}=flightPath(sim,u,t,deck,phase));
+      const mixed=b.blue.includes('helicopter')||b.red.includes('helicopter');
+      ({x,y,z,yaw,bank,pitch}=flightPath(sim,u,t,mixed?Math.max(31,deck):deck,phase));
     }
     y-=Math.min(65,lost*lost*3.8);bank+=Math.min(.62,lost*.8);pitch-=Math.min(.46,lost*.48);
   }else if(u.kind==='helicopter'){
-    const sweep=(route?route.progress*3.2:t*.093)+phase+k*.8;
-    x=-side*(route?44+3*k-25*route.progress:25+15*Math.sin(sweep));
-    z=mark.centre+1.25*Math.cos(sweep);
-    y=(town(b)?18:15)+.72*Math.sin(t*.65+phase+k)-lost*lost*2.8;
-    yaw=(side===1?0:Math.PI)+(route?.18*Math.sin(sweep):.36*Math.sin(t*.17));
-    bank=.08*Math.sin(t*.28);pitch=route?-.12*pace:-.06;
+    if(mark.independent){
+      // A saved activity's local clock is allowed to stop for the entire task.
+      const sweep=t*.093+phase+k*.8;
+      x=-side*(25+15*Math.sin(sweep));z=mark.centre+1.25*Math.cos(sweep);
+      y=(town(b)?18:15)+.72*Math.sin(t*.65+phase+k);
+      yaw=(side===1?0:Math.PI)+.36*Math.sin(t*.17);bank=.08*Math.sin(t*.28);pitch=-.06;
+    }else{
+      ({x,y,z,yaw,bank,pitch,pace}=rotorPath(sim,u,t,phase));
+    }
+    y-=lost*lost*2.8;
   }else if(ship){
     const fast=u.kind==='cutter',drift=fast?.85:.54;
     const start=49-(k%2?5:-3)-1.4*Math.sin(phase+k);
@@ -295,7 +311,7 @@ export function pose(sim:Simulation,u:Unit,time:number):Pose {
       bank=-side*Math.atan2(terrain(b,x,z+1.4)-terrain(b,x,z-1.4),2.8);
     }
   }
-  return {x,y,z,yaw,bank,pitch,pace};
+  return {x,y,z,yaw,bank,pitch,pace:time>=u.lost?0:pace};
 }
 
 interface Trace {from:Pose; to:Pose; swivel:number}

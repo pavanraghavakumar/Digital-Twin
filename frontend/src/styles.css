@@ -17,7 +17,9 @@ body {
 }
 app-root { display: flex; flex-direction: column; min-height: 100dvh; }
 app-account, app-users, app-settings, app-audit, app-overview, app-service-map, app-data-table, app-effort-chart { display: block; }
-a { color: var(--blue); }
+a { color: var(--blue); text-decoration: none; }
+:where(p,li,dd,td) a { font-weight: 600; }
+:where(a:hover) { background-color: color-mix(in srgb, currentColor 8%, transparent); }
 a, button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; gap: 8px; }
 button, textarea { font: inherit; color: inherit; }
 input, select, option, code, kbd, samp, pre, ::file-selector-button { font-family: var(--font); }

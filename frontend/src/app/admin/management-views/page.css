@@ -26,7 +26,6 @@ h2, h3, p, dl, dd { margin:0; }
 h2 { font-size:19px; font-weight:650; }
 .bar a, h2 app-icon, h3 app-icon { color:var(--blue); }
 .bar a { font-weight:600; text-decoration:none; gap:6px; }
-.bar a:hover { text-decoration:underline; }
 .filters { padding:16px 20px 8px; }
 .filters, form { align-items:flex-end; }
 label, .lookup, form label { flex:1 1 145px; min-width:0; font-weight:550; font-size:14px; }

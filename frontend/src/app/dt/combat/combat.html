@@ -21,7 +21,7 @@
   <section #theatre class="panel theatre" aria-label="3D battlefield">
     <div class="camera-row" role="group" aria-label="Camera">
       @if(fullscreen()){<span class="screen-label">Valley crossing · SYNTHETIC DATA</span>}
-      @else{<span class="practice-label">Practice only</span>}
+      @else{<span class="practice-label"><app-icon name="mountains"/>Practice only</span>}
       @if (simplified()) {
         <span>Software 3D · WebGL 2 unavailable</span>
         <button type="button" class="outline" (click)="open()">Retry 3D</button>
@@ -29,7 +29,7 @@
         <button type="button" [attr.aria-pressed]="!focus() && camera()===viewName" (click)="view(viewName)" [disabled]="!ready()">{{viewName}}</button>
       } }
       @if(fullscreenAvailable) {
-        <button class="expand" type="button" (click)="expand()">{{fullscreen()?'Exit full screen':'Full screen'}}</button>
+        <button class="expand" type="button" (click)="expand()"><app-icon name="bounds"/>{{fullscreen()?'Exit full screen':'Full screen'}}</button>
       }
     </div>
     @if(screenProblem()){<p role="status">{{screenProblem()}}</p>}
@@ -58,7 +58,7 @@
             @else { {{earlier() ? 'Replay complete' : finished() ? outcome() : 'Turn complete'}} }
           } @else if (focus()) {
             <span>{{focus()}}</span>Select Valley to see both teams
-          } @else { <span>Ready</span>Choose a move in Blue command }
+          } @else { <span>Ready</span>Choose your first move }
         </div>
       }
     </div>
@@ -92,7 +92,7 @@
     }
     <p class="credit" id="combat-camera-help">
       @if (simplified()) { Select a vehicle, then use the camera controls to rotate or zoom. }
-      @else { Select a name to inspect a vehicle. Drag to rotate and pinch or scroll to zoom. With the scene focused, use ← / → to rotate, + / − to zoom and Home to reset. }
+      @else { Select a vehicle name to inspect it. Drag to rotate and pinch or scroll to zoom. Use ← / →, + / − and Home to reset the view. }
       <span>USGS 3DEP and NAIP · Wyoming. All vehicles, buildings, roads and events are fictional.</span>
     </p>
   </section>
@@ -100,11 +100,13 @@
     <div class="line"><h2>{{earlier()?'Review':finished()?outcome():'Blue command'}}</h2>
       <span>{{settled() && turn() && !finished() && !earlier()?'Next turn':'Turn'}} {{activeTurn()}} / {{rounds}}</span>
     </div>
-    <div class="teams">
-      <div><strong>Blue · You</strong><span>{{state().blue}} / 4 energy</span><meter min="0" max="4" [value]="state().blue" aria-label="Blue energy"></meter></div>
-      <div><strong>Red · Opponent</strong><span>{{state().red}} / 4 energy</span><meter min="0" max="4" [value]="state().red" aria-label="Red energy"></meter></div>
+    <div class="scoreboard">
+      <div class="teams">
+        <div><strong>Blue · You</strong><span>{{state().blue}} / 4 energy</span><meter min="0" max="4" [value]="state().blue" aria-label="Blue energy"></meter></div>
+        <div><strong>Red · Opponent</strong><span>{{state().red}} / 4 energy</span><meter min="0" max="4" [value]="state().red" aria-label="Red energy"></meter></div>
+      </div>
+      <div class="line score"><span>Control</span><strong>{{scoreLabel(state().score)}}</strong></div>
     </div>
-    <div class="line score"><span>Control</span><strong>{{scoreLabel(state().score)}}</strong></div>
     <div class="response" aria-live="polite">
       @if (turn(); as current) {
         <span>Turn {{current.after.turn}} {{settled()?'result':playing()?'in progress':'paused'}}</span>
@@ -115,7 +117,7 @@
           @if(settled()){ <p class="earned">{{turnSummary(current)}}</p> }
         } @else { <p>Red is responding…</p> }
       } @else {
-        <p>Pick one move below. Red responds automatically using the game rules. The numbers show the change in energy.</p>
+        <p>Pick a move. Red responds automatically. Each move shows its energy change.</p>
       }
     </div>
     @if (earlier()) {
@@ -125,23 +127,32 @@
     } @else {
       @if (settled()) {
         @if (advice(); as pick) {
-          <div class="recommend"><strong>Suggested · {{moves[pick.action].label}}</strong>
-            <p>Expected score after this move · {{scoreLabel(pick.after.score)}}. Blue would have {{pick.after.blue}} energy left.</p>
+          <div class="recommend"><strong><app-icon name="pulse"/>Suggested · {{moves[pick.action].label}}</strong>
+            <p>Expected control {{scoreLabel(pick.after.score)}} · {{pick.after.blue}} energy left</p>
           </div>
         }
       }
       @if(settled() && state().blue<2) {
         <p class="limits">{{state().blue===0?'No energy left. Regroup to keep playing.':'Advance needs 2 energy. Defend or Regroup this turn.'}}</p>
       }
-      @for (move of actions;track move) {
-        <button type="button" class="choice" (click)="act(move)" [class.preferred]="settled() && advice()?.action===move"
-          [disabled]="!ready() || !settled() || moves[move].cost>state().blue">
-          <span><strong>{{moves[move].label}}</strong><small>{{moves[move].hint}}</small></span>
-          <span>{{moves[move].cost<0?(state().blue===4?'Full':'+'+Math.min(2,4-state().blue)):'−'+moves[move].cost}}</span>
-        </button>
-      }
+      <div class="moves">
+        @for (move of actions;track move) {
+          <button type="button" class="choice" (click)="act(move)" [class.preferred]="settled() && advice()?.action===move"
+            [disabled]="!ready() || !settled() || moves[move].cost>state().blue">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              @switch(move){
+                @case('press'){<path d="m5 18 7-6 7 6M5 11l7-6 7 6"/>}
+                @case('hold'){<path d="m12 2 8 3v6q0 6-8 11-8-5-8-11V5ZM8.5 11l2.5 2.5 5-5"/>}
+                @case('rest'){<path d="M4 10a8 8 0 0 1 14-4l2 2m0-5v5h-5M20 14a8 8 0 0 1-14 4l-2-2m0 5v-5h5"/>}
+              }
+            </svg>
+            <span><strong>{{moves[move].label}}</strong><small>{{moves[move].hint}}</small></span>
+            <span>{{moves[move].cost<0?(state().blue===4?'Full':'+'+Math.min(2,4-state().blue)):'−'+moves[move].cost}}</span>
+          </button>
+        }
+      </div>
     }
-    <small>Local game rules · No changes to exercise records. History clears when you leave.</small>
+    <small>Local practice only. History clears when you leave. Exercise records stay unchanged.</small>
   </section>
 </div>
 @if (history().length) {

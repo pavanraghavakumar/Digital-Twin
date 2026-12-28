@@ -161,11 +161,15 @@ async function project(page:Page,baseline:string,name:string,end:string,effort:n
   return saved;
 }
 async function compare(page:Page,runs:Run[],name:string,fromTwin=false){
+  const picker=page.getByRole('button',{name:/^Include runs/});
+  const choices=page.getByRole('region',{name:'Available projections'});
   if(!fromTwin)await openExercisePage(page,'Compare results');
   else {
-    await expect(page.locator('app-comparison-list input[type=checkbox]:checked')).toHaveCount(runs.length);
+    await expect(choices.locator('input[type=checkbox]:checked')).toHaveCount(runs.length);
     for(const run of runs)await expect(page.getByRole('checkbox',{name:new RegExp(run.id)})).toBeChecked();
     await expect(field(page,'reference_run_id')).toHaveValue(runs[0]!.id);
+    await button(page,'Done').click();
+    await expect(picker).toBeFocused();
   }
   // An eligible pair enables the form. An incomplete selection must still
   // focus the field to correct and must never send an invalid request.
@@ -184,8 +188,19 @@ async function compare(page:Page,runs:Run[],name:string,fromTwin=false){
   if(!fromTwin){
     await save.click();
     await expect(page.getByRole('searchbox',{name:'Find a run'})).toBeFocused();
-  }
+  }else await picker.click();
   for(const run of runs)await page.getByRole('checkbox',{name:new RegExp(run.id)}).check();
+  const search=page.getByRole('searchbox',{name:'Find a run'});
+  await search.fill(runs[0]!.id);
+  await expect(choices.getByRole('checkbox')).toHaveCount(1);
+  await expect(choices.getByRole('checkbox')).toBeChecked();
+  await button(page,'Clear search').click();
+  await button(page,'Selected only').click();
+  await expect(choices.getByRole('checkbox')).toHaveCount(runs.length);
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeFocused();
+  await expect(picker).toContainText(runs.length+' runs selected');
+  await expect(choices).toBeHidden();
   await field(page,'reference_run_id').selectOption('');
   await save.click();
   await expect(field(page,'reference_run_id')).toBeFocused();
@@ -236,6 +251,13 @@ for (const rehearsal of ['Fast 1','Fast 2','Lean'] as const) test('DR-05.T1 · N
     await expect(page).toHaveURL(new RegExp('run='+fast.id));
     await page.reload();
     await expect(selection).toHaveValue(fast.id);
+    await twin.getByRole('link',{name:'Open full result',exact:true}).click();
+    await expect(page.locator('app-run-result h1')).toContainText('Fast');
+    expect(new URL(page.url()).pathname.endsWith('/runs/'+fast.id)).toBe(true);
+    await page.goBack();
+    await expect(selection).toHaveValue(fast.id);
+    await expect(twin.locator('.simulation .outcomes dd')).toHaveText(['09:50','120 staff-minutes','Met','3']);
+    await expect(twin.locator('.approval .decision-status')).toContainText('No decision has been recorded');
     await projectionReplay(page,'Fast',lean.id);
     await link(page,'Assess alternatives with local AI').click();
     const study=page.locator('app-analysis');
@@ -252,6 +274,21 @@ for (const rehearsal of ['Fast 1','Fast 2','Lean'] as const) test('DR-05.T1 · N
     await selection.selectOption(current.id);
     await expect(twin.locator('.outcomes')).toContainText('Missed');
     await link(page,'Compare matching plans').click();
+    const picker=page.getByRole('button',{name:/^Include runs/});
+    await expect(picker).toContainText('3 runs selected');
+    await picker.press('Enter');
+    await expect(page.getByRole('searchbox',{name:'Find a run'})).toBeFocused();
+    const original=page.viewportSize()!;
+    await page.setViewportSize({width:390,height:844});
+    const dropdown=page.getByRole('dialog',{name:'Choose comparison runs'});
+    await expect.poll(async()=>dropdown.evaluate(el=>{
+      const box=el.getBoundingClientRect();
+      return box.left>=0 && box.right<=innerWidth+1 && box.top>=0 && box.bottom<=innerHeight+1;
+    })).toBe(true);
+    const report=await new AxeBuilder({page}).include('#run-picker-panel')
+      .withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+    expect(report.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
+    await page.setViewportSize(original);
     await expect(page.getByRole('checkbox',{name:new RegExp(blocked.id)})).not.toBeChecked();
   }
   const url=await compare(page,[current,fast,lean],'Readiness options',rehearsal==='Lean');

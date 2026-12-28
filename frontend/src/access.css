@@ -29,7 +29,7 @@ app-field-error:empty { display:none; }
 .password p:not(.warning) { color:var(--muted); }
 .password .stack { margin-top:22px; }
 .mast .sign-in { color:var(--blue); font-weight:600; text-decoration:none; border:1px solid #47718a; padding:7px 16px; border-radius:7px; }
-.mast .sign-in:hover { color:var(--aqua); text-decoration:underline; text-underline-offset:6px; }
+.mast .sign-in:hover { color:var(--aqua); }
 header .expiry { padding:4px var(--gutter); background:var(--warning-bg); }
 .actions, .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .toolbar { align-items:flex-end; padding:18px 22px; }
