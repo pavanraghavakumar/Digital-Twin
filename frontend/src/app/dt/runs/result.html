@@ -1,5 +1,5 @@
 <div class="intro"><div><div class="eyebrow">Simulation result</div><h1>{{result.value()?.option_name || 'Run'}} @if(result.value();as run){v{{run.version_no}}}</h1></div>
-  <div class="actions"><a [routerLink]="ws.link('runs')" [queryParams]="ws.query">All runs</a>
+  <div class="actions"><a [routerLink]="ws.link('runs')" [queryParams]="historyQuery()">All runs</a>
     <a [routerLink]="ws.link('twin')" [queryParams]="{generation:ws.scope.generation,run:id()}">View in digital twin</a>
     <button type="button" class="quiet" (click)="result.refresh()" [disabled]="result.busy()">Refresh result</button></div>
 </div>

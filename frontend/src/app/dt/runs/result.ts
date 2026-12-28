@@ -8,6 +8,7 @@ import { LabelPipe, XtPipe } from '../api';
 import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace, duration, margin } from '../planning/state';
 import { PlaybackLauncherComponent } from '../run-playback/launcher';
 import { DtSimulationService,Run } from './service';
+import { readRunPage } from './paging';
 import { AutoStudyComponent } from '../analysis/auto-study';
 import { BusinessBridgeComponent } from '../information/business-bridge';
 import { matchingPlans } from './selection';
@@ -22,6 +23,8 @@ export class RunResultPageComponent {
   readonly ws=new Workspace();
   readonly api=inject(DtSimulationService);
   private params=toSignal(inject(ActivatedRoute).paramMap,{requireSync:true});
+  private query=toSignal(inject(ActivatedRoute).queryParamMap,{requireSync:true});
+  readonly historyQuery=computed(()=>this.query().has('page')?{...this.ws.query,...readRunPage(this.query())}:this.ws.query);
   readonly id=computed(()=>this.params().get('id')!);
   readonly result=new View(()=>this.api.run(this.id()),this.id,true);
   readonly finished=computed(()=>this.result.value()?.status==='succeeded'?this.id():'');

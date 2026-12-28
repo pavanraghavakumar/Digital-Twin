@@ -1,7 +1,7 @@
 import { ObjectiveOutcomePipe } from './objective';
-import { Component, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, afterRenderEffect, computed, inject, input, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { forkJoin, of } from 'rxjs';
@@ -12,6 +12,8 @@ import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
 import { RunInputsComponent } from './inputs';
 import { Catalog, DtSimulationService, type Run } from './service';
 import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
+import { RunHistoryPagerComponent } from './history-pager';
+import { readRunPage, runPage, runPageSizes, type RunPageRequest } from './paging';
 
 @Component({
   selector:'app-run-setup',
@@ -111,7 +113,13 @@ export function runSummary(rows:readonly Pick<Run,'status'|'objective_met'>[]){
 
 @Component({
   selector:'app-runs',host:{class:'planning'},
-  imports:[RunSetupComponent,ObjectiveOutcomePipe,DatePipe,XtPipe,LabelPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,RouterLink,PlanTotalsComponent],
+  imports:[RunSetupComponent,ObjectiveOutcomePipe,DatePipe,XtPipe,LabelPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,RouterLink,PlanTotalsComponent,RunHistoryPagerComponent],
+  styles:`
+    .history-heading {scroll-margin-block-start:96px;}
+    .history-heading h2 {display:flex;align-items:center;gap:9px;}
+    app-run-history-pager:first-child {border-bottom:1px solid var(--line);}
+    app-run-history-pager:last-child {border-top:1px solid var(--line);}
+  `,
   template:`
     <div class="intro"><div><div class="eyebrow">Planning · Simulations</div><h1>Simulation runs</h1>
       <p class="subtitle">Track each run from submission to completion and check its outcome against the objective.</p>
@@ -139,12 +147,20 @@ export function runSummary(rows:readonly Pick<Run,'status'|'objective_met'>[]){
         }
       }
     }
-    <div class="intro"><h2>Run history @if(runs.value();as list){<span class="view-count">{{list.length}}</span>}</h2><button class="quiet" type="button" (click)="runs.refresh()">Refresh runs</button></div>
+    <div class="intro history-heading" #historyHeading>
+      <h2 id="history-title" tabindex="-1">Run history @if(runs.value();as list){<span class="view-count">{{list.length}}</span>}</h2>
+      <button class="quiet" type="button" [disabled]="runs.busy()" (click)="runs.refresh()">Refresh runs</button>
+    </div>
     @if(runs.value();as list){
-      <section class="panel">
-        @for(r of list;track r.id){
+      @let p=history();
+      <section class="panel" aria-labelledby="history-title">
+        @if(p.total>smallestSize){
+          <app-run-history-pager [state]="p" (pageChange)="navigate($event)"/>
+        }
+        @for(r of list.slice(p.start,p.end);track r.id){
           <div class="run-row">
-            <div class="wide-link"><a [routerLink]="ws.link('runs',r.id)" [queryParams]="ws.query">{{r.option_name}} v{{r.version_no}} · {{r.baseline_name}}</a>
+            <div class="wide-link"><a [routerLink]="ws.link('runs',r.id)"
+              [queryParams]="{generation:ws.scope.generation,page:p.page,pageSize:p.pageSize}">{{r.option_name}} v{{r.version_no}} · {{r.baseline_name}}</a>
               <span><span class="state-pill" [class.attention]="r.status==='failed'" [class.neutral]="r.status!=='succeeded' && r.status!=='failed'">{{r.status | label}}</span> · {{r.created_at | date:'medium'}} local</span></div>
             <app-basis-label basis="projected"/>
             @if(r.status==='succeeded'){ {{r.completion_xt ? (r.completion_xt|xt) : 'No finish'}} · {{r.staff_min|effort}} · {{r.objective_met | objectiveOutcome}} }
@@ -162,6 +178,9 @@ export function runSummary(rows:readonly Pick<Run,'status'|'objective_met'>[]){
             <a [routerLink]="ws.link('options')" [queryParams]="ws.query">Review plan options</a>
           </div>
         }
+        @if(p.pages>1){
+          <app-run-history-pager [state]="p" [footer]="true" (pageChange)="navigate($event,true)"/>
+        }
       </section>
     }`,
 })
@@ -173,4 +192,34 @@ export class RunListPageComponent {
   readonly summary=computed(()=>runSummary(this.runs.value() ?? []));
   readonly inputs=new View(()=>this.ws.can('dt.run.execute')?
     forkJoin({catalog:this.api.catalog(),options:this.options.list()}):of(null),()=>'',true);
+  private readonly route=inject(ActivatedRoute);
+  private readonly router=inject(Router);
+  private readonly query=toSignal(this.route.queryParamMap,{requireSync:true});
+  private readonly heading=viewChild.required<ElementRef<HTMLElement>>('historyHeading');
+  readonly smallestSize=runPageSizes[0]!;
+  readonly history=computed(()=>runPage(this.runs.value()?.length??0,readRunPage(this.query())));
+
+  constructor(){
+    // Restore the history viewport once when coming back from a result. A live
+    // refresh must never pull the user out of the projection setup form.
+    let restored=!this.query().has('page');
+    afterRenderEffect(()=>{
+      if(restored || !this.runs.value() || this.inputs.busy())return;
+      restored=true;
+      this.scrollToHistory();
+    });
+  }
+  navigate(request:RunPageRequest,fromFooter=false){
+    void this.router.navigate([],{
+      relativeTo:this.route,queryParams:request,queryParamsHandling:'merge',replaceUrl:true,
+    }).then(changed=>{
+      if(changed && fromFooter){
+        this.heading().nativeElement.querySelector('h2')?.focus({preventScroll:true});
+        this.scrollToHistory();
+      }
+    });
+  }
+  private scrollToHistory(){
+    this.heading().nativeElement.scrollIntoView({block:'start',behavior:'instant'});
+  }
 }
