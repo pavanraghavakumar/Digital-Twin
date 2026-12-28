@@ -284,6 +284,18 @@ describe('operational updates in a scoped session',()=>{
     expect(page.selected()).toBe('selected');
   });
 
+  it('clears the signed-in identity if the operational stream reports revocation first',()=>{
+    const stream=online();
+    expect(store.session()).not.toBeNull();
+    stream.dispatchEvent(new Event('revoked'));
+    expect(stream.closed).toBe(true);
+    expect(store.session()).toBeNull();
+    expect(store.scope()).toBeNull();
+    stream.onerror?.();
+    vi.advanceTimersByTime(1500);
+    expect(Transport.current).toBe(stream);
+  });
+
   it('retries failed reads, reopens at the rendered receipt and ignores callbacks from the old subscription',()=>{
     begin().flush(null,{status:503,statusText:'Unavailable'});render();
     expect(page.channel.state()).toBe('reconnecting');

@@ -60,14 +60,14 @@
             <ol>
               @for(step of links().slice(1);track step.path){
                 <li>
-                  <a [routerLink]="step.route" [queryParams]="step.params">{{step.label}}</a>
+                  <a [routerLink]="step.route" [queryParams]="step.params">{{step.label}}</a><span aria-hidden="true"> · </span>
                   @switch(step.path){
                     @case('picture'){
-                      @if(canFeed()){Start the exercise feed with pauses on.}
+                      @if(canFeed()){On a fresh exercise, start the feed with pause points on. Stop at the first pause, five exercise minutes after the start.}
                       Check the first reports against the scripted events and confirm the available teams and vehicles.
                     }
                     @case('baselines'){
-                      @if(canCapture()){Save a baseline with the reports and assumptions you used.}
+                      @if(canCapture()){Keep the feed paused. Save a baseline with the reports and assumptions you used.}
                       @else{Find the planner’s saved baseline and read its assumptions.}
                     }
                     @case('options'){
@@ -76,7 +76,8 @@
                     @case('runs'){
                       @if(canRun()){Run both staffing plans from that baseline.}
                       @else{Inspect the completed runs from that baseline.}
-                      Check each activity in the saved timeline. The generated uncertainty study allows up to
+                      When both runs finish, open Automatic analysis. Choose a saved sample and select Play in 3D.
+                      Switch plans at the same time to compare delays. The generated uncertainty study allows up to
                       {{brief.delay_minutes}} minutes of delay.
                     }
                     @case('comparisons'){
@@ -84,9 +85,21 @@
                     }
                     @case('decisions'){
                       An independent decision owner reviews the evidence and records a choice.
+                      Approval leaves the exercise paused.
+                      @if(canFeed()){
+                        @if(links()[1];as picture){
+                          To start the approved attempt, return to
+                          <a [routerLink]="picture.route" [queryParams]="picture.params">Site picture</a>
+                          and resume the feed. At the ten-minute pause, open Prepared updates and check the
+                          synthetic field completions before applying them.
+                        }
+                      } @else {
+                        The planner resumes the feed and checks the field reports before review.
+                      }
                     }
                     @case('review'){
-                      Compare the approved projection with the recorded exercise observations. Explain any difference.
+                      Compare the approved projection with the recorded exercise observations. Open the source reports
+                      to explain any difference. A 3D replay cannot confirm completion.
                     }
                   }
                 </li>

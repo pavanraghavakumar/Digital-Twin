@@ -404,7 +404,8 @@
           }
           @if(summary();as x){
             <section class="brief" aria-label="Headquarters briefing display">
-              <h3>{{x.name}} briefing</h3><p>{{x.code}} · {{x.clock_xt|xt:true}} · {{x.feed.state|label}}</p>
+              <h3>{{snapshot()?.name || x.name}} briefing</h3>
+              <p>{{x.name}} · {{x.code}} · {{x.clock_xt|xt:true}} · {{x.feed.state|label}}</p>
               <p>{{x.stale}} stale · {{x.unreported}} unreported · last report {{x.latest_report_xt|xt:true}}</p>
               <button type="button" (click)="closeBrief()">Close briefing</button>
             </section>

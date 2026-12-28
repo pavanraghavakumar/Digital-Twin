@@ -27,8 +27,7 @@ import { IconComponent } from '../../shared/icon';
       --icon-size:23px;background:#d2eeec;color:#065e60}
     strong {font-size:1.05rem;color:#103750}
     p {color:var(--muted);margin:2px 0 0;line-height:1.45;font-size:.9rem}
-    button.primary {background:#075d5d;border-color:#075d5d;flex:none;min-height:44px;max-width:100%}
-    button.primary:enabled:hover {background:#084a4a}
+    button.primary {flex:none;min-height:44px;max-width:100%}
     @container(max-width:40rem){.entry{display:grid;padding:13px}.entry button{width:100%}.copy{align-items:start}}
     @container(max-width:20rem){.copy .mark{display:none}}
   `,

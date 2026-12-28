@@ -34,7 +34,7 @@ test('DR-14.T2 · Director cuts and the deadline reconstruct on seek, WebGL loss
     await seek(player,22);
     await expect(player.locator('.cue')).toContainText(key==='A'?'Both stayed. Forecast correct.':'One left. Forecast wrong.');
     await seek(player,22.2);await capture(player,key+'-22');
-    await expect(player.locator('.caption')).toContainText('Dusk 1 opens fire');
+    await expect(player.locator('.caption')).toHaveText('Scripted · Dusk 1 signals a vehicle fault. The amber beacon starts a safety drill.');
     await seek(player,23.5);await capture(player,key+'-23');
     await seek(player,24.2);await capture(player,key+'-24');
     await seek(player,25.7);await capture(player,key+'-25');

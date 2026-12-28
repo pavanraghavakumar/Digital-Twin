@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { button,dialog } from './planning-driver';
+import { button,dialog,field } from './planning-driver';
 import { captureScreen } from './screen-capture';
 import type { Draft } from '../src/app/core/openapi';
 
@@ -97,6 +97,16 @@ for(const example of cases){
       await planner.goto(route('twin'));
       await expect(planner.locator('.brief')).toContainText(draft.objective);
       await captureScreen(planner,'creator-workspace-'+example.domain);
+      const guide=planner.locator('.brief .instructions');
+      await guide.locator('summary').click();
+      await expect(guide.locator('li').first()).toContainText('Records · On a fresh exercise');
+      await expect(guide).toContainText('five exercise minutes');
+      await expect(guide).toContainText('Approval leaves the exercise paused.');
+      await expect(guide).toContainText('At the ten-minute pause');
+      await expect(guide).toContainText('A 3D replay cannot confirm completion.');
+      await captureScreen(planner,'creator-instructions-'+example.domain,guide);
+      await guide.getByRole('link',{name:'Site picture',exact:true}).click();
+      await expect(planner).toHaveURL(new URL(route('picture'),planner.url()).href);
       const session=await (await planner.request.get('/api/v1/auth/me')).json();
       const api=async(path:string,data?:object,version?:number)=>{
         const result=await planner.request.fetch('/api/v1'+root+path,{
@@ -136,13 +146,119 @@ for(const example of cases){
       await button(replay,'Play').click();
       await expect.poll(async()=>Number(await replay.getByLabel('Replay time',{exact:true}).inputValue())).toBeGreaterThan(0);
       await button(replay,'Pause').click();
+      await expect(button(replay,'Play')).toBeVisible();
       await captureScreen(planner,'creator-replay-'+example.domain);
+      const area=replay.locator('app-exercise-scene');
+      const slider=replay.getByLabel('Replay time',{exact:true});
+      const time=await slider.inputValue();
+      await area.locator('canvas').evaluate((canvas:HTMLCanvasElement)=>{
+        const loss=canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context');
+        if(!loss)throw new Error('The graphics recovery test requires a WebGL context loss extension.');
+        loss.loseContext();
+      });
+      await expect(area).toHaveAttribute('data-state','fallback');
+      await expect(area.locator('app-area-relief')).toBeVisible();
+      await expect(slider).toHaveValue(time);
+      await expect(map).toBeVisible();
+      await button(replay,'Next event').click();
+      await expect(slider).not.toHaveValue(time);
+      const advanced=await slider.inputValue();
+      await button(area,'Retry 3D').click();
+      await expect(area).toHaveAttribute('data-state','ready',{timeout:40_000});
+      await expect(slider).toHaveValue(advanced);
       await button(replay,'Return to results').click();
+      await study.getByText('Choose a sample for 3D replay').click();
+      const typical=study.getByRole('button',{name:/Typical/});
+      await typical.click();
+      await expect(typical).toHaveAttribute('aria-pressed','true');
+      await expect(study.getByLabel('Saved sample')).toHaveValue(/\S+/);
+      const selected=await study.getByLabel('Saved sample').inputValue();
+      expect(selected).toBeTruthy();
+      await study.getByRole('button',{name:/Play in 3D /}).click();
+      const swap=replay.getByLabel('Compare at this time');
+      await expect(swap.locator('option')).toHaveCount(2);
+      await expect(swap).toHaveValue(selected);
+      const paired=await swap.locator('option').evaluateAll(options=>
+        options.map(o=>(o as HTMLOptionElement).value));
+      const other=paired.find(id=>id!==selected)!;
+      expect(other).toBeTruthy();
+      await button(replay,'Next event').click();
+      const moment=await replay.locator('.count').innerText();
+      const caseNo=(await replay.locator('header').innerText()).match(/Case \d+/)?.[0];
+      expect(caseNo).toBeTruthy();
+      await swap.selectOption(other);
+      await expect(swap).toHaveValue(other);
+      await expect(replay.locator('header')).toContainText(caseNo!);
+      await expect(replay.locator('.count')).toHaveText(moment);
+      await button(replay,'Return to results').click();
+      await expect(study.getByLabel('Saved sample')).toHaveValue(selected);
+      expect((await api('/decisions')).items).toHaveLength(0);
       const comparison=await api('/comparisons',{name:'Generated exercise review',run_ids:ids,reference_run_id:ids[0]});
       await planner.goto(route('comparisons/'+comparison.id));
       await expect(planner.getByRole('heading',{name:'Generated exercise review'})).toBeVisible();
       await expect(planner.locator('app-decision-form')).toHaveCount(0);
       await expect(planner.locator('app-creator-launcher')).toHaveCount(0);
+      const owner=await browser.newPage();
+      const reference=ids[plans.findIndex((option:{is_reference:boolean})=>option.is_reference)]!;
+      expect(reference).toBeTruthy();
+      const projection=await api('/runs/'+reference);
+      expect(projection.result_sha256).toBeTruthy();
+      try{
+        owner.on('pageerror',e=>errors.push(e.message));
+        await login(owner,'planning-owner');
+        await owner.goto(route('comparisons/'+comparison.id));
+        const form=owner.locator('app-decision-form');
+        await field(form,'primary_run_id').selectOption(reference);
+        await field(form,'rationale').fill('Retain the established staffing profile for the exercise handover.');
+        await field(form,'reconsider_condition').fill('Review if the equipment or personnel register changes.');
+        await button(owner,'Review decision').click();
+        await expect(dialog(owner)).toContainText(reference);
+        await button(dialog(owner),'Record decision').click();
+        await expect(owner.locator('app-decision-detail')).toContainText('Retain the established staffing profile');
+      }finally{await owner.close();}
+      const choices=(await api('/decisions')).items;
+      expect(choices).toHaveLength(1);
+      const decision=choices[0];
+      expect(decision.primary_run_id).toBe(reference);
+      const reviewPath='/decisions/'+decision.id+'/review';
+      // Approval alone must not begin execution. Resume the generated exercise
+      // from its first pause and verify the next stop before applying reports.
+      expect((await api(reviewPath)).execution).toBeNull();
+      await api('/feed/start',{},(await api('/feed')).version);
+      await expect.poll(async()=>(await api('/feed')).state,{timeout:60_000}).toBe('paused');
+      expect(Date.parse((await api('/feed')).clock_xt)-Date.parse(baseline.baseline_xt)).toBe(300_000);
+      const pending=await api(reviewPath);
+      expect(pending.execution.state).toBe('active');
+      expect(pending.actual_finish_xt).toBeNull();
+      await planner.goto(route('picture'));
+      const updates=planner.locator('app-update-queue');
+      await updates.locator('summary').click();
+      const apply=/^Apply update \d+$/;
+      await updates.getByRole('button',{name:apply}).click();
+      await expect(dialog(planner)).toContainText(exercise.code);
+      await dialog(planner).getByRole('button',{name:apply}).click();
+      await expect(updates).toContainText('4 reports imported');
+      const outcome=await api(reviewPath);
+      expect(outcome.execution).toMatchObject({id:pending.execution.id,run_id:reference,state:'completed'});
+      expect(outcome.sources).toHaveLength(3);
+      expect(outcome.actual_staff_min).toBeGreaterThan(0);
+      expect(typeof outcome.objective_met).toBe('boolean');
+      const reader=await browser.newPage();
+      try{
+        reader.on('pageerror',e=>errors.push(e.message));
+        await login(reader,'planning-reviewer');
+        await reader.goto(route('review')+'&decision='+decision.id+'&execution='+pending.execution.id);
+        const review=reader.locator('app-review-page');
+        await expect(review).toContainText(outcome.actual_staff_min+' staff-minutes');
+        await expect(review).toContainText(outcome.objective_met?'Objective met':'Objective missed');
+        await expect(button(reader,'Record decision')).toHaveCount(0);
+        await captureScreen(reader,'creator-review-'+example.domain,review.locator('.compare-times'));
+        await reader.reload();
+        await expect(review.getByLabel('Execution attempt')).toHaveValue(pending.execution.id);
+        await expect(review).toContainText(outcome.actual_finish_xt.slice(11,16));
+      }finally{await reader.close();}
+      expect((await api('/runs/'+reference)).result_sha256).toBe(projection.result_sha256);
+      expect((await api('/decisions')).items).toEqual(choices);
       expect(errors).toEqual([]);
     }finally{await planner.close();}
   });

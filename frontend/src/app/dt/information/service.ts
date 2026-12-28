@@ -206,8 +206,10 @@ export class InformationChannel {
     source.addEventListener('revoked',()=>{
       if(!valid())return;
       this.close();
-      this.api.ws.api.store.invalidateScope();
-      void this.api.ws.router.navigateByUrl('/dt/exercises');
+      // Both streams report revocation. Whichever wins must clear the same
+      // session and let the shell choose the sign-in route. A generation
+      // change is a resync, handled separately in onmessage.
+      this.api.ws.api.store.clear();
     });
     source.onerror=()=>{if(valid())this.retry();};
   }
