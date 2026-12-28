@@ -142,7 +142,7 @@ export function comparisonSummary(rows:readonly Comparison[]){
           </div>
           @if(form.controls.run_ids.touched && !valid()){<p role="alert" class="field-error">Select 2–100 completed runs and choose a successful reference.</p>}
           <app-submit-problem [problem]="submit.problem()"/>
-          <div><button type="submit" class="primary" [disabled]="!hasReferencePair() || submit.busy() || runs.state()!=='ready'">Save comparison</button></div>
+          <div><button type="submit" class="primary" [disabled]="!canCheckSelection()">Save comparison</button></div>
         </form>
       }
     }`,
@@ -227,15 +227,30 @@ export class ComparisonListPageComponent {
       run_ids.includes(reference_run_id) && !this.unavailable().length &&
       this.runs.value()?.some(r=>r.id===reference_run_id && r.status==='succeeded');
   }
+  // A live refresh can start between pointer down and submit. Keep local
+  // validation accessible while a list refreshes, but never send stale data.
+  canCheckSelection(){
+    return this.hasReferencePair() && !this.submit.busy() && (this.runs.state()==='ready' ||
+      (this.runs.state()==='refreshing' && (this.form.invalid || !this.valid())));
+  }
   save(){
     this.form.markAllAsTouched();
-    if(!this.ws.can('dt.run.execute') || this.runs.state()!=='ready' || this.submit.busy())return;
+    if(!this.ws.can('dt.run.execute') || !this.canCheckSelection())return;
     if(this.form.invalid || !this.valid()){
       if(this.form.controls.name.invalid)this.host.nativeElement.querySelector<HTMLInputElement>('[formControlName="name"]')?.focus();
-      else if(this.form.controls.run_ids.value.length<2)this.picker()?.openPicker();
+      else if(this.form.controls.run_ids.value.length<2){
+        // The save button is outside the CDK overlay. Finish its activating
+        // event before attaching the outside-click listener.
+        const current=this.picker();
+        setTimeout(()=>{
+          if(current && current===this.picker() && this.host.nativeElement.isConnected &&
+            this.form.controls.run_ids.value.length<2 && this.canCheckSelection())current.openPicker();
+        },0);
+      }
       else this.reference()?.nativeElement.focus();
       return;
     }
+    if(this.runs.state()!=='ready')return;
     const body=this.form.getRawValue();
     this.submit.run(this.api.create({...body,name:body.name.trim()}),result=>{
       this.forget();

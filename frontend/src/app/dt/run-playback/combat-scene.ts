@@ -185,7 +185,7 @@ export class CombatReplayComponent {
         this.wake=wake;
         wake();
       }).catch(recover);
-      cleanup(()=>{disposed=true;cancelAnimationFrame(frame);viewer?.dispose();this.viewer=undefined;this.wake=undefined;});
+      cleanup(()=>{disposed=true;cancelAnimationFrame(frame);viewer?.dispose(true);this.viewer=undefined;this.wake=undefined;});
     });
     // A paused scene only needs a frame when the camera, canvas or saved time changes.
     effect(()=>{this.at();this.view();this.reset();this.wake?.();});

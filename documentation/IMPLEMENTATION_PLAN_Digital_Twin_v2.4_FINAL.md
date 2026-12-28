@@ -3043,6 +3043,8 @@ Keep #81–88 and all originally specified results. Materialise fixed, discrete 
 
 #109 evaluates changing exercise state using a versioned local model. #113 estimates scheduling outcomes using a fitted local model. Preserve distinct training and test groups, provenance and separate approval roles. Mark synthetic-only results Unvalidated for real use. #118 requires independent validation. Model changes cannot alter archived output or Lantern.
 
+For #109, **Historical evaluation** shows whether the installed version has an independently signed [aggregate service-queue review](../docs/offline-model-evaluation.md#sharing-a-reviewed-queue-summary). Only the first queue action is scored. The evaluator works offline with the custodian's records. The API must withhold expired, incomplete or inconsistent disclosures and preserve unfavourable results. **How to check historical outcomes** exposes the package status. **Saved model details** retains the original validation state. Displaying metrics never grants release approval.
+
 ### 16.4 Performance and release
 
 The product page lists entity capacity, a synchronisation threshold, a speed range and a full-day example. The requested 100,000 events per second is a separate evaluation target. Do not infer it from entity count. Preserve measurements for intake, processing, commit, stream receipt and visible paint, including median, p95, p99, maximum, sample counts, errors, overload and loss. Keep the old two-second and one-second demo budgets visible alongside the new sub-100 ms target. Distinguish a 96× full-day result from 100×. The measured elapsed time includes queueing and persistence.

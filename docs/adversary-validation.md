@@ -25,3 +25,5 @@ An independent custodian must record authorization, origin, collection period, i
 | Baseline scores and paired improvement | Not measured |
 | Observed generalization or operational fitness | No claim |
 | Release decision | Hold |
+
+The [offline evaluator](offline-model-evaluation.md#sharing-a-reviewed-queue-summary) can prepare a minimal score summary for separate review. A trusted signature permits showing that summary to exercise readers. It cannot establish rights to the underlying records, independence of the signatory or fitness outside the evaluated service queue. Retain those checks in the independent release register. No reviewer key, historical scores or approvals ship with this application.

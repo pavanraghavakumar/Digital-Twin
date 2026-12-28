@@ -1,4 +1,4 @@
-import type {AdversaryResult, AdversaryStatus, ContentionPackage} from '../../core/openapi';
+import type {AdversaryResult, AdversaryStatus, ContentionPackage, QueueHistoricalReview} from '../../core/openapi';
 import { InvalidPayload } from '../../core/identity';
 
 const hash=(s:unknown)=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
@@ -10,6 +10,33 @@ export function checkedModel(m:ContentionPackage){
   checks(m?.validation_status==='Unvalidated'&&m.method==='behaviour_tree'&&m.seed===null&&hash(m.model_sha256)&&
     [m.name,m.model_version,m.engine_version,m.origin,m.usage_rights,m.limitations].every(nonempty));
   return m;
+}
+
+const fraction=(n:number)=>Number.isFinite(n)&&n>=0&&n<=1;
+const signedFraction=(n:number)=>Number.isFinite(n)&&n>=-1&&n<=1;
+function instant(value:string){
+  if(typeof value!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(value))return NaN;
+  const parsed=Date.parse(value);
+  return Number.isFinite(parsed)&&new Date(parsed).toISOString().startsWith(value.slice(0,19)) ? parsed : NaN;
+}
+
+// The service verifies the independent signature. A stale, incompatible or
+// malformed summary can never supply evidence for the displayed package.
+export function checkedHistoricalReview(
+  review:QueueHistoricalReview|null|undefined,model:ContentionPackage,now=Date.now(),
+):QueueHistoricalReview {
+  const unavailable:QueueHistoricalReview={state:'unavailable',summary:null};
+  if(review?.state==='missing' && review.summary===null)return {state:'missing',summary:null};
+  if(review?.state!=='reviewed' || !review.summary)return unavailable;
+  const s=review.summary;
+  if(s.model_version!==model.model_version || s.model_sha256!==model.model_sha256 ||
+    s.engine_version!==model.engine_version || !(instant(s.reviewed_at)<=now && now<instant(s.expires_at)) ||
+    !Number.isSafeInteger(s.episodes) || s.episodes<120 || s.episodes>5000 || typeof s.statistical_thresholds_met!=='boolean' ||
+    ![s.macro_f1,s.macro_f1_low,s.macro_f1_high,s.better_baseline,s.min_recall].every(fraction) ||
+    ![s.improvement,s.improvement_low,s.improvement_high].every(signedFraction) ||
+    s.macro_f1_low>s.macro_f1_high || s.improvement_low>s.improvement_high ||
+    Math.abs(s.improvement-(s.macro_f1-s.better_baseline))>1e-12)return unavailable;
+  return {state:'reviewed',summary:s};
 }
 
 export function checkedStatus<T extends AdversaryStatus>(s:T){

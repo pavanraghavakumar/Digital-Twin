@@ -28,6 +28,9 @@ MANIFEST = "release.json"
 SIGNATURE = "release.sig"
 ARTIFACTS = ("backend/aimi", "backend/migrations", "fixtures", "frontend/dist/aimi/browser")
 LOCKS = ("backend/uv.lock", "backend/pyproject.toml", "frontend/package-lock.json", "contracts/openapi.json")
+# The catalogue checks the evaluator digest on an installed offline release.
+# Only its source belongs on the media. Reports, labels, protocols and keys do not.
+REVIEW_SOURCE = "tools/evaluate_offline_models.py"
 LAUNCHER = """import os,sys
 from pathlib import Path
 base=Path(__file__).resolve().parent
@@ -112,7 +115,7 @@ def prepare(destination, secret, *, allow_download=False):
                 path = base / relative
                 path.parent.mkdir(exist_ok=True, parents=True)
                 shutil.copyfile(f, path)
-        for key in LOCKS:
+        for key in (*LOCKS, REVIEW_SOURCE):
             (base / key).parent.mkdir(exist_ok=True, parents=True)
             shutil.copyfile(ROOT / key, base / key)
         if not (base / "frontend/dist/aimi/browser/index.html").is_file():

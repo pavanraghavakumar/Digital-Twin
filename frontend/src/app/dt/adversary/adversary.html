@@ -6,17 +6,6 @@
   </div>
   <button type="button" class="quiet" (click)="refresh()">Refresh model and runs</button>
 </header>
-<div class="scope" role="note" aria-label="Model validation and use">
-  <app-icon name="flask"/>
-  <div>
-    <div class="scope-heading">
-      <strong>For demonstration only</strong>
-      @if(catalogue.value()?.model;as model){<span>{{model.validation_status}}</span>}
-    </div>
-    <p>@if(catalogue.value()?.model){The model has not been independently tested against historical data. }
-      Simulations leave reports, schedules, approvals and recorded outcomes unchanged.</p>
-  </div>
-</div>
 <app-query-status [view]="catalogue" label="model details" stamp="Last refreshed"/>
 @if(catalogue.value();as info){
   @if(info.model;as model){
@@ -35,6 +24,73 @@
     </section>
   }@else{<p class="warning" role="alert">{{info.issue || 'The local model is unavailable.'}}</p>}
 }
+@let review=historicalReview();
+<section class="panel paper evaluation" aria-labelledby="historical-title">
+  <div class="review-heading">
+    <h2 id="historical-title">Historical evaluation</h2>
+    <span class="review-state" [attr.data-state]="review?.state" role="status" aria-atomic="true">
+      @if(catalogue.busy()){Checking review…}
+      @else if(review?.state==='missing'){No approved report available}
+      @else if(review?.state==='reviewed'){Signed review available}
+      @else{Review unavailable}
+    </span>
+  </div>
+  @if(review?.summary;as report){
+    <p>An independent reviewer checked the first action in each held-out service queue episode.
+      This summary applies to model {{report.model_version}} and engine {{report.engine_version}} only.</p>
+    <dl class="review-scores">
+      <div><dt>Held-out episodes</dt><dd>{{report.episodes|number}}</dd></div>
+      <div><dt>Macro F1</dt><dd>{{report.macro_f1|percent:'1.1-1'}}</dd>
+        <dd>95% interval {{report.macro_f1_low|percent:'1.1-1'}} to {{report.macro_f1_high|percent:'1.1-1'}}</dd></div>
+      <div><dt>Better baseline F1</dt><dd>{{report.better_baseline|percent:'1.1-1'}}</dd></div>
+      <div><dt>F1 difference</dt><dd>{{report.improvement>0?'+':''}}{{report.improvement*100|number:'1.1-1'}} <span>percentage points</span></dd>
+        <dd>95% interval {{report.improvement_low*100|number:'1.1-1'}} to {{report.improvement_high*100|number:'1.1-1'}} points</dd></div>
+      <div><dt>Lowest action recall</dt><dd>{{report.min_recall|percent:'1.1-1'}}</dd></div>
+    </dl>
+    <p><strong>{{report.statistical_thresholds_met?'Statistical thresholds met':'Statistical thresholds not met'}}.</strong>
+      Macro F1 gives each action equal weight and differs from overall accuracy. This result does not change the model’s status or saved runs.</p>
+    <p class="dates">Evaluated <time [attr.datetime]="report.reviewed_at">{{report.reviewed_at|date:'dd MMM y, HH:mm:ss':'UTC'}} UTC</time>
+      · Expires <time [attr.datetime]="report.expires_at">{{report.expires_at|date:'dd MMM y, HH:mm:ss':'UTC'}} UTC</time></p>
+    <details>
+      <summary>How to read the scores</summary>
+      <p>Each action has an F1 score combining precision and recall. Macro F1 averages the four scores.
+        Accuracy measures the overall share of correct predictions.</p>
+      <p>The baseline is the higher F1 of two simple rules, choosing the most common action or requesting a
+        single slot when possible. A positive difference favours the model. The 95% intervals show uncertainty
+        across episodes. Lowest recall is the share correctly identified for the hardest action to detect.</p>
+    </details>
+  }@else if(review?.state==='missing'){
+    <p>Historical validation is pending. Replaying a synthetic run checks repeatability only.</p>
+  }@else if(!catalogue.busy()){
+    @if(catalogue.state()!=='ready'){
+      <p>Model details could not be refreshed. Historical scores are hidden until the next successful check.</p>
+    }@else if(!catalogue.value()?.model){
+      <p>The installed model is unavailable, so historical scores cannot be checked.</p>
+    }@else{
+      <p>The review may be invalid, expired or for a different model or engine. No scores are shown.</p>
+    }
+  }
+  <details class="review-help">
+    <summary>How to check historical outcomes</summary>
+    @if(catalogue.value()?.model;as model){
+      <p role="note" aria-label="Model validation and use">
+        Model {{model.model_version}} · {{model.validation_status}}. For demonstration only.
+        A reviewer must independently assess the model against historical data before separate release approval.
+        Simulations leave reports, schedules, approvals and recorded outcomes unchanged.
+      </p>
+    }
+    <ol>
+      <li>An independent reviewer uses authorised, de-identified service queue records. Keep related episodes together
+        and reserve later episodes for testing.</li>
+      <li>Outside this app, run <code>tools/evaluate_offline_models.py</code> with the agreed protocol and reference
+        observations. Compare only the first action in each episode — idle, wait, request one slot or request two.</li>
+      <li>Have an administrator configure the reviewer’s signed aggregate for this model and engine.
+        Choose <strong>Refresh model and runs</strong> to check it here.</li>
+    </ol>
+    <p>Raw records and labels stay with the reviewer. This check covers service queues only. It cannot establish
+      combat behaviour or predict operational outcomes.</p>
+  </details>
+</section>
 <app-submit-problem [problem]="action.problem()"/>
 @if(action.problem();as issue){
   @if(issue.code.startsWith('MODEL_')){<p role="alert">The pinned model or its original evidence is unavailable. Restore the verified revision and refresh.</p>}
@@ -96,11 +152,15 @@
     @if(row();as saved){
       <div class="panel-heading">
         <strong role="status">Run · {{saved.status|label}}</strong>
-        <span>Model {{saved.model_version}} · {{saved.engine_version}} · {{saved.validation_status}}</span>
+        <span>Model {{saved.model_version}} · {{saved.engine_version}}</span>
       </div>
       <p class="small-code">Run {{saved.id}}</p>
-      <p class="small-code">Frozen input SHA-256 {{saved.input_sha256}}</p>
-      <p class="small-code">Pinned model SHA-256 {{saved.model_sha256}}</p>
+      <details class="run-evidence">
+        <summary>Saved model details</summary>
+        <p>Validation at run time · {{saved.validation_status}}</p>
+        <p class="small-code">Frozen input SHA-256 {{saved.input_sha256}}</p>
+        <p class="small-code">Pinned model SHA-256 {{saved.model_sha256}}</p>
+      </details>
       <div class="actions">
         @if(saved.status==='queued'||saved.status==='running'){
           <p>Waiting for local worker publication.</p>
@@ -122,7 +182,7 @@
     }
     @if (trace();as data){
       <p class="small-code">Trace SHA-256 {{data.result_sha256}}</p>
-      <p><strong>{{replaying()?'Read-only replay':'Published result'}}</strong> · {{data.model.name}} {{data.model.model_version}} · {{data.model.validation_status}}</p>
+      <p><strong>{{replaying()?'Read-only replay':'Published result'}}</strong> · {{data.model.name}} {{data.model.model_version}}</p>
       <p>{{data.model.origin}} {{data.model.usage_rights}}</p>
       <p>{{data.model.limitations}}</p>
       <p class="secondary">Start with {{data.config.waiting}} requests. Add {{data.config.arrivals_per_minute}} after each minute for {{data.config.duration_min}} simulated minutes.</p>

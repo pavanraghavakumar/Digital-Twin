@@ -11,7 +11,7 @@ from . import models as m
 from .comparison import approve, comparison, decision, decisions, save_comparison
 from .executions import attempts, pin
 from .review import add_note, notes, owners, review
-from .timeline import snapshot, timeline
+from .timeline import snapshot, timeline, timeline_page
 
 router = APIRouter(prefix="/dt/exercises/{xid}", tags=["Decision evidence"])
 
@@ -147,10 +147,18 @@ def history(
     start: Annotated[str | None, Query(alias="from")] = None,
     to: str | None = None,
     kind: Literal["report", "event", "decision", "execution", "assumption", "note", "outcome"] | None = None,
+    consistency: Annotated[
+        Literal["snapshot"] | None,
+        Query(
+            description="Keep the first page's exercise clock and receipt boundary for this session's signed cursors."
+        ),
+    ] = None,
 ) -> PicturePage[m.Entry]:
     def items(db, g, t):
         end = _at(to, t)
         first = _at(start, end) if start else None
+        if consistency == "snapshot":
+            return timeline_page(request, db, g, t, first, end, kind, paging)
         return _page(request, db, g, timeline(db, g, first, end, kind), paging)
 
     return _read(request, xid, items)

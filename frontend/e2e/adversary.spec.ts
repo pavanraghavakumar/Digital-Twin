@@ -39,12 +39,21 @@ test('AI-01 • local queue, decision branch, sealed repeat and read-only replay
   await expect(box).toHaveCount(0);
   await openExercisePage(page,'Adversary model');
   const scope=page.getByRole('note',{name:'Model validation and use'});
+  await expect(page.locator('app-adversary .scope')).toHaveCount(0);
+  const evaluation=page.getByRole('region',{name:'Historical evaluation'});
+  await expect(evaluation.getByRole('status')).toHaveText('No approved report available');
+  await expect(evaluation.locator('.review-scores')).toHaveCount(0);
+  const instructions=evaluation.locator('summary').filter({hasText:'How to check historical outcomes'});
+  await instructions.press('Enter');
   await expect(scope).toContainText('Unvalidated');
   await expect(scope).toContainText('For demonstration only');
-  await expect(scope).toContainText('independently tested against historical data');
+  await expect(scope).toContainText('independently assess the model against historical data');
+  await expect(evaluation.getByText('tools/evaluate_offline_models.py')).toBeVisible();
+  await instructions.press('Enter');
   await expect(page.locator('app-adversary app-query-status').first()).toContainText('Last refreshed');
   await click(page,'Refresh model and runs');
-  await expect(scope).toContainText('Unvalidated');
+  await expect(evaluation).toContainText('Historical validation is pending');
+  await expect(scope).toBeHidden();
   await page.getByLabel('Sealed baseline').selectOption(baseline.id);
   const requests=page.getByLabel('Initial requests');
   await requests.fill('-1');
@@ -54,7 +63,13 @@ test('AI-01 • local queue, decision branch, sealed repeat and read-only replay
   const heading=page.locator('.decision h3');
   await expect(heading).toContainText('Idle',{timeout:20000});
   await expect(page.locator('.trace .panel-heading')).toContainText('Run · Succeeded');
-  await expect(page.locator('.trace .panel-heading')).toContainText('Unvalidated');
+  await expect(page.locator('.trace .panel-heading')).not.toContainText('Unvalidated');
+  const evidence=page.locator('.run-evidence');
+  await evidence.locator('summary').press('Enter');
+  await expect(evidence).toContainText('Validation at run time · Unvalidated');
+  await evidence.locator('summary').press('Enter');
+  await expect(page.getByText(/Unvalidated/)).toHaveCount(2);
+  await expect(page.getByText(/Unvalidated/).filter({visible:true})).toHaveCount(0);
   const trace=page.locator('.small-code').filter({hasText:'Trace SHA-256'});
   const first=await trace.innerText();
   const firstHeading=await heading.innerText();
@@ -99,7 +114,77 @@ test('AI-01 • local queue, decision branch, sealed repeat and read-only replay
     await viewer.locator('.history-row').filter({hasText:id}).click();
     await expect(viewer.locator('.decision h3')).toContainText(/Request|Wait/);
     await expect(viewer.getByRole('button',{name:/Run model|Cancel run|Repeat frozen inputs/})).toHaveCount(0);
+    await expect(viewer.getByRole('region',{name:'Historical evaluation'}).getByRole('status'))
+      .toHaveText('No approved report available');
     await viewer.getByText(/Recorded input observations/).click();
     await expect(viewer.getByText(/Receipt #/).first()).toBeVisible();
   }finally{await viewer.close();}
+});
+
+test('AI-01 • historical review rendering is read-only and separate from validation',async({page})=>{
+  test.setTimeout(90000);
+  await open(page,'viewer');
+  const writes:string[]=[];
+  page.on('request',request=>{
+    if(request.url().includes('/adversary/') && request.method()!=='GET')writes.push(request.method());
+  });
+  // Synthetic HTTP response fixtures test the UI, never the offline signature verifier.
+  let state:'unavailable'|'reviewed'|'expired'|'mismatched'|'below'='unavailable';
+  await page.route('**/adversary/model',async route=>{
+    const response=await route.fetch();
+    const catalogue=await response.json();
+    const model=catalogue.model;
+    const summary={
+      episodes:240,macro_f1:.811,macro_f1_low:.771,macro_f1_high:.853,better_baseline:.65,
+      improvement:.161,improvement_low:.082,improvement_high:.231,min_recall:.677,statistical_thresholds_met:true,
+      reviewed_at:new Date(Date.now()-86_400_000).toISOString(),
+      expires_at:new Date(Date.now()+(state==='expired'?-60_000:86_400_000)).toISOString(),
+      model_version:model.model_version,engine_version:model.engine_version,
+      model_sha256:state==='mismatched'?'b'.repeat(64):model.model_sha256,
+      ...(state==='below'?{macro_f1:.54,macro_f1_low:.43,macro_f1_high:.61,improvement:-.11,
+        improvement_low:-.22,improvement_high:-.01,min_recall:.35,statistical_thresholds_met:false}:{}),
+    };
+    const historical_review=state==='unavailable'?{state,summary:null}:{state:'reviewed',summary};
+    await route.fulfill({response,json:{...catalogue,historical_review}});
+  });
+  await openExercisePage(page,'Adversary model');
+  const section=page.getByRole('region',{name:'Historical evaluation'});
+  const status=section.getByRole('status');
+  const scores=section.locator('.review-scores');
+  const scope=page.getByRole('note',{name:'Model validation and use'});
+  await expect(status).toHaveText('Review unavailable');
+  await expect(scores).toHaveCount(0);
+  state='reviewed';
+  await click(page,'Refresh model and runs');
+  await expect(status).toHaveText('Signed review available');
+  await expect(scope).toBeHidden();
+  await expect(section).not.toContainText('No approved report available');
+  await expect(section).toContainText('Statistical thresholds met');
+  await expect(section).toContainText('differs from overall accuracy');
+  for(const text of ['240','81.1%','77.1% to 85.3%','65.0%','+16.1 percentage points','8.2 to 23.1 points','67.7%']){
+    await expect(scores).toContainText(text);
+  }
+  await expect(section.locator('time')).toHaveCount(2);
+  await expect(section.locator('input, textarea, select, form')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:/Run model|Cancel run|Repeat frozen inputs/})).toHaveCount(0);
+  await section.locator('summary').filter({hasText:'How to read the scores'}).press('Enter');
+  await expect(section.getByText(/Each action has an F1 score/)).toBeVisible();
+  await section.locator('summary').filter({hasText:'How to check historical outcomes'}).press('Enter');
+  await expect(scope).toContainText('Unvalidated');
+  await page.setViewportSize({width:320,height:800});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  state='expired';
+  await click(page,'Refresh model and runs');
+  await expect(status).toHaveText('Review unavailable');
+  await expect(scores).toHaveCount(0);
+  state='below';
+  await click(page,'Refresh model and runs');
+  await expect(section).toContainText('Statistical thresholds not met');
+  await expect(scores).toContainText('-11.0 percentage points');
+  await expect(scope).toContainText('Unvalidated');
+  state='mismatched';
+  await click(page,'Refresh model and runs');
+  await expect(status).toHaveText('Review unavailable');
+  await expect(scores).toHaveCount(0);
+  expect(writes).toEqual([]);
 });

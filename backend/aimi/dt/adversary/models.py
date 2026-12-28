@@ -1,6 +1,6 @@
 """AI-01 wire types. Only the immutable snapshot and bounded queue parameters are accepted."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field
 
@@ -41,9 +41,40 @@ class ContentionPackage(Strict):
     seed: None
 
 
+Score = Annotated[float, Field(ge=0, le=1)]
+Difference = Annotated[float, Field(ge=-1, le=1)]
+ReviewTime = Annotated[
+    str, Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,3})?Z$")
+]
+
+
+class QueueReviewSummary(Strict):
+    episodes: int = Field(ge=120, le=5000)
+    macro_f1: Score
+    macro_f1_low: Score
+    macro_f1_high: Score
+    better_baseline: Score
+    improvement: Difference
+    improvement_low: Difference
+    improvement_high: Difference
+    min_recall: Score
+    statistical_thresholds_met: bool
+    reviewed_at: ReviewTime
+    expires_at: ReviewTime
+    model_version: str
+    model_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    engine_version: str
+
+
+class QueueHistoricalReview(Strict):
+    state: Literal["missing", "unavailable", "reviewed"]
+    summary: QueueReviewSummary | None
+
+
 class AdversaryCatalogue(AdversaryMeta):
     model: ContentionPackage | None
     issue: str | None
+    historical_review: QueueHistoricalReview
 
 
 class AdversaryStatus(Strict):

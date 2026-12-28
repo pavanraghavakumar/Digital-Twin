@@ -310,6 +310,7 @@ export type AdversaryCatalogue = {
      * Generation
      */
     generation: string;
+    historical_review: QueueHistoricalReview;
     /**
      * Issue
      */
@@ -7525,6 +7526,83 @@ export type ProviderSettings = {
      * Api Key
      */
     api_key?: null;
+};
+
+/**
+ * QueueHistoricalReview
+ */
+export type QueueHistoricalReview = {
+    /**
+     * State
+     */
+    state: 'missing' | 'unavailable' | 'reviewed';
+    summary: QueueReviewSummary | null;
+};
+
+/**
+ * QueueReviewSummary
+ */
+export type QueueReviewSummary = {
+    /**
+     * Better Baseline
+     */
+    better_baseline: number;
+    /**
+     * Engine Version
+     */
+    engine_version: string;
+    /**
+     * Episodes
+     */
+    episodes: number;
+    /**
+     * Expires At
+     */
+    expires_at: string;
+    /**
+     * Improvement
+     */
+    improvement: number;
+    /**
+     * Improvement High
+     */
+    improvement_high: number;
+    /**
+     * Improvement Low
+     */
+    improvement_low: number;
+    /**
+     * Macro F1
+     */
+    macro_f1: number;
+    /**
+     * Macro F1 High
+     */
+    macro_f1_high: number;
+    /**
+     * Macro F1 Low
+     */
+    macro_f1_low: number;
+    /**
+     * Min Recall
+     */
+    min_recall: number;
+    /**
+     * Model Sha256
+     */
+    model_sha256: string;
+    /**
+     * Model Version
+     */
+    model_version: string;
+    /**
+     * Reviewed At
+     */
+    reviewed_at: string;
+    /**
+     * Statistical Thresholds Met
+     */
+    statistical_thresholds_met: boolean;
 };
 
 /**
@@ -23254,6 +23332,12 @@ export type GetTimelineData = {
          * Kind
          */
         kind?: 'report' | 'event' | 'decision' | 'execution' | 'assumption' | 'note' | 'outcome' | null;
+        /**
+         * Consistency
+         *
+         * Keep the first page's exercise clock and receipt boundary for this session's signed cursors.
+         */
+        consistency?: 'snapshot' | null;
         /**
          * Limit
          */

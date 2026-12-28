@@ -24,6 +24,7 @@ from aimi.cli.demo import MODULES, owned, validate_state
 from aimi.core.auth.session import SESSION
 from aimi.core.db import REVISION
 from aimi.core.offline import STORES
+from aimi.dt.adversary.review import source_pin
 
 PACKAGE_CACHES = ("UV_CACHE_DIR", "PIP_CACHE_DIR", "NPM_CONFIG_CACHE", "XDG_CACHE_HOME")
 PROOF = "AIMI_REHEARSAL_PROOF"
@@ -353,6 +354,21 @@ def client(root):
     count, approved = offline._verified_release(media, trust)
     offline_command(root, "install", media, runtime, trust)
     require(offline._verified_release(runtime, trust) == (count, approved), "Runtime verification failed")
+    # Recompute from the installed application, without the builder's package paths
+    # or any private study. A missing evaluator would hide even a valid review.
+    installed_pin = guarded(
+        root,
+        "review-source",
+        verifier(
+            "from pathlib import Path; base=Path(sys.argv[1]); "
+            "sys.path[:0]=[str(base/'backend'),str(base/'lib')]; "
+            "from aimi.dt.adversary.review import source_pin; print(source_pin())",
+            runtime,
+        ),
+        cwd=runtime,
+        capture=True,
+    )
+    require(installed_pin.decode("ascii").strip() == source_pin(), "Offline evaluation source mismatch")
     offline_command(root, "recovery-key", key)
     before, credential, served, retry = operate(runtime, home)
     state = store_content(home)
@@ -382,6 +398,7 @@ def client(root):
             "empty client package caches",
             "Python loopback checks on client, installer, recovery, launchers, API, worker and feed",
             "installation",
+            "installed evaluator and model source match the reviewed checkout",
             "login and password rotation",
             "worker and feed",
             "encrypted backup rehearsal",

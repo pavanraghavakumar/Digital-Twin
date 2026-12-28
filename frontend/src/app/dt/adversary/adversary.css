@@ -1,12 +1,37 @@
 :host {display:block;min-width:0;overflow-wrap:anywhere}
-.scope,.provenance,.workspace {margin-block:1rem}
+.provenance,.workspace {margin-block:1rem}
 .warning {color:var(--amber)}
-.scope {display:flex;align-items:flex-start;gap:12px;padding:14px 16px;background:#fff9ef;
-  border:1px solid #efd7aa;border-radius:12px;color:#623d14;}
-.scope app-icon {--icon-size:20px;flex:none;margin-top:2px;color:#94500e;}
-.scope-heading {display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;font-size:15px;}
-.scope-heading span {padding:3px 10px;border-radius:999px;color:#804007;background:#ffebc7;font-size:12px;font-weight:650;}
-.scope p {margin:4px 0 0;font-size:14px;color:#634e34;text-wrap:pretty;}
+.evaluation {container-type:inline-size;margin-block:1rem;min-width:0}
+.review-heading {display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.review-heading h2 {margin:0}
+.review-state {color:#36516a;font-size:.86rem;font-weight:500}
+.run-evidence summary {padding:8px 0;font-size:.9rem;cursor:pointer}
+.evaluation p,.evaluation li {font-size:.91rem;line-height:1.55;color:#334e65;max-width:105ch}
+.evaluation p {margin:8px 0}
+.evaluation strong {color:var(--ink)}
+.evaluation .dates {color:var(--muted);font-size:.82rem}
+.review-scores {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0;
+  font-variant-numeric:tabular-nums;
+}
+.review-scores div {border:1px solid var(--line);border-radius:9px;background:#f7fafd;padding:10px 12px}
+.review-scores dd,.review-scores dt {font-size:.81rem;margin:0;line-height:1.45;color:var(--muted)}
+.review-scores dt {font-weight:600}
+.review-scores dd:first-of-type {color:var(--ink);font-size:1.23rem;font-weight:650;margin:3px 0}
+.review-scores dd span {display:block;font-size:.78rem;font-weight:500}
+.evaluation details {padding:0}
+.evaluation summary {padding:10px 0;font-size:.92rem;line-height:1.5}
+.evaluation summary:focus-visible {outline-color:var(--blue);outline-offset:2px}
+.evaluation ol {display:grid;gap:8px;padding-left:1.35rem;margin:0 0 12px}
+.evaluation li::marker {font-weight:650;color:var(--aqua)}
+.evaluation code {white-space:normal;overflow-wrap:anywhere}
+@container (max-width:780px){.review-scores{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container (max-width:500px){.review-scores{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:280px){
+  .review-scores{grid-template-columns:minmax(0,1fr)}
+  .review-scores div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px 8px}
+  .review-scores dd:first-of-type{font-size:1.04rem}
+}
 .paper .panel-heading {padding:0 0 12px;margin-bottom:12px;min-height:0;}
 .provenance .status {color:#0c6757;background:#e3f7f2;padding:5px 10px;border-radius:18px;}
 .model-context,.queue-state {display:grid;gap:14px;margin:14px 0;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));}

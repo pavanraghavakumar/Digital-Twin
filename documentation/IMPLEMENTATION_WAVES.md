@@ -32,6 +32,8 @@
 
 **Expanded handoff.** #111–#118 add the nine product checks in [the implementation plan](IMPLEMENTATION_PLAN_Digital_Twin_v2.4_FINAL.md#16-expanded-product-acceptance). Integrate #108 after #72–#75 and before #76. A recorded story score cannot satisfy the separate AI-01 requirement in Wave 6. PR #110 is reconciled here on main. #109 is the single adversary model ticket.
 
+**Historical evidence for AI-01.** Wave 6 delivers the read-only [model review panel](../docs/adversary.md#reading-the-results), evaluator and offline packaging. Freeze the evaluator digest with the candidate before the independent review in Wave 7. #109.T5, #102, #118 and #106 still require the agreed evidence. A successful replay, a signature check or a passing test of the disclosure process cannot close those gates.
+
 The [product traceability matrix](PRODUCT_TRACEABILITY.md) records engineering trials, missing evidence and decisions. The [sequential review procedure](../docs/test-rounds/wave-handoff.md) checks this workspace on main. Keep each later wave on hold while a preceding approval is outstanding.
 
 ## Candidate verification on main

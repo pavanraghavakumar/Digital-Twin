@@ -26,10 +26,11 @@ sys.path.insert(0, str(ROOT / "backend"))
 from aimi.core.http import Strict  # noqa: E402
 from aimi.dt.adversary import model as tree  # noqa: E402
 from aimi.dt.adversary.models import AdversaryResult  # noqa: E402
+from aimi.dt.adversary.review import MAX_SUMMARY, QueueDisclosure, external_path, source_pin  # noqa: E402
 from aimi.dt.collection import CODES as COLLECTION_CODES  # noqa: E402
 from aimi.dt.options import advice, learned  # noqa: E402
 from aimi.dt.options.advice_models import Recommendation  # noqa: E402
-from aimi.dt.picture.common import checksum, instant  # noqa: E402
+from aimi.dt.picture.common import checksum, instant, iso  # noqa: E402
 from aimi.dt.picture.models import Assumption, BaselineDetail, EvidenceItem, PictureConflict  # noqa: E402
 from aimi.dt.simulation.engine import ENGINE  # noqa: E402
 
@@ -41,23 +42,6 @@ SAMPLES = 1000
 SEED = 118109
 Z95 = NormalDist().inv_cdf(0.975)
 DEMOS = {"EX-NORTH-01", "EX-YARD-01", "EX-AIR-01", "EX-PORT-01", "EX-LANTERN-01", *COLLECTION_CODES}
-
-
-def source_pin():
-    """Bind the scoring program, models and preprocessing to this checkout."""
-    base = ROOT / "backend" / "aimi" / "dt"
-    files = [
-        Path(__file__).resolve(),
-        base / "collection.py",
-        base / "picture" / "common.py",
-        base / "picture" / "models.py",
-    ]
-    files.extend((base / "adversary" / "packages").glob("*.json"))
-    for folder in ("adversary", "options", "simulation", "batches"):
-        files.extend((base / folder).rglob("*.py"))
-    return checksum(
-        {f.relative_to(ROOT).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
-    )
 
 
 class Hold(ValueError):
@@ -827,6 +811,64 @@ def evaluate(client, protocol_raw, protocol_sha256, read_references):
     return report
 
 
+def write_queue_candidate(path, p, report):
+    """Derive an unsigned disclosure from this run, never from an imported score file."""
+    check_authority(p)
+    require(
+        p.schema_version == "offline-model-evaluation-2"
+        and p.origin == "authorised_deidentified"
+        and p.model == "queue"
+        and p.model_version == tree.ACTIVE_VERSION,
+        "AUTHORISED_ACTIVE_QUEUE_REQUIRED",
+    )
+    provenance, stats = report["provenance"], report["overall"]
+    require(
+        provenance["inventory_checked"]
+        and provenance["held_out_count"] == provenance["scored_count"] == stats["n"]
+        and not report["missing_domains"]
+        and report["all_reported_slices_supported"]
+        and stats["sufficient_support"]
+        and set(stats["classes"]) == set(ACTIONS)
+        and sum(c["n"] for c in stats["classes"].values()) == stats["n"],
+        "INCOMPLETE_QUEUE_EVIDENCE",
+    )
+    disclosure = QueueDisclosure(
+        schema_version="queue-disclosure-1",
+        model=p.model,
+        origin=p.origin,
+        source_sha256=p.source_sha256,
+        minimum_per_outcome=p.minimum_per_outcome,
+        least_supported_count=min(c["n"] for c in stats["classes"].values()),
+        minimum_recall=p.minimum_recall,
+        minimum_macro_f1=p.minimum_macro_f1,
+        minimum_improvement=p.minimum_improvement,
+        summary=dict(
+            model_version=p.model_version,
+            model_sha256=p.model_sha256,
+            engine_version=p.engine,
+            reviewed_at=iso(int(datetime.now(UTC).timestamp() * 1000)),
+            expires_at=iso(instant(p.authority.expires_utc)),
+            episodes=stats["n"],
+            macro_f1=stats["score"],
+            macro_f1_low=stats["score_95"][0],
+            macro_f1_high=stats["score_95"][1],
+            min_recall=min(c["recall"] for c in stats["classes"].values()),
+            better_baseline=max(stats["majority"], stats["single"]),
+            improvement=stats["improvement"],
+            improvement_low=stats["improvement_95"][0],
+            improvement_high=stats["improvement_95"][1],
+            statistical_thresholds_met=stats["statistical_thresholds_met"],
+        ),
+    )
+    disclosure.checked(tree.load().metadata())
+    data = disclosure.model_dump_json().encode("utf-8")
+    require(len(data) <= MAX_SUMMARY, "DISCLOSURE_SIZE")
+    destination = external_path(path)
+    check_authority(p)
+    with destination.open("xb") as stream:
+        stream.write(data)
+
+
 def decode(raw):
     def unique(pairs):
         values = dict(pairs)
@@ -853,6 +895,11 @@ def main():
     cli.add_argument("--protocol-sha256", required=True)
     cli.add_argument("--references", type=Path, required=True)
     cli.add_argument("--port", type=int, default=8765)
+    cli.add_argument(
+        "--queue-summary",
+        type=Path,
+        help="Create a new unsigned aggregate outside the checkout for independent review (authorised queue only).",
+    )
     args = cli.parse_args()
     try:
         require(1024 <= args.port <= 65535, "PORT")
@@ -880,7 +927,20 @@ def main():
                 require(logout.status_code == 204, "LOGOUT")
         output = json.dumps(report, sort_keys=True, indent=2, allow_nan=False)
         check_authority(p)
-        print(output)
+        # Preserve the original private report even when the requested disclosure
+        # is not permitted. A held-out set must not be replayed to recover it.
+        print(output, flush=True)
+        if args.queue_summary is not None:
+            try:
+                write_queue_candidate(args.queue_summary, p, report)
+            except Exception:
+                print(
+                    json.dumps(
+                        dict(validation_status="Unvalidated", release="hold", error="DISCLOSURE_WITHHELD")
+                    ),
+                    file=sys.stderr,
+                )
+                return 3
         return 0
     except Hold as exc:
         message = str(exc)

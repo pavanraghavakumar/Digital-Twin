@@ -12,11 +12,13 @@ export class DtReviewService {
   private api=inject(ScopedApi);
   timeline(filters:Query={}){
     const revision=this.api.store.revision;
-    const query={limit:'200',...filters};
+    // A single read may span a handover at a paused exercise clock. Continue the
+    // signed first-page snapshot, then let the live stream request a fresh one.
+    const query={limit:'200',consistency:'snapshot',...filters};
     const read=()=>collect<Entry>(this.api,'/timeline',query);
     return read().pipe(catchError(error=>{
-      // A concurrent receipt invalidates the signed cursor. Discard every partial
-      // page and restart once, only while still in the original exercise session.
+      // Older servers can invalidate a cursor on any receipt. Restart the whole
+      // read at most once, only while still in the original exercise session.
       if(error instanceof HttpErrorResponse && error.status===422 &&
           error.error?.code==='VALIDATION_FAILED' && Array.isArray(error.error.errors) &&
           error.error.errors.length===1 && error.error.errors[0]?.field==='cursor' &&

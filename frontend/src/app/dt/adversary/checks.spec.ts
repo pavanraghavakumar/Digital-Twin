@@ -1,6 +1,6 @@
 import {expect, it} from 'vitest';
-import type { AdversaryResult } from '../../core/openapi';
-import {checkedTrace} from './checks';
+import type { AdversaryResult, QueueHistoricalReview, QueueReviewSummary } from '../../core/openapi';
+import {checkedHistoricalReview, checkedModel, checkedTrace} from './checks';
 
 const hash='a'.repeat(64), at='2026-12-25T14:00:00Z';
 const data={data_origin:'synthetic',id:'run',baseline_id:'sealed',baseline_xt:at,baseline_sha256:hash,
@@ -25,4 +25,48 @@ it('keeps projected service actions separate and rejects future, mismatched or i
     const bad=structuredClone(data);mutate(bad);
     expect(()=>checkedTrace(bad,data)).toThrow();
   }
+});
+
+// Synthetic DTOs exercise display checks only. No historical records or review credentials are used.
+const summary:QueueReviewSummary={
+  model_version:data.model_version,model_sha256:hash,engine_version:data.engine_version,
+  reviewed_at:'2026-12-24T12:00:00.123Z',expires_at:'2026-12-26T12:00:00Z',
+  episodes:240,macro_f1:.811,macro_f1_low:.771,macro_f1_high:.853,better_baseline:.65,
+  improvement:.161,improvement_low:.082,improvement_high:.231,min_recall:.677,statistical_thresholds_met:true,
+};
+const report:QueueHistoricalReview={state:'reviewed',summary};
+const now=Date.parse(at);
+const unavailable={state:'unavailable',summary:null};
+
+it('distinguishes a missing report from an invalid report and never displays unchecked numbers',()=>{
+  const missing={state:'missing',summary:null} as const;
+  expect(checkedHistoricalReview(missing,data.model,now)).toEqual(missing);
+  for(const input of [undefined,null,{state:'unavailable',summary:null},{state:'unavailable',summary},
+    {state:'missing',summary},{state:'reviewed',summary:null}] as const){
+    expect(checkedHistoricalReview(input,data.model,now)).toEqual(unavailable);
+  }
+});
+
+it('hides expired, premature, mismatched or malformed aggregate evidence',()=>{
+  for(const change of [
+    {model_version:'another'},{engine_version:'other'},{model_sha256:'b'.repeat(64)},
+    {reviewed_at:'2026-12-26T09:00:00Z'},{reviewed_at:'2026-02-30T12:00:00Z'},
+    {expires_at:'2026-12-26T12:00:00'},{expires_at:at},{expires_at:'invalid'},
+    {episodes:119},{episodes:5001},{episodes:240.5},{macro_f1:NaN},{better_baseline:2},{min_recall:-.1},
+    {macro_f1_low:.91},{improvement:Infinity},{improvement_low:.28},{improvement:.20},
+  ]){
+    expect(checkedHistoricalReview({state:'reviewed',summary:{...summary,...change}},data.model,now)).toEqual(unavailable);
+  }
+});
+
+it('allows an unfavourable review without replacing the saved trace or its validation status',()=>{
+  const before=structuredClone(data);
+  expect(checkedHistoricalReview(report,data.model,now)).toEqual(report);
+  const failed:QueueHistoricalReview={state:'reviewed',summary:{...summary,
+    macro_f1:.54,macro_f1_low:.43,macro_f1_high:.61,improvement:-.11,improvement_low:-.22,
+    improvement_high:-.01,min_recall:.35,statistical_thresholds_met:false}};
+  expect(checkedHistoricalReview(failed,data.model,now)).toEqual(failed);
+  expect(checkedTrace(data,data)).toEqual(before);
+  expect(data.validation_status).toBe('Unvalidated');
+  expect(()=>checkedModel({...data.model,validation_status:'Validated'} as unknown as typeof data.model)).toThrow();
 });

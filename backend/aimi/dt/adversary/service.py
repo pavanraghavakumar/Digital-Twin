@@ -8,7 +8,7 @@ from aimi.core.http import Problem
 from ..access import missing
 from ..picture.baseline import baseline
 from ..picture.common import checksum, instant, iso
-from . import model
+from . import model, review
 from .models import ContentionStep
 
 
@@ -38,9 +38,14 @@ def _exercise(db, g):
 def catalogue(db, g):
     _exercise(db, g)
     try:
-        return dict(model=model.load().metadata(), issue=None)
+        active = model.load().metadata()
     except model.ModelUnavailable:
-        return dict(model=None, issue="The active local model is unavailable. Restore its verified package.")
+        active = None
+    return dict(
+        model=active,
+        issue=None if active else "The active local model is unavailable. Restore its verified package.",
+        historical_review=review.load_summary(active),
+    )
 
 
 def history(db, g):

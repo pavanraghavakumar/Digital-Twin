@@ -2,9 +2,13 @@
 
 ### Connected MVP
 
+The [29 December workflow and recovery record](../docs/test-rounds/queue-review.md) covers replay, human approval, concurrent review, signed evidence handling and disconnected recovery. Historical evaluation and independent release review remain open.
+
 | Capability | Wave 6 integration | Scope and evidence boundary | Wave 7 status |
 |---|---|---|---|
 | Fictional defence readiness training | #119 #121 #122 #123 #124 | [Fifteen versioned exercises](../docs/test-rounds/defence-training.md) cover land, air, maritime, logistics, equipment readiness and joint coordination. Saved projections, advisory limits, recorded tracks and fictional scenes remain distinct. | Existing installations require a guarded changeover. Keep independent review and workload measurements open. |
+| Historical review of the local service queue | #109 #118 | [Offline scoring and signed disclosure](../docs/offline-model-evaluation.md#sharing-a-reviewed-queue-summary) support evidence for the first action only. The catalogue checks the signer, model, source, validity dates, score consistency and minimum support. Saved runs retain their original state. | No authorised independent report or real-world accuracy is available. #102 #106 #109 #118 remain open. |
+| Timeline during concurrent handover | #122 #124 | Signed snapshot pagination pins exercise time, receipts, events and ordering across a read. Each subsequent page rechecks the user's session and exercise access. The next read includes new receipts. | Disposable Yard handover and permission tests exercise the mechanism. Independent acceptance stays with the release review. |
 | Exercise-control observations | #119 #122 #124 | The version 1.1.0 Air, Yard and Lantern review accepts [explicit observations](../docs/test-rounds/defence-training.md#record-a-training-handover) for each approved activity. Only an authorised planner may submit them during a pause. Source, exercise time, execution and audit records are bound in the same transaction. | Missing observations stay incomplete. A projection, probability or animation cannot supply evidence. |
 | Synthetic exercise authoring | #123 | Local Qwen or individually authorised DeepSeek requests, editable fields, deterministic compilation, roster review and create-only publication. See the test record below. | Author review is required. Provider tests do not establish model accuracy or independent security acceptance. |
 | Authorised business information, picture and simulation | #111 #112 #120 | Planners can opt into verified availability on a new sealed baseline. A changed source prompts review. Earlier inputs, results and approvals remain fixed. | Independent offline assessment and rate and latency gates remain open under #114–#117. |

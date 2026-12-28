@@ -511,8 +511,19 @@ export class Viewer {
       ctx.fillStyle=bloom;ctx.fillRect(p.x-size,p.y-size,size*2,size*2);
     }
   }
-  dispose(){
+  dispose(afterPlayback=false){
+    if(this.abort.signal.aborted)return;
     this.abort.abort();this.observer.disconnect();this.controls.dispose();
+    // Returning to a saved result must not wait for queued GPU work to drain.
+    // Stop input and drawing immediately, then release the retired canvas
+    // outside the keyboard event. Bound the delay even in a background tab.
+    if(afterPlayback && this.renderer){
+      if(typeof window.requestIdleCallback==='function'){
+        window.requestIdleCallback(()=>this.release(),{timeout:250});
+      }else window.setTimeout(()=>this.release(),32);
+    }else this.release();
+  }
+  private release(){
     const materials=new Set<T.Material>(),geometries=new Set<T.BufferGeometry>();
     this.world.traverse(o=>{
       if(o instanceof T.InstancedMesh)o.dispose();

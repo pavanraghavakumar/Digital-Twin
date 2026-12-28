@@ -1,6 +1,21 @@
 """A read-only event and report history. No projection, feed or clock mutation."""
 
-from ..picture.common import decision_availability, freshness, instant, invalid, iso
+import json
+
+from aimi.core.auth.session import SESSION
+from aimi.core.http.operations import decode_cursor, encode_cursor
+
+from ..access import seq
+from ..picture.common import (
+    checksum,
+    decision_availability,
+    encoded,
+    freshness,
+    instant,
+    invalid,
+    iso,
+    sequence,
+)
 from ..picture.evidence import assumptions
 from ..picture.projection import order, project_state, replay, reports_for
 from ..picture.records import _point, _registered_point
@@ -8,10 +23,77 @@ from .comparison import decisions
 from .review import notes, outcome_rows, source_data
 
 
-def timeline(db, g, start, end, kind):
+def timeline_page(request, db, g, now, start, end, kind, paging):
+    """Reconstruct one immutable timeline across short, independently authorised read transactions."""
+    limit, cursor = paging
+    query = request.query_params
+    if any(len(query.getlist(key)) != 1 for key in query):
+        raise invalid("query", "Supply each filter only once.")
+    # The cursor contains only a hash of this binding. Even two sessions belonging to the
+    # same person cannot exchange continuations. No process cache or long-lived WAL reader.
+    binding = checksum(
+        [
+            "timeline-snapshot/v1",
+            request.state.user_id,
+            request.cookies[SESSION],
+            request.url.path,
+            sorted((k, v) for k, v in query.items() if k not in ("limit", "cursor")),
+        ]
+    )
+    secret = request.app.state.cursor_key
+    receipts, changes = sequence(db, g), seq(db, g)
+    # Exercise-control event subjects can arrive at the very same paused clock tick as
+    # the first page. Events have receipt_seq=0, so also pin the append-only entity boundary.
+    entity = db.execute("SELECT coalesce(max(rowid),0) FROM dt_entity WHERE exercise_id=?", (g,)).fetchone()[
+        0
+    ]
+    clock, offset, expected = now, 0, None
+    if cursor is not None:
+        packed = decode_cursor(cursor, binding, g, secret)
+        try:
+            clock, old_receipts, old_changes, old_entity, offset, expected = json.loads(packed)
+            if (
+                not all(
+                    type(value) is int for value in (clock, old_receipts, old_changes, old_entity, offset)
+                )
+                or not isinstance(expected, str)
+                or offset <= 0
+                or clock > now
+                or not 0 <= old_receipts <= receipts
+                or not 0 <= old_changes <= changes
+                or not 0 <= old_entity <= entity
+                or cursor != encode_cursor(binding, g, packed, secret)
+            ):
+                raise ValueError
+        except TypeError, ValueError:
+            raise invalid("cursor", "The timeline snapshot is unavailable. Refresh the list.") from None
+        receipts, changes, entity = old_receipts, old_changes, old_entity
+    items = timeline(db, g, start, min(end, clock), kind, receipts=receipts, entity=entity)
+    # An offset is usable only inside the exact ordered snapshot. Never splice changed
+    # or deleted history into a partially collected result, even if row counts match.
+    fingerprint = checksum(items)
+    if expected is not None and (expected != fingerprint or offset >= len(items)):
+        raise invalid("cursor", "The timeline snapshot changed. Refresh the list.")
+    next_cursor = None
+    if offset + limit < len(items):
+        packed = encoded([clock, receipts, changes, entity, offset + limit, fingerprint])
+        next_cursor = encode_cursor(binding, g, packed, secret)
+    return dict(
+        items=items[offset : offset + limit],
+        total=len(items),
+        next_cursor=next_cursor,
+        exercise_xt=iso(clock),
+        committed_seq=receipts,
+        seq=changes,
+    )
+
+
+def timeline(db, g, start, end, kind, *, receipts=None, entity=None):
     rows = []
 
     def add(k, key, when, seq, label, **detail):
+        if receipts is not None and seq > receipts:
+            return
         if (kind is None or kind == k) and (start is None or when >= start) and when <= end:
             rows.append(dict(id=key, receipt_xt=iso(when), receipt_seq=seq, kind=k, label=label, **detail))
 
@@ -33,8 +115,9 @@ def timeline(db, g, start, end, kind):
         )
     for row in db.execute(
         """SELECT e.* FROM dt_entity e JOIN dt_record_type t ON e.record_type_id=t.id
-            WHERE e.exercise_id=? AND t.kind='event' AND e.event_xt<=? ORDER BY e.rowid""",
-        (g, end),
+            WHERE e.exercise_id=? AND t.kind='event' AND e.event_xt<=?
+              AND (? IS NULL OR e.rowid<=?) ORDER BY e.rowid""",
+        (g, end, entity, entity),
     ):
         add("event", row["id"], row["event_xt"], 0, row["name"], entity_id=row["id"])
     for row in db.execute(

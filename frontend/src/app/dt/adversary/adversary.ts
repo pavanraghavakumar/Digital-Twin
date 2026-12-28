@@ -1,14 +1,14 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { IconComponent } from '../../shared/icon';
 import { map, of } from 'rxjs';
 import type { AdversaryCatalogue, AdversaryInput, AdversaryResult, AdversaryRun, AdversaryStatus } from '../../core/openapi';
 import { LabelPipe, part, XtPipe } from '../api';
 import { Action, collect, exact, QueryStatusComponent, SubmitProblemComponent, View, Workspace } from '../planning/state';
 import { DtSimulationService } from '../runs/service';
 import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
-import { actionNames, checkedModel, checkedStatus, checkedTrace } from './checks';
+import { actionNames, checkedHistoricalReview, checkedModel, checkedStatus, checkedTrace } from './checks';
 
 const runs='/adversary/runs';
 const path=(id:string)=>runs+'/'+part(id);
@@ -16,7 +16,7 @@ const positive=(min:number,max:number)=>[Validators.required,Validators.min(min)
 
 @Component({
   selector:'app-adversary',host:{class:'planning'},
-  imports:[ReactiveFormsModule, RouterLink, IconComponent, LabelPipe, XtPipe, QueryStatusComponent, SubmitProblemComponent, PlanTotalsComponent],
+  imports:[ReactiveFormsModule, RouterLink, LabelPipe, XtPipe, QueryStatusComponent, SubmitProblemComponent, PlanTotalsComponent, DatePipe, DecimalPipe, PercentPipe],
   templateUrl:'./adversary.html',styleUrl:'./adversary.css'
 })
 export class AdversaryPageComponent {
@@ -36,6 +36,13 @@ export class AdversaryPageComponent {
   readonly canPlan=computed(()=>this.ws.can('dt.run.execute'));
   readonly catalogue=new View(()=>this.api.get<AdversaryCatalogue>('/adversary/model').pipe(
     map(data=>({...data,model:data.model?checkedModel(data.model):null}))));
+  private readonly reviewClock=signal(0);
+  readonly historicalReview=computed(()=>{
+    this.reviewClock();
+    const info=this.catalogue.value();
+    if(this.catalogue.state()!=='ready'||!info?.model)return null;
+    return checkedHistoricalReview(info.historical_review,info.model);
+  });
   readonly library=new View(()=>this.baselines.baselines());
   readonly history=new View(()=>collect<AdversaryStatus>(this.api,runs).pipe(map(items=>items.map(checkedStatus))),()=>'',true);
   readonly totals=computed<PlanTotal[]>(()=>{
@@ -73,6 +80,14 @@ export class AdversaryPageComponent {
   });
   readonly frame=computed(()=>this.trace()?.trace[this.minute()]);
   constructor(){
+    // Stop displaying expired evidence even when this tab is left open.
+    effect(cleanup=>{
+      const summary=this.historicalReview()?.summary;
+      if(!summary)return;
+      const remaining=Date.parse(summary.expires_at)-Date.now()+1;
+      const timer=window.setTimeout(()=>this.reviewClock.update(n=>n+1),Math.min(2_147_483_647,Math.max(0,remaining)));
+      cleanup(()=>clearTimeout(timer));
+    });
     // History is newest first. Open a verified, read-only replay without starting another job.
     // Polling must never replace the operator's selection or reset an active replay.
     effect(()=>{

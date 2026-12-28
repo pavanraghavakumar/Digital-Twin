@@ -5,10 +5,18 @@
 ## Exercise workflow
 
 1. Use a scoped planner on an open synthetic exercise with availability observations. In Baselines, capture a sealed snapshot. Its observation and receipt boundaries determine the input. A snapshot consisting solely of unknowns without any receipt is ineligible.
-2. Open **Adversary model**. Confirm the persistent Unvalidated label, local model version, origin, usage restrictions, limitations, engine and SHA-256. **Last refreshed** gives the time the app last retrieved the data. A successful run means the local model finished its calculation. The **Unvalidated** badge remains until [independent evaluation and approval](adversary-validation.md). Choose the baseline. Initial requests accept 0–1,000, arrivals per minute 0–100 and the duration 1–60 whole minutes.
+2. Open **Adversary model**. Check the local model version, origin, usage restrictions, limitations, engine and SHA-256. **Last refreshed** gives the time the app last retrieved the data. Under **Historical evaluation**, open **How to check historical outcomes** for the current approval status and review steps. Choose the baseline. Initial requests accept 0–1,000, arrivals per minute 0–100 and the duration 1–60 whole minutes.
 3. Run the model. The status progresses from queued through running to a terminal state. Only an authorized scope with run permission can submit, repeat or cancel. The viewer can inspect a published trace. Cancel uses the current run version. A late worker cannot publish a cancelled, revoked or superseded lease.
 4. Compare two runs at the same baseline instant, first with zero and then with three initial requests. The first outputs Idle. The second waits when no slot is visible, otherwise it submits one or two requests. Expand the original observations and compare the receipt sequence, observation time, receipt time and expiry against each decision.
 5. Seek to another minute, replay a saved trace or repeat frozen inputs. Replay verifies and reads the original evidence. Repeat schedules a fresh job against the same pinned evidence and revision. Changing the active revision affects new requests only. A changed or absent revision, baseline or corrupt result blocks its use. Restore verified local content before retrying.
+
+## Reading the results
+
+A successful simulation finished its calculation. Replaying it verifies repeatability. **Saved model details** retains the validation state and input and model hashes from that run. There is no separate warning banner.
+
+The optional **Historical evaluation** section applies to the installed model version across exercises. It answers one question. How well did the first simulated service request match independent observations? No approved report means there is no historical score to display. A signed review can show results that fell short of the agreed targets. The release decision is separate.
+
+Choose **Refresh model and runs** after a reviewer replaces or withdraws a report. If the check fails, the page hides the scores. [Offline review instructions](offline-model-evaluation.md#sharing-a-reviewed-queue-summary) describe the evidence boundary and recovery steps.
 
 ## Frozen evidence and computation
 
