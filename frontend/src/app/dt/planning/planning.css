@@ -188,7 +188,7 @@
 .planning .card-actions {gap:4px 16px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line);}
 .planning .card-actions > a:first-child {font-weight:600;}
 .planning .baseline-grid + app-query-status {margin-top:16px;}
-.planning .option-grid {grid-template-columns:repeat(auto-fit,minmax(min(346px,100%),1fr));}
+.planning .saved-options > app-option-card + app-option-card {border-top:1px solid var(--line);}
 .planning .task-sequence {display:grid;gap:0;margin-top:6px;}
 .planning .task-sequence p {
   font-size:14px;position:relative;padding:6px 0 6px 16px;margin:0;line-height:1.45;

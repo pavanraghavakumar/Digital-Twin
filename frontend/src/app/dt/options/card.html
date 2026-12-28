@@ -1,0 +1,101 @@
+@let item=option();
+@let version=item.head;
+@let why=version.rationale;
+@let projected=why.completion_xt!=null || why.staff_min!=null;
+<article class="option-card" [attr.aria-labelledby]="'plan-name-'+item.id">
+  <div class="option-overview">
+    <div class="identity">
+      <div class="name">
+        <h3 [id]="'plan-name-'+item.id">{{item.name}} <span>v{{version.version_no}}</span></h3>
+        @if(item.is_reference){<span class="reference">Reference</span>}
+        @if(item.status==='dismissed'){<span class="state-pill attention">Dismissed</span>}
+      </div>
+      <div class="metadata">
+        <span>{{version.plan.length}} {{version.plan.length===1?'activity':'activities'}}</span>
+        @if(projected){<app-basis-label basis="projected"/>}
+        @if(why.assumptions.length){
+          <span class="warning">{{why.assumptions.length}} {{why.assumptions.length===1?'assumption':'assumptions'}}</span>
+        }
+      </div>
+    </div>
+    <div class="figures">
+      <div>
+        <app-icon name="clock"/>
+        @if(projected){
+          <strong>{{why.completion_xt|xt}} finish</strong>
+          <span>{{why.reference_version_id?time(why.delta_min):'Projected finish'}}</span>
+        } @else {
+          <strong>{{durations()!==null?durations()+' min':(version.plan.length?'Mode duration':'No activities')}}</strong>
+          <span>Duration per activity</span>
+        }
+      </div>
+      <div>
+        <app-icon name="users"/>
+        @if(projected){
+          <strong>{{why.staff_min|effort}}</strong>
+          <span>{{why.reference_version_id?effort(why.delta_staff_min):'Projected effort'}}</span>
+        } @else {
+          <strong>{{staffing()!==null?staffing()+' staff':'No activities'}}</strong>
+          <span>Staff per activity</span>
+        }
+      </div>
+    </div>
+    <div class="plan-links">
+      <button type="button" class="disclose" [attr.aria-expanded]="expanded()" [attr.aria-controls]="'plan-details-'+item.id"
+        [attr.aria-label]="'Details for '+item.name+' v'+version.version_no" (click)="expanded.set(!expanded())">
+        Details <app-icon name="right"/>
+      </button>
+      <a class="inspect" [routerLink]="ws.link('options',item.id)" [queryParams]="ws.query" [attr.aria-label]="'Inspect '+item.name">Inspect</a>
+      @if(ws.can('dt.run.execute')){
+        <a class="cta" [routerLink]="ws.link('runs')" [attr.aria-label]="'Evaluate '+item.name+' v'+version.version_no"
+          [queryParams]="{generation:ws.scope.generation,option:item.id,version:version.id,baseline:baseline() || null}">
+          Evaluate <app-icon name="arrow"/>
+        </a>
+      }
+    </div>
+  </div>
+  <div [id]="'plan-details-'+item.id" [hidden]="!expanded()">
+    @if(expanded()){
+      <div class="breakdown">
+        <div>
+          <h4>Activities</h4>
+          <div class="task-sequence">
+            @for(step of version.plan;track step.code){
+              <p><strong>{{step.code}}</strong> · {{step.staff}} staff · {{step.duration_min!=null?step.duration_min+' min':'Mode duration'}}
+                @if(step.predecessors.length){ · After {{step.predecessors.join(', ')}}}
+              </p>
+            } @empty {<p>No activities saved.</p>}
+          </div>
+        </div>
+        <div class="reason">
+          <h4>Plan rationale</h4>
+          <p>{{why.reason}}</p>
+          @if(why.staff_min!=null){<p>Projected effort · {{why.staff_min|effort:true}}</p>}
+          @if(why.reference_version_id){
+            @if(!projected){<p>Compared with the saved reference · {{time(why.delta_min)}} · {{effort(why.delta_staff_min)}}</p>}
+            <p class="small-code">Reference version {{why.reference_version_id}}</p>
+          } @else if(!item.is_reference){<p class="muted">No reference was used for this explanation.</p>}
+          @if(why.changes.length){
+            <ul>@for(change of why.changes;track $index){<li>{{change}}</li>}</ul>
+          }
+          @for(assumption of why.assumptions;track $index){
+            <p><app-basis-label basis="assumed"/> {{formatAssumption(assumption)}}</p>
+          }
+        </div>
+        @if(version.evidence;as evidence){
+          <div class="evidence">
+            <h4>Generation evidence</h4>
+            <a [routerLink]="ws.link('baselines')" [queryParams]="{generation:ws.scope.generation,baseline:evidence.baseline_id}">
+              Frozen baseline <app-icon name="arrow"/>
+            </a>
+            <dl class="small-code">
+              <dt>Objective</dt><dd>{{evidence.objective_id}}</dd>
+              <dt>Search</dt><dd>{{evidence.generation_id}}</dd>
+              <dt>Baseline SHA-256</dt><dd>{{evidence.baseline_sha256}}</dd>
+            </dl>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</article>

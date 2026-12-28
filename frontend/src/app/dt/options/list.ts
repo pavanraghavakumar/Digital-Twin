@@ -1,6 +1,7 @@
 import { Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
+import { IconComponent } from '../../shared/icon';
 import { LabelPipe, XtPipe } from '../api';
 import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace, effortChange, timeChange, formatAssumption } from '../planning/state';
 import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
@@ -67,54 +68,23 @@ export class OptionGeneratorComponent {
   }
 }
 
+// These are per-activity ranges from the saved version. They never imply
+// a completion time or an effort projection for an unevaluated plan.
+export function activityRange(values:readonly (number|null|undefined)[]):string|null {
+  if(!values.length)return null;
+  let min=Infinity,max=-Infinity;
+  for(const value of values){
+    if(value==null)return null;
+    min=Math.min(min,value);
+    max=Math.max(max,value);
+  }
+  return min===max?String(min):min+'–'+max;
+}
+
 @Component({
-  selector:'app-option-card',imports:[RouterLink,EffortPipe,XtPipe,BasisLabelComponent],
-  template:`
-    @let item=option(); @let version=item.head; @let why=version.rationale;
-    <article class="panel paper plan-stack option-card" [class.selected-card]="item.is_reference">
-      <div>
-        <div class="wide-link"><h2>{{item.name}} <span class="heading-tag">v{{version.version_no}}</span></h2>
-          @if(item.is_reference){<span class="badge">Reference</span>}
-          @if(item.status==='dismissed'){<span class="warning">Dismissed</span>}
-        </div>
-        <p>{{why.reason}}</p>
-      </div>
-      @if(why.completion_xt || why.staff_min!=null){
-        <div class="paired">
-          <div class="measure"><app-basis-label basis="projected"/><strong>{{why.completion_xt | xt}}</strong>Finish</div>
-          <div class="measure"><span class="soft">Effort</span><strong>{{why.staff_min ?? 'Unknown'}}</strong>staff-minutes · {{why.staff_min|effort:true}}</div>
-        </div>
-      }
-      <div>
-        @if(version.evidence;as evidence){
-          <p><a [routerLink]="ws.link('baselines')" [queryParams]="{generation:ws.scope.generation,baseline:evidence.baseline_id}">Frozen baseline</a>
-            · Objective {{evidence.objective_id}}</p>
-          <details><summary>Generation evidence</summary>
-            <p>Search {{evidence.generation_id}}</p><p>Baseline SHA-256 {{evidence.baseline_sha256}}</p></details>
-        }
-        @if(why.reference_version_id){
-          <p>{{time(why.delta_min)}} · {{effort(why.delta_staff_min)}}</p>
-          <span class="small-code">Reference version {{why.reference_version_id}}</span>
-        } @else if(!item.is_reference){<p class="muted">No reference was used for this explanation.</p>}
-        @for(change of why.changes;track $index){<p>{{change}}</p>}
-        @for(assumption of why.assumptions;track $index){<p><app-basis-label basis="assumed"/> {{formatAssumption(assumption)}}</p>}
-      </div>
-      <div class="task-sequence">
-        @for(step of version.plan;track step.code){
-          <p><strong>{{step.code}}</strong> · {{step.staff}} staff · {{step.duration_min ?? 'Mode duration'}} {{step.duration_min?'min':''}}
-            @if(step.predecessors.length){ · After {{step.predecessors.join(', ')}}}
-          </p>
-        }
-      </div>
-      <div class="actions card-actions">
-        <a [routerLink]="ws.link('options',item.id)" [queryParams]="ws.query">Inspect {{item.name}}</a>
-        @if(ws.can('dt.run.execute')){
-          <a class="cta" [routerLink]="ws.link('runs')" [queryParams]="{generation:ws.scope.generation,option:item.id,version:version.id,baseline:baseline() || null}">
-            Evaluate {{item.name}} v{{version.version_no}}
-          </a>
-        }
-      </div>
-    </article>`,
+  selector:'app-option-card',imports:[RouterLink,EffortPipe,XtPipe,BasisLabelComponent,IconComponent],
+  templateUrl:'./card.html',
+  styleUrl:'./card.css',
 })
 export class OptionCardComponent {
   readonly formatAssumption=formatAssumption;
@@ -123,6 +93,9 @@ export class OptionCardComponent {
   readonly ws=new Workspace();
   readonly time=timeChange;
   readonly effort=effortChange;
+  readonly expanded=signal(false);
+  readonly durations=computed(()=>activityRange(this.option().head.plan.map(step=>step.duration_min)));
+  readonly staffing=computed(()=>activityRange(this.option().head.plan.map(step=>step.staff)));
 }
 
 export function optionTotals(rows:readonly Option[]):PlanTotal[]{
@@ -158,17 +131,20 @@ export function optionTotals(rows:readonly Option[]):PlanTotal[]{
           }
         }
       }
-      <div><h2>Saved options @if(list.value();as values){<span class="view-count">{{values.length}}</span>}</h2><app-query-status [view]="list" label="options"/></div>
+      <div class="wide-link">
+        <h2>Saved options @if(list.value();as values){<span class="view-count">{{values.length}}</span>}</h2>
+        <app-query-status [view]="list" label="options"/>
+      </div>
       @if(list.value();as values){
         @if(values.length && !hasReference(values)){
           <p class="warning">No current reference. Changes against a reference are unavailable.
             @if(ws.can('dt.option.edit')){Create or inspect a candidate and choose Set as reference.}
           </p>
         }
-        <div class="plan-grid option-grid">
+        <div class="panel saved-options">
           @for(option of values;track option.id){<app-option-card [option]="option" [baseline]="baseline()"/>}
           @empty {
-            <section class="panel plan-empty">
+            <section class="plan-empty">
               <h2>No options have been saved.</h2>
               @if(ws.can('dt.option.edit')){
                 <p>Choose Create option to set staffing and activity order, or generate alternatives from a baseline.</p>
