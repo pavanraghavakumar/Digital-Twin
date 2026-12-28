@@ -2,7 +2,7 @@ import * as T from 'three';
 import {canvasViewport} from '../../shared/webgl-viewport';
 import { renderContext } from '../render-context';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { airborne, naval, pose, sea, seedOf, terrain, town, trajectory, water, type Simulation } from './battles';
+import { airborne, mountPose, naval, pose, sea, seedOf, terrain, town, trajectory, water, type Simulation } from './battles';
 import { craft } from './models';
 import { directorFrame } from './action-view';
 import { horizon } from './world';
@@ -255,19 +255,26 @@ export class Viewer {
       const track=motion?.[u.id],local=track?.time??t;
       const model=this.objects[u.id]!,p=pose(sim,u,local);
       const down=u.lost<=t;
+      const pace=track?(track.moving?1:0):p.pace;
       const wake=this.wakes.get(u.id);
       if(wake){
         // All hulls ride the same water, even when their individual saved
         // activity clocks differ. A waiting or stopped hull leaves no wake.
         if(motion || reduced)p.y+=water(p.x,p.z,reduced?0:t,b.id==='storm')-water(p.x,p.z,Math.min(local,u.lost),b.id==='storm');
         wake.position.set(p.x,0,p.z);wake.rotation.y=p.yaw;
-        wake.visible=!down && track?.moving!==false && !reduced;
+        wake.visible=!down && pace>0 && !reduced;
+        wake.scale.x=model.group.scale.x*(.45+.55*pace);
+        wake.scale.z=model.group.scale.z*Math.sqrt(pace);
       }
       model.group.position.set(p.x,p.y,p.z);
       model.group.rotation.set(p.bank,p.yaw,p.pitch,'YZX');
+      if(model.mount&&!motion){
+        const mount=mountPose(sim,u,local);
+        model.mount(mount.angle,reduced?0:mount.recoil);
+      }
       model.group.visible=!(down && (u.kind==='patrol'||(airborne(u.kind)&&t-u.lost>.72)||(naval(u.kind)&&t-u.lost>13)));
       model.walkers.forEach(({root,legs,arms},i)=>{
-        const angle=reduced || track?.moving===false?0:Math.sin(local*4.6+i*1.75)*.23;
+        const angle=reduced?0:Math.sin(local*4.6+i*1.75)*.23*pace;
         root.position.y=Math.abs(angle)*.089;
         root.rotation.z=-.046;
         legs.forEach((leg,j)=>leg.rotation.z=angle*(j?1:-1));
@@ -296,12 +303,12 @@ export class Viewer {
             from=to;
           }
         }
-      }else if(!airborne(u.kind)&&!naval(u.kind)&&!reduced){
+      }else if(pace>0&&!airborne(u.kind)&&!naval(u.kind)&&!reduced){
         for(let j=0;j<4;j++){
           const s=(t*.61+j*.25)%1;
           const trail=new T.Vector3(-2.82-s*4,.35+s*.74,j%2?.92:-.92)
             .applyAxisAngle(new T.Vector3(0,1,0),p.yaw).add(centre);
-          this.puff(trail,1.25+s*3,b.id==='snow'?'#e2eef9':'#d6b58b',.42*(1-s));
+          this.puff(trail,1.25+s*3,b.id==='snow'?'#e2eef9':'#d6b58b',.42*(1-s)*pace);
         }
       }
       if(b.light==='Night')this.puff(centre.clone().add(new T.Vector3(0,2.5,0)),1.8,u.side==='Blue'?'#61dbff':'#ff6351',.92);

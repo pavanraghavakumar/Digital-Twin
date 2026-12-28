@@ -75,10 +75,12 @@ export function picture(sim:Simulation,time:number,hp:number[],view:BlueprintVie
     naval(u.kind)?'M0-8 4-1 4 7 -4 7 -4-1Z':u.kind==='patrol'?'M0-6 6 0 0 6 -6 0Z':'M-5-5H5V5H-5Z M-1-8H1V0H-1Z';
   const units=sim.units.map(u=>{
     const pos=pose(sim,u,time),p=point(pos);
+    const movement=hp[u.id]!<=0?'Out':u.kind==='helicopter'?(pos.pace?'Moving':'Hovering'):
+      airborne(u.kind)?'Flying':pos.pace?(naval(u.kind)?'Under way':'Advancing'):'Holding';
     const ahead=project(pos.x+Math.cos(pos.yaw),pos.y,pos.z-Math.sin(pos.yaw),view);
     const angle=Math.atan2(ahead.y-p.y,ahead.x-p.x)*180/Math.PI+90;
     const tail=path(Array.from({length:10},(_,i)=>point(pose(sim,u,Math.max(0,time-(9-i)*.7)))));
-    return {...p,angle,tail,label:p,base:project(pos.x,sea(sim.battle)?0:terrain(sim.battle,pos.x,pos.z),pos.z,view),
+    return {...p,angle,tail,movement,label:p,base:project(pos.x,sea(sim.battle)?0:terrain(sim.battle,pos.x,pos.z),pos.z,view),
       glyph:glyph(u),unit:u,alive:hp[u.id]!>0,health:Math.round(hp[u.id]!/u.hull*100)};
   });
   placeLabels(units);

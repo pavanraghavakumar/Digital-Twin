@@ -19,9 +19,9 @@
 </details>
 <div class="combat-layout">
   <section #theatre class="panel theatre" aria-label="3D battlefield">
-    @if(fullscreen()){<p class="screen-label">Valley crossing · SYNTHETIC DATA · DEMONSTRATION / SYNTHETIC DATA · FICTIONAL SCENARIO</p>}
     <div class="camera-row" role="group" aria-label="Camera">
-      <span class="practice-label">Practice only</span>
+      @if(fullscreen()){<span class="screen-label">Valley crossing · SYNTHETIC DATA</span>}
+      @else{<span class="practice-label">Practice only</span>}
       @if (simplified()) {
         <span>Software 3D · WebGL 2 unavailable</span>
         <button type="button" class="outline" (click)="open()">Retry 3D</button>

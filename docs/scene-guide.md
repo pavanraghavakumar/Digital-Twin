@@ -12,6 +12,12 @@ Sign in with an account assigned to the exercise. Choose or switch exercises on 
 4. Choose **Enlarge** or use **Blueprint** on a phone. You can play, pause, move the slider or jump to the next exchange in the enlarged map. Wide screens show team lists alongside the map with live scores, unit types and remaining strength. Gold marks the source and target of the current exchange. Units marked **Out** remain in the list for review. Select an active unit in the list or a marker by click, Enter or Space to return to the 3D camera following that unit. **Shrink** or Escape returns to the scene without changing the camera. You can also select a name under **Follow unit**.
 5. **Full screen** expands the player and map together when the browser supports it. **Cinema** hides the side panel so the action fills the width. **Exit cinema** restores the map and analysis. Neither action restarts the trial.
 
+### How units move in practice
+
+The compact **Practice** label identifies the fictional scene. Open **Scene guide** for the data notice and instructions. Use **Overhead** to see both formations. Vehicles, foot patrols and ships approach in stages and hold on their own side during exchanges. A stopped ship still rides the waves. Helicopters can hover. Planes turn, climb and bank continuously on separate paths. Flights may appear to cross in a top view because that view omits height. Use **Angled** or **Follow** to see the separation.
+
+Choose **Next exchange**, then **Play**. The trial supplies the timing, participants and result. The animation illustrates those events. Selecting another phase, rewinding or changing the camera preserves the same positions at the same time. Saved exercise projections continue to follow their own activity intervals.
+
 ## Replay a simulation result in 3D
 
 1. On **Exercises**, choose **Open digital twin** and select a successful **Simulation result** with saved activities. Choose **Play in 3D** for the default view or **Choose a 3D combat scene** to pick any of the 24 land, sea and air environments. The same controls are available on the full result page.

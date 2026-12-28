@@ -40,6 +40,8 @@ test('every library scene has instructions, a matching timeline and a local resu
       await card.locator('img').evaluate(el=>(el as HTMLImageElement).decode());
       await card.click();
       await expect(control('Play')).toBeEnabled();
+      await expect(player.locator('header .title')).toContainText('Practice');
+      await expect(player.locator(':scope > .notice')).toHaveCount(0);
       await expect(player.locator('.notice')).toContainText('SYNTHETIC DATA · FICTIONAL SCENARIO');
       await expect(player.locator('.quality')).toBeVisible();
       await expect(player.locator('.objective')).toContainText(battle.objective);
@@ -58,6 +60,7 @@ test('every library scene has instructions, a matching timeline and a local resu
         await expect(control('Pause')).toBeEnabled();
         await player.locator('.instructions summary').click();
         await expect(control('Play')).toBeEnabled();
+        await expect(player.locator('.instructions .notice')).toBeVisible();
         await expect(player.locator('.instructions ol')).toContainText(battle.objective);
         await expect.poll(()=>player.locator('canvas').evaluate(el=>{
           const canvas=el as HTMLCanvasElement, ctx=canvas.getContext('2d')!;

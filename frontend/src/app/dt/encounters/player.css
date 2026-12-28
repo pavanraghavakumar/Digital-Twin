@@ -1,4 +1,4 @@
-:host{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100%;background:var(--bg);color:var(--ink);font:14px/1.38 var(--font)}
+:host{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;background:var(--bg);color:var(--ink);font:14px/1.38 var(--font)}
 *{box-sizing:border-box;min-width:0}button,select{border:1px solid var(--line);border-radius:6px;padding:.46rem .72rem;color:inherit;background:var(--surface);cursor:pointer;font:inherit}button:hover,select:hover,button[aria-pressed=true]{background:var(--selected);border-color:var(--selected-line);color:var(--ice)}button:focus-visible,select:focus-visible,canvas:focus-visible{outline:2px solid var(--ice);outline-offset:-2px}
 header,.title,.tools,.controls,.transport,.row,.scene-caption{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
 header,.row,.scene-caption{justify-content:space-between}
@@ -33,7 +33,10 @@ section{border:1px solid var(--line);border-radius:9px;padding:.7rem .82rem;back
 @media(max-width:420px){.tools button{max-width:72px}.title{max-width:40%}.title small{line-height:1.15}.controls button{padding:.35rem .4rem}.chapters button{font-size:.74rem}.transport{gap:.25rem}.transport select{padding:.4rem .12rem}}
 :host button{min-height:initial}:host .chapters button{display:block}:host .actions button{justify-content:stretch}:host .actions{display:grid;grid-auto-flow:row}:host .actions button .row{width:100%}
 :host .teams progress{appearance:none;background:#243a59;border:0;border-radius:4px;overflow:hidden}:host .teams progress::-webkit-progress-bar{background:#243a59}:host .teams progress::-webkit-progress-value{background:currentColor}:host .teams progress::-moz-progress-bar{background:currentColor}
-.notice{padding:.17rem .75rem;line-height:1.4;text-align:center;color:#ffda93;background:#302719;font-size:.72rem;font-weight:650;letter-spacing:.03em}
+.title small b{color:#93e6e3}
+.instructions .notice{margin:0 .9rem .45rem;color:#a9c7de;font-size:.7rem;letter-spacing:.04em}
+header [role=status]{flex-basis:100%;color:#ffda93}
+header:has([role=status]){flex-wrap:wrap}
 .instructions{border:1px solid var(--line);border-radius:8px;background:var(--surface);align-self:start;font-size:.86rem}
 .instructions summary{cursor:pointer;padding:.55rem .75rem;color:var(--aqua);font-weight:650}
 .instructions summary span{margin-left:.65rem;font-weight:400;color:#d3e8f5}
@@ -44,7 +47,6 @@ section{border:1px solid var(--line);border-radius:9px;padding:.7rem .82rem;back
   .playback{grid-template-rows:auto auto clamp(270px,52dvh,620px) auto auto}
   .instructions ol{grid-template-columns:1fr}
   .instructions summary span{display:block;margin:.2rem 0 0 .85rem}
-  .notice{padding:.28rem .4rem;font-size:.65rem}
 }
 
 .fullscreen {display:inline-flex;align-items:center;gap:6px}

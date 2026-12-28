@@ -11,6 +11,7 @@ const glass='#203d4c';
 export class Parts {
   private readonly pieces:T.BufferGeometry[]=[];
   get empty(){return this.pieces.length===0;}
+  get vertexCount(){return this.pieces.reduce((n,piece)=>n+piece.getAttribute('position').count,0);}
   put(source:T.BufferGeometry,colour:string,x:number,y:number,z:number,rx=0,ry=0,rz=0) {
     const geo=source.index?source.toNonIndexed():source;
     if(geo!==source)source.dispose();
@@ -127,8 +128,35 @@ export class Parts {
   }
 }
 
+// Keep one draw per vehicle. Both renderers read the same moving vertices.
+// Always transform the neutral pose so a rewind never accumulates rotation.
+function movingMount(geometry:T.BufferGeometry,first:number){
+  const position=geometry.getAttribute('position') as T.BufferAttribute;
+  const normal=geometry.getAttribute('normal') as T.BufferAttribute;
+  const start=first*3,rest=position.array.slice(start),normals=normal.array.slice(start);
+  let lastAngle=0,lastRecoil=0;
+  return (angle:number,recoil:number)=>{
+    if(lastAngle===angle&&lastRecoil===recoil)return;
+    lastAngle=angle;lastRecoil=recoil;
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    for(let i=0;i<rest.length;i+=3){
+      const x=rest[i]!-recoil,z=rest[i+2]!,nx=normals[i]!,nz=normals[i+2]!;
+      position.array[start+i]=x*cos+z*sin;
+      position.array[start+i+2]=z*cos-x*sin;
+      normal.array[start+i]=nx*cos+nz*sin;
+      normal.array[start+i+2]=nz*cos-nx*sin;
+    }
+    for(const buffer of [position,normal]){
+      buffer.clearUpdateRanges();
+      buffer.addUpdateRange(start,rest.length);
+      buffer.needsUpdate=true;
+    }
+  };
+}
+
 export function craft(unit:Unit) {
   const p=new Parts(), blue=unit.side==='Blue',kind=unit.kind;
+  let mountStart:number|undefined;
   const trim=blue?'#318bca':'#d0503a', dark='#242a2a',pale='#dbe2dc';
   const body=blue?'#6b7c87':'#968476',deck=blue?'#455968':'#635c56';
   const group=new T.Group();
@@ -373,6 +401,7 @@ export function craft(unit:Unit) {
         p.box(trim,-1.228,1.728,side*1.465,3.767,.147,.052);
       }
     }else{
+      mountStart=p.vertexCount;
       p.hull(paint,[[-1.94,1.07,1.63,2.57],[.48,1.3,1.69,2.68],[1.85,.78,1.85,2.23]]);
       p.tube(deck,3.54,2.16,0,.12,tracked?5.2:2.72,'x');
       p.tube(dark,-.46,2.73,-.2,.48,.17);
@@ -396,5 +425,6 @@ export function craft(unit:Unit) {
   }
   const hull=p.mesh(airborne(kind)||naval(kind)?'metal':'armour');
   group.add(hull);
-  return {group,rotor,hull,walkers};
+  const mount=mountStart===undefined?undefined:movingMount(hull.geometry,mountStart);
+  return {group,rotor,hull,walkers,mount};
 }

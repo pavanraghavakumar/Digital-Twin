@@ -75,7 +75,7 @@ meter::-webkit-meter-optimum-value { background:#6fc9fc; }
 .theatre:fullscreen { display:flex; flex-direction:column; height:100%; overflow:auto; background:var(--bg); }
 .theatre:fullscreen .stage { flex:1 0 210px; min-height:0; }
 .theatre:fullscreen .credit { display:none; }
-.screen-label { padding:8px 14px 0; color:var(--aqua); font-size:12px; }
+.camera-row .screen-label { color:var(--aqua); font-size:12px; }
 .camera-row .expand { margin-inline-start:auto; white-space:nowrap; }
 .marker:hover,.marker:focus-visible,.marker[aria-pressed=true] { color:white; background:#005d7e; border-color:var(--ice); z-index:2; }
 .marker:focus-visible { outline:3px solid white; }

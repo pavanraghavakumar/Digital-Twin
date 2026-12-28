@@ -1,4 +1,4 @@
-import { markFor } from './staging';
+import { advanceAt, flightPath, markFor } from './staging';
 
 /** All coordinates, timings, effects and points are local to a fictional game. */
 export type Domain='Land'|'Sea'|'Air';
@@ -12,8 +12,8 @@ export interface Battle {
 }
 export const battles:Battle[]=[
   {id:'ridge',name:'Dust ridge',domain:'Land',light:'Day',seconds:72,key:'transport',bonus:4,
-    objective:'Bring the two transports through the ridge. Each one still moving at the end adds four points.',
-    chapters:['Convoy departs','First contact','Dust front','Convoy breaks through'],
+    objective:'Protect both transports at the ridge. Each one still active at the end adds four points.',
+    chapters:['Convoy departs','First contact','Dust front','Convoy holds'],
     blue:['tank','transport','rover','transport','helicopter','patrol'],red:['rover','tank','tank','rover','helicopter','patrol']},
   {id:'town',name:'Iron bridge',domain:'Land',light:'Dusk',seconds:84,key:'tank',bonus:2,
     objective:'Contest the river crossing. Each surviving tank adds two points.',
@@ -21,7 +21,7 @@ export const battles:Battle[]=[
     blue:['tank','patrol','tank','tank','rover','helicopter'],red:['tank','tank','patrol','tank','helicopter','rover']},
   {id:'pass',name:'Midnight pass',domain:'Land',light:'Night',seconds:68,key:'helicopter',bonus:3,
     objective:'Keep the helicopter flight airborne through the night. Each surviving helicopter adds three points.',
-    chapters:['Night patrol','Ridge flashes','Helicopters cross','Exit the pass'],
+    chapters:['Night patrol','Ridge flashes','Helicopters hover','Hold the pass'],
     blue:['helicopter','rover','helicopter','tank','rover'],red:['tank','helicopter','rover','helicopter','tank']},
   {id:'strait',name:'Carrier strait',domain:'Sea',light:'Day',seconds:92,key:'carrier',bonus:6,
     objective:'Escort the carrier across the strait. An active carrier at the finish adds six points.',
@@ -48,7 +48,7 @@ export const battles:Battle[]=[
     chapters:['Over the coast','High crossing','Sunset turns','Last flight'],
     blue:['fighter','interceptor','fighter','fighter','interceptor'],red:['interceptor','fighter','fighter','interceptor','fighter']},
   {id:'orchard',name:'Orchard line',domain:'Land',light:'Day',seconds:78,key:'patrol',bonus:3,
-    objective:'Keep both foot patrols moving across the clearing. Each patrol still active earns three points.',
+    objective:'Protect both foot patrols in the clearing. Each patrol still active earns three points.',
     chapters:['Tree line','Patrols emerge','Armoured support','Clearing secured'],
     blue:['patrol','tank','patrol','rover'],red:['patrol','rover','patrol','tank','rover']},
   {id:'station',name:'Station square',domain:'Land',light:'Night',seconds:82,key:'rover',bonus:3,
@@ -60,7 +60,7 @@ export const battles:Battle[]=[
     chapters:['Open desert','Dust settles','Second column','Mesa edge'],
     blue:['tank','tank','tank','rover','tank'],red:['tank','rover','tank','tank','helicopter']},
   {id:'snow',name:'White valley',domain:'Land',light:'Day',seconds:86,key:'transport',bonus:5,
-    objective:'Keep a supply truck running in the snow. Its arrival is worth five points.',
+    objective:'Protect the supply truck in the snow. It earns five points if still active at the end.',
     chapters:['Snowbound','Valley road','Visibility drops','Final bend'],
     blue:['rover','tank','transport','patrol','helicopter'],red:['tank','tank','patrol','helicopter']},
   {id:'outpost',name:'Last outpost',domain:'Land',light:'Dusk',seconds:74,key:'patrol',bonus:4,
@@ -69,7 +69,7 @@ export const battles:Battle[]=[
     blue:['helicopter','patrol','rover','patrol','transport'],red:['helicopter','rover','patrol','tank','rover']},
   {id:'harbour',name:'Harbour lights',domain:'Sea',light:'Night',seconds:70,key:'cutter',bonus:3,
     objective:'Bring the patrol boats through the harbour. Each surviving cutter earns three points.',
-    chapters:['Harbour entry','Breakwater','Ships pass','Outer harbour'],
+    chapters:['Harbour entry','Breakwater','Ships hold position','Outer harbour'],
     blue:['cutter','frigate','cutter','cutter'],red:['frigate','cutter','cutter','helicopter']},
   {id:'reef',name:'Emerald reef',domain:'Sea',light:'Day',seconds:74,key:'frigate',bonus:5,
     objective:'Keep the lead frigate afloat amid the islands for a five-point bonus.',
@@ -77,15 +77,15 @@ export const battles:Battle[]=[
     blue:['frigate','helicopter','cutter','cutter'],red:['cutter','cutter','frigate','cutter','cutter']},
   {id:'fog',name:'Greywater',domain:'Sea',light:'Day',seconds:84,key:'helicopter',bonus:3,
     objective:'Keep both helicopters aloft in low visibility. Each adds three points.',
-    chapters:['Fog bank','First silhouettes','Crossing wakes','Mist lifts'],
+    chapters:['Fog bank','First silhouettes','Fleet holds','Mist lifts'],
     blue:['helicopter','frigate','helicopter','frigate','cutter'],red:['cutter','helicopter','frigate','frigate']},
   {id:'narrows',name:'The narrows',domain:'Sea',light:'Dusk',seconds:68,key:'cutter',bonus:2,
     objective:'Take the fast flotilla through the channel. Each active cutter earns two points.',
     chapters:['Coastal patrol','Turn into the channel','Close passage','Clear water'],
     blue:['cutter','cutter','cutter','cutter','cutter'],red:['cutter','cutter','cutter','cutter','frigate']},
   {id:'flagship',name:'Twin fleets',domain:'Sea',light:'Dusk',seconds:96,key:'carrier',bonus:6,
-    objective:'Protect Blue’s flagship as two carrier groups pass. The carrier earns six points if active.',
-    chapters:['Fleet contact','Aircraft overhead','Surface exchange','Fleets separate'],
+    objective:'Protect Blue’s flagship as two carrier groups approach. The carrier earns six points if active.',
+    chapters:['Fleet contact','Aircraft overhead','Surface exchange','Final stand'],
     blue:['frigate','carrier','cutter','fighter','fighter','helicopter'],red:['frigate','carrier','frigate','fighter','interceptor','cutter']},
   {id:'glacier',name:'Glacier run',domain:'Air',light:'Day',seconds:66,key:'fighter',bonus:3,
     objective:'Cross the snow line with both fighters. Each active fighter adds three points.',
@@ -217,7 +217,7 @@ export function snapshot(sim:Simulation,time:number) {
   return {hp,blue,red,bonus,impacts,phase:sim.phases[phaseAt(sim.battle,time)]!};
 }
 
-export interface Pose {x:number;y:number;z:number;yaw:number;bank:number;pitch:number}
+export interface Pose {x:number;y:number;z:number;yaw:number;bank:number;pitch:number;pace:number}
 export const water=(x:number,z:number,t:number,storm:boolean)=>
   (Math.sin(x*.24+t*1.3+z*.1)*.17+Math.sin(z*.43-t*.83+x*.05)*.11+Math.sin(x*.9+z*.38+t*2)*.055)*(storm?2.8:1);
 export function terrain(b:Battle,x:number,z:number) {
@@ -239,14 +239,12 @@ export function pose(sim:Simulation,u:Unit,time:number):Pose {
   const mark=markFor(sim,u),k=mark.rank,lost=Math.max(0,time-u.lost),p=t/b.seconds;
   const phase=sim.run*.37+battleIndex(b)*.64;
   const flight=airborne(u.kind),ship=naval(u.kind);
+  // Projections use the stored task clocks. Only a two-sided practice trial
+  // gets movement windows and a separate stopping line for each team.
+  const route=mark.independent||flight&&u.kind!=='helicopter'?undefined:advanceAt(sim,u,t);
+  const pace=time>=u.lost?0:route?.pace??1;
   let x=0,y=0,z=0,yaw=0,bank=0,pitch=0;
   if(flight&&u.kind!=='helicopter'){
-    // A common angular velocity keeps neighbours spaced throughout the loop.
-    // The two rings cross in plan view at different heights. The nose follows
-    // the tangent, with a continuous roll and pitch through each turn.
-    const angular=b.id==='canyon'?.162:b.id==='escort'?.102:.124;
-    const a=t*angular*side+phase*.39+side*.57+k*Math.PI*2/mark.count;
-    const rx=b.id==='escort'?53:b.id==='sunset'?47:42,rz=b.id==='canyon'?20:28;
     const deck=b.id==='escort'?34:b.id==='runway'||b.id==='coast'||b.domain==='Sea'?26:18;
     if(mark.independent){
       // Saved activities can wait or finish at unrelated times. Give each a
@@ -257,35 +255,37 @@ export function pose(sim:Simulation,u:Unit,time:number):Pose {
       bank=.14*Math.sin(p*Math.PI*2);pitch=.06*Math.cos(p*Math.PI);
       y=deck+6*Math.sin(p*Math.PI)+k%2*5;
     }else{
-      x=rx*Math.cos(a);z=rz*Math.sin(a);
-      const dx=-rx*Math.sin(a)*angular*side,dz=rz*Math.cos(a)*angular*side;
-      const climb=.15*t+phase+k*.36;
-      y=deck+(side<0?16:0)+2.35*Math.sin(climb);
-      yaw=Math.atan2(-dz,dx);
-      bank=side*(.17+.31*Math.cos(a)**2);
-      pitch=Math.atan2(.3525*Math.cos(climb),Math.hypot(dx,dz));
+      ({x,y,z,yaw,bank,pitch}=flightPath(sim,u,t,deck,phase));
     }
     y-=Math.min(65,lost*lost*3.8);bank+=Math.min(.62,lost*.8);pitch-=Math.min(.46,lost*.48);
   }else if(u.kind==='helicopter'){
-    const sweep=t*.093+phase+k*.8;
-    x=-side*(25+15*Math.sin(sweep));z=mark.centre+1.25*Math.cos(sweep);
+    const sweep=(route?route.progress*3.2:t*.093)+phase+k*.8;
+    x=-side*(route?44+3*k-25*route.progress:25+15*Math.sin(sweep));
+    z=mark.centre+1.25*Math.cos(sweep);
     y=(town(b)?18:15)+.72*Math.sin(t*.65+phase+k)-lost*lost*2.8;
-    yaw=(side===1?0:Math.PI)+.36*Math.sin(t*.17);bank=.08*Math.sin(t*.28);pitch=-.06;
+    yaw=(side===1?0:Math.PI)+(route?.18*Math.sin(sweep):.36*Math.sin(t*.17));
+    bank=.08*Math.sin(t*.28);pitch=route?-.12*pace:-.06;
   }else if(ship){
-    const fast=u.kind==='cutter',length=fast?99:72,curve=.055*t+phase+k*.49;
-    const drift=fast?.85:.54;
-    x=side*(p*length-49+(k%2?5:-3)+1.4*Math.sin(phase+k));
+    const fast=u.kind==='cutter',drift=fast?.85:.54;
+    const start=49-(k%2?5:-3)-1.4*Math.sin(phase+k);
+    const hold=(fast?17:u.kind==='carrier'?26:21)+1.8*(k%3);
+    const length=route?start-hold:fast?99:72;
+    const curve=(route?route.progress*2.35:.055*t)+phase+k*.49;
+    x=side*((route?.progress??p)*length-start);
     z=mark.centre+drift*Math.sin(curve);
-    yaw=Math.atan2(-drift*.055*Math.cos(curve),side*length/b.seconds);
+    yaw=Math.atan2(-drift*(route?2.35:.055*b.seconds)*Math.cos(curve),side*length);
     y=water(x,z,t,b.id==='storm')-.08-Math.min(4,lost*.28);
     bank=.04*Math.sin(t*1.3+phase)+Math.min(.38,lost*.054);pitch=.022*Math.sin(t*1.8+phase);
   }else{
     const convoy=['ridge','snow','outpost'].includes(b.id)&&side===1;
-    const length=convoy?79:u.kind==='patrol'?47:51;
-    const turn=.066*t+phase+k*.24,street=town(b);
-    x=side*(length*p-(convoy?50:43)+(k%2?4.5:-3.5)+1.65*Math.sin(phase+k));
+    const street=town(b);
+    const start=(convoy?50:43)-(k%2?4.5:-3.5)-1.65*Math.sin(phase+k);
+    const hold=17.5+(k%2?0:5.5)+(u.kind==='transport'?3:0)+3*Math.sin(phase+2.2*k+side*.65);
+    const length=route?start-hold:convoy?79:u.kind==='patrol'?47:51;
+    const turn=(route?route.progress*2.1:.066*t)+phase+k*.24;
+    x=side*((route?.progress??p)*length-start);
     z=street?mark.road:mark.centre+.57*Math.sin(turn);
-    yaw=Math.atan2(street?0:-.57*.066*Math.cos(turn),side*length/b.seconds);
+    yaw=Math.atan2(street?0:-.57*(route?2.1:.066*b.seconds)*Math.cos(turn),side*length);
     if(street)y=.40;
     else{
       const half=u.kind==='patrol'?.7:2.2;
@@ -295,14 +295,56 @@ export function pose(sim:Simulation,u:Unit,time:number):Pose {
       bank=-side*Math.atan2(terrain(b,x,z+1.4)-terrain(b,x,z-1.4),2.8);
     }
   }
-  return {x,y,z,yaw,bank,pitch};
+  return {x,y,z,yaw,bank,pitch,pace};
+}
+
+interface Trace {from:Pose; to:Pose; swivel:number}
+const traces=new WeakMap<Simulation,Map<Event,Trace>>();
+// The camera, the 3D effects and the blueprint use one immutable pair of
+// endpoints for each fictional exchange. The sample already decides its result.
+function trace(sim:Simulation,e:Event):Trace {
+  let cache=traces.get(sim);
+  if(!cache){cache=new Map();traces.set(sim,cache);}
+  const existing=cache.get(e);
+  if(existing)return existing;
+  const actor=sim.units[e.source]!,from=pose(sim,actor,e.at),to=pose(sim,sim.units[e.target]!,e.end);
+  to.y+=e.hit?1.25:.3;
+  if(!e.hit){to.x+=5;to.z+=5;}
+  let swivel=0;
+  if(actor.kind==='tank'||actor.kind==='rover'){
+    const relative=Math.atan2(from.z-to.z,to.x-from.x)-from.yaw;
+    // Keep the turning detail inside the model's reserved footprint.
+    swivel=Math.max(-.27,Math.min(.27,Math.atan2(Math.sin(relative),Math.cos(relative))));
+    const scale=actor.kind==='tank'?1:.79;
+    const nose=(actor.kind==='tank'?6.186:4.9)*scale;
+    // Local +X barrel tip, transformed in the renderer's YZX Euler order.
+    const x=nose*Math.cos(swivel),y=2.16*scale,z=-nose*Math.sin(swivel);
+    const up=y*Math.cos(from.bank)-z*Math.sin(from.bank);
+    const depth=y*Math.sin(from.bank)+z*Math.cos(from.bank);
+    const forward=x*Math.cos(from.pitch)-up*Math.sin(from.pitch);
+    from.x+=forward*Math.cos(from.yaw)+depth*Math.sin(from.yaw);
+    from.y+=x*Math.sin(from.pitch)+up*Math.cos(from.pitch);
+    from.z+=depth*Math.cos(from.yaw)-forward*Math.sin(from.yaw);
+  }else from.y+=airborne(actor.kind)?0:actor.kind==='patrol'?1.24:1.8;
+  const result={from,to,swivel};
+  cache.set(e,result);
+  return result;
+}
+
+export function mountPose(sim:Simulation,u:Unit,t:number){
+  const time=Math.min(t,u.lost);
+  const e=sim.events.find(e=>e.source===u.id&&time>=e.at-.58&&time<=e.at+.46);
+  if(!e)return {angle:0,recoil:0};
+  const age=time-e.at;
+  const blend=age<0?Math.min(1,(age+.58)/.46):Math.min(1,(.46-age)/.28);
+  const angle=trace(sim,e).swivel*blend*blend*(3-2*blend);
+  const recoil=age>0&&age<.34?.19*Math.sin(Math.PI*Math.sqrt(age/.34)):0;
+  return {angle,recoil};
 }
 
 export function trajectory(sim:Simulation,e:Event,fraction:number) {
-  const from=pose(sim,sim.units[e.source]!,e.at),to=pose(sim,sim.units[e.target]!,e.end);
+  const {from,to}=trace(sim,e);
   const t=Math.max(0,Math.min(1,fraction));
-  from.y+=1.8;to.y+=e.hit?1.25:.3;
-  if(!e.hit){to.x+=5;to.z+=5;}
   return {x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t+(e.effect==='trail'?Math.sin(t*Math.PI)*6:0),
     z:from.z+(to.z-from.z)*t};
 }
