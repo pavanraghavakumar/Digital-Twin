@@ -1,5 +1,5 @@
 import { DepthBarComponent } from '../../shared/depth-bar';
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet, PercentPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -15,7 +15,7 @@ import {
 
 @Component({
   selector:'app-audit-view',
-  imports:[DepthBarComponent, DatePipe, IconComponent, LoadStatusComponent, NgTemplateOutlet, ReactiveFormsModule, RouterLink],
+  imports:[DepthBarComponent, DatePipe, IconComponent, LoadStatusComponent, NgTemplateOutlet, PercentPipe, ReactiveFormsModule, RouterLink],
   templateUrl:'./view.html',
   styleUrls:['../page-heading.css','./view.css'],
 })

@@ -294,7 +294,7 @@ export class AuthService {
     if (this.allowed('core.user.manage')) return '/admin/users';
     if (this.allowed('core.audit.read')) return '/admin/audit';
     if (this.allowed('core.config.manage')) return '/admin/settings';
-    if (this.allowed('dt.exercise.read')) return '/dt/exercises';
+    if (this.allowed('dt.exercise.read')) return '/dt/dashboard';
     return '/denied';
   }
 

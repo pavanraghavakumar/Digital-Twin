@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Locator, type Browser } from '@playwright/test';
+import { openAssignedExercises } from './landing';
 import { AxeBuilder } from '@axe-core/playwright';
 import { captureScreen } from './screen-capture';
 import type { Run } from '../src/app/core/openapi';
@@ -27,6 +28,7 @@ async function inspect(page:Page,role:Role){
   await page.getByLabel('Username').fill('planning-'+role);
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   await button(page,'Sign in').click();
+  await openAssignedExercises(page);
   await link(page,'Open picture').click();
   await expect(page.locator('.picture-table tbody tr')).toHaveCount(10);
 }
@@ -459,6 +461,7 @@ async function approveAndExecute(browser:Browser,planner:Page,url:string,primary
       await reviewer.getByLabel('Username').fill('planning-reviewer');
       await reviewer.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
       await button(reviewer,'Sign in').click();
+      await openAssignedExercises(reviewer);
       await expect(link(reviewer,'Open picture')).toBeVisible();
       await reviewer.goto(savedReview);
       await expect(review).toContainText(approval.rationale);

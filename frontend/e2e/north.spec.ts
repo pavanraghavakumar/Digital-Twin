@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openAssignedExercises } from './landing';
 import { AxeBuilder } from '@axe-core/playwright';
 import { captureScreen } from './screen-capture';
 import { randomUUID } from 'node:crypto';
@@ -24,6 +25,7 @@ async function login(page:Page,username:string) {
 
 async function picture(page:Page,username='north-planner') {
   await login(page,username);
+  await openAssignedExercises(page);
   await link(page,'Open picture').click();
   await expect(page.locator('.status-strip')).toContainText('Live updates');
   await expect(page.locator('.picture-table tbody tr')).toHaveCount(10);
@@ -236,6 +238,7 @@ test('expired event position and transport failure renew the snapshot, revocatio
     return route.continue();
   });
   await login(page,'north-viewer');
+  await openAssignedExercises(page);
   await link(page,'Open picture').click();
   await expect(button(page,'Reconnect')).toBeVisible();
   await expect(page.locator('.picture-table tbody tr')).toHaveCount(10);
@@ -341,11 +344,16 @@ test('close confirmation, reopen and independent drilldowns preserve the saved e
   await expect(link(page,'Training areas')).toHaveCount(0);
   let writes=0;
   page.on('request',req=>{if (req.url().endsWith('/close')) writes++;});
-  await button(page,'Close').click();
+  const manage=page.locator('.exercise-row').filter({hasText:'EX-NORTH-01'}).getByRole('button',{name:'Manage',exact:true});
+  await manage.click();
+  await expect(manage).toHaveAttribute('aria-expanded','true');
+  const close=page.getByRole('menuitem',{name:'Close',exact:true});
+  await close.click();
   await button(page,'Cancel').click();
-  await expect(button(page,'Close')).toBeFocused();
+  await expect(manage).toBeFocused();
   expect(writes).toBe(0);
-  await button(page,'Close').click();
+  await manage.press('Enter');
+  await close.click();
   await button(page,'Close exercise').click();
   await expect(button(page,'Reopen')).toBeVisible();
   expect(writes).toBe(1);

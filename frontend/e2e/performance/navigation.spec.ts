@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openAssignedExercises } from '../landing';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -17,6 +18,7 @@ test('R5 · measure scene changes, playback frames and retained resources withou
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await click('Sign in');
+  await openAssignedExercises(page);
   await expect(page.locator('.exercise-row')).toHaveCount(4);
   const origin=await page.evaluate(()=>performance.timeOrigin);
   const cycles=[];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { projectBar } from './plot';
+import { inspectionBand, projectBar } from './plot';
 
 describe('Staff effort projection', () => {
   it('keeps the front face on the measured axis positions and joins the visible faces', () => {
@@ -25,5 +25,25 @@ describe('Staff effort projection', () => {
   it('draws no prism for zero minutes and limits depth for tiny values', () => {
     expect(projectBar(25, 25, 40, 72)).toBeNull();
     expect(projectBar(25, 26, 40, 72)!.far).toBeCloseTo(26.3);
+  });
+
+  it('provides full-width, separate hit targets for zero and known values', () => {
+    const first = inspectionBand(48, 72, -48, 320);
+    const second = inspectionBand(48, 120, -48, 320);
+    expect(first.height).toBeGreaterThanOrEqual(40);
+    expect(first.x).toBe(48);
+    expect(first.x + first.width).toBe(310);
+    expect(first.y + first.height).toBeLessThan(second.y);
+    expect(first.y + first.height / 2).toBe(72);
+    expect(second.y + second.height / 2).toBe(120);
+  });
+
+  it('keeps selection on the same row when the graph resizes', () => {
+    const narrow = inspectionBand(48, 80, 100, 320);
+    const wide = inspectionBand(48, 80, 100, 1280);
+    expect(narrow.height).toBe(wide.height);
+    expect(narrow.y).toBe(wide.y);
+    expect(wide.width - narrow.width).toBe(960);
+    expect(inspectionBand(48, 0, 0, 0)).toMatchObject({height:0, width:0});
   });
 });

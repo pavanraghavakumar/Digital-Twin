@@ -8,11 +8,11 @@ import type { Illustration } from './catalogue';
   templateUrl: './preview.html',
   styles: `
     :host { display:block; container-type:inline-size; }
-    .photo { display:block; width:100%; height:clamp(118px,34cqi,162px); object-fit:cover; }
+    .photo { display:block; width:100%; height:var(--preview-height,clamp(118px,34cqi,162px)); object-fit:cover; }
     .photo[data-scene="EX-LIFT-01"] { object-position:50% 28%; }
     .photo[data-scene="EX-RUNWAY-01"] { object-position:50% 38%; }
     svg {
-      display:block; width:100%; height:auto; aspect-ratio:12/5; stroke:none;
+      display:block; width:100%; height:var(--preview-height,auto); aspect-ratio:12/5; stroke:none;
       background:linear-gradient(168deg,#4193c9,#bce4ef 43%,#f2f3df 68%);
     }
     @container (max-width:100px) { .photo,svg { height:46px; } }

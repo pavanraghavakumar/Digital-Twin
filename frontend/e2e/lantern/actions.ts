@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { openAssignedExercises } from '../landing';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -40,6 +41,7 @@ export async function start(page:Page,origin:Origin,username='story-viewer'){
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']??'');
   await btn(page,'Sign in').click();
+  await openAssignedExercises(page);
   const review=origin==='Review';
   await page.locator('.exercise-row').filter({hasText:review?'EX-NORTH-01':'EX-YARD-01'})
     .getByRole('link',{name:review?'Open picture':'Training areas'}).click();

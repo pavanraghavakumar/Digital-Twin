@@ -33,4 +33,17 @@ describe('projected chart bars',()=>{
     fixture.detectChanges();
     expect(host.querySelector('.measure')).toBeNull();
   });
+  it('plots the optional percentage axis against the current denominator',()=>{
+    const fixture=TestBed.createComponent(DepthBarComponent);
+    const host:HTMLElement=fixture.nativeElement;
+    fixture.componentRef.setInput('axis',true);
+    fixture.componentRef.setInput('max',5);
+    fixture.componentRef.setInput('value',2);
+    fixture.detectChanges();
+    expect([...host.querySelectorAll('.scale span')].map(el=>el.textContent)).toEqual(['0%','25%','50%','75%','100%']);
+    expect(host.querySelector('.track')?.getAttribute('data-percent')).toBe('40');
+    fixture.componentRef.setInput('max',8);
+    fixture.detectChanges();
+    expect(host.querySelector('.track')?.getAttribute('data-percent')).toBe('25');
+  });
 });

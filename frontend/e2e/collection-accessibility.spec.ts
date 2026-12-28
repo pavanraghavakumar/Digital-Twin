@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { button, link } from './planning-driver';
 import { captureScreen } from './screen-capture';
+import { openAssignedExercises } from './landing';
 
 test.skip(!!process.env['AIMI_BASE_URL'] || process.env['AIMI_E2E_COLLECTION']!=='1',
   'Use the isolated collection and its read-only account.');
@@ -18,11 +19,14 @@ test('A numbered scene pin can be found by its visible name and operated by keyb
   await page.getByLabel('Username').fill('story-viewer');
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   await button(page,'Sign in').click();
+  await openAssignedExercises(page);
   await expect(page.locator('.exercise-row')).toHaveCount(15);
   const exercise=page.locator('[data-exercise="EX-TRAIL-01"]');
-  await exercise.locator('summary').filter({hasText:'How to run'}).click();
+  await button(exercise,'How to run').click();
   await expect(exercise.locator('.instructions')).toContainText('Inspect completed projections');
   await expect(exercise.locator('.instructions')).not.toContainText('After approval, choose Start');
+  await button(exercise,'Close guide').click();
+  await expect(button(exercise,'How to run')).toBeFocused();
   await link(exercise,'Explore in 3D').click();
   const scene=page.locator('app-exercise-scene[data-area="TRAIL"]');
   await expect(scene).toHaveAttribute('data-state','ready',{timeout:30_000});
@@ -49,6 +53,7 @@ test('Directory, open instructions and all ten areas reflow and support keyboard
   await page.getByLabel('Username').fill('collection-planner');
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   await button(page,'Sign in').click();
+  await openAssignedExercises(page);
   const rows=page.locator('.exercise-row');
   await expect(rows).toHaveCount(10);
   const directory=page.url();
@@ -83,11 +88,20 @@ test('Directory, open instructions and all ten areas reflow and support keyboard
     if(page.url()!==directory)await page.goto(directory);
     await expect(rows).toHaveCount(10);
     const row=page.locator('[data-exercise="EX-'+code+'-01"]');
-    await row.locator('summary').filter({hasText:'How to run'}).press('Enter');
+    const trigger=button(row,'How to run');
+    await trigger.scrollIntoViewIfNeeded();
+    const positions=()=>rows.evaluateAll(cards=>cards.map(node=>{
+      const card=node as HTMLElement;
+      return [card.offsetLeft,card.offsetTop,card.offsetHeight,card.offsetWidth];
+    }));
+    const before=await positions();
+    const target=new URL(await link(row,'Explore in 3D').evaluate(el=>(el as HTMLAnchorElement).href));
+    await trigger.press('Enter');
+    await expect(row.getByRole('dialog')).toBeVisible();
+    expect(await positions()).toEqual(before);
     await expect(row.locator('.instructions')).toContainText('Monte Carlo');
     const links=await row.locator('.instructions a').evaluateAll(nodes=>nodes.map(el=>(el as HTMLAnchorElement).href));
     expect(links.length).toBeGreaterThanOrEqual(8);
-    const target=new URL(await link(row,'Explore in 3D').evaluate(el=>(el as HTMLAnchorElement).href));
     expect(target.searchParams.get('generation')).toBeTruthy();
     for(const url of links){
       const step=new URL(url);
@@ -96,6 +110,10 @@ test('Directory, open instructions and all ten areas reflow and support keyboard
       expect(step.searchParams.get('generation')).toBe(target.searchParams.get('generation'));
     }
     if(code==='TRAIL')await inspect('Instructions');
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await expect(row.locator('.instructions')).toHaveCount(0);
+    expect(await positions()).toEqual(before);
     await link(row,'Explore in 3D').click();
     const scene=page.locator('app-exercise-scene[data-area="'+code+'"]');
     await expect(scene).toHaveAttribute('data-state','ready',{timeout:30_000});
@@ -119,6 +137,7 @@ test('All ten dashboard assignments, pages, filters and report links',async({pag
   await page.getByLabel('Username').fill('collection-planner');
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await openAssignedExercises(page);
   const entries=page.locator('.exercise-row');
   await expect(entries).toHaveCount(10);
   const directory=await entries.evaluateAll(nodes=>nodes.map(node=>({

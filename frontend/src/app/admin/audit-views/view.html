@@ -118,14 +118,18 @@
                 <strong>{{ group.title }}</strong>
                 @switch (view) {
                   @case ('activity') {
-                    <app-depth-bar [value]="group.events.length" [max]="rows().length"/>
+                    <app-depth-bar [value]="group.events.length" [max]="rows().length" [axis]="true"/>
                   }
                   @case ('exercises') { <span>Generation · {{ group.generation || 'Not recorded' }}</span> }
                   @case ('actors') { <span>Roles · {{ group.roles.join(', ') || 'No recorded role' }}</span> }
                   @case ('operations') { <span>{{ group.correlations.length }} correlation {{ group.correlations.length===1 ? 'ID' : 'IDs' }}</span> }
                 }
               </span>
-              <span class="count">{{ group.events.length }} {{ group.events.length===1 ? 'event' : 'events' }}</span>
+              <span class="count">{{ group.events.length }} {{ group.events.length===1 ? 'event' : 'events' }}
+                @if(view==='activity') {
+                  <span class="share">{{group.events.length / rows().length | percent:'1.0-2'}} of page</span>
+                }
+              </span>
             </summary>
             @if (group.key && (view==='actors' || view==='operations')) {
               <div class="section-line drill">

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expectDashboard } from './landing';
 import { battles, simulate, snapshot, type Battle } from '../src/app/dt/encounters/battles';
 import { createSampler, type SampleResult } from '../src/app/dt/encounters/sampling';
 import { captureScreen } from './screen-capture';
@@ -28,9 +29,10 @@ async function library(page:Page){
   await page.getByLabel('Username').fill('planner-a');
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   await page.getByRole('button',{name:'Sign in',exact:true}).press('Enter');
-  await expect(page).not.toHaveURL(/\/login/);
+  await expectDashboard(page);
   const menu=page.getByRole('button',{name:'Open navigation'});
   if(await menu.isVisible())await menu.click();
+  await expect(page.locator('nav.areas').getByRole('link',{name:'3D Combat',exact:true})).toHaveAttribute('href',/\/combat\?generation=/);
   await page.locator('nav.areas').getByText('3D Combat').click();
   await expect(page.locator('.library .scene')).toHaveCount(8);
   const source=page.getByLabel('Scene source');

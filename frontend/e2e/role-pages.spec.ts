@@ -37,6 +37,10 @@ for (const role of ['manager','auditor'] as const) {
     await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
     await page.getByLabel('Password').press('Enter');
     await expect(menu(page).first()).toBeVisible();
+    const landing=role==='manager'?'/admin/users':'/admin/audit';
+    await expect(page).toHaveURL(landing);
+    await expect(page.locator('nav.areas a[aria-current=page]')).toHaveAttribute('href',landing);
+    await expect(page.locator('nav.areas a[href="/dt/dashboard"]')).toHaveCount(0);
     const initial=await destinations(page);
     expect(new Set(initial).size).toBeGreaterThanOrEqual(10);
     expect(initial).toEqual(expect.arrayContaining([...tasks[role],...account]));

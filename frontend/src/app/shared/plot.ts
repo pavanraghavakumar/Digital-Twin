@@ -1,4 +1,4 @@
-import { graphic, init, use } from 'echarts/core';
+import { graphic, init, use, type ECElementEvent } from 'echarts/core';
 import { CustomChart, type CustomSeriesOption } from 'echarts/charts';
 import { GridComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
@@ -24,7 +24,13 @@ export function projectBar(start: number, end: number, centre: number, band: num
   };
 }
 
-function prisms(values: number[], fontFamily: string, ink: string): CustomSeriesOption {
+// Keep tiny and zero-valued records selectable without padding their plotted amount.
+export function inspectionBand(start: number, centre: number, band: number, width: number) {
+  const height = Math.max(0, Math.min(58, Math.abs(band) - 4));
+  return { x: start, y: centre - height / 2, width: Math.max(0, width - start - 10), height, r: 6 };
+}
+
+function prisms(values: number[], fontFamily: string, ink: string, active: number): CustomSeriesOption {
   const front = new graphic.LinearGradient(0, 0, 1, 0, [
     { offset: 0, color: '#104b85' }, { offset: 1, color: '#007f8b' },
   ]);
@@ -32,7 +38,7 @@ function prisms(values: number[], fontFamily: string, ink: string): CustomSeries
     { offset: 0, color: '#4284c1' }, { offset: 1, color: '#2cb4b5' },
   ]);
   return {
-    type: 'custom', coordinateSystem: 'cartesian2d', silent: true, clip: false,
+    type: 'custom', coordinateSystem: 'cartesian2d', clip: false,
     encode: { x: 0, y: 1 }, data: values.map((value, index) => [value, index]),
     renderItem: (_, api) => {
       const value = Number(api.value(0));
@@ -43,17 +49,27 @@ function prisms(values: number[], fontFamily: string, ink: string): CustomSeries
       const band = Array.isArray(size) ? size[1] : undefined;
       if (end == null || centre == null || band == null) return;
       const bar = projectBar(start, end, centre, Math.abs(band));
+      const selected = index === active;
+      const target = {
+        type: 'rect' as const,
+        shape: inspectionBand(start, centre, band, api.getWidth()),
+        style: {
+          fill: selected ? 'rgba(31,131,215,0.08)' : 'transparent',
+          stroke: selected ? '#2678b6' : 'transparent', lineWidth: 1.5,
+        },
+      };
       const label = {
         type: 'text' as const,
         style: {
-          x: (bar?.far ?? start) + 8, y: centre, text: String(value), fill: ink,
-          fontFamily, fontSize: 13, fontWeight: 600 as const, verticalAlign: 'middle' as const,
+          x: (bar?.far ?? start) + 8, y: centre, text: String(value), fill: selected ? '#075c9d' : ink,
+          fontFamily, fontSize: 14, fontWeight: 600 as const, verticalAlign: 'middle' as const,
         },
       };
-      if (!bar) return label;
+      if (!bar) return { type: 'group', emphasisDisabled: true, children: [target, label] };
       return {
-        type: 'group',
+        type: 'group', emphasisDisabled: true,
         children: [
+          target,
           { type: 'polygon', shape: { points: bar.upper }, style: { fill: upper } },
           { type: 'polygon', shape: { points: bar.side }, style: { fill: '#064766' } },
           { type: 'polygon', shape: { points: bar.front }, style: { fill: front } },
@@ -64,12 +80,22 @@ function prisms(values: number[], fontFamily: string, ink: string): CustomSeries
   };
 }
 
-export function createPlot(target: HTMLDivElement, rows: (Fixture & { staff_minutes: number })[]) {
+export type MeasuredFixture = Fixture & { staff_minutes: number };
+
+export function createPlot(target: HTMLDivElement, rows: MeasuredFixture[],
+  initial: string | undefined, inspect: (row: MeasuredFixture) => void) {
   const style = getComputedStyle(target);
   const token = (name: string) => style.getPropertyValue(name).trim();
   const ink = token('--ink');
   const values = rows.map(row => row.staff_minutes);
   const plot = init(target);
+  let active = rows.findIndex(row => row.id === initial);
+  const series = () => [prisms(values, style.fontFamily, ink, active)];
+  const pick = (event: ECElementEvent) => {
+    if (event.componentType !== 'series' || plot.isDisposed()) return;
+    const row = rows[event.dataIndex];
+    if (row) inspect(row);
+  };
   try {
     plot.setOption({
       animation: false,
@@ -85,9 +111,25 @@ export function createPlot(target: HTMLDivElement, rows: (Fixture & { staff_minu
         axisTick: { show: false }, axisLine: { lineStyle: { color: token('--control') } },
         axisLabel: { color: ink, fontSize: 13, fontWeight: 600, interval: 0, margin: 12 },
       },
-      series: [prisms(values, style.fontFamily, ink)],
+      series: series(),
     });
-    return plot;
+    // ZRender normalises taps into click events on the same series as mouse hits.
+    plot.on('mouseover', pick);
+    plot.on('click', pick);
+    return {
+      resize() { plot.resize(); },
+      select(id: string | undefined) {
+        const next = rows.findIndex(row => row.id === id);
+        if (next === active || plot.isDisposed()) return;
+        active = next;
+        plot.setOption({ series: series() });
+      },
+      dispose() {
+        plot.off('mouseover', pick);
+        plot.off('click', pick);
+        plot.dispose();
+      },
+    };
   } catch (error) {
     plot.dispose();
     throw error;

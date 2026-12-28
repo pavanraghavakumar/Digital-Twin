@@ -946,7 +946,7 @@ Exercise `EX-NORTH-01` is a fictional corps headquarters readiness check. A stor
 
 | # | Who and screen | Action | Data | Expected result |
 | --- | --- | --- | --- | --- |
-| 1 | Planner, `ExerciseListPageComponent`, then `PicturePageComponent` | Sign in, open `EX-NORTH-01`, press **Start** | Routine reports every three seconds | The synthetic-data banner is visible. The clock moves on from 09:00 and records update without reloading. Totals are 7 available, 0 limited, 2 unavailable, 1 unknown: 10 in all. |
+| 1 | Planner, `ExerciseDashboardComponent`, `ExerciseListPageComponent`, then `PicturePageComponent` | Sign in and choose **View exercises**. On `EX-NORTH-01` select **Open picture**, then **Start**. | Routine reports every three seconds | The synthetic-data banner is visible. The clock moves on from 09:00 and records update without reloading. Totals are 7 available, 0 limited, 2 unavailable, 1 unknown: 10 in all. |
 | 2 | Planner, `GeographyPageComponent` | Open the area containing `TF-02` | Same records | The 3D view and list show the same status and time for `TF-02` as the picture |
 | 3 | Planner, `PicturePageComponent` | Watch until 09:24 | `SEN-1` observes `TF-02` available at 09:20. `AER-1` observes it limited at 09:22, received 09:24. | A conflict flag appears by itself. Both values, sources and times are shown. The picture shows the newer value, Known Limited. Totals become 6, 1, 2, 1. `SV-07` shows Stale with its last known value. |
 | 4 | Planner, `ConflictPanelComponent` | At 09:24 inspect both sources. Record “Known Available” with the reason “Limitation affects the car park only”. Press Start to advance to 09:30. | Competing reports | The assumption has its own author, time and reason. Both reports remain unchanged. |
@@ -2155,6 +2155,7 @@ This data dictionary is part of the implementation plan. Each relationship must 
 | Route | Page | Permission | Features |
 | --- | --- | --- | --- |
 | `/login`, `/account/password` | Sign-in, password change | none / signed in | Platform |
+| `/dt/dashboard` | `ExerciseDashboardComponent` (exercise role landing page) | `dt.exercise.read` | DT-F08 |
 | `/dt/exercises` | `ExerciseListPageComponent` | `dt.exercise.read` | DT-F08 |
 | `/dt/exercises/:xid/picture` | `PicturePageComponent` | `dt.exercise.read` | DT-F01, F02, F11 |
 | `/dt/exercises/:xid/unresolved` | `UnresolvedReportsPageComponent` | `dt.exercise.read` | DT-F01 |

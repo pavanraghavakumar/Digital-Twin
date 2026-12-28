@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectDashboard } from './landing';
 import { captureScreen } from './screen-capture';
 
 test.skip(!!process.env['AIMI_BASE_URL'],'Use the disposable local database only.');
@@ -9,7 +10,12 @@ async function enter(page:Page,user='planner-a') {
   await page.getByLabel('Username').fill(user);
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
-  await expect(page).not.toHaveURL(/\/login/);
+  if(user==='manager')await expect(page).toHaveURL(/\/admin\/users$/);
+  else {
+    await expectDashboard(page);
+    // Wait for the assignment before using the scoped gallery link in the sidebar.
+    await expect(page.getByRole('link',{name:'3D Combat',exact:true})).toHaveAttribute('href',/\/combat\?generation=/);
+  }
 }
 
 test('planner sidebar opens 3D combat, plays two turns and reviews a previous response',async({page})=>{

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { button, dialog, field, link } from './planning-driver';
 import { captureScreen } from './screen-capture';
+import { openAssignedExercises } from './landing';
 
 test.skip(!!process.env['AIMI_BASE_URL'] || process.env['AIMI_E2E_COLLECTION']!=='1',
   'Requires the disposable collection database and the real local worker.');
@@ -30,6 +31,7 @@ for(const [index,[slug,domain]] of scenarios.entries()){
     await page.getByLabel('Username').fill('collection-planner');
     await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
     await button(page,'Sign in').click();
+    await openAssignedExercises(page);
     const rows=page.locator('.exercise-row');
     await expect(rows).toHaveCount(10);
     await expect(rows.locator('img.exercise-preview[alt]')).toHaveCount(10);
@@ -71,10 +73,13 @@ for(const [index,[slug,domain]] of scenarios.entries()){
     await expect(photo).toHaveAttribute('data-scene',code);
     await expect(photo).toHaveAttribute('src','/exercise-photos/'+code+'.jpg');
     await expect.poll(()=>photo.evaluate((el:HTMLImageElement)=>el.naturalWidth)).toBeGreaterThan(0);
-    await rows.locator('summary').filter({hasText:'How to run'}).click();
+    await button(rows,'How to run').click();
+    await expect(rows.getByRole('dialog')).toBeVisible();
     await expect(rows).toContainText('Monte Carlo');
     await expect(rows).toContainText('After approval');
     if(!index)await captureScreen(page,'exercise-directions');
+    await button(rows,'Back to exercises').click();
+    await expect(button(rows,'How to run')).toBeFocused();
     await link(rows,'Explore in 3D').click();
     const scene=page.locator('app-exercise-scene[data-area="'+slug+'"]');
     await expect(scene).toHaveAttribute('data-state','ready',{timeout:30_000});
@@ -177,6 +182,19 @@ for(const [index,[slug,domain]] of scenarios.entries()){
       const bucket=study.locator('.bucket app-depth-bar .measure').first();
       await expect(bucket).toBeVisible();
       expect(await bucket.evaluate(el=>['::before','::after'].every(face=>getComputedStyle(el,face).clipPath.startsWith('polygon(')))).toBe(true);
+      const distribution=study.locator('app-distribution').first();
+      await expect(distribution.locator('svg .column.current polygon')).toHaveCount(3);
+      await expect(distribution.locator('img, svg image')).toHaveCount(0);
+      const columns=distribution.locator('button.inspect');
+      await columns.first().press('End');
+      await expect(columns.last()).toBeFocused();
+      await expect(columns.last()).toHaveAttribute('aria-pressed','true');
+      const measured=distribution.locator('.bucket meter');
+      await expect(measured).toHaveAttribute('aria-label','Count at '+await columns.last().innerText());
+      await expect(measured).toHaveJSProperty('value',Number(await distribution.locator('.column.current .count').textContent()));
+      await columns.first().click();
+      await expect(columns.first()).toHaveAttribute('aria-pressed','true');
+      await expect(measured).toHaveAttribute('aria-label','Count at '+await columns.first().innerText());
       await captureScreen(page,'collection-monte-carlo');
       await expect(study.locator('.bucket meter').first()).toHaveAttribute('value',/.+/);
       await expect(graph).toBeVisible();
@@ -204,6 +222,7 @@ for(const [index,[slug,domain]] of scenarios.entries()){
         await actor.getByLabel('Username').fill(username);
         await actor.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
         await button(actor,'Sign in').click();
+        await openAssignedExercises(actor);
         await expect(actor.locator('.exercise-row')).toHaveCount(10);
         await actor.goto(new URL(route(path),page.url()).href);
         return actor;

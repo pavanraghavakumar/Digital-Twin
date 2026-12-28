@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { captureScreen } from './screen-capture';
+import { openAssignedExercises } from './landing';
 import type { ListRunsResponse } from '../src/app/core/openapi';
 
 test.skip(!!process.env['AIMI_BASE_URL'], 'Requires disposable identities and exercise packages.');
@@ -102,7 +103,7 @@ async function inspect(page:Page, name:string) {
       await expect(page.locator('.current-exercise')).toContainText('North Hall readiness');
     }
     await expect(page.locator('.page')).toHaveCSS('background-color',
-      name==='exercises' ? 'rgb(247, 248, 250)' : 'rgb(255, 255, 255)');
+      name==='exercises' || name==='dashboard' ? 'rgb(247, 248, 250)' : 'rgb(255, 255, 255)');
     await expect(page.locator('.page > header')).toHaveCSS('background-color','rgb(255, 255, 255)');
     await expect(page.locator('aside.side')).toHaveCSS('background-color','rgb(0, 24, 49)');
     await expect(page.locator('nav.areas a[href="/account/password"]')).toHaveCount(0);
@@ -167,6 +168,11 @@ for(const [actor, screens] of [
     await expect(page.locator('main h1').first()).toBeVisible();
     await expect(page).not.toHaveURL(/\/login/);
     if(actor==='north-planner'){
+      await expect(page).toHaveURL('/dt/dashboard');
+      await expect(page.locator('nav.areas a[aria-current=page]')).toHaveAttribute('href','/dt/dashboard');
+      await expect(page.locator('app-exercise-dashboard .metrics li')).toHaveCount(4);
+      await inspect(page,'dashboard');
+      await openAssignedExercises(page);
       await expect(page.locator('.exercise-row')).toHaveCount(1);
       await inspect(page,'exercises');
       await page.getByRole('link',{name:'Open picture',exact:true}).click();

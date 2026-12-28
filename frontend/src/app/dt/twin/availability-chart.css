@@ -1,0 +1,86 @@
+:host { display:block; min-width:0; container:availability / inline-size; font-variant-numeric:tabular-nums; }
+[data-state=known_available] { --swatch:#04816c; }
+[data-state=known_limited] { --swatch:#b6690c; }
+[data-state=known_unavailable] { --swatch:#c54049; }
+[data-state=unknown] { --swatch:#65758c; }
+.inspect, .controls { display:flex; align-items:center; gap:6px; }
+.inspect { justify-content:space-between; font-size:var(--label-size); color:var(--muted); }
+.inspect strong { color:var(--ink); margin-right:4px; }
+.controls button {
+  width:34px; min-height:34px; padding:0; border:1px solid var(--control); color:var(--ink);
+  background:var(--surface); --icon-size:16px;
+}
+.controls button:enabled:hover { background:var(--selected); color:var(--blue); }
+.controls button:first-child app-icon { transform:rotate(180deg); }
+.plot { padding:18px 17px 4px 0; border-radius:4px; }
+.plot:has(.availability-band:focus-visible) { outline:2px solid var(--blue); outline-offset:3px; }
+.availability-band:focus-visible { outline:none; }
+/* Oblique 3D projection. Each 20px-deep prism recedes by (+16,-12).
+   The unscaled front plane stays aligned with the 0–100% axis. */
+.availability-band {
+  display:flex; height:38px; --depth:20px;
+  transform-style:preserve-3d;
+  transform:matrix3d(1,0,0,0, 0,1,0,0, -.8,.6,1,0, 0,0,0,1);
+}
+.availability-band > span {
+  position:relative; flex-basis:0; min-width:0; transform-style:preserve-3d;
+  background:linear-gradient(#ffffff0a,#031c361f),var(--swatch);
+  cursor:pointer; touch-action:manipulation;
+}
+.availability-band > span.inspected { box-shadow:inset 0 -3px 0 #082744; }
+.availability-band > span:not(.empty-segment)::before,
+.availability-band > span:not(.empty-segment)::after {
+  content:""; position:absolute; top:0; transform-origin:top left;
+}
+.availability-band > span:not(.empty-segment)::before {
+  left:0; width:100%; height:var(--depth); transform:rotateX(-90deg);
+  background:color-mix(in srgb,var(--swatch) 70%,white);
+}
+/* Internal end faces are occluded by their neighbour. Only the last positive
+   count closes the stack, even when trailing categories have zero width. */
+.availability-band > span::after {
+  left:100%; width:var(--depth); height:100%; transform:rotateY(90deg);
+  background:color-mix(in srgb,var(--swatch) 66%,#061e39);
+}
+.availability-band > span:not(.end)::after { visibility:hidden; }
+.availability-band i {
+  position:absolute; inset:0; display:grid; place-items:center;
+  container:face / inline-size; font-style:normal; pointer-events:none;
+}
+.availability-band b {
+  padding:2px 6px; border-radius:5px; background:#072034c9; color:#fff;
+  font-size:13px; font-weight:600; white-space:nowrap;
+}
+@container face (width < 68px) { b { display:none; } }
+.scale { position:relative; border-top:1px solid #97aabe; margin-top:5px; height:29px; color:var(--muted); }
+.scale span { position:absolute; top:0; width:40px; margin-left:-20px; text-align:center; }
+.scale span::before { content:""; display:block; width:1px; height:5px; margin:auto; background:#97aabe; }
+.scale b { display:block; font-size:12px; font-weight:500; }
+.scale span:first-child { margin-left:0; text-align:left; }
+.scale span:first-child::before { margin-left:0; }
+.scale span:last-child { margin-left:-40px; text-align:right; }
+.scale span:last-child::before { margin-right:0; }
+.counts { display:flex; align-items:center; flex-wrap:wrap; gap:5px 14px; padding:0; margin:0; list-style:none; }
+.counts li { display:flex; align-items:center; gap:4px; font-size:var(--caption-size); color:var(--muted); }
+.counts li::before, output::before {
+  content:""; display:inline-block; width:10px; height:10px; border-radius:3px; background:var(--swatch);
+  margin-right:2px; flex:none;
+}
+output::before { margin-right:7px; }
+.counts .inspected {
+  --highlight:color-mix(in srgb,var(--swatch) 10%,white);
+  color:var(--ink); border-radius:3px; background:var(--highlight); box-shadow:0 0 0 3px var(--highlight);
+}
+.counts strong { font-weight:650; color:var(--ink); font-size:var(--body-size); }
+@container availability (max-width:455px) {
+  .counts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 8px; }
+}
+@container availability (max-width:285px) {
+  .inspect strong { display:block; }
+  output::before { display:none; }
+}
+@media (forced-colors:active) {
+  .availability-band > span:not(.empty-segment) { outline:1px solid CanvasText; outline-offset:-1px; }
+  .availability-band > span.inspected { background:Highlight; }
+  .availability-band > span::before,.availability-band > span::after { outline:1px solid CanvasText; }
+}

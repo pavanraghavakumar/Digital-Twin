@@ -149,19 +149,40 @@
       <div class="insights">
         <section class="panel" aria-labelledby="domain-heading">
           <h2 id="domain-heading">Exercises by domain</h2>
-          <p>Choose a domain to filter activity.</p>
+          <p>Select a slice or domain to filter activity.</p>
           <div class="breakdown">
             <div class="ring" aria-hidden="true">
-              <app-domain-chart [data]="slices()"/>
-              <strong>{{stats.total}}</strong>Total
+              <app-domain-chart #chart [data]="slices()" [active]="inspected()?.id ?? ''"
+                (inspect)="inspecting.set($event)" (select)="chooseDomain($event)"/>
+              <div class="total"><strong>{{stats.total}}</strong>Total</div>
             </div>
             <div class="legend">
               @for (group of stats.groups; track group.id) {
                 <button type="button" class="domain" aria-controls="activity" [attr.aria-pressed]="domain()===group.id"
+                  [class.highlight]="inspected()?.id===group.id"
+                  (pointerenter)="inspecting.set(group.id)" (pointerleave)="inspecting.set('')"
+                  (focus)="inspecting.set(group.id)" (blur)="inspecting.set('')"
                   (click)="chooseDomain(group.id)" [style.--marker]="colors[group.id]">
                   <span>{{group.label}}</span><strong>{{group.count}}</strong>
+                  <span class="sr-only">{{group.count / stats.total | percent:'1.0-2'}} of all exercises</span>
                 </button>
               }
+            </div>
+          </div>
+          <div class="chart-controls">
+            <div class="readout" role="status" aria-atomic="true">
+              @if (inspected(); as group) {
+                <strong>{{group.label}}</strong>
+                <span>{{group.count}} of {{stats.total}} · {{group.count / stats.total | percent:'1.0-2'}}</span>
+              } @else {
+                <span>Drag to rotate or tilt</span>
+              }
+            </div>
+            <div class="camera" role="group" aria-label="Domain chart view">
+              <button type="button" title="Rotate left" aria-label="Rotate chart left" (click)="chart.rotate(-30)"><app-icon name="rotate"/></button>
+              <button type="button" title="Rotate right" aria-label="Rotate chart right" (click)="chart.rotate(30)"><app-icon name="rotate"/></button>
+              <button type="button" title="Change tilt" aria-label="Change chart tilt" (click)="chart.tilt()"><app-icon name="tilt"/></button>
+              <button type="button" title="Reset chart view" aria-label="Reset chart view" (click)="chart.reset()"><app-icon name="bounds"/></button>
             </div>
           </div>
         </section>
@@ -172,7 +193,11 @@
               <app-icon [name]="stats.review?'alertCircle':'checkCircle'"/>
               <strong>{{stats.open - stats.review}} of {{stats.open}} open {{stats.open===1?'exercise':'exercises'}} clear</strong>
             </div>
-            <app-depth-bar class="report-share" [max]="stats.open" [value]="stats.open-stats.review"/>
+            <app-depth-bar class="report-share" [axis]="true" [max]="stats.open" [value]="stats.open-stats.review"/>
+            <div class="quality-key">
+              <span>Clear <strong>{{(stats.open-stats.review) / stats.open | percent:'1.0-2'}}</strong></span>
+              <span>Needs review <strong>{{stats.review / stats.open | percent:'1.0-2'}}</strong></span>
+            </div>
           } @else { <p>No open exercises to check.</p> }
           <dl>
             <div><dt><app-icon name="clock"/>Stale records</dt><dd>{{stats.stale ?? 'Unknown'}}</dd></div>

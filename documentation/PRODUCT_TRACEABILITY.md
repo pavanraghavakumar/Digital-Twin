@@ -2,7 +2,7 @@
 
 **28 December 2026 · Performance and assurance.** The [capability matrix, raw observations and offline checker](../docs/test-rounds/performance-and-assurance.md) cover #101, #109, #111–118 and tracker #107. Both 100,100-entity trials on `aa681d9` reconciled after restart. The strict synchronization and throughput targets were missed. The [internal model review](../docs/ai-internal-review.md) and [recovery findings](../docs/security-internal-review.md) leave independent decisions open.
 
-**Workspace and visualization.** The [workspace and chart review](../docs/test-rounds/workspace-refresh.md) covers role-specific routes, exercise and audit data, field validation, 3D-only charts with numeric equivalents and playback. Issues #103, #104 and #107 retain their independent review requirements.
+**Workspace and visualization.** The [workspace and chart review](../docs/test-rounds/workspace-refresh.md#dashboard-and-exercise-guides) covers Dashboard sign-in for exercise roles, the exercise guide and management menu, permission checks and interactive 3D projections of assignment, availability, audit and Monte Carlo data. Exact numbers remain available alongside the charts. Issues #103, #104 and #107 retain their independent review requirements.
 
 **Guided exercise collection.** [Scenario coverage](../docs/exercise-collection.md) and [verification by workflow](../docs/test-rounds/exercise-collection.md) extend exercise setup, operating picture, local 3D, options, Monte Carlo, recommendations, approvals and review. Wave 6 implements the collection and Wave 7 verifies it. See #107, #113 and #114. Synthetic workflows do not establish model validity, security approval or throughput.
 

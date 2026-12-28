@@ -45,13 +45,79 @@ test('local health and API examples, keyboard, charts and focus restoration', as
     return false;
   })).toBe(true);
   await captureScreen(page,'staff-effort-3d');
+  await expect(effort.locator('img, picture')).toHaveCount(0);
+  const selection=effort.getByRole('status');
+  const choices=effort.getByRole('radiogroup',{name:'Inspect staff effort'}).getByRole('radio');
+  await expect(choices).toHaveCount(5);
+  await expect(choices.first()).toBeChecked();
+  await expect(selection).toContainText('Contract example 001');
+  await expect(selection).toContainText('75 staff-minutes');
+  await expect(selection).toContainText('Scripted');
+  // Both plotted rows share the same baseline. Check their actual canvas hit targets.
+  await canvas.hover({position:{x:80,y:128}});
+  await expect(choices.nth(1)).toBeChecked();
+  await expect(selection).toContainText('Contract example 002');
+  await expect(selection).toContainText('120 staff-minutes');
+  await canvas.click({position:{x:80,y:50}});
+  await expect(choices.first()).toBeChecked();
+  await choices.first().press('ArrowRight');
+  await expect(choices.nth(1)).toBeFocused();
+  await expect(selection).toContainText('120 staff-minutes');
+  await choices.nth(1).press('ArrowRight');
+  await expect(choices.nth(2)).toBeChecked();
+  await expect(selection).toContainText('Contract example 003');
+  await expect(selection).toContainText('Unknown');
+  await expect(selection).not.toContainText('0 staff-minutes');
+  await choices.nth(2).press('ArrowLeft');
+  await expect(selection).toContainText('120 staff-minutes');
   await page.getByRole('button',{name:'Table'}).click();
+  await expect(canvas).toHaveCount(0);
   await page.getByRole('button',{name:'Next'}).click();
   await expect(page.getByText('Contract example 006', { exact:true })).toBeVisible();
   await page.getByRole('button',{name:'Previous'}).click();
   await expect(page.getByText('Contract example 001', { exact:true })).toBeVisible();
   expect(external).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test.describe('Staff effort on touchscreens',()=>{
+  test.use({hasTouch:true,viewport:{width:360,height:800}});
+  test('zero stays selectable and refreshed evidence replaces the current reading',async({page})=>{
+    // The normal installation has no zero-valued fixtures. Supply the edge case to this test only.
+    const items=[
+      {id:'001',label:'First interval',staff_minutes:0,basis:'recorded',version:1},
+      {id:'002',label:'Second interval',staff_minutes:null,basis:'assumed',version:1},
+      {id:'003',label:'<b>Third interval</b>',staff_minutes:120,basis:'projected',version:1},
+    ];
+    await page.route('**/api/v1/fixture*',route=>route.fulfill({
+      json:{data_origin:'synthetic',items,total:items.length,next_cursor:null},
+    }));
+    await page.goto('/');
+    await expect(page.locator('.comparison')).toContainText('First interval');
+    await page.getByRole('button',{name:'Chart',exact:true}).click();
+    const effort=page.locator('app-effort-chart');
+    const canvas=effort.locator('canvas');
+    const selection=effort.getByRole('status');
+    await expect(canvas).toBeVisible();
+    await expect(selection).toContainText('0 staff-minutes');
+    await expect(selection).toContainText('Recorded');
+    await canvas.tap({position:{x:80,y:128}});
+    await expect(selection).toContainText('<b>Third interval</b>');
+    await expect(selection.locator('b')).toHaveCount(0);
+    await expect(selection).toContainText('Projected');
+    await expect(selection).toContainText('120 staff-minutes');
+    await canvas.tap({position:{x:80,y:50}});
+    await expect(selection).toContainText('0 staff-minutes');
+    await effort.getByRole('radio',{name:/Second interval/}).tap();
+    await expect(selection).toContainText('Unknown');
+    await expect(selection).toContainText('Working assumption');
+    await effort.getByRole('radio',{name:/Third interval/}).tap();
+    items[2]!.staff_minutes=30;
+    await page.getByRole('button',{name:'Refresh',exact:true}).click();
+    await expect(selection).toContainText('30 staff-minutes');
+    await expect(canvas).toHaveCount(1);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  });
 });
 
 test('360px, 200% equivalent and projector layouts preserve labels without page overflow', async ({page}) => {
@@ -118,6 +184,19 @@ test('protected deep links open the login screen and recover to the public shell
   await expect(page.locator('.page > footer')).toHaveCount(0);
 });
 
+test('the dashboard requires a session before requesting assignment data', async ({page}) => {
+  const exerciseRequests:string[]=[];
+  page.on('request',request=>{
+    const path=new URL(request.url()).pathname;
+    if (path.startsWith('/api/v1/dt/')) exerciseRequests.push(path);
+  });
+  await page.goto('/dt/dashboard');
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('button',{name:'Sign in',exact:true})).toBeEnabled();
+  await expect(page.locator('app-exercise-dashboard, app-exercises, nav.areas')).toHaveCount(0);
+  expect(exerciseRequests).toEqual([]);
+});
+
 test('login fits a single viewport and shows scenario coverage without a service popup', async ({page}) => {
   const healthChecks: string[] = [];
   page.on('request', request => {
@@ -134,7 +213,7 @@ test('login fits a single viewport and shows scenario coverage without a service
   await expect(page.getByText(/Local services|Last checked/)).toHaveCount(0);
   await expect(page.locator('dialog, app-service-map')).toHaveCount(0);
   expect(healthChecks).toEqual([]);
-  for (const [width,height] of [[1534,678],[1520,690],[1280,600],[820,1180],[390,844],[360,640],[320,731],[320,568],[844,390],[568,320]]) {
+  for (const [width,height] of [[1534,678],[1520,690],[1280,600],[820,1180],[390,844],[360,640],[320,731],[320,568],[844,390],[568,320]] as const) {
     await page.setViewportSize({width,height});
     expect(await page.evaluate(() => {
       const root = document.documentElement;

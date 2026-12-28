@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import { expectDashboard } from './landing';
 import {battles} from '../src/app/dt/encounters/battles';
 import {captureScreen} from './screen-capture';
 
@@ -20,6 +21,8 @@ test('every library scene has instructions, a matching timeline and a local resu
   await page.getByLabel('Username').fill('planner-a');
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expectDashboard(page);
+  await expect(page.locator('nav.areas').getByRole('link',{name:'3D Combat',exact:true})).toHaveAttribute('href',/\/combat\?generation=/);
   await page.locator('nav.areas').getByText('3D Combat').click();
   const library=page.locator('.library');
   const player=page.locator('app-battle-player');

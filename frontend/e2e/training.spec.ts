@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openAssignedExercises } from './landing';
 import { captureScreen } from './screen-capture';
 
 test.skip(!!process.env['AIMI_BASE_URL'],'Local disposable training exercises only.');
@@ -15,6 +16,7 @@ async function enter(page:Page,exercise:'Cloud Field'|'Blue Quay'){
   await page.getByLabel('Username').fill('training-viewer');
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   await button(page,'Sign in').click();
+  await openAssignedExercises(page);
   await page.locator('.exercise-row').filter({hasText:exercise}).getByRole('link',{name:'Training areas'}).click();
   await expect(page.locator('#geo-title')).toHaveText(exercise);
   await expect(page.getByRole('img',{name:/Interactive local 3D/})).toBeVisible();

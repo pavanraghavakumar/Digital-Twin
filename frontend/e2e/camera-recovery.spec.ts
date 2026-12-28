@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openAssignedExercises } from './landing';
 
 test.skip(!!process.env['AIMI_BASE_URL'],'Use a disposable training package and local test users.');
 test.use({trace:'off',screenshot:'off',video:'off',viewport:{width:360,height:800}});
@@ -21,6 +22,7 @@ test('Cloud Field retains the optional return, actor, playback rate and environm
   await page.getByLabel('Username').fill('training-viewer');
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   await button('Sign in').press('Enter');
+  await openAssignedExercises(page);
   await page.locator('.exercise-row').filter({hasText:'Cloud Field'}).getByRole('link',{name:'Training areas'}).press('Enter');
   await expect(scene).toBeVisible();
   await button('Cloud Field tour · Scripted').press('Enter');
@@ -88,6 +90,7 @@ test('Blue Quay cutaway changes the submerged view without changing the timeline
   await page.getByLabel('Username').fill('training-viewer');
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   await button('Sign in').press('Enter');
+  await openAssignedExercises(page);
   await page.locator('.exercise-row').filter({hasText:'Blue Quay'}).getByRole('link',{name:'Training areas'}).press('Enter');
   await expect(scene).toBeVisible();
   await button('Blue Quay tour · Scripted').press('Enter');

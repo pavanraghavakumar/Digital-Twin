@@ -1,25 +1,13 @@
 import { Component, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IconComponent } from '../../shared/icon';
 import type { DirectoryRow, Profile } from './catalogue';
 
 @Component({
   selector:'app-exercise-guide',
-  imports:[RouterLink],
+  imports:[RouterLink, IconComponent],
   templateUrl:'./guide.html',
-  styles:`
-    :host { display:block; border-top:1px solid var(--line); }
-    summary { cursor:pointer; padding:12px var(--inset); color:var(--blue); font-size:14px; font-weight:600; }
-    summary:hover { background:var(--hover); }
-    summary:focus-visible { outline-offset:-4px; }
-    .instructions { padding:0 var(--inset) 16px; font-size:14px; line-height:1.5; }
-    p { margin:0 0 10px; }
-    ol { margin:0; padding-left:20px; }
-    li { margin-bottom:12px; }
-    li::marker { color:var(--aqua); font-weight:650; }
-    li a { display:inline; min-height:auto; color:var(--blue); font-weight:600; }
-    .package { display:grid; gap:4px; padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
-    .generation { overflow-wrap:anywhere; user-select:all; }
-  `,
+  styleUrl:'./guide.css',
 })
 export class ExerciseGuide {
   readonly row = input.required<DirectoryRow>();
@@ -29,4 +17,12 @@ export class ExerciseGuide {
   readonly canDecide = input(false);
   readonly canFeed = input(false);
   readonly expanded = signal(false);
+  readonly reserveScrollbar = signal(false);
+  show(panel:HTMLDialogElement) {
+    // Keep the grid stationary on systems with a permanent scrollbar. Overlay
+    // scrollbars occupy no space, including on phones.
+    this.reserveScrollbar.set(window.innerWidth>document.documentElement.clientWidth);
+    this.expanded.set(true);
+    panel.showModal();
+  }
 }

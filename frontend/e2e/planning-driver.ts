@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { openAssignedExercises } from './landing';
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { Run } from '../src/app/core/openapi';
 
@@ -22,6 +23,7 @@ export async function login(page:Page,username:string){
   await expect(page.getByRole('button',{name:/Profile menu for/})).toBeVisible();
   if(username==='manager')await expect(page.getByRole('heading',{name:'Users',exact:true})).toBeVisible();
   else {
+    await openAssignedExercises(page);
     await press(link(page,'Open picture'));
     await expect(page.locator('.picture-table tbody tr')).toHaveCount(10);
   }

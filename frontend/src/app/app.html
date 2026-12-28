@@ -1,7 +1,7 @@
 <a class="skip" href="#workspace" (click)="skipToContent($event, workspace)">Skip to content</a>
 <ng-template #navigationPanel>
   <div class="brand-row">
-    <a class="brand" [routerLink]="operator() ? '/dt/exercises' : '/'" [attr.aria-label]="compact() && !mobile() ? 'AIMI Labs Digital Twin' : null" (click)="closeMenu()">
+    <a class="brand" [routerLink]="operator() ? '/dt/dashboard' : '/'" [attr.aria-label]="compact() && !mobile() ? 'AIMI Labs Digital Twin' : null" (click)="closeMenu()">
       <img src="/brand.svg" alt="" width="36" height="36">
       <span><strong>AIMI Labs</strong>{{ ' Digital Twin' }}</span>
     </a>

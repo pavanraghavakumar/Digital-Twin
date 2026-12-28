@@ -61,31 +61,35 @@
         @if(directory && !filtered()){Assigned exercises}
         @else {Showing {{ visible().length }} of {{rows.length}} {{rows.length === 1 ? 'exercise' : 'exercises'}}}
       </span>
-      @if(directory){<span>Reference photos · Times in UTC</span>}
+      @if(directory){<span>Reference photos · Exercise times in UTC</span>}
     </div>
   }
   <dl id="exercise-results" class="records exercise-list" [class.directory-cards]="directory">
     @for (entry of visible(); track entry.row.id) {
       @let row = entry.row;
       @let active = !management() && row.id===selected()?.id && row.generation===selected()?.generation;
+      @let canManage = can(row,'dt.exercise.manage');
+      @let manageToggle = directory && canManage && row.status==='open';
       <div class="panel exercise-row" [class.current-exercise]="active" [attr.data-exercise]="row.code">
         @if (directory) {
           <dt class="exercise-identity">
             <div class="preview-frame">
               <app-exercise-preview [scene]="entry.brief.illustration" [name]="row.name"/>
-              <span class="domain-tag">{{domains[entry.brief.domain]}}</span>
-              @if(active){<span class="selected-exercise">Selected</span>}
+              <div class="photo-tags">
+                <span class="domain-tag"><app-icon [name]="domainIcons[entry.brief.domain]"/>{{domains[entry.brief.domain]}}</span>
+                @if(active){<span class="selected-exercise"><app-icon name="checkCircle"/>Selected</span>}
+              </div>
+              <div class="photo-caption">
+                <span class="exercise-code">{{row.code}}</span>
+                <h2>{{row.name}}</h2>
+              </div>
             </div>
-            <div class="exercise-code">
-              <span class="eyebrow">{{row.code}}</span>
-              <span class="status" [class.warning]="row.status !== 'open'">{{row.status | label}}</span>
-            </div>
-            <h2>{{row.name}}</h2>
           </dt>
           <dd class="brief">
             <p>{{entry.brief.objective}}</p>
             <div class="exercise-facts">
-              <span class="directory-time"><app-icon name="clock"/>Exercise time <time>{{row.clock_xt | xt}}</time></span>
+              <span class="status" [class.warning]="row.status !== 'open'">{{row.status | label}}</span>
+              <span class="directory-time"><app-icon name="clock"/><span class="sr-only">Exercise time </span><time [attr.datetime]="row.clock_xt">{{row.clock_xt | xt}} UTC</time></span>
               @if(entry.role){
                 <span class="assignment" [title]="entry.role"><app-icon name="user"/>{{entry.role.replaceAll('DT_', '').toLowerCase() | label}}</span>
               }
@@ -108,22 +112,22 @@
           }
           <div class="actions">
             @if (!management() && row.status==='open') {
-              <a class="cta" [routerLink]="['/dt/exercises',row.id,'twin']" [queryParams]="{generation:row.generation}">Open digital twin<app-icon name="arrow"/></a>
-              <a class="minor" [routerLink]="['/dt/exercises',row.id,'picture']" [queryParams]="{generation:row.generation}">Open picture</a>
+              <a class="cta" [routerLink]="['/dt/exercises',row.id,'twin']" [queryParams]="{generation:row.generation}"><app-icon name="package"/>Open digital twin<app-icon name="arrow"/></a>
+              <a class="minor" [routerLink]="['/dt/exercises',row.id,'picture']" [queryParams]="{generation:row.generation}"><app-icon name="eye"/>Open picture</a>
               @if (has(row,'training_areas')) {
-                <a class="minor" [routerLink]="['/dt/exercises',row.id,'geography']" [queryParams]="{generation:row.generation}">Training areas</a>
+                <a class="minor" [routerLink]="['/dt/exercises',row.id,'geography']" [queryParams]="{generation:row.generation}"><app-icon name="location"/>Training areas</a>
               } @else if(entry.brief.change && has(row,'geography')) {
-                <a class="minor" [routerLink]="['/dt/exercises',row.id,'geography']" [queryParams]="{generation:row.generation}">Explore in 3D</a>
+                <a class="minor" [routerLink]="['/dt/exercises',row.id,'geography']" [queryParams]="{generation:row.generation}"><app-icon name="layers"/>Explore in 3D</a>
               }
             }
-            @if (can(row,'dt.exercise.manage')) {
+            @if (canManage && !manageToggle) {
               <div class="exercise-admin">
                 @if (row.status==='open') {
                   <button type="button" class="quiet" (click)="change(row,'close')" [disabled]="!!pending() || records.state()!=='ready'">Close</button>
                 } @else {
                   <button type="button" class="primary" (click)="change(row,'open')" [disabled]="!!pending() || records.state()!=='ready'">Reopen</button>
                 }
-                <button type="button" class="quiet" (click)="upload(row)" [disabled]="records.state()!=='ready'">Replace package</button>
+                <button type="button" class="quiet" (click)="upload(row)" [disabled]="!!pending() || records.state()!=='ready'">Replace package</button>
               </div>
             }
             @if (management() && can(row,'dt.feed.control')) {
@@ -131,9 +135,28 @@
             }
           </div>
           @if(directory){
-            <app-exercise-guide [row]="row" [profile]="entry.brief"
-              [canPlan]="!!can(row,'dt.baseline.create')" [canRun]="!!can(row,'dt.run.execute')"
-              [canDecide]="!!can(row,'dt.decision.record')" [canFeed]="!!can(row,'dt.feed.control')"/>
+            <div class="card-footer">
+              <app-exercise-guide [row]="row" [profile]="entry.brief"
+                [canPlan]="!!can(row,'dt.baseline.create')" [canRun]="!!can(row,'dt.run.execute')"
+                [canDecide]="!!can(row,'dt.decision.record')" [canFeed]="!!can(row,'dt.feed.control')"/>
+              @if(manageToggle){
+                <button type="button" class="manage" #manage [cdkMenuTriggerFor]="actions" [cdkMenuPosition]="managementPosition"
+                  [disabled]="!!pending() || records.state()!=='ready'">
+                  <app-icon name="settings"/>Manage<app-icon name="right"/>
+                </button>
+                <ng-template #actions>
+                  <div cdkMenu class="package-menu" [attr.aria-label]="'Manage '+row.name">
+                    <span>{{row.name}}</span>
+                    <button type="button" cdkMenuItem (cdkMenuItemTriggered)="manage.focus(); upload(row)">
+                      <app-icon name="package"/>Replace package
+                    </button>
+                    <button type="button" cdkMenuItem class="close-exercise" (cdkMenuItemTriggered)="manage.focus(); change(row,'close')">
+                      <app-icon name="lock"/>Close
+                    </button>
+                  </div>
+                </ng-template>
+              }
+            </div>
           }
         </dd>
         @if (management() && focused()===row.id) {

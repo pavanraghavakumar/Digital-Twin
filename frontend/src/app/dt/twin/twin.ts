@@ -9,16 +9,17 @@ import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
 import { LabelPipe, XtPipe } from '../api';
 import { DtComparisonService } from '../comparisons/service';
 import { DtDecisionService } from '../decisions/service';
-import { availability, DtPictureService } from '../picture/service';
+import { DtPictureService } from '../picture/service';
 import { QueryStatusComponent, View, Workspace } from '../planning/state';
 import { DtReviewService } from '../review/service';
 import { PlaybackLauncherComponent } from '../run-playback/launcher';
 import { matchingPlans, newestFirst, selectedRun } from '../runs/selection';
 import { DtSimulationService } from '../runs/service';
+import { AvailabilityChartComponent } from './availability-chart';
 
 @Component({
   selector:'app-digital-twin', host:{class:'planning'},
-  imports:[RouterLink, IconComponent, ObjectiveOutcomePipe,XtPipe, LabelPipe, EffortPipe, BasisLabelComponent, QueryStatusComponent, PlaybackLauncherComponent],
+  imports:[RouterLink, IconComponent, ObjectiveOutcomePipe,XtPipe, LabelPipe, EffortPipe, BasisLabelComponent, QueryStatusComponent, PlaybackLauncherComponent, AvailabilityChartComponent],
   templateUrl:'./twin.html', styleUrl:'./twin.css',
 })
 export class DigitalTwinPageComponent {
@@ -31,7 +32,6 @@ export class DigitalTwinPageComponent {
   private readonly reviews=inject(DtReviewService);
   private readonly params=toSignal(inject(ActivatedRoute).queryParamMap,{requireSync:true});
   readonly pinned=computed(()=>this.params().getAll('run'));
-  readonly states=availability;
   readonly summary=new View(()=>this.picture.summary(),()=>'',true);
   readonly evidence=new View(()=>forkJoin({
     baselines:this.simulation.baselines(), runs:this.simulation.runs(),

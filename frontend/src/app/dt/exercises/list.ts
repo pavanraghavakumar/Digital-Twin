@@ -1,4 +1,6 @@
-import { IconComponent } from '../../shared/icon';
+import { IconComponent, type IconName } from '../../shared/icon';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import type { ConnectedPosition } from '@angular/cdk/overlay';
 import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { tap } from 'rxjs';
@@ -13,7 +15,7 @@ import { ProblemPanelComponent } from '../../shared/primitives';
 import { FeedControlComponent } from '../../shared/feed-control';
 import { DtExerciseService, Exercise, Management, Target, XtPipe, LabelPipe } from '../api';
 import { PackageImportDialogComponent } from './import-dialog';
-import { directoryEntry, domains, matches, searchTerms } from './catalogue';
+import { directoryEntry, domains, matches, searchTerms, type Domain } from './catalogue';
 import { overview } from './activity';
 import { ExercisePreview } from './preview';
 import { ExerciseGuide } from './guide';
@@ -23,7 +25,7 @@ type Row = Exercise | Management;
 
 @Component({
   selector:'app-exercises',
-  imports:[IconComponent, RouterLink, LoadStatusComponent, ProblemPanelComponent, XtPipe, LabelPipe, FeedControlComponent,
+  imports:[IconComponent, CdkMenu, CdkMenuItem, CdkMenuTrigger, RouterLink, LoadStatusComponent, ProblemPanelComponent, XtPipe, LabelPipe, FeedControlComponent,
     ExercisePreview, ExerciseGuide],
   templateUrl:'./list.html',
   styleUrl:'./list.css',
@@ -46,6 +48,10 @@ export class ExerciseListPageComponent implements OnInit {
   readonly focused = signal('');
   readonly canImport = computed(() => this.auth.allowed('dt.exercise.manage'));
   readonly domains = domains;
+  readonly domainIcons: Record<Domain,IconName> = {
+    land:'mountains', air:'plane', maritime:'waves', logistics:'vehicle',
+    emergency:'medical', 'multi-domain':'layers', other:'package',
+  };
   readonly filters = Object.entries(domains);
   readonly search = signal('');
   readonly domain = signal('');
@@ -60,6 +66,10 @@ export class ExerciseListPageComponent implements OnInit {
     const terms = searchTerms(this.search());
     return this.entries().filter(entry => matches(entry, terms, this.domain(), this.status()));
   });
+  readonly managementPosition:ConnectedPosition[] = [
+    {originX:'end',originY:'bottom',overlayX:'end',overlayY:'top',offsetY:6},
+    {originX:'end',originY:'top',overlayX:'end',overlayY:'bottom',offsetY:-6},
+  ];
 
   clearFilters() {
     this.search.set('');

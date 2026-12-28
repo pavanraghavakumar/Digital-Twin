@@ -39,6 +39,9 @@ summary > app-icon { color:var(--blue); }
 details[open] summary > app-icon { transform:rotate(90deg); }
 .bucket,.record > div { display:grid; gap:4px; }
 app-depth-bar { --bar-color:#0b6897; --bar-height:10px; }
+.bucket:has(app-depth-bar) { container-type:inline-size; }
+.share { display:block; font-size:12px; font-weight:500; }
+summary:is(:hover,:focus-visible),details[open] summary { --bar-track:#d1e2f5; }
 .record { display:grid; grid-template-columns:1fr 1.05fr 1.25fr auto; gap:12px 20px; align-items:start; }
 .record time { font-variant-numeric: tabular-nums; }
 .record button,.drill button { align-self:center; padding-inline:10px; border-color:var(--line); --icon-size:16px; }

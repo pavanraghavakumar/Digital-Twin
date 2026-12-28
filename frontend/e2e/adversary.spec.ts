@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openAssignedExercises } from './landing';
 import { captureScreen } from './screen-capture';
 
 test.skip(!!process.env['AIMI_BASE_URL'], 'Requires the local synthetic worker and disposable role accounts.');
@@ -13,6 +14,7 @@ async function open(page:Page,role:'planner'|'viewer'){
   await page.getByLabel('Username').fill('planning-'+role);
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   await click(page,'Sign in');
+  await openAssignedExercises(page);
   await page.getByRole('link',{name:'Open picture',exact:true}).click();
 }
 test('AI-01 • local queue, decision branch, sealed repeat and read-only replay',async({page,browser})=>{

@@ -49,10 +49,13 @@ function screen(assignments: Exercise[],permissions: string[]=[],management=fals
     fixture.detectChanges();
   }
   function expand(index=0){
-    const guide=cards()[index]!.querySelector('details')!;
-    guide.open=true;
-    guide.dispatchEvent(new Event('toggle'));
+    const card=cards()[index]!;
+    const guide=card.querySelector('dialog')!;
+    // jsdom has no native top layer. Real focus, dismissal and stacking run in Playwright.
+    guide.showModal=vi.fn(()=>{guide.open=true;});
+    card.querySelector<HTMLButtonElement>('.guide-link')!.click();
     fixture.detectChanges();
+    expect(guide.showModal).toHaveBeenCalledOnce();
     return guide;
   }
   return {host,fixture,directory,cards,fill,expand,session};
@@ -80,6 +83,15 @@ describe('authorised exercise catalogue',()=>{
       expect(profile(row).change).toBeUndefined();
       expect(matches(directoryEntry(row,undefined),['fog'],'','')).toBe(false);
     }
+  });
+
+  it('recognises both shipped North Hall packages and keeps replacement data separate',()=>{
+    const row = {code:'EX-NORTH-01',name:'North Hall readiness'};
+    for (const package_version of ['1.0.0','1.0.1']) {
+      expect(profile({...row,package_version})).toMatchObject({domain:'logistics',illustration:row.code});
+    }
+    expect(profile({...row,package_version:'1.0.2'}).illustration).toBe('other');
+    expect(profile({...row,name:'Custom',package_version:'1.0.0'}).illustration).toBe('other');
   });
 
   it('preserves the five original demo previews, scene entry points and distinct instructions',()=>{
@@ -138,7 +150,7 @@ describe('authorised exercise catalogue',()=>{
       expect(preview.querySelector('path')).not.toBeNull();
       expect(preview.querySelector('[href],image,script')).toBeNull();
       expect(card.textContent).toContain('Explore in 3D');
-      expect(card.querySelector('details a')).toBeNull();
+      expect(card.querySelector('dialog a')).toBeNull();
       const guide=expand(i);
       expect(guide.textContent).toContain(profile(row).change);
       for(const step of ['4×','+5 min','+10 min','60-minute','Monte Carlo','local AI','independent','Play in 3D']){

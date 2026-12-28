@@ -94,18 +94,8 @@
             <details><summary>{{$index===0?'Completion minutes':'Staff-minutes'}} · median {{stat.median ?? 'unavailable'}}</summary>
               @if(stat.count){
                 <p>5th–95th percentile {{stat.p05}}–{{stat.p95}} · minimum {{stat.minimum}} · maximum {{stat.maximum}}</p>
-                <div class="distribution">
-                  @for(bucket of stat.distribution;track $index){
-                    <div class="bucket">
-                      <span>{{bucket['value']}}</span>
-                      <div class="bucket-measure">
-                        <meter class="sr-only" [max]="stat.count" [value]="bucket['count']" [attr.aria-label]="'Count at '+bucket['value']"></meter>
-                        <app-depth-bar [value]="bucket['count']" [max]="stat.count"/>
-                      </div>
-                      <span>{{bucket['count']}}</span>
-                    </div>
-                  }
-                </div>
+                <app-distribution [label]="o.name+($index===0?' completion minutes':' staff-minutes')"
+                  [unit]="$index===0?'min':'staff-min'" [values]="stat.distribution" [total]="stat.count"/>
               }@else{<p>No measured values.</p>}
             </details>
           }

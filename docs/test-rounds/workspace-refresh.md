@@ -41,7 +41,7 @@ The management and audit totals describe the retrieved page before local filteri
 | Profile and access unavailable | Open the profile by keyboard. Check assigned exercise count, session details and sign out. An unassigned account receives the access message without links to protected data. |
 | Navigation | Check the expanded sidebar, icon rail and phone drawer. The active link stays visible as the list scrolls. The account actions stay below the scrollable links. Escape returns focus to the menu trigger. |
 | Dashboard | Read All exercises, Open exercises, Running feeds and Needs review. These are totals across assignments. They do not receive keyboard focus or change the list. Use the separate status and domain selectors, chart legend and search field. Clear the filters to return to the full list. |
-| Exercises | Search by name, code or objective. Narrow by domain and status. Check the single assignment layout and the ten-exercise directory. Open How to run or an available workspace link. |
+| Exercises | Search by name, code or objective. Narrow by domain and status. Check the single assignment layout and the ten-exercise directory. Open How to run, scroll inside the panel and press Escape. Check that focus returns to the original card and the grid stays in place. Open Manage on an authorised account and verify cancellation before trying a workspace link. |
 | Digital twin | Check exercise generation, report totals, available baselines, projected results and the approved decision. An account with read access alone cannot launch a write. |
 | Site picture | Read the availability totals. Narrow results applies another condition to the current set. Change the Availability field and choose Apply to replace a condition. Clear removes filters. Review evidence, prepared updates, area changes and the feed controls. |
 | Live records and Report conflicts | Check source history, incoming updates, reconciliation, replay by receipt and unresolved report search. Empty lists explain what can be changed. |
@@ -66,10 +66,10 @@ Charts always show a 3D projection. Read the front face or top ring against the 
 
 | Graph | Reading the display |
 | --- | --- |
-| Dashboard | The top of the ring divides all assignments by domain. The legend gives exact counts and filters the activity list. Report quality uses open exercises as the denominator. Unknown counts stay unknown. |
-| Digital twin | The sections of the bar show mutually exclusive availability states. Stale and unreported are separate freshness indicators. |
-| System overview | Select Chart. Read the front face against the staff-minute axis. A zero remains at the origin. Use Table to check missing entries and the basis of each example. |
-| Scenario analysis | Read the evaluated case count and interval next to each frequency. Expand completion or effort statistics to see the distribution. Bin counts use the number of observations for that statistic. |
+| Dashboard | Point to a ring segment to see its share of all assignments. Click a segment or legend entry to filter the list. Rotate, tilt and reset the chart without filtering. Report quality uses open exercises as the denominator. Unknown counts stay unknown. |
+| Digital twin | Select a section of the availability bar or use the arrow keys to read counts and shares, including zero counts. Stale and unreported are separate freshness indicators. |
+| System overview | Select Chart. Point to a staff-minute bar, tap it or use the record numbers to inspect the value and basis. A zero remains selectable at the origin. Use Table to check missing entries. |
+| Scenario analysis | Expand completion or effort statistics. Select a column or use the arrow keys to read its count and percentage. Page through long distributions. Bin counts use the observations for that statistic. |
 | Activity trends | Choose UTC day or action. A bar measures the share of events in the current page. Open its row to inspect individual events. |
 
 ## Visual checks
@@ -78,9 +78,25 @@ The app uses the locally installed IBM Plex Sans face for headings, data, contro
 
 The responsive checks cover 1920×1080, 1536×864, 1366×768, 1280×720, 1024×768, 768×1024, 1024×576, 853×480, 640×360 and 360×800. The three short desktop viewports approximate zoom by changing the CSS viewport. Browser-native zoom is a separate check.
 
-## Current verification · 3D charts
+## Dashboard and exercise guides
 
-The served entry file has SHA-256 `5c555b754d57aa3708e2f07a707fc01b070d3697dc933675486ec3929a22293e`. The build uses the API and worker sources from `381c3be`. The checks used temporary stores and authorized sessions. The local service check visited existing accounts and signed out without editing exercises.
+After any required password update, planners, decision owners, reviewers and viewers start on the [Dashboard](screens/workspace/dashboard-domains-1440.png). The brand returns them there. Choose **View exercises** to open the directory. The administrator and auditor keep their respective Users and Audit history destinations. Stale exercise links still return to the directory for a fresh selection.
+
+**How to run** opens a [side panel](screens/workspace/exercise-directions-1440.png). On [small screens](screens/workspace/assignment-guide-390.png) the panel uses the available width. The steps scroll independently. Each step opens the exercise and generation shown in the guide. The **Manage** menu appears only for an authorised manager of an open exercise. Choosing **Close** still requires confirmation.
+
+### Local verification on 28 December 2026
+
+- Production build, lint and Angular type checks passed. All 420 frontend tests passed in 58 files.
+- Chrome passed 53 checks across access, dashboard, North Hall, record map, role pages, shell and workspace layout. The guide and menu checks compared every card’s position and size at widths of 1440, 390 and 320 pixels. The focused rerun checked the last instruction, footer actions, package replacement cancellation, keyboard focus and exercise reset. All three repeat checks passed. A Windows connection reset logged during the first exercise reset did not recur on the repeat.
+- Chrome checked all ten guided exercises, their scoped links, stable card geometry, keyboard access, reflow and 3D scene selection. The Ridge Pass workflow also covered paired trials, recommendations, saved playback, approval and review.
+- A separate check on the running local service verified the selected navigation item for all six demo roles, the 12 assignments for each exercise role, and sign-out. It made no changes to exercise records.
+- The local runtime check matched 146 assets and 120 API routes. The database reported `v24_analysis`, with the worker and feed running. The entry file SHA-256 was `ad40ad7c9fa09b23d28722c4a157d2767c5bbaece027e50ea29c10ce3ef0c82d`.
+
+These checks cover the local build. Independent acceptance, latency, throughput, security and model validation retain their existing gates.
+
+## Earlier verification · 3D charts at `0af7c0f`
+
+The entry file for that run had SHA-256 `5c555b754d57aa3708e2f07a707fc01b070d3697dc933675486ec3929a22293e`. The build used the API and worker sources from `381c3be`. The checks used temporary stores and authorized sessions. The local service check visited existing accounts and signed out without editing exercises.
 
 | Check | Result |
 | --- | --- |

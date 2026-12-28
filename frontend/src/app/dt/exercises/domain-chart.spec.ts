@@ -25,4 +25,20 @@ describe('projected domain ring',()=>{
     }
     expect(end).toBeCloseTo(2*Math.PI,12);
   });
+  it('reprojects rotated sectors across the seam and keeps the same quantitative shares at any tilt',()=>{
+    const data=groups(1,2,5);
+    expect(domainSlices(data,-30)).toEqual(domainSlices(data,330));
+    expect(domainSlices(data,360)).toEqual(domainSlices(data));
+    for(const degrees of [0,90,140,270,345]){
+      const low=domainSlices(data,degrees,38),high=domainSlices(data,degrees,58);
+      for(const [i,slice] of low.entries()){
+        expect(slice.face).not.toBe(high[i]!.face);
+        expect(slice.edge).not.toBe(high[i]!.edge);
+        expect((slice.end-slice.start)/(Math.PI*2)).toBeCloseTo(data[i]!.count/8,12);
+        expect(slice.start).toBe(high[i]!.start);
+        expect(slice.end).toBe(high[i]!.end);
+        expect(slice.edge).not.toMatch(/NaN|Infinity|undefined|^$/);
+      }
+    }
+  });
 });

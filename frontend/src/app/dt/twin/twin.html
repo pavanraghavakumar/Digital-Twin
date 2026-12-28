@@ -39,18 +39,7 @@
             <span [class.gap]="s.freshness['unreported']">{{s.freshness['unreported']}} unreported</span>
           </div>
           @if(s.total){
-            <div class="availability-band" aria-hidden="true">
-              @for(state of states;track state[0]){
-                <span [attr.data-state]="state[0]" [style.flex-grow]="s.counts[state[0]]"></span>
-              }
-            </div>
-            <ul class="counts" aria-label="Availability breakdown">
-              @for(state of states;track state[0]){
-                <li [attr.data-state]="state[0]">
-                  <strong>{{s.counts[state[0]]}}</strong> {{state[1]}}
-                </li>
-              }
-            </ul>
+            <app-availability-chart [summary]="s"/>
           } @else {
             <p class="muted">No site records have been reported for this exercise.</p>
           }

@@ -1,0 +1,54 @@
+@if(chart();as plot){
+  <figure [attr.aria-label]="label()">
+    <figcaption>
+      <strong>Cases by observed value</strong>
+      <span>{{unit()}}</span>
+    </figcaption>
+    <div class="plot">
+      <svg aria-hidden="true" focusable="false" [attr.viewBox]="'0 0 '+width()+' 148'" preserveAspectRatio="none">
+        <polygon class="floor" [attr.points]="plot.floor"/>
+        @for(tick of plot.ticks;track tick.count){
+          <path class="guide" [attr.d]="tick.path"/>
+          <text class="tick" [attr.x]="plot.left-5" [attr.y]="tick.line+4">{{tick.count}}</text>
+        }
+        @for(column of plot.columns;track column.value){
+          <g class="column" [class.current]="column.index===selected()">
+            <polygon class="side" [attr.points]="column.side"/>
+            <polygon class="front" [attr.points]="column.front"/>
+            <polygon class="upper" [attr.points]="column.upper"/>
+            <text class="count" [attr.x]="column.centre" [attr.y]="column.labelY">{{column.count}}</text>
+          </g>
+        }
+      </svg>
+      <div class="targets" role="group" [attr.aria-label]="label()+' values'" [style.margin-left.px]="plot.left">
+        @for(column of plot.columns;track column.value){
+          <button #target class="inspect" type="button"
+            [attr.aria-label]="column.value+' '+unit()+', '+column.count+' of '+total()+' cases'"
+            [attr.aria-pressed]="column.index===selected()" [tabIndex]="column.index===selected() ? 0 : -1"
+            (pointerenter)="$event.pointerType==='mouse' && inspect(column.index)"
+            (click)="inspect(column.index)" (keydown)="move($event,column.index)">
+            <span>{{column.value}}</span>
+          </button>
+        }
+      </div>
+    </div>
+    <div class="bucket" aria-live="polite" aria-atomic="true">
+      <strong>{{plot.selected.value}} {{unit()}}</strong>
+      <span>{{plot.selected.count}} of {{total()}} cases · {{plot.selected.count/total() | percent:'1.0-2'}}</span>
+      <meter class="sr-only" [max]="total()" [value]="plot.selected.count" [attr.aria-label]="'Count at '+plot.selected.value"></meter>
+      <app-depth-bar [value]="plot.selected.count" [max]="total()"/>
+    </div>
+    @if(values().length>plot.size){
+      <div class="window">
+        <button type="button" class="quiet" [disabled]="!plot.start"
+          (click)="selectAndFocus(plot.start-plot.size)">Previous</button>
+        <span>{{plot.start+1}}–{{plot.end}} of {{values().length}}</span>
+        <button type="button" class="quiet" [disabled]="plot.end===values().length"
+          (click)="selectAndFocus(plot.end)">Next</button>
+      </div>
+    }
+    @if(values().length>1){<p>Choose a column or use ← and → to inspect a value.</p>}
+  </figure>
+} @else if(width()>0){
+  <p role="status">Distribution unavailable. The reported values and case total could not be verified.</p>
+}

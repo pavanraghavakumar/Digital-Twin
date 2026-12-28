@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { randomBytes } from 'node:crypto';
 import { captureScreen } from './screen-capture';
+import { openAssignedExercises } from './landing';
 
 // Only the bundled, isolated webServer receives these temporary accounts.
 // Traces and screenshots must never capture authentication request bodies.
@@ -27,6 +28,19 @@ async function login(page:Page, name:string, title:string) {
   await expect(page.getByRole('button',{name:/Profile menu for/})).toBeVisible();
   await expect(page.locator('.topbar app-synthetic-banner')).toHaveCount(0);
   await expect(page.locator('.page > footer')).toHaveCount(0);
+}
+
+async function loginToExercises(page:Page, name:string) {
+  await login(page,name,'Dashboard');
+  await expect(link(page,'Dashboard')).toHaveAttribute('aria-current','page');
+  await expect(link(page,'Dashboard')).toHaveClass(/\bselected\b/);
+  await expect(page.locator('nav.areas a[aria-current]')).toHaveCount(1);
+  await openAssignedExercises(page);
+  await expect(heading(page,'Exercises')).toBeVisible();
+  await expect(link(page,'Exercises')).toHaveAttribute('aria-current','page');
+  await expect(link(page,'Exercises')).toHaveClass(/\bselected\b/);
+  await expect(link(page,'Dashboard')).not.toHaveClass(/\bselected\b/);
+  await expect(link(page,'Dashboard')).not.toHaveAttribute('aria-current','page');
 }
 
 async function narrow(page:Page) {
@@ -103,7 +117,7 @@ test('sidebar, mobile drawer and local directory filters keep account actions ac
 });
 
 test('profile menu supports keyboard, outside dismissal and mobile sign out', async ({page}) => {
-  await login(page,'planner-a','Exercises');
+  await loginToExercises(page,'planner-a');
   const trigger=page.getByRole('button',{name:/Profile menu for Test planner-a/});
   const panel=page.locator('.account-panel');
   const signOut=page.getByRole('menuitem',{name:'Sign out'});
@@ -140,7 +154,7 @@ test('profile menu supports keyboard, outside dismissal and mobile sign out', as
 
 test('exercise selection stays on Exercises and each sidebar page opens its own content', async ({page}) => {
   test.setTimeout(150_000);
-  await login(page,'planner-a','Exercises');
+  await loginToExercises(page,'planner-a');
   const nav=page.locator('nav.areas');
   const title=page.locator('.workspace-title');
   const scoped=nav.locator('a[href^="/dt/exercises/"]');
@@ -233,7 +247,7 @@ test('exercise selection stays on Exercises and each sidebar page opens its own 
 
 test('digital twin uses the selected exercise, scoped records and read-only permissions',async({page})=>{
   test.setTimeout(100_000);
-  await login(page,'planner-a','Exercises');
+  await loginToExercises(page,'planner-a');
   const twin=page.locator('app-digital-twin');
   const rows=page.locator('.exercise-row');
   await rows.filter({hasText:'EX-NORTH-01'}).getByRole('link',{name:'Open digital twin'}).click();
@@ -247,6 +261,15 @@ test('digital twin uses the selected exercise, scoped records and read-only perm
   const available=twin.locator('.availability-band span[data-state=known_available]');
   await expect(available).toHaveCSS('flex-grow','7');
   expect(await available.evaluate(el=>['::before','::after'].every(face=>getComputedStyle(el,face).transform!=='none'))).toBe(true);
+  const availability = twin.getByRole('listbox',{name:'Availability by record'});
+  const reading = twin.locator('app-availability-chart output');
+  await availability.press('Home');
+  await expect(reading).toContainText('7 of 10 · 70%');
+  await availability.press('ArrowRight');
+  await expect(reading).toContainText('0 of 10 · 0%');
+  await availability.getByRole('option',{name:/^Unavailable/}).click();
+  await expect(reading).toContainText('2 of 10 · 20%');
+  await expect(breakdown.getByRole('listitem')).toHaveText(['7 Available','0 Limited','2 Unavailable','1 Unknown']);
   await expect(twin).toContainText('No saved baseline yet');
   await expect(twin.getByRole('link',{name:'Prepare a baseline'})).toBeVisible();
   await expect(twin.locator('app-playback-launcher')).toHaveCount(0);
@@ -275,7 +298,7 @@ test('digital twin uses the selected exercise, scoped records and read-only perm
 });
 
 test('a connection failure outside Site picture still offers recovery without the exercise panel',async({page})=>{
-  await login(page,'north-planner','Exercises');
+  await loginToExercises(page,'north-planner');
   let offline=true;
   await page.route('**/stream?*',route=>offline ? route.abort('failed') : route.continue());
   const nav=page.locator('nav.areas');
@@ -448,7 +471,7 @@ for (const [username,role,label] of [
   test(username + ' has only its allowed assignments and no administrative data', async ({page}) => {
     const calls: string[] = [];
     page.on('request',req => {if (req.url().includes('/api/v1/admin/')) calls.push(req.url());});
-    await login(page,username,'Exercises');
+    await loginToExercises(page,username);
     await expectAssignment(page,role,label);
     await expect.poll(()=>page.locator('nav.areas a').evaluateAll(links=>
       new Set(links.map(a=>a.getAttribute('href'))).size)).toBeGreaterThanOrEqual(10);
@@ -559,6 +582,7 @@ test('grant and revoke affect live sessions and produce searchable immutable evi
   await recipient.reload();
   await expect(heading(recipient,'Sign in')).toBeVisible();
   await enter(recipient,'recipient');
+  await openAssignedExercises(recipient);
   await expectAssignment(recipient,'DT_PLANNER','Planner');
   await revoke.click();
   await button(page,'Revoke role').click();

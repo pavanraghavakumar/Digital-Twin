@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openAssignedExercises } from './landing';
 import { AxeBuilder } from '@axe-core/playwright';
 import { captureScreen } from './screen-capture';
 
@@ -13,9 +14,8 @@ test('a shared record position can be inspected, reframed and filtered without i
   await page.getByLabel('Username').fill('north-planner');
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
-  await expect(page).not.toHaveURL(/\/login/);
-  const picture=page.getByRole('link',{name:'Open picture',exact:true});
-  if(await picture.count())await picture.first().click();
+  await openAssignedExercises(page);
+  await page.getByRole('link',{name:'Open picture',exact:true}).click();
   await page.locator('nav.areas a[href*="/geography"]').first().click();
   const area=page.locator('app-geography');
   await area.locator('.areas button').filter({hasText:'Coordination desk'}).click();

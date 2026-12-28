@@ -34,7 +34,7 @@ it('uses a pre-login challenge then the new session for every write including lo
   const login = server.expectOne('/api/v1/auth/login');
   expect(login.request.headers.get('X-CSRF-Token')).toBe('challenge');
   login.flush(identity());
-  expect(auth.landing()).toBe('/dt/exercises');
+  expect(auth.landing()).toBe('/dt/dashboard');
   expect(auth.allowed('dt.exercise.manage')).toBe(false);
   expect(auth.store.select('B','b')).toBe(true);
   expect(auth.store.scope()?.permissions).toEqual(['dt.exercise.read']);
@@ -113,10 +113,10 @@ describe('role-specific authentication lifetime', () => {
   const paths = [
     ['PLATFORM_ADMIN','core.user.manage','/admin/users'],
     ['SECURITY_AUDITOR','core.audit.read','/admin/audit'],
-    ['DT_PLANNER','dt.exercise.read','/dt/exercises'],
-    ['DT_REVIEWER','dt.exercise.read','/dt/exercises'],
-    ['DT_DECISION_OWNER','dt.exercise.read','/dt/exercises'],
-    ['DT_VIEWER','dt.exercise.read','/dt/exercises'],
+    ['DT_PLANNER','dt.exercise.read','/dt/dashboard'],
+    ['DT_REVIEWER','dt.exercise.read','/dt/dashboard'],
+    ['DT_DECISION_OWNER','dt.exercise.read','/dt/dashboard'],
+    ['DT_VIEWER','dt.exercise.read','/dt/dashboard'],
   ] as const;
 
   for (const [role,permission,path] of paths) {

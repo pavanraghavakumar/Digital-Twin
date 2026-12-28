@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openAssignedExercises } from './landing';
 import { captureScreen } from './screen-capture';
 
 test.skip(!!process.env['AIMI_BASE_URL'], 'Only use the local disposable yard and test accounts.');
@@ -9,6 +10,7 @@ async function yard(page:Page,account='yard-viewer',count=53) {
   await page.getByLabel('Username').fill(account);
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']??'');
   await button(page,'Sign in').click();
+  await openAssignedExercises(page);
   const yardRow=page.locator('.exercise-row').filter({hasText:'EX-YARD-01'});
   await expect(yardRow).toBeVisible();
   await yardRow.getByRole('link',{name:'Training areas',exact:true}).click();

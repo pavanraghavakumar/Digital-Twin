@@ -17,14 +17,14 @@ type Brief = {
   domain: Domain;
   objective: string;
   change?: string;
-  version?: string;
+  versions?: readonly string[];
 };
 
 // These describe the supplied fictional scenarios. They are never used to
 // derive a result, a live status, an entitlement or a link destination.
 const briefs = {
   'EX-NORTH-01': {
-    name: 'North Hall readiness', domain: 'logistics', version: '1.0.1',
+    name: 'North Hall readiness', domain: 'logistics', versions: ['1.0.0','1.0.1'],
     objective: 'Resolve conflicting site reports and compare readiness plans for North Hall.',
   },
   'EX-YARD-01': {
@@ -109,7 +109,7 @@ export function profile(row: Pick<DirectoryRow, 'code'|'name'|'package_version'>
   if (Object.hasOwn(briefs, row.code)) {
     const code = row.code as keyof typeof briefs;
     const brief: Brief = briefs[code];
-    if (row.name === brief.name && row.package_version === (brief.version ?? '1.0.0')) {
+    if (row.name === brief.name && (brief.versions ?? ['1.0.0']).includes(row.package_version)) {
       return {illustration: code, domain: brief.domain, objective: brief.objective, change: brief.change};
     }
   }

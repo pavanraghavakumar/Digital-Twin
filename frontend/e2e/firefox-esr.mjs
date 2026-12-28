@@ -194,6 +194,19 @@ try {
     console.log('PASS Firefox ESR 200% zoom, keyboard sign-in, role visibility, users, settings, audit detail and sign-out.');
     if (plannerPassword) {
       await signIn('demo-planner', plannerPassword);
+      await waitFor("location.pathname === '/dt/dashboard' && document.querySelector('app-exercise-dashboard')");
+      const current = "document.querySelector('nav.areas a.selected[aria-current=page]')";
+      await waitFor(current + "?.getAttribute('href') === '/dt/dashboard'");
+      assert.equal(await run("return document.querySelectorAll('nav.areas a[aria-current=page]').length"), 1);
+      const directory = "document.querySelector('app-exercise-dashboard a[href=\"/dt/exercises\"]')";
+      await waitFor(directory + "?.textContent.trim() === 'View exercises'");
+      await checkLayout();
+      await run(directory + '.focus()');
+      assert(await run('return document.activeElement === ' + directory), 'View exercises did not receive focus');
+      await press('\uE007');
+      await waitFor("location.pathname === '/dt/exercises' && document.querySelector('app-exercises')");
+      await waitFor(current + "?.getAttribute('href') === '/dt/exercises'");
+      console.log('PASS Firefox ESR dashboard landing and keyboard navigation to Exercises at 200% zoom.');
       const open = async (code, label) => {
         await waitFor("document.querySelectorAll('.exercise-row').length >= 2");
         await checkLayout();

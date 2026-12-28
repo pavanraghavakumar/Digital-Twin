@@ -1,10 +1,23 @@
 @let exercise = row();
 @let brief = profile();
-<details #guide (toggle)="expanded.set(guide.open)">
-  <summary>{{exercise.status === 'open' ? 'How to run' : 'Package details'}}</summary>
-  @if(expanded()){
-    @let scope = {generation:exercise.generation};
-    <div class="instructions">
+@let label = exercise.status==='open' ? 'How to run' : 'Package details';
+<button type="button" class="guide-link" aria-haspopup="dialog" (click)="show(panel)">
+  <app-icon name="book"/>{{label}}<app-icon name="right"/>
+</button>
+<dialog #panel class="guide-panel" [class.reserve-scrollbar]="reserveScrollbar()" [attr.aria-label]="label+' · '+exercise.name"
+  (click)="$event.target===panel && panel.close()" (close)="expanded.set(false)">
+  <div class="sheet">
+    <header>
+      <div class="kicker"><app-icon name="book"/>{{label}} <span>{{exercise.code}}</span></div>
+      <button class="dismiss" type="button" aria-label="Close guide" (click)="panel.close()" autofocus>
+        <app-icon name="close"/>
+      </button>
+      <h2>{{exercise.name}}</h2>
+      <p>{{brief.objective}}</p>
+    </header>
+    @if(expanded()){
+      @let scope = {generation:exercise.generation};
+      <div class="instructions" tabindex="0" role="region" [attr.aria-label]="exercise.name+' instructions'">
       @if(exercise.status !== 'open'){
         <p>This exercise is closed. A manager can reopen it with its saved evidence and paused feed.</p>
       } @else if (brief.illustration === 'EX-LANTERN-01'){
@@ -13,54 +26,65 @@
         <p>Choose Training areas. Select a model or find its record in Linked items. Use the scene guide for camera controls and playback where a timeline is available.</p>
       } @else {
         @if(brief.change){
-          <p><strong>Watch for this change</strong><br>{{brief.change}} Check the site picture as the feed advances.</p>
+          <section class="watch"><app-icon name="alertCircle"/>
+            <div><strong>Watch for this change</strong>
+              <p>{{brief.change}} Check the site picture as the feed advances.</p>
+            </div>
+          </section>
         }
         <ol>
           <li><a [routerLink]="['/dt/exercises',exercise.id,'picture']"
             [queryParams]="brief.change && canFeed() ? {generation:exercise.generation,controls:'open'} : scope">Site picture</a>
             @if(brief.change && canFeed()){
-              · For a fresh exercise, set the speed to 4×, keep pause points on and choose Start. At the first pause (+5 min), inspect the changed reports.
-            } @else { · Check the latest reports and note any disputed inputs before planning. }
+              For a fresh exercise, set the speed to 4×, keep pause points on and choose Start. At the first pause (+5 min), inspect the changed reports.
+            } @else { Check the latest reports and note any disputed inputs before planning. }
           </li>
           <li><a [routerLink]="['/dt/exercises',exercise.id,'baselines']" [queryParams]="scope">Baselines</a>
             @if(canPlan()){
-              · Capture the current situation. @if(brief.change){Use the first pause (+5 min) for the guided exercise.}
-            } @else { · Review the planner’s saved evidence and assumptions. }
+              Capture the current situation. @if(brief.change){Use the first pause (+5 min) for the guided exercise.}
+            } @else { Review the planner’s saved evidence and assumptions. }
           </li>
           <li><a [routerLink]="['/dt/exercises',exercise.id,'options']" [queryParams]="scope">Plan options</a>
-            · Check the current plan and at least one alternative.
-            <a [routerLink]="['/dt/exercises',exercise.id,'runs']" [queryParams]="scope">Simulation runs</a>
+            Check the current plan and at least one alternative.</li>
+          <li><a [routerLink]="['/dt/exercises',exercise.id,'runs']" [queryParams]="scope">Simulation runs</a>
             @if(canRun()){
-              · Run a projection for each plan using the same baseline, objective and limits.
+              Run a projection for each plan using the same baseline, objective and limits.
               @if(brief.change){Use the 60-minute horizon.}
-            } @else { · Inspect completed projections for the same conditions. }
+            } @else { Inspect completed projections for the same conditions. }
             Open a completed result and select Play in 3D to review its timeline.</li>
           @if(exercise.code !== 'EX-LANTERN-01'){
             <li><a [routerLink]="['/dt/exercises',exercise.id,'analysis']" [queryParams]="scope">Scenario analysis</a>
               @if(canRun()){
-                · Select two options with the reference first. Create a named Monte Carlo set with a seed, sample count and range.
+                Select two options with the reference first. Create a named Monte Carlo set with a seed, sample count and range.
                 Run paired cases, then use the same set to request a local AI recommendation.
-              } @else { · Review available studies, uncertainty and the limits of any AI recommendation. }
+              } @else { Review available studies, uncertainty and the limits of any AI recommendation. }
               Recommendations never approve a plan.</li>
           }
           <li><a [routerLink]="['/dt/exercises',exercise.id,'comparisons']" [queryParams]="scope">Compare results</a>
             @if(canDecide()){
-              · Open the saved comparison and check the assumptions. As the independent decision owner, select a plan, record your reasons and confirm the decision.
-            } @else if (canRun()) { · Compare and save both projections. An independent decision owner reviews the evidence and approves a plan. }
-            @else { · Review matching results. An independent decision owner records the choice. }
+              Open the saved comparison and check the assumptions. As the independent decision owner, select a plan, record your reasons and confirm the decision.
+            } @else if (canRun()) { Compare and save both projections. An independent decision owner reviews the evidence and approves a plan. }
+            @else { Review matching results. An independent decision owner records the choice. }
             See <a [routerLink]="['/dt/exercises',exercise.id,'decisions']" [queryParams]="scope">Decisions</a> for the approval evidence.</li>
           @if(brief.change && canFeed()){
             <li><a [routerLink]="['/dt/exercises',exercise.id,'picture']" [queryParams]="{generation:exercise.generation,controls:'open'}">Feed controls</a>
-              · After approval, choose Start again to begin execution. At the second pause (+10 min), apply the prepared update to record the observed outcomes.</li>
+              After approval, choose Start again to begin execution. At the second pause (+10 min), apply the prepared update to record the observed outcomes.</li>
           }
           <li><a [routerLink]="['/dt/exercises',exercise.id,'review']" [queryParams]="scope">Decision review</a>
-            · Select the decision and execution to compare recorded progress with the projection.</li>
+            Select the decision and execution to compare recorded progress with the projection.</li>
         </ol>
       }
       <div class="package">
         <span>Package {{exercise.package_version}}</span>
         <span class="generation">Generation {{exercise.generation}}</span>
       </div>
-    </div>
-  }
-</details>
+      </div>
+      <footer>
+        <button class="quiet" type="button" (click)="panel.close()">Back to exercises</button>
+        @if(exercise.status==='open'){
+          <a class="cta" [routerLink]="['/dt/exercises',exercise.id,'twin']" [queryParams]="scope">Open digital twin<app-icon name="arrow"/></a>
+        }
+      </footer>
+    }
+  </div>
+</dialog>

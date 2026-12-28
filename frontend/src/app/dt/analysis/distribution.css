@@ -1,0 +1,40 @@
+:host { display:block; min-width:0; min-height:1px; margin-top:12px; font-variant-numeric:tabular-nums; }
+figure, p { margin:0; }
+figcaption, .bucket, .window {
+  display:flex; align-items:center; justify-content:space-between; gap:4px 10px; flex-wrap:wrap;
+}
+figcaption, .window, p { color:var(--muted); font-size:13px; line-height:1.45; }
+figcaption strong { color:var(--ink); font-size:14px; }
+.plot { position:relative; margin:6px 0 12px; }
+svg { display:block; width:100%; height:148px; position:absolute; stroke:none; pointer-events:none; }
+.floor { fill:#e4ecf5; }
+.guide { fill:none; stroke:#bdcfe0; stroke-width:1; stroke-dasharray:3 4; }
+.tick { fill:var(--muted); font-size:12px; text-anchor:end; }
+.count { fill:var(--ink); font-size:13px; font-weight:650; text-anchor:middle; }
+.front { fill:#226caa; }
+.upper { fill:#77b9e7; }
+.side { fill:#114476; }
+.current .front { fill:#097b72; }
+.current .side { fill:#064d51; }
+.current .upper { fill:#54c9b7; }
+.targets { display:flex; margin-right:5px; position:relative; }
+button.inspect, button.inspect:enabled:hover {
+  position:relative; flex:1 1 0; min-width:0; align-items:flex-start; padding:148px 0 0;
+  border:none; color:var(--muted); background:transparent; border-radius:5px; font-size:13px;
+}
+.inspect span { padding:1px 4px; border-radius:5px; line-height:1.5; }
+.inspect[aria-pressed=true] span { color:white; background:#04685f; }
+.inspect:focus-visible { outline-offset:-1px; }
+.bucket { position:relative; padding:10px 12px; border-radius:9px; background:#eef7f8; color:#124851; font-size:14px; }
+.bucket strong { font-size:15px; }
+.bucket app-depth-bar { flex:0 0 100%; --bar-color:#08766d; --bar-height:7px; margin-top:3px; }
+.window { margin-top:6px; }
+.window button { padding:6px 8px; }
+p { margin-top:8px; }
+@media (forced-colors:active) {
+  .floor { fill:Canvas; }
+  .guide { stroke:GrayText; }
+  .column polygon { fill:CanvasText; stroke:Canvas; stroke-width:1px; }
+  .current polygon { fill:Highlight; }
+  .inspect[aria-pressed=true] span { outline:2px solid Highlight; }
+}

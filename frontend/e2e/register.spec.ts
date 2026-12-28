@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { openAssignedExercises } from './landing';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -12,6 +13,7 @@ async function login(page:Page,user:string){
   await page.getByLabel('Username').fill(user);
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   await page.getByRole('button',{name:'Sign in',exact:true}).press('Enter');
+  await openAssignedExercises(page);
 }
 
 test('six local profile layers keep matched, corrected and unresolved evidence across keyboard toggles and disconnection',async({browser})=>{

@@ -1,4 +1,5 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { PercentPipe } from '@angular/common';
 import { DomainChartComponent } from './domain-chart';
 import { DepthBarComponent } from '../../shared/depth-bar';
 import { FormsModule } from '@angular/forms';
@@ -18,7 +19,7 @@ const colors:Record<Domain,string> = {
 
 @Component({
   selector:'app-exercise-dashboard',
-  imports:[DomainChartComponent, DepthBarComponent, FormsModule, RouterLink, IconComponent, XtPipe, LoadStatusComponent, ExercisePreview],
+  imports:[DomainChartComponent, DepthBarComponent, FormsModule, RouterLink, IconComponent, XtPipe, LoadStatusComponent, ExercisePreview, PercentPipe],
   templateUrl:'./dashboard.html', styleUrl:'./dashboard.css',
 })
 export class ExerciseDashboardComponent {
@@ -31,6 +32,8 @@ export class ExerciseDashboardComponent {
   readonly filterLabels = {all:'All exercises', open:'Open exercises', running:'Running feeds', review:'Needs review'};
   readonly filter = signal<ActivityFilter>('all');
   readonly domain = signal('');
+  readonly inspecting = signal('');
+  readonly inspected = computed(() => this.summary().groups.find(g=>g.id===(this.inspecting() || this.domain())));
   readonly query = signal('');
   readonly order = signal<ActivityOrder>('priority');
   readonly filtered = computed(() => this.filter()!=='all' || !!this.domain() || !!this.query().trim());

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openAssignedExercises } from './landing';
 import { captureScreen } from './screen-capture';
 import { AxeBuilder } from '@axe-core/playwright';
 
@@ -13,6 +14,7 @@ async function enter(page:Page,role:'planner'|'viewer'){
   await field(page,'Username').fill('planning-'+role);
   await field(page,'Password').fill(process.env['AIMI_E2E_SECRET']!);
   await button(page,'Sign in').click();
+  await openAssignedExercises(page);
   await page.getByRole('link',{name:'Open picture',exact:true}).click();
   await page.getByRole('link',{name:'Live information',exact:true}).click();
   await expect(page.locator('.info-stream')).toHaveAttribute('data-live','true');

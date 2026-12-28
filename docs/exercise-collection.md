@@ -1,6 +1,12 @@
 # Ten guided exercises
 
-Use [Exercises](http://127.0.0.1:8765/dt/exercises) after signing in to the [local demo](http://127.0.0.1:8765/login). Search by code, place in the exercise name, objective, domain or role. Domain and status combine with the search. **Clear filters** restores all authorised rows. The selected card has a check mark. Each built-in card shows a local reference photo. A generic landscape is used for unfamiliar packages or a missing photo. A drawing remains available if neither image loads. **How to run** gives steps for the current role. **Open digital twin** opens the workspace, **Open picture** shows evidence and **Explore in 3D** opens the map.
+Sign in to the [local demo](http://127.0.0.1:8765/login) as a planner, decision owner, reviewer or viewer. You start on **Dashboard**. Choose **View exercises** or [Exercises](http://127.0.0.1:8765/dt/exercises) in the sidebar. Search by code, name, objective, domain or role. Domain and status combine with the search. **Clear filters** restores all authorised rows.
+
+The selected card has a check mark. Each built-in card shows a local reference photo. A generic landscape is used for unfamiliar packages or a missing photo. A drawing remains available if neither image loads.
+
+- Choose **How to run** to read the instructions for your role in a side panel. On a phone, the guide fills the screen. Scroll through the steps and select a link to start that step for this exercise. Use **Back to exercises**, the close button or Escape to return to the same card. The other cards stay in place.
+- **Open digital twin** opens the workspace, **Open picture** shows evidence and **Explore in 3D** opens the map.
+- If you manage the exercise, **Manage** opens a small menu with **Replace package** and **Close**. Escape dismisses the menu. Closed exercises have **Package details** and, for managers, **Reopen**.
 
 The ten scenarios are synthetic civilian exercises. Data, decision history, trial inputs and runs stay scoped to the selected exercise and its current generation. The photos show similar real settings. They provide visual context only. The exercise data, 3D terrain and local models describe fictional scenarios. See **Photo credits** below the cards for the [authors, sources and licences](../frontend/public/exercise-photos/credits.txt). The exercises use no sensor, network map, hardware device or military protocol.
 
@@ -9,6 +15,7 @@ The ten scenarios are synthetic civilian exercises. Data, decision history, tria
 Open [Dashboard](http://127.0.0.1:8765/dt/dashboard) from the sidebar. The time beside **Last verified** is the last successful directory check in UTC. Use **Refresh** to check again. The exercise times in the list belong to the individual scenarios and can differ from that time.
 
 - **Find an exercise.** Search for a name, code, domain or objective. Try `lift clinic`. The search uses the same catalogue as **Exercises**. Custom or replaced exercises keep their own details.
+- **Inspect a domain.** Point to a segment of the ring to read its count and share. Select a segment or its legend entry to filter. Drag the ring or use the rotation and tilt buttons to adjust the view. **Reset chart view** restores the angle and keeps your filters.
 - **Narrow the list.** Under **Exercise activity**, use **All statuses** to choose **Open exercises**, **Running feeds** or **Needs review**. Combine that choice with your search and a domain from the chart legend or dropdown. Choose **All statuses** to remove just the status filter, or **Clear filter** to reset all three. The four summary cards only display totals. The cards and the domain chart always cover all assignments.
 - **Decide what to check first.** **Priority** lists flagged exercises first, then other open exercises and finally closed ones. You can also sort by name or latest exercise time. New selections start at the first page.
 - **Read the report counts.** An open exercise needs review if it has a feed alert or a stale, missing or unverified record. The report card counts each affected exercise once and lists record and feed totals separately. A paused feed alone is normal. **No gaps** describes the reports, so a feed can still need attention. Unavailable totals appear as **Unknown**. Closed exercises are excluded from these checks.

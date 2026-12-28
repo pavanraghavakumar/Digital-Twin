@@ -2,6 +2,13 @@ import { Component, input } from '@angular/core';
 
 // Inline line icons keep the workspace self-contained, including when disconnected.
 const paths = {
+  mountains: 'M2 19 9 5l5 10 3-6 5 10H2ZM6.8 9.5 9 11l2.2-1.5',
+  plane: 'm3 17 2 2 2 2 1-4 4-4 6 8 2-2-4-10 4-4q2-2 0-3-1-1-3 1l-4 4L3 3 1 5l8 6-4 4-2 2Z',
+  waves: 'M2 6q2.5-3 5 0t5 0 5 0 5 0M2 12q2.5-3 5 0t5 0 5 0 5 0M2 18q2.5-3 5 0t5 0 5 0 5 0',
+  medical: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  rotate: 'M8 3 3 8l5 5M3 8h11a6 6 0 1 1 0 12H9',
+  tilt: 'm2 16 20-9-5 12L2 16ZM2 11 17 4',
   vehicle: 'M3 16H2V6h12v10H8M14 9h4l4 4v3h-1M14 16h2M6 14a2.5 2.5 0 1 1 0 5 2.5 2.5 0 1 1 0-5M18.5 14a2.5 2.5 0 1 1 0 5 2.5 2.5 0 1 1 0-5',
   building: 'M2 21h20M4 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17M15 9h5v12M8 7h.5M11 7h.5M8 11h.5M11 11h.5M8 15h.5M11 15h.5M9 21v-3h2v3',
   location: 'M20 10c0 5.4-8 12-8 12s-8-6.6-8-12a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
