@@ -4,6 +4,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { auditTime, skip } from 'rxjs';
 import { ExerciseMenu } from '../../core/exercise-menu';
 import { DtStreamService } from '../../core/stream';
+import { IconComponent } from '../../shared/icon';
 import { CombatComponent } from '../combat/combat';
 import { View, Workspace } from '../planning/state';
 import { PlaybackDialog } from '../run-playback/launcher';
@@ -16,7 +17,7 @@ import { BattlePlayerComponent } from './player';
 
 @Component({
   selector:'app-battle-hub',
-  imports:[CombatComponent,BattlePlayerComponent,RouterLink,XtPipe],
+  imports:[CombatComponent,BattlePlayerComponent,RouterLink,XtPipe,IconComponent],
   styleUrl:'./hub.css',
   template:`
     <section class="library" aria-labelledby="lib-heading">
@@ -24,10 +25,20 @@ import { BattlePlayerComponent } from './player';
         <div>
           <small>3D COMBAT &nbsp; / &nbsp; {{battles.length}} SCENARIOS</small>
           <h1 id="lib-heading">Battle library</h1>
+          <span class="mode">{{selected()?'Saved projection':practising()?'Fictional practice':'Select a source'}} · {{visible().length}} {{domain().toLowerCase()}} scenes</span>
         </div>
         <div class="filters" role="group" aria-label="Battle environment">
           @for (d of domains; track d) {
-            <button [attr.aria-pressed]="domain()===d" (click)="domain.set(d)">{{d}} <span>{{count(d)}}</span></button>
+            <button type="button" [attr.aria-pressed]="domain()===d" (click)="domain.set(d)">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                @switch(d){
+                  @case('Land'){<path d="M2 19 9 5l4 8 3-6 6 12H2ZM7 9l2 1 2-1M13 13l1.5 3"/>}
+                  @case('Sea'){<path d="M3 6q2-3 5 0t5 0 5 0 4 0M3 12q2-3 5 0t5 0 5 0 4 0M3 18q2-3 5 0t5 0 5 0 4 0"/>}
+                  @case('Air'){<path d="M10 9V5q2-6 4 0v4l8 5v2l-8-2v4l2 2v1l-4-1-4 1v-1l2-2v-4l-8 2v-2Z"/>}
+                }
+              </svg>
+              {{d}} <span>{{count(d)}}</span>
+            </button>
           }
         </div>
       </header>
@@ -64,6 +75,7 @@ import { BattlePlayerComponent } from './player';
               <a [routerLink]="ws.link('runs')" [queryParams]="ws.query">Simulation runs</a></p>
           }
           <button type="button" class="refresh" [disabled]="history.busy()" (click)="refresh()">
+            <app-icon name="refresh"/>
             {{history.problem()?'Retry saved runs':'Refresh saved runs'}}
           </button>
         </div>
@@ -75,24 +87,28 @@ import { BattlePlayerComponent } from './player';
         </div>
       }
       @if(player.failed()){<p role="alert">The saved replay could not open. Try again or open the simulation result.</p>}
-      <p>
-        @if(current();as x){
-          <a [routerLink]="['/dt/exercises',x.id,'twin']" [queryParams]="{generation:x.generation,run:selected()?.id}">View simulations for {{x.name}}</a>
-        } @else {<a routerLink="/dt/exercises">Choose an exercise for saved simulations</a>}
-      </p>
-      @if(practising()){
-        <p class="start">Choose Land, Sea or Air, then open a scenario. Follow the four phases or pause to try a different choice. With reduced motion, press Play to begin.</p>
-        <button type="button" class="practice-link" (click)="practiceTitle.focus()">Go to six-turn practice ↓</button>
-      }
+      <div class="library-guide">
+        @if(practising()){
+          <p class="start">Choose Land, Sea or Air, then open a scenario. Follow the four phases or pause to try a different choice. With reduced motion, press Play to begin.</p>
+        }
+        <div class="library-links">
+          @if(current();as x){
+            <a [routerLink]="['/dt/exercises',x.id,'twin']" [queryParams]="{generation:x.generation,run:selected()?.id}"><app-icon name="layers"/>View simulations for {{x.name}}</a>
+          } @else {<a routerLink="/dt/exercises"><app-icon name="layers"/>Choose an exercise for saved simulations</a>}
+          @if(practising()){
+            <button type="button" class="practice-link" (click)="practiceTitle.focus()">Go to six-turn practice ↓</button>
+          }
+        </div>
+      </div>
       <div class="cards">
         @for (b of visible(); track b.id) {
           <button #card type="button" class="scene" [disabled]="(!practising() && !selected()) || player.opening()"
             [attr.aria-label]="selected()?'Replay '+selected()?.option_name+' in '+b.name:'Open '+b.name" (click)="launch(b,card)">
             <img [src]="'/battles/'+b.id+'.webp'" alt="" width="720" height="360">
-            <span class="duration">{{practising()?b.seconds+'s':'Replay'}}</span>
+            <span class="duration"><app-icon name="clock"/>{{practising()?b.seconds+'s':'Replay'}}</span>
             <span class="details">
-              <strong>{{b.name}} <span aria-hidden="true">↗</span></strong>
-              @if(practising()){<span>{{b.light}} · {{b.blue.length}} Blue / {{b.red.length}} Red</span>}
+              <strong>{{b.name}} <app-icon name="arrow"/></strong>
+              @if(practising()){<span class="teams">{{b.light}} <span>{{b.blue.length}} Blue</span><span>{{b.red.length}} Red</span></span>}
               @else {<span>{{b.domain}} · {{b.light}} · {{selected()?.option_name}}</span>}
             </span>
           </button>

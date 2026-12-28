@@ -6,9 +6,11 @@
 }
 [hidden] { display: none !important; }
 h1,h2,p,figure { margin: 0; }
-h1 { font-size: clamp(1.6rem, 3vw, 2rem); line-height: 1.25; letter-spacing: -.025em; }
-h2 { font-size: 1.08rem; line-height: 1.38; }
-#geo-title { margin-top:.6rem; color:var(--muted); font-weight:550; }
+h1 { font-size:var(--page-title); line-height:1.2; letter-spacing:-.03em; }
+h2 { font-size:var(--section-title); line-height:1.38; }
+#geo-title { color:#d7efff; font-weight:500; line-height:1.35; }
+.area-title {display:flex; align-items:center; gap:4px 16px; flex-wrap:wrap}
+.area-title h1 {color:white; line-height:1.15;}
 .heading,.actions,.stamp,.scene-info,.caption,.timeline,.directory-heading,.shortcuts,.station-links {
   display: flex;
   flex-wrap: wrap;
@@ -16,7 +18,14 @@ h2 { font-size: 1.08rem; line-height: 1.38; }
   gap: .55rem;
 }
 .heading,.directory-heading { justify-content: space-between; }
-.heading { margin: 1.2rem 0 .65rem; }
+.heading {
+  margin:0 0 12px; border-radius:16px; color:#fff; gap:12px 24px;
+  padding:17px clamp(16px,1.5vw,24px);
+  background:linear-gradient(90deg,#03213e,#06294bf2 36%,#06294b4f 75%,#06294b96),
+    #073156 url('/coastal-twin.png') no-repeat right 44% / 85% auto;
+}
+.heading > div {min-width:0}
+.heading .eyebrow,.heading .eyebrow app-icon {color:#8feeff; font-size:12px; letter-spacing:.08em}
 .eyebrow,.stamp span,.directory h2,.station h2 {
   display: flex;
   align-items: center;
@@ -30,21 +39,26 @@ app-icon { --icon-size: 17px; color: var(--aqua); }
 .eyebrow { color: var(--aqua); margin-bottom: .35rem; }
 .fiction,.warning,.caption strong { color: var(--amber); }
 .fiction {
-  padding: .35rem .6rem;
-  border: 1px solid var(--line);
-  border-radius: .45rem;
-  background: var(--selected);
-  color: var(--blue);
-  font-size: .72rem;
+  padding:6px 10px;
+  border:1px solid #b5dff787;
+  border-radius:8px;
+  background:#062644ed;
+  color:#d8f5ff;
+  font-size:.75rem;
+  letter-spacing:.05em;
 }
 .areas,.overview,.stamp,.evidence,.problem { margin: .75rem 0; }
 small,.stamp,.hint,.station span,figcaption { font-size: .88rem; color: var(--muted); line-height: 1.55; }
 .hint { margin-top: .55rem; }
-.stamp { gap: .5rem 1.25rem; }
+.stamp { gap:.45rem 1.25rem; font-size:13px; margin:9px 0 14px; }
 .stamp .generation { margin-inline-start: auto; font: .78rem/1.4 var(--mono); }
 summary { cursor: pointer; padding-block: .75rem; min-height: 44px; color: var(--blue); font-weight: 600; }
 .overview { margin: 0; }
-.overview summary { width: fit-content; }
+.overview summary { width:fit-content; font-size:14px; padding:.5rem .8rem; min-height:38px; background:var(--selected); border-radius:8px; }
+.overview[open] .portals { margin-top:10px; }
+.areas button {font-size:14px; border-color:#b8cada}
+.areas button small {font-size:12px; background:#e4edf6; color:#314e71; border-radius:6px; padding:2px 6px}
+.areas button[aria-pressed=true] small {background:var(--surface); color:var(--blue)}
 .portals { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(17rem,100%),1fr)); gap: .7rem; }
 .portals > div,.section,.stage,.problem,.brief {
   padding: 1rem;
@@ -55,6 +69,8 @@ summary { cursor: pointer; padding-block: .75rem; min-height: 44px; color: var(-
 }
 .portals > div { display: grid; gap: .35rem; }
 .portals > .active,.brief { border-color: var(--aqua); }
+.portals > .active {background:var(--selected)}
+.section,.stage {box-shadow:var(--panel-shadow); border-radius:14px}
 .workspace {
   display: grid;
   grid-template-columns: minmax(0,1fr) clamp(19rem,26cqi,24rem);
@@ -96,7 +112,9 @@ input[type=checkbox] { inline-size: 1.15rem; block-size: 1.15rem; min-height: 0;
   background: var(--field);
   font: inherit;
 }
-.modes { gap: .45rem; margin-bottom: .8rem; }
+.modes {gap:6px; margin-bottom:10px}
+.modes button,.cameras button {font-size:14px; line-height:1.35; border-color:var(--line); background:#123752}
+.modes button[aria-pressed=true],.cameras button[aria-pressed=true] {border-color:#54d5ec; color:#91f4ff}
 .modes button:last-child { margin-inline-start: auto; }
 .scene-guide {
   margin-block-end: .75rem;
@@ -146,7 +164,8 @@ input[type=checkbox] { inline-size: 1.15rem; block-size: 1.15rem; min-height: 0;
   border-radius: 8px 8px 0 0;
   min-height: 3rem;
 }
-.view-badge { color: var(--aqua); }
+.view-badge { color:var(--aqua); display:inline-flex; align-items:center; gap:8px; }
+.view-badge::before {content:''; display:block; width:7px; height:7px; border-radius:50%; background:currentColor}
 .selection-badge { flex: 1 1 10rem; font-size: .87rem; text-align: end; color: var(--ink); }
 .inspect,.clear-query {
   background: none;
@@ -171,7 +190,8 @@ canvas:focus-visible { outline-offset: -4px; }
 .caption { padding: .8rem .25rem; gap: .8rem; align-items: baseline; border-bottom: 1px solid var(--line); }
 .caption span { flex: 1 1 12rem; }
 .caption strong { font-family: var(--mono); min-width: 3.4rem; }
-.player { background: var(--field); padding: .85rem; margin-top: .7rem; border-radius: .5rem; }
+.player { background:var(--field); border:1px solid var(--line); padding:.85rem; margin-top:.7rem; border-radius:10px; }
+.player .actions button {font-size:14px}
 .timeline { flex-wrap: nowrap; gap: .65rem; margin-bottom: .35rem; font: .85rem var(--mono); }
 .timeline input { flex: 1; margin: 0; cursor: pointer; }
 .cameras { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: .45rem; padding-block: .9rem; }
@@ -190,11 +210,14 @@ canvas:focus-visible { outline-offset: -4px; }
 .scroll { overflow-y: auto; max-height: 17rem; scrollbar-gutter: stable; }
 .scroll button { text-align: left; width: 100%; margin: .16rem 0; line-height: 1.45; }
 .scroll button:focus-visible { outline-offset: -3px; }
-.directory-heading { margin-bottom: .8rem; }
+.directory-heading { margin-bottom:.8rem; border-bottom:1px solid var(--line); padding-bottom:12px; }
+.directory-heading small {font-size:12px; font-weight:550; color:#18558e; background:#e9f3ff; padding:3px 8px; border-radius:7px}
 .search { font-size: .92rem; font-weight: 500; }
 .search input { display: block; margin-top: .45rem; width: 100%; font-weight: 400; }
 .scroll.list { margin-top: .7rem; }
 .scroll.list button { display: grid; justify-content: stretch; grid-template-columns: minmax(0,1fr); gap: 3px; }
+.scroll.list button[aria-pressed=true] {box-shadow:inset 3px 0 var(--selected-line); color:#153f70; border-color:var(--selected-line)}
+.scroll.list button[aria-pressed=true] small {color:#354f72}
 .scroll.list button:not([aria-pressed=true]) { background: var(--field); border-color: var(--line); }
 .scroll.list button:not([aria-pressed=true]):enabled:hover { background: var(--hover); border-color: var(--blue); }
 .scroll.list small { font-size: .83rem; font-weight: 400; }
@@ -204,7 +227,7 @@ canvas:focus-visible { outline-offset: -4px; }
 .shortcuts button { flex: 1 1 auto; padding-inline: .7rem; }
 .station-links { border-top: 1px solid var(--line); gap: .25rem .9rem; }
 .station-links a { min-height: 44px; font-size: .9rem; }
-.detail { border-top: 2px solid var(--aqua); }
+.detail { border-top: 3px solid var(--selected-line); }
 .detail h2 { scroll-margin-top: 8rem; font-size: 1.2rem; }
 .detail p:not(.eyebrow),.brief p { margin-block: .65rem; font-size: .93rem; line-height: 1.55; }
 .detail button { margin-block: .3rem; }
@@ -214,16 +237,19 @@ canvas:focus-visible { outline-offset: -4px; }
 .brief { margin-top: .75rem; }
 .inset { display: block; width: 100%; height: auto; margin: .65rem 0; border-radius: .4rem; stroke: none; }
 
-@container geography (max-width: 63rem) {
+@container geography (max-width: 58rem) {
   .workspace { grid-template-columns: minmax(0,1fr); }
   aside { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .station { grid-column: 1 / -1; }
   .stamp .generation { margin-inline-start: 0; }
+  .heading {background-size:auto,cover}
 }
 @container geography (max-width: 41rem) {
   aside { grid-template-columns: minmax(0,1fr); }
   .stage,.section { padding: .7rem; }
-  .heading { align-items: start; }
+  .heading { align-items:start; background-blend-mode:normal,soft-light; gap:10px; }
+  .area-title {display:grid; grid-template-columns:minmax(0,1fr)}
+  .heading .fiction {font-size:.75rem;letter-spacing:.025em}
   .areas button { flex: 1 1 9rem; }
   .stamp { gap: .4rem; }
   .stamp span { flex-basis: 100%; }

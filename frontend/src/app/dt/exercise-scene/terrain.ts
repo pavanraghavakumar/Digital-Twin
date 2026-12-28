@@ -42,6 +42,12 @@ export function rise(id:Landscape,x:number,z:number){
   return -.19+min(23,ridge*weight)*(.62+.19*sin(x*.17+z*.23)+.17*cos(z*.54-x*.16));
 }
 
+// Expose stone on slopes between about 20° and 55°. The height fade leaves
+// the flat exercise floor, water and shoreline colours intact.
+export function rockExposure(height:number,normalY:number){
+  return .68*T.MathUtils.smoothstep(height,0,1.5)*T.MathUtils.smoothstep(1-normalY,.06,.42);
+}
+
 export function surface(area:Landscape,palette:Materials,low:boolean){
   const geo=new T.PlaneGeometry(280,248,low?132:210,low?118:186).rotateX(-Math.PI/2);
   const positions=geo.getAttribute('position'),colors=new Float32Array(positions.count*3);
@@ -65,8 +71,17 @@ export function surface(area:Landscape,palette:Materials,low:boolean){
     }
     color.multiplyScalar(1+noise).toArray(colors,i*3);
   }
-  geo.setAttribute('color',new T.BufferAttribute(colors,3));
   geo.computeVertexNormals();
+  // Bake the contrast once into the existing colour buffer. The normals come
+  // from the displayed mesh so the colour transition follows either detail level.
+  if(!water(area)){
+    const normals=geo.getAttribute('normal'),stone=new T.Color(0x4b5c65);
+    for(let i=0;i<positions.count;i++){
+      const amount=rockExposure(positions.getY(i),normals.getY(i));
+      if(amount>0)color.fromArray(colors,i*3).lerp(stone,amount).toArray(colors,i*3);
+    }
+  }
+  geo.setAttribute('color',new T.BufferAttribute(colors,3));
   return new T.Mesh(geo,palette.ground);
 }
 

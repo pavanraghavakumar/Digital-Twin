@@ -1,5 +1,6 @@
 /** Local-only procedural geometry. One canvas, one shared geometry pool and a second minimap viewport. */
-import { drop, environment, normal, rotorTime, type Appearance } from './environment';
+import { drop, environment, groundShadow, normal, rotorTime, type Appearance } from './environment';
+import { footprintGeometry, footprintMaterial } from './contact-shadow';
 import * as T from 'three';
 import {canvasViewport} from '../../shared/webgl-viewport';
 import type {Detail, Part, Point, Pose, Preset, Visual} from './playback';
@@ -28,7 +29,7 @@ export class YardRenderer {
   private readonly sky=new T.HemisphereLight('#f0ffff','#b4bf9a',1.75);
   private readonly haze=new T.Fog('#bdd3cf',157,320);
   private readonly surface=new T.MeshStandardMaterial({roughness:.84,metalness:.04,flatShading:true});
-  private readonly shadow=new T.MeshBasicMaterial({transparent:true,opacity:.22,depthWrite:false});
+  private readonly shadow=footprintMaterial();
   private air=environment(normal,0);
   private still=false;
   private waterCutaway=false;
@@ -97,7 +98,7 @@ export class YardRenderer {
       new T.MeshStandardMaterial({transparent:true,opacity:.38,depthWrite:false,roughness:.26}));
     batch('cutaway',new T.BoxGeometry(),1,
       new T.MeshBasicMaterial({transparent:true,opacity:.38,depthWrite:false}));
-    batch('shadow',new T.CircleGeometry(.5,16).rotateX(-Math.PI/2),180,shadow);
+    batch('shadow',footprintGeometry(),180,shadow);
     batch('ring',new T.RingGeometry(.478,.5,64).rotateX(-Math.PI/2),20,plain);
     batch('marker',new T.CircleGeometry(.5,8).rotateX(-Math.PI/2),350,plain);
     this.geometryBytes=bytes;
@@ -222,11 +223,11 @@ export class YardRenderer {
     const progress=mix(v.phase/state.duration);
     const clip=state.clip;
     const wind=v.animate?wave*this.air.wind:0;
-    const inAir=pose[2]>.7&&model.anchors['cockpit']!==undefined&&actor.actor_key!=='DECK-PLANE';
+    const aircraft=model.anchors['cockpit']!==undefined&&actor.actor_key!=='DECK-PLANE';
+    const inAir=pose[2]>.7&&aircraft;
     const flying=state.clip!=='parked'&&state.clip!=='idle';
     const rotor=model.anchors['rotor']&&!this.still?rotorTime(actor.states,Math.min(wave,state.at+v.phase)):0;
     const sailing=vessel&&['sail','turn','slow','dive','surface'].includes(clip)&&pose[2]>-1.3;
-    if(inAir)this.put('shadow',new T.Vector3(.32,-pose[2]+.09,.14),scale(w,d,1),'#223d40');
     if((model.model_key==='rescue'||model.model_key==='utility')&&flying&&pose[2]<3&&this.quality.reduction<3){
       for(let i=0;i<9;i++){
         const a=i*2.4+wave,r=2.4+(wave+i)%2;
@@ -253,8 +254,10 @@ export class YardRenderer {
     }
     const move=v.animate&&['moving','reverse','braking'].includes(clip);
     const dist=Math.hypot(pose[0]-state.start[0],pose[1]-state.start[1])*(clip==='reverse'?-1:1);
-    if(!vessel&&model.category!=='scenery'&&pose[2]<.1&&(!this.quality.reduction||model.category!=='person'||selected))
-      this.put('shadow',new T.Vector3(.18,.042,.09),scale(w*1.12,d*1.12,.1),'#243733');
+    if(!vessel&&model.category!=='scenery'&&(aircraft||pose[2]<.1)&&(!this.quality.reduction||model.category!=='person'||selected)){
+      const footprint=new T.Vector3(...groundShadow(pose,this.air.sunPosition));
+      this.put('shadow',footprint,scale(w*1.16,d*1.16,1),'#142638',yaw,true);
+    }
     if(selected&&!this.room&&model.model_key!=='terrain') {
       const diameter=Math.max(w,d,1.5)*1.36;
       this.put('ring',new T.Vector3(0,.084,0),scale(diameter,diameter,1),'#ffe253');
@@ -382,10 +385,10 @@ export class YardRenderer {
     this.still=appearance.reduced;
     const env=this.air=environment(appearance,t);
     (this.world.background as T.Color).set(this.waterCutaway?env.water:env.sky);
-    this.sky.color.set(env.skyLight);this.sky.intensity=env.ambient;
+    this.sky.color.set(env.skyLight);this.sky.groundColor.set(env.groundLight);this.sky.intensity=env.ambient;
     this.sun.color.set(env.sun);this.sun.intensity=env.intensity;
-    this.sun.position.set(-48,appearance.daylight==='Dusk'?39:90,60);
-    this.haze.color.set(env.sky);this.haze.near=env.fogNear;this.haze.far=env.fogFar;
+    this.sun.position.set(...env.sunPosition);
+    this.haze.color.set(this.waterCutaway?env.water:env.sky);this.haze.near=env.fogNear;this.haze.far=env.fogFar;
     this.surface.roughness=env.roughness;this.shadow.opacity=env.shadow;
     if(env.wet){
       this.active='';

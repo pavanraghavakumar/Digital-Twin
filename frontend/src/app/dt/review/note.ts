@@ -16,13 +16,13 @@ export interface NoteTarget {label:string;decision_id?:string|null;event_entity_
       @if(!validTarget){<p class="field-error" role="alert">Choose one decision or event before recording a note.</p>}
       <div class="plan-form">
         @if(!target.prior){
-          <label>Note type<select formControlName="kind"><option value="lesson">Lesson</option><option value="follow_up">Follow-up</option></select></label>
-        }@else{<p>Previous entry remains in history. {{target.prior.body}}</p>}
-        <label>Note text<textarea rows="4" required maxlength="2000" formControlName="body"></textarea>
+          <label class="full">Note type<select formControlName="kind"><option value="lesson">Lesson</option><option value="follow_up">Follow-up</option></select></label>
+        }@else{<p class="full notice">Previous entry remains in history. {{target.prior.body}}</p>}
+        <label class="full">Note text<textarea rows="4" required maxlength="2000" formControlName="body"></textarea>
           <app-field-error name="body" [control]="form.controls.body" [problem]="action.problem()" hint="Enter a note."/>
         </label>
         @if(form.value.kind==='follow_up'){
-          <app-query-status [view]="owners" label="owners"/>
+          <app-query-status class="full" [view]="owners" label="owners"/>
           <label>Follow-up owner<select required formControlName="owner"><option value="">Select an assigned user</option>
           @for(o of owners.value();track o.id){<option [value]="o.id">{{o.username}}</option>}</select>
             <app-field-error name="owner_user_id" [control]="form.controls.owner" [problem]="action.problem()" hint="Choose an owner and a due date."/>
@@ -34,10 +34,10 @@ export interface NoteTarget {label:string;decision_id?:string|null;event_entity_
             <app-field-error name="due_date" [control]="form.controls.due" [problem]="action.problem()" hint="Enter a due date."/>
           </label>
         }
-        <app-submit-problem [problem]="action.problem()"/>
+        <app-submit-problem class="full" [problem]="action.problem()"/>
       </div></mat-dialog-content>
       <mat-dialog-actions align="end"><button type="button" class="quiet" [disabled]="action.busy()" (click)="cancel()">Cancel</button>
-        <button type="submit" [disabled]="action.busy() || !validTarget || waitingForOwners()">{{target.prior?'Save correction':'Save note'}}</button></mat-dialog-actions>
+        <button class="primary" type="submit" [disabled]="action.busy() || !validTarget || waitingForOwners()">{{target.prior?'Save correction':'Save note'}}</button></mat-dialog-actions>
     </form>`
 })
 export class ReviewNoteDialogComponent {

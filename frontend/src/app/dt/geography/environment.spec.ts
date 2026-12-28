@@ -1,9 +1,39 @@
 import {initialSelection} from './selection';
 import {describe,expect,it} from 'vitest';
-import {conditions,daylights,drop,environment,normal,rotorTime,transportReturn} from './environment';
+import {conditions,daylights,drop,environment,groundShadow,normal,rotorTime,transportReturn} from './environment';
 import {SceneIndex,type Scene,type State} from './playback';
 
 describe('local training presentation',()=>{
+  it('keeps projected shadows on the ground through turns, takeoff and changing light',()=>{
+    const day=environment(normal,0).sunPosition;
+    const dusk=environment({...normal,daylight:'Dusk'},0).sunPosition;
+    const parked=groundShadow([70,40,0,90],day);
+    const flying=groundShadow([70,40,15,90],day);
+    expect(parked).toEqual([70,.075,-40]);
+    expect(flying).toEqual([78,.075,-50]);
+    expect(groundShadow([70,40,15,240],day)).toEqual(flying);
+    expect(groundShadow([70,40,15,90],dusk)[0]).toBeGreaterThan(flying[0]);
+    for(const height of [.01,.1,.69,.7,1,12,24]){
+      const [x,y,z]=groundShadow([70,40,height,0],day);
+      expect(y).toBe(parked[1]);
+      expect((x-70)*day[1]).toBeCloseTo(-height*day[0]);
+      expect((z+40)*day[1]).toBeCloseTo(-height*day[2]);
+    }
+  });
+  it('softens direct sunlight under cloud, gives wet surfaces a sheen and cools night lighting',()=>{
+    for(const daylight of daylights){
+      const clear=environment({...normal,daylight},0);
+      for(const weather of conditions.slice(1)){
+        const cloudy=environment({...normal,daylight,weather},0);
+        expect(cloudy.intensity).toBeLessThan(clear.intensity);
+        expect(cloudy.ambient).toBeGreaterThan(clear.ambient);
+        expect(cloudy.shadow).toBeLessThan(clear.shadow);
+        expect(cloudy.fogFar).toBeGreaterThan(cloudy.fogNear);
+        if(cloudy.wet)expect(cloudy.roughness).toBeLessThan(clear.roughness);
+      }
+    }
+    expect(new Set(daylights.map(daylight=>environment({...normal,daylight},0).groundLight)).size).toBe(3);
+  });
   it('samples all twelve combinations without an independent animation clock',()=>{
     for(const daylight of daylights)for(const weather of conditions){
       const state={daylight,weather,reduced:false};

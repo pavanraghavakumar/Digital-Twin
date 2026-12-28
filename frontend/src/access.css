@@ -1,6 +1,6 @@
 .stack { display:grid; gap:16px; width:100%; grid-template-columns:minmax(0,1fr); }
 .stack label, .toolbar label, .filter-grid label { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; font-weight:500; min-width:0; }
-.stack :is(input,select,textarea), .toolbar input, .toolbar select, .picture-filters :is(input,select) {
+.stack :is(input,select,textarea), .toolbar input, .toolbar select, .directory-fields :is(input,select), .picture-filters :is(input,select) {
   display:block;
   background:var(--field);
   color:var(--ink);
@@ -14,7 +14,6 @@
   scroll-margin-block:160px 24px;
 }
 .stack input::placeholder, .toolbar input::placeholder { color:var(--subtle); }
-:is(.stack,.toolbar,.picture-filters) :is(input,textarea,select):focus { outline:2px solid var(--aqua); outline-offset:1px; }
 .stack label, .toolbar label, .filter-grid label { font-size:14px; }
 .stack textarea { resize:vertical; }
 .stack small { line-height:1.45; }

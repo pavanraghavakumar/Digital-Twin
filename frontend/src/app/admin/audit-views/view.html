@@ -1,0 +1,189 @@
+<div class="intro service-heading">
+  <div><h1>{{ heading.title }}</h1><p class="subtitle">{{ heading.description }}</p></div>
+  <button type="button" [disabled]="records.busy()" (click)="records.problem() ? events.retry() : events.refresh()">
+    <app-icon name="refresh"/>{{ records.problem() ? 'Retry' : 'Refresh' }}
+  </button>
+</div>
+
+<form class="panel stack inset" [formGroup]="form" (ngSubmit)="search()" autocomplete="off" ngNativeValidate>
+  <div class="section-line">
+    <h2 class="section-heading"><app-icon name="sliders"/>Filter events</h2>
+    <a routerLink="/admin/audit"><app-icon name="history"/>Audit history</a>
+  </div>
+  <div class="filters">
+    @switch (view) {
+      @case ('activity') {
+        <label>Action<input formControlName="action" maxlength="180" placeholder="Exact action"></label>
+      }
+      @case ('authentication') {
+        <label>Outcome
+          <select formControlName="action">
+            <option value="">All outcomes</option>
+            @for (item of authenticationActions; track item[0]) { <option [value]="item[0]">{{ item[1] }}</option> }
+          </select>
+        </label>
+      }
+      @case ('access') {
+        <label>Access record
+          <select formControlName="type">
+            @for (item of accessTypes; track item[0]) { <option [value]="item[0]">{{ item[1] }}</option> }
+          </select>
+        </label>
+      }
+      @case ('exercises') {
+        <label>Scope ID<input formControlName="scope" maxlength="180" placeholder="Exact scope"></label>
+        <label>Generation ID<input formControlName="generation" maxlength="180" placeholder="Exact generation"></label>
+      }
+      @case ('operations') {
+        <label>Operation ID<input formControlName="operation" maxlength="180" placeholder="Exact operation"></label>
+        <label>Object ID<input formControlName="object" maxlength="180" placeholder="Exact object"></label>
+      }
+    }
+    @if (view==='actors' || view==='access' || view==='authentication') {
+      <label>Actor ID<input formControlName="actor" maxlength="180" placeholder="Exact actor"></label>
+    }
+    <label>From (UTC)<input type="date" min="0001-01-01" max="9999-12-31" formControlName="from"></label>
+    <label>To (UTC)<input type="date" min="0001-01-01" max="9999-12-31" formControlName="to"
+      [attr.aria-invalid]="rangeError() || null" [attr.aria-describedby]="rangeError() ? 'range-error' : null"></label>
+  </div>
+  @if (rangeError()) {
+    <p id="range-error" role="alert">Choose an end date on or after the start date.</p>
+  }
+  <div class="section-line">
+    <div class="actions">
+      <button class="primary" type="submit" [disabled]="records.busy()"><app-icon name="search"/>Apply filters</button>
+      <button class="quiet" type="button" [disabled]="records.busy()" (click)="clear()">Clear filters</button>
+    </div>
+    <span class="muted">Exact matches · Both dates included</span>
+  </div>
+</form>
+<app-load-status [state]="records" />
+
+@if (records.value(); as page) {
+  <section class="evidence" [attr.aria-label]="heading.title + ' results'">
+    <div class="section-line">
+      <h2>Page {{ events.previous().length+1 }} summary</h2>
+      <span role="status" class="muted">{{ rows().length }} events on this page · Counts apply to this page only</span>
+    </div>
+    @if (applied().length) {
+      <div class="criteria">
+        @for (item of applied(); track item.key) { <span>{{ item.label }} · {{ item.value }}</span> }
+      </div>
+    }
+    <dl class="metrics">
+      @for (metric of totals(); track metric.label) {
+        <div><dt><app-icon [name]="metric.icon"/>{{ metric.label }}</dt><dd>{{ metric.value }}</dd></div>
+      }
+    </dl>
+    <div class="panel">
+      <div class="section-line ledger-heading">
+        @switch (view) {
+          @case ('activity') {
+            <h2>{{ byAction() ? 'Events by action' : 'Events by UTC day' }}</h2>
+            <app-chart-mode label="Activity trends view" [(flat)]="flat"/>
+            <label>Group by
+              <select #bucket [value]="byAction() ? 'action' : 'day'" (change)="byAction.set(bucket.value==='action')">
+                <option value="day">UTC day</option>
+                <option value="action">Action</option>
+              </select>
+            </label>
+          }
+          @case ('authentication') { <h2>Identity events</h2><span>Newest first · Some attempts have no actor ID</span> }
+          @case ('access') { <h2>Access history</h2><span>Inspect an event to compare its before and after values.</span> }
+          @case ('exercises') {
+            <h2>Exercise history</h2>
+            <span>{{ rows().length }} of {{ page.items.length }} records on this page have a scope or generation.</span>
+          }
+          @case ('actors') { <h2>Actors and effective roles</h2><span>Most events first</span> }
+          @case ('operations') { <h2>Operation sequences</h2><span>Events within each operation run from oldest to newest on this page.</span> }
+        }
+      </div>
+      @if (!rows().length) {
+        <p class="empty">
+          @if (view==='exercises' && page.items.length) {
+            No exercise records on this page. Search by scope or generation ID, or check another page.
+          } @else {
+            No matching events. Try a broader date range or clear the filters.
+          }
+        </p>
+      } @else if (view==='authentication' || view==='access') {
+        @for (event of rows(); track event.seq) {
+          <ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{$implicit:event}"/>
+        }
+      } @else {
+        @for (group of groups(); track group.key) {
+          <details>
+            <summary>
+              <app-icon name="right"/>
+              <span class="bucket">
+                <strong>{{ group.title }}</strong>
+                @switch (view) {
+                  @case ('activity') {
+                    <app-depth-bar [value]="group.events.length" [max]="rows().length" [flat]="flat()"/>
+                  }
+                  @case ('exercises') { <span>Generation · {{ group.generation || 'Not recorded' }}</span> }
+                  @case ('actors') { <span>Roles · {{ group.roles.join(', ') || 'No recorded role' }}</span> }
+                  @case ('operations') { <span>{{ group.correlations.length }} correlation {{ group.correlations.length===1 ? 'ID' : 'IDs' }}</span> }
+                }
+              </span>
+              <span class="count">{{ group.events.length }} {{ group.events.length===1 ? 'event' : 'events' }}</span>
+            </summary>
+            @if (group.key && (view==='actors' || view==='operations')) {
+              <div class="section-line drill">
+                <span>{{ group.actions.length }} distinct {{ group.actions.length===1 ? 'action' : 'actions' }} on this page</span>
+                <button type="button" class="quiet" [disabled]="records.busy()" (click)="focusGroup(group.key)">
+                  <app-icon name="search"/>Search all dates for this {{ view==='actors' ? 'actor' : 'operation' }}
+                </button>
+              </div>
+            }
+            @for (event of group.events; track event.seq) {
+              <ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{$implicit:event}"/>
+            }
+          </details>
+        }
+      }
+      @if (page.next_cursor || events.previous().length) {
+        <div class="paging">
+          <span>Page {{ events.previous().length+1 }} · {{ page.total }} audit records in the search</span>
+          <div>
+            <button type="button" class="quiet" [disabled]="!events.previous().length || records.busy()" (click)="events.back()">Previous</button>
+            <button type="button" class="quiet" [disabled]="!page.next_cursor || records.busy()" (click)="events.next()">Next</button>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+}
+
+<ng-template #entry let-event>
+  <div class="record">
+    <div>
+      <strong [class.warning]="event.action==='auth.failed' || event.action==='auth.locked'">{{ event.action }}</strong>
+      <time [attr.datetime]="event.occurred_at">{{ event.occurred_at | date:'dd MMM y · HH:mm:ss':'UTC' }} UTC</time>
+      <span>Event {{ event.seq }}</span>
+    </div>
+    <div>
+      <strong>{{ event.actor_role_code || 'No recorded role' }}</strong>
+      <span>Actor · {{ event.actor_user_id || 'Unattributed' }}</span>
+    </div>
+    <div>
+      @if (view==='access') {
+        @let subject=accessSubject(event);
+        <strong>Affected user · {{ subject.id || 'Not recorded' }}</strong>
+        @if (subject.label) { <span>{{ event.object_type==='role_assignment' ? 'Role' : 'Name' }} · {{ subject.label }}</span> }
+        @if (subject.context) { <span>{{ event.object_type==='role_assignment' ? 'Scope' : 'Status' }} · {{ subject.context }}</span> }
+        <span>Reason · {{ event.reason || 'No reason recorded' }}</span>
+      } @else if (view==='operations') {
+        <strong>Correlation ID</strong><span>{{ event.correlation_id }}</span>
+      } @else {
+        <strong>{{ event.object_type }}</strong><span>{{ event.object_id }}</span>
+        @if (view==='exercises' && event.exercise_xt) {
+          <span>Exercise time · {{ event.exercise_xt | date:'dd MMM y · HH:mm:ss':'UTC' }} UTC</span>
+        }
+      }
+    </div>
+    <button class="quiet" type="button" (click)="inspect(event)" [attr.aria-label]="'Inspect event ' + event.seq">
+      Inspect <app-icon name="right"/>
+    </button>
+  </div>
+</ng-template>

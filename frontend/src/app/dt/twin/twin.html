@@ -1,21 +1,27 @@
 @if(stream.status.value();as x){
   @let extended=x.code!=='EX-LANTERN-01';
-  <div class="intro">
+  <header class="twin-heading">
     <div>
       <div class="eyebrow">{{x.name}} · Local simulation</div>
       <h1>Digital twin</h1>
       <p class="subtitle">Check exercise reports, test plans against a saved baseline and review the outcome.</p>
     </div>
-    <button type="button" class="quiet" (click)="stream.refresh()" [disabled]="summary.busy() || evidence.busy()">Refresh workspace</button>
-  </div>
+    <button type="button" class="quiet" (click)="stream.refresh()" [disabled]="summary.busy() || evidence.busy()">
+      <app-icon name="refresh"/>Refresh workspace
+    </button>
+  </header>
 
   <div class="steps">
-    <section class="panel paper" aria-labelledby="sources">
+    <section class="panel paper data" aria-labelledby="sources">
       <h2 id="sources"><span class="step">01</span> Exercise data</h2>
-      <p class="lead">Package {{x.package_version}} · {{x.code}}</p>
-      <p>{{x.feed.state|label}} feed · {{x.feed.items_sent}} {{x.feed.items_sent===1?'update':'updates'}} sent</p>
-      @if(x.latest_report_xt){<p>Last report at {{x.latest_report_xt|xt:true}} exercise time</p>}
-      @else {<p>Waiting for the first exercise report.</p>}
+      <div class="readings">
+        <p><app-icon name="package"/><span>Package {{x.package_version}} · {{x.code}}</span></p>
+        <p><app-icon name="pulse"/><span><strong>{{x.feed.state|label}} feed</strong> · {{x.feed.items_sent}} {{x.feed.items_sent===1?'update':'updates'}} sent</span></p>
+        <p><app-icon name="clock"/>
+          @if(x.latest_report_xt){<span>Last report at {{x.latest_report_xt|xt:true}} exercise time</span>}
+          @else {<span>Waiting for the first exercise report.</span>}
+        </p>
+      </div>
       @if(x.feed.not_responding || x.feed.error){<p class="warning" role="status">Check the feed in Site picture before using these reports.</p>}
       <div class="actions">
         @if(extended){<a [routerLink]="ws.link('information')" [queryParams]="ws.query">View separate business records</a>}
@@ -23,12 +29,33 @@
       </div>
     </section>
 
-    <section class="panel paper" aria-labelledby="picture">
+    <section class="panel paper picture" aria-labelledby="picture">
       <h2 id="picture"><span class="step">02</span> Common operating picture</h2>
       @if(summary.value();as s){
-        <p class="lead">{{s.total}} {{s.total===1?'record':'records'}} · {{s.counts['known_available']}} available</p>
-        <p>{{s.freshness['stale']}} stale · {{s.freshness['unreported']}} unreported ·
-          <a [routerLink]="ws.link('unresolved')" [queryParams]="ws.query">{{s.conflicts}} {{s.conflicts===1?'conflict':'conflicts'}}</a></p>
+        <div class="availability-display">
+          <div class="summary-line">
+            <strong>{{s.total}} {{s.total===1?'record':'records'}}</strong>
+            <span [class.gap]="s.freshness['stale']">{{s.freshness['stale']}} stale</span>
+            <span [class.gap]="s.freshness['unreported']">{{s.freshness['unreported']}} unreported</span>
+            @if(s.total){<app-chart-mode label="Availability view" [(flat)]="flat"/>}
+          </div>
+          @if(s.total){
+            <div class="availability-band" [class.projected]="!flat()" aria-hidden="true">
+              @for(state of states;track state[0]){
+                <span [attr.data-state]="state[0]" [style.flex-grow]="s.counts[state[0]]"></span>
+              }
+            </div>
+            <ul class="counts" aria-label="Availability breakdown">
+              @for(state of states;track state[0]){
+                <li [attr.data-state]="state[0]">
+                  <strong>{{s.counts[state[0]]}}</strong> {{state[1]}}
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">No site records have been reported for this exercise.</p>
+          }
+        </div>
       }
       <app-query-status [view]="summary" label="site records"/>
       <div class="actions">
@@ -36,10 +63,13 @@
         @if(x.views.includes('geography')){
           <a [routerLink]="ws.link('geography')" [queryParams]="ws.query">{{x.views.includes('training_areas')?'Open 3D scene':'Open area map'}}</a>
         }
+        @if(summary.value();as s){
+          <a [routerLink]="ws.link('unresolved')" [queryParams]="ws.query">View conflicts ({{s.conflicts}})</a>
+        }
       </div>
     </section>
 
-    <section class="panel paper wide" aria-labelledby="simulation">
+    <section class="panel paper wide simulation" aria-labelledby="simulation">
       <div class="row">
         <h2 id="simulation"><span class="step">03</span> Simulate and compare</h2>
         <div class="actions">
@@ -71,7 +101,7 @@
             <dl class="outcomes">
               <div><dt>Projected finish</dt><dd>{{r.completion_xt ? (r.completion_xt|xt) : 'No finish'}}</dd></div>
               <div><dt>Staff effort</dt><dd>{{r.staff_min|effort}}</dd></div>
-              <div><dt>Objective</dt><dd>{{r.objective_met===null?'Not evaluated':r.objective_met?'Met':'Missed'}}</dd></div>
+              <div><dt>Objective</dt><dd>{{r.objective_met | objectiveOutcome}}</dd></div>
               <div><dt>Matching plan versions</dt><dd>{{matches().length}}</dd></div>
             </dl>
             @if(matches().length<2){
@@ -118,7 +148,7 @@
       }
     </section>
 
-    <section class="panel paper wide" aria-labelledby="decision">
+    <section class="panel paper wide approval" aria-labelledby="decision">
       <div class="row">
         <h2 id="decision"><span class="step">04</span> Decide, execute and review</h2>
         <div class="actions">

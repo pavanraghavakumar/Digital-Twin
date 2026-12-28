@@ -1,0 +1,21 @@
+:host { display:block; container-type:inline-size; }
+.archives .panel-heading,.reset { flex-wrap:wrap; gap:12px 16px; }
+.panel-heading > div { flex:1 1 350px; }
+.section-heading app-icon {
+  width:34px; height:34px; border-radius:10px; background:#e6f3ff; color:#075d9d;
+}
+.archives .quiet { border-color:var(--line); }
+.toolbar { gap:12px; }
+.toolbar label { flex:1 1 255px; max-width:420px; }
+.preview { margin:0 20px 18px; border-radius:12px; border:1px solid var(--selected-line); background:var(--field); }
+.preview h3 { margin:0 0 8px; font-size:17px; }
+.preview .records { margin-block:14px; }
+.preview .actions { margin-top:10px; gap:10px; }
+.archives table button { margin:3px; font-size:13px; padding-inline:10px; }
+.reset { background:#fff9f9; border-color:#f1cbd1; }
+.reset .section-heading app-icon { background:var(--error-bg); color:var(--coral); }
+@container (max-width:540px) {
+  .toolbar label { max-width:none; }
+  .toolbar button,.panel-heading button,.preview button { width:100%; }
+  .preview { margin-inline:12px; }
+}

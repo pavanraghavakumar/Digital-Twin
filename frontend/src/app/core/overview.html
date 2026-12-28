@@ -1,17 +1,14 @@
-<div class="intro">
+<div class="intro service-heading">
   <div>
     <h1>System overview</h1>
     <p class="subtitle">Check local services, runtime details and example records.</p>
-  </div>
-  <div class="refresh">
     @if (health.checked(); as checked) {
-      <span>Last checked <time [attr.datetime]="checked | date:'yyyy-MM-ddTHH:mm:ssZZZZZ':'UTC'">{{ checked | date:'HH:mm:ss':'UTC' }} UTC</time></span>
+      <div class="checked"><app-icon name="clock"/>Last checked <time [attr.datetime]="checked | date:'yyyy-MM-ddTHH:mm:ssZZZZZ':'UTC'">{{ checked | date:'HH:mm:ss':'UTC' }} UTC</time></div>
     }
-    <button class="primary" type="button" (click)="refresh()" [disabled]="busy()">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M4 19v-6h6M19.5 10a8 8 0 0 0-14-3M4.5 14a8 8 0 0 0 14 3"/></svg>
-      {{ busy() ? 'Checking…' : 'Refresh' }}
-    </button>
   </div>
+  <button type="button" (click)="refresh()" [disabled]="busy()">
+    <app-icon name="refresh"/>{{ busy() ? 'Checking…' : 'Refresh' }}
+  </button>
 </div>
 <p role="status" class="sr-only">{{ announcement() }}</p>
 @if (health.problem(); as issue) {
@@ -41,7 +38,10 @@
         <div><dt>Schema</dt><dd>{{ h.schema }}</dd></div>
         <div><dt>Oldest waiting job</dt><dd>{{ h.database !== 'ok' ? 'Unknown' : h.oldest_waiting_ms === null ? 'No waiting job' : (h.oldest_waiting_ms | elapsed) }}</dd></div>
         <div><dt>Failed jobs</dt><dd [class.warning]="h.failed_jobs > 0">{{ h.database === 'ok' ? h.failed_jobs : 'Unknown' }}</dd></div>
-        <div><dt>Last feed contact</dt><dd>{{ h.last_feed_contact_at ? (h.last_feed_contact_at | date:'HH:mm:ss') : 'Not recorded' }}</dd></div>
+        <div><dt>Last feed contact</dt><dd>
+          @if(h.last_feed_contact_at) { <time [attr.datetime]="h.last_feed_contact_at">{{ h.last_feed_contact_at | date:'HH:mm:ss':'UTC' }} UTC</time> }
+          @else { Not recorded }
+        </dd></div>
       </dl>
     } @else {
       <app-empty-state [message]="health.busy() ? 'Reading local configuration…' : 'Runtime details unavailable.'"/>
@@ -85,7 +85,7 @@
       <app-empty-state message="No example records are available." />
       @if (page() > 1) { <button type="button" class="quiet" (click)="firstPage()">Return to first page</button> }
     }
-    <p class="stamp">Last checked {{ examples.checked() | date:'HH:mm:ss' }}</p>
+    <p class="stamp">Last checked {{ examples.checked() | date:'HH:mm:ss':'UTC' }} UTC</p>
   } @else if (examples.busy()) {
     <app-empty-state message="Loading verified examples…" />
   }

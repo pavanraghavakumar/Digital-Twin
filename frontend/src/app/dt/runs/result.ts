@@ -1,3 +1,4 @@
+import { ObjectiveOutcomePipe } from './objective';
 import { Component, computed, effect, inject } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -10,7 +11,7 @@ import { DtSimulationService,Run } from './service';
 
 @Component({
   selector:'app-run-result',host:{class:'planning'},
-  imports:[DatePipe,DecimalPipe,RouterLink,XtPipe,LabelPipe,EffortPipe,QueryStatusComponent,SubmitProblemComponent,BasisLabelComponent,PlaybackLauncherComponent],
+  imports:[DatePipe,DecimalPipe,RouterLink,ObjectiveOutcomePipe,XtPipe,LabelPipe,EffortPipe,QueryStatusComponent,SubmitProblemComponent,BasisLabelComponent,PlaybackLauncherComponent],
   templateUrl:'./result.html',
 })
 export class RunResultPageComponent {

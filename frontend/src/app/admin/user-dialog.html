@@ -3,7 +3,7 @@
   <mat-dialog-content>
     <div class="stack">
       @if (target(); as target) {
-        <div><strong>{{ target.display_name }} · {{ target.username }}</strong>
+        <div class="subject"><strong>{{ target.display_name }} · {{ target.username }}</strong>
           <span class="secondary">{{ target.id }} · Version {{ target.version }}</span>
         </div>
       }
@@ -22,13 +22,13 @@
           <input formControlName="password" type="password" autocomplete="new-password" required>
           <app-field-error [control]="fields.password" name="password" [problem]="problem()" hint="Use 10 to 256 characters." />
         </label>
-        <span class="muted">Share the temporary password securely. This user must change it at first sign-in. Assign roles separately.</span>
+        <span class="hint">Share the temporary password securely. This user must change it at first sign-in. Assign roles separately.</span>
       }
       @if (action === 'grant') {
         <label>Role
           <select formControlName="role_code" required>
             <option value="">Choose a role</option>
-            @for (role of roles; track role) { <option [value]="role">{{ role }}</option> }
+            @for (role of roles; track role) { <option [value]="role">{{ roleLabels[role] }} · {{ role }}</option> }
           </select>
           <app-field-error [control]="fields.role_code" name="role_code" [problem]="problem()" hint="Choose a role." />
         </label>
@@ -45,7 +45,7 @@
         @if (duplicate()) { <span class="field-error" role="alert">This user already has this role in that scope.</span> }
       }
       @if (grant) {
-        <div>Remove <strong>{{ grant.role_code }}</strong> · {{ scopeName(grant.scope_id, data.scopes) }}</div>
+        <div>Remove <strong>{{ roleLabels[grant.role_code] || grant.role_code }}</strong> ({{ grant.role_code }}) · {{ scopeName(grant.scope_id, data.scopes) }}</div>
       }
       @if (action === 'grant' || action === 'revoke' || action === 'disable') {
         <span class="warning">This action immediately ends all sessions for {{ target()?.username }}.</span>

@@ -11,6 +11,7 @@ import type {
   ListArchivesResponse, CreateArchiveResponse, VerifyArchiveResponse, RestoreArchiveResponse, Preview, RestoreRequest,
 } from '../core/openapi';
 import { ProblemPanelComponent } from '../shared/primitives';
+import { IconComponent } from '../shared/icon';
 import { confirmTarget } from '../shared/confirm';
 import { DtExerciseService, base, part, synthetic, writeOptions } from '../dt/api';
 import { ExerciseListPageComponent } from '../dt/exercises/list';
@@ -18,7 +19,8 @@ import { LoadStatusComponent, PagerComponent, Results } from './results';
 
 @Component({
   selector:'app-demo-management', templateUrl:'./demo.html',
-  imports:[ExerciseListPageComponent, DatePipe, KeyValuePipe, ReactiveFormsModule,
+  styleUrl:'./demo.css',
+  imports:[IconComponent, ExerciseListPageComponent, DatePipe, KeyValuePipe, ReactiveFormsModule,
     ProblemPanelComponent, LoadStatusComponent, PagerComponent],
 })
 export class DemoManagementComponent {

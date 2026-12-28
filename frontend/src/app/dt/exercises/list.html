@@ -1,6 +1,6 @@
 @let directory = !management();
 @let inlineStatus = directory && (records.state()==='ready' || records.state()==='refreshing');
-<div class="intro" [class.directory-heading]="directory">
+<div class="intro" [class.directory-heading]="directory" [class.management-heading]="!directory">
   @if (directory) {
     <div class="directory-title">
       <h1>Exercises</h1>
@@ -16,9 +16,10 @@
         <span>{{stats.review}} {{stats.review===1?'needs':'need'}} review</span>
       </div>
     }
-    @if (inlineStatus) { <app-load-status [state]="records"/> }
+    @if (inlineStatus) { <app-load-status class="directory-checked" [state]="records"/> }
   } @else {
     <div>
+      <div class="eyebrow">Administration · Exercise packages</div>
       <h1>Demo management</h1>
       <p class="subtitle">Manage exercise packages, data feeds and recovery.</p>
     </div>

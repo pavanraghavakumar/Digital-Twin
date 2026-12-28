@@ -1,4 +1,4 @@
-import { Component, ElementRef, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -31,17 +31,22 @@ export function searchRuns(rows:Run[],term:string){
     @if(list.value();as rows){
       <div class="plan-grid">
         @for(row of rows;track row.id){
-          <article class="panel paper">
+          <article class="panel paper comparison-card">
             <h2><a [routerLink]="ws.link('comparisons',row.id)" [queryParams]="ws.query">{{row.name}}</a></h2>
-            <p>{{row.runs.length}} projections · {{row.created_by}} · {{row.created_at|date:'medium'}} local</p>
+            <p class="soft"><span class="badge">{{row.runs.length}} projections</span> · {{row.created_by}} · {{row.created_at|date:'medium'}} local</p>
           </article>
-        } @empty {<p class="muted">No comparisons have been saved.</p>}
+        } @empty {<p class="panel plan-empty muted">No comparisons have been saved.</p>}
       </div>
     }
     @if(ws.can('dt.run.execute')){
       <div class="intro"><h2>Compare saved runs</h2></div>
       <app-query-status [view]="runs" label="runs"/>
       @if(runs.value();as values){
+        @if(!hasReferencePair()){
+          <p class="notice" role="status">A comparison needs two completed runs, including a successful reference.
+            <a [routerLink]="ws.link('runs')" [queryParams]="ws.query">Review simulation runs</a>
+          </p>
+        }
         <form class="panel paper plan-stack" [formGroup]="form" (ngSubmit)="save()">
           <label>Comparison name<input formControlName="name" maxlength="128" required/>
             <app-field-error [control]="form.controls.name" name="name" [problem]="submit.problem()" hint="Name this comparison."/>
@@ -91,7 +96,7 @@ export function searchRuns(rows:Run[],term:string){
           </label>
           @if(form.touched && !valid()){<p role="alert" class="field-error">Select 2–100 completed runs and choose a successful reference.</p>}
           <app-submit-problem [problem]="submit.problem()"/>
-          <div><button type="submit" class="primary" [disabled]="submit.busy() || runs.state()!=='ready'">Save comparison</button></div>
+          <div><button type="submit" class="primary" [disabled]="!hasReferencePair() || submit.busy() || runs.state()!=='ready'">Save comparison</button></div>
         </form>
       }
     }`,
@@ -109,6 +114,11 @@ export class ComparisonListPageComponent {
   readonly prefill=signal('');
   readonly list=new View(()=>this.api.list(),()=>'',true);
   readonly runs=new View(()=>this.simulation.runs(),()=>'',true);
+  readonly hasReferencePair=computed(()=>{
+    const rows=this.runs.value()??[];
+    return rows.some(row=>row.status==='succeeded') &&
+      rows.filter(row=>row.status==='succeeded'||row.status==='failed').length>=2;
+  });
   readonly submit=new Action();
   readonly form=inject(FormBuilder).nonNullable.group({
     name:['',[...requiredText,Validators.maxLength(128)]],

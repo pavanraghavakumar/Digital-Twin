@@ -1,13 +1,16 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { ObjectiveOutcomePipe } from '../runs/objective';
+import { ChartModeComponent } from '../../shared/chart-mode';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toObservable, toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { auditTime, forkJoin, of, skip } from 'rxjs';
 import { DtStreamService } from '../../core/stream';
+import { IconComponent } from '../../shared/icon';
 import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
 import { LabelPipe, XtPipe } from '../api';
 import { DtComparisonService } from '../comparisons/service';
 import { DtDecisionService } from '../decisions/service';
-import { DtPictureService } from '../picture/service';
+import { availability, DtPictureService } from '../picture/service';
 import { QueryStatusComponent, View, Workspace } from '../planning/state';
 import { DtReviewService } from '../review/service';
 import { PlaybackLauncherComponent } from '../run-playback/launcher';
@@ -16,7 +19,7 @@ import { DtSimulationService } from '../runs/service';
 
 @Component({
   selector:'app-digital-twin', host:{class:'planning'},
-  imports:[RouterLink, XtPipe, LabelPipe, EffortPipe, BasisLabelComponent, QueryStatusComponent, PlaybackLauncherComponent],
+  imports:[ChartModeComponent,RouterLink, IconComponent, ObjectiveOutcomePipe,XtPipe, LabelPipe, EffortPipe, BasisLabelComponent, QueryStatusComponent, PlaybackLauncherComponent],
   templateUrl:'./twin.html', styleUrl:'./twin.css',
 })
 export class DigitalTwinPageComponent {
@@ -29,6 +32,8 @@ export class DigitalTwinPageComponent {
   private readonly reviews=inject(DtReviewService);
   private readonly params=toSignal(inject(ActivatedRoute).queryParamMap,{requireSync:true});
   readonly pinned=computed(()=>this.params().getAll('run'));
+  readonly states=availability;
+  readonly flat=signal(false);
   readonly summary=new View(()=>this.picture.summary(),()=>'',true);
   readonly evidence=new View(()=>forkJoin({
     baselines:this.simulation.baselines(), runs:this.simulation.runs(),

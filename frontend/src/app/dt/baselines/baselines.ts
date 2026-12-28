@@ -11,11 +11,12 @@ import { LabelPipe, XtPipe } from '../api';
 import { OriginalReportDialogComponent } from '../fusion/report';
 import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace, toggle } from '../planning/state';
 import { DtSimulationService } from '../runs/service';
+import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
 import type { BaselineHeader, BaselineDetail } from '../../core/openapi';
 
 @Component({
   selector:'app-baselines',host:{class:'planning'},
-  imports:[DatePipe,RouterLink,XtPipe,LabelPipe,QueryStatusComponent,BasisLabelComponent],
+  imports:[DatePipe,RouterLink,XtPipe,LabelPipe,QueryStatusComponent,BasisLabelComponent,PlanTotalsComponent],
   templateUrl:'./baselines.html',
 })
 export class BaselineListPageComponent {
@@ -24,6 +25,16 @@ export class BaselineListPageComponent {
   private readonly params=toSignal(inject(ActivatedRoute).queryParamMap,{requireSync:true});
   readonly selected=computed(()=>this.params().get('baseline') ?? '');
   readonly rows=new View(()=>this.api.baselines(),()=>'',true);
+  readonly totals=computed<PlanTotal[]>(()=>{
+    const rows=this.rows.value() ?? [];
+    const flagged=rows.filter(row=>row.gaps.length>0).length;
+    return [
+      {label:'Saved baselines',count:rows.length,icon:'layers'},
+      {label:'Without gaps',count:rows.length-flagged,icon:'checkCircle',tone:'green'},
+      {label:'With gaps',count:flagged,icon:'alertCircle',tone:'amber'},
+      {label:'Distinct packages',count:new Set(rows.map(row=>row.package_id)).size,icon:'package',tone:'violet'},
+    ];
+  });
   readonly detail=new View(()=>this.selected() ? this.api.baseline(this.selected()) : of(null),this.selected);
   readonly saved=signal('');
   report(id:unknown){

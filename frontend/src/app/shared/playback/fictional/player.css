@@ -7,7 +7,7 @@
 :host * { box-sizing:border-box }
 header,main {padding:.85rem clamp(.8rem,2vw,1.65rem)}
 header {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem;
-  border-bottom:1px solid var(--line);background:var(--nav);position:sticky;top:0;z-index:2}
+  border-bottom:1px solid var(--line);background:linear-gradient(105deg,#113758,#061e36);position:sticky;top:0;z-index:2}
 .eyebrow {font:.73rem/1.45 var(--mono);color:var(--muted);letter-spacing:.04em}
 h1 {display:inline-block;font-size:1.45rem;margin:.18rem 1rem 0 0}
 h2,h3,p {margin:.55rem 0}
@@ -27,7 +27,10 @@ button,select,input,summary {cursor:pointer}
 button:disabled,select:disabled {color:var(--subtle);background:var(--field);cursor:default;opacity:1}
 button:not(.primary):enabled:hover,button[aria-pressed=true],.compare:not(:disabled) {border-color:var(--aqua);color:var(--aqua);background:var(--selected)}
 :focus-visible {outline:3px solid var(--amber);outline-offset:2px}
-.choice {display:block;white-space:normal;text-align:left;min-width:0;overflow-wrap:anywhere}
+.choice {display:block;white-space:normal;text-align:left;min-width:0;overflow-wrap:anywhere;border-radius:10px}
+.choice[aria-pressed=true] {box-shadow:inset 3px 0 var(--aqua)}
+.controls button.primary,.controls button.primary:enabled:hover {background:#75e8f7;border-color:#75e8f7;color:#06213a}
+.controls button.primary:enabled:hover {background:#b8f9ff}
 .choice .progress {margin-left:1rem;color:var(--aqua)}
 .choice small {display:block;font:.8rem/1.5 var(--mono);color:var(--muted);overflow-wrap:anywhere}
 .controls {margin-top:.35rem}
@@ -43,8 +46,8 @@ input[type=checkbox]{width:1.25rem;height:1.25rem}
 .theatre aside[hidden] {display:none}
 .view {display:flex;flex-direction:column;min-width:0}
 app-story-stage {min-height:clamp(20rem,45dvh,36rem);flex:1}
-.caption {background:var(--surface);border-left:3px solid var(--aqua);padding:.65rem .8rem;margin:.6rem 0 0}
-aside {padding:.7rem;border-radius:.55rem;border:1px solid var(--line);font-size:.91rem}
+.caption {background:var(--surface);border-left:3px solid var(--aqua);padding:.65rem .8rem;margin:.6rem 0 0;border-radius:0 8px 8px 0}
+aside {padding:.7rem;border-radius:.75rem;border:1px solid var(--line);font-size:.91rem;background:#08243e}
 .cue strong,.damages strong {color:var(--amber)}
 .deadline,.timeline strong,.caption strong {color:var(--aqua)}
 .damages,.timeline {margin:.75rem 0}

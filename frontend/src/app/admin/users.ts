@@ -9,7 +9,7 @@ import { AuthService } from '../core/session';
 import { AdminApi, Grant, User } from './api';
 import { ProblemPanelComponent } from '../shared/primitives';
 import { PagerComponent, Results } from './results';
-import { RoleAssignmentDialogComponent, UserAction, UserActionData, scopeName } from './user-dialog';
+import { RoleAssignmentDialogComponent, UserAction, UserActionData, roleLabels, scopeName } from './user-dialog';
 
 const segments = [
   {key:'all', label:'All users', icon:'users', matches: (_: User) => true},
@@ -17,11 +17,6 @@ const segments = [
   {key:'due', label:'Password change due', icon:'key', matches: (u: User) => u.must_change_password},
   {key:'disabled', label:'Disabled', icon:'disabled', matches: (u: User) => u.status === 'disabled'},
 ] as const;
-
-const roleLabels: Record<string, string> = {
-  INGEST_SERVICE:'Ingest service', PLATFORM_ADMIN:'Platform admin', SECURITY_AUDITOR:'Security auditor',
-  DT_PLANNER:'Planner', DT_DECISION_OWNER:'Decision owner', DT_REVIEWER:'Reviewer', DT_VIEWER:'Viewer',
-};
 
 function groupGrants(user: User) {
   const roles = new Map<string, Grant[]>();
@@ -37,7 +32,7 @@ function groupGrants(user: User) {
   selector: 'app-users',
   imports: [ReactiveFormsModule, DatePipe, IconComponent, MatTooltip, ProblemPanelComponent, PagerComponent],
   templateUrl: './users.html',
-  styleUrl: './users.css',
+  styleUrls: ['./page-heading.css', './users.css'],
 })
 export class UserAdminPageComponent {
   private readonly dialogs = inject(MatDialog);
@@ -64,6 +59,10 @@ export class UserAdminPageComponent {
   });
   readonly rows = computed(() => this.records.value()?.items.filter(this.segment().matches)
     .map(user => ({user, roles:groupGrants(user)})) ?? []);
+
+  filterStatus(key:string) {
+    this.segment.set(segments.find(item => item.key===key) ?? segments[0]);
+  }
 
   clear() {
     this.search.reset();

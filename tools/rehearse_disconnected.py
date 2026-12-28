@@ -40,7 +40,19 @@ def client_environment(root):
     """Separate client configuration from the already provisioned build machine."""
     env = {
         key: os.environ[key]
-        for key in ("SYSTEMROOT", "WINDIR", "SYSTEMDRIVE", "COMSPEC", "PATHEXT", "LANG", "LC_ALL")
+        # On Windows, platform.machine() falls back to these two host fields
+        # if WMI is unavailable. Keep them while isolating package settings.
+        for key in (
+            "SYSTEMROOT",
+            "WINDIR",
+            "SYSTEMDRIVE",
+            "COMSPEC",
+            "PATHEXT",
+            "PROCESSOR_ARCHITECTURE",
+            "PROCESSOR_ARCHITEW6432",
+            "LANG",
+            "LC_ALL",
+        )
         if key in os.environ
     }
     env.update(

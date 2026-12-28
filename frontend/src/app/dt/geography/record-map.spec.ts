@@ -26,6 +26,16 @@ describe('record-only exercise map',()=>{
     expect(recordedLocations([],null)).toEqual({points:[],here:[],extent:[]});
   });
 
+  it.each([NaN,Infinity,-Infinity])('keeps a valid colocated report visible when the selected elevation is %s',elevation=>{
+    const invalid={...point('bad'),elevation},valid={...point('good'),elevation:12};
+    const {points,here,extent}=recordedLocations([invalid,valid],'bad');
+    expect(points).toEqual([valid]);
+    expect(here).toEqual([]);
+    const lens=reliefProjection(points,extent,'good',740,320,1,0,true);
+    expect(lens.rows[0]).toMatchObject({key:'good',selectable:true,elevation:12});
+    expect(lens.rows[0]!.v).toBeLessThan(lens.rows[0]!.ground);
+  });
+
   it.each([[1030,510],[315,215],[244,162]])('frames a shared position and the full boundary separately at %i x %i',(w,h)=>{
     const {points,extent}=recordedLocations([point('site')],'site');
     for(const angle of [0,-.28,.95,Math.PI/2,Math.PI]){

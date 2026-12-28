@@ -1,3 +1,4 @@
+import { ObjectiveOutcomePipe } from '../runs/objective';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -52,12 +53,12 @@ export function minutesRemaining(value:number|null) {
 
 @Component({
   selector:'app-review-page',host:{class:'planning'},
-  imports:[JsonPipe,RouterLink,LabelPipe,XtPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,FictionalEntryComponent,DeadlineAxisComponent],
+  imports:[JsonPipe,RouterLink,LabelPipe,ObjectiveOutcomePipe,XtPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,FictionalEntryComponent,DeadlineAxisComponent],
   templateUrl:'./review.html',
   styles:`
     .review-rows {max-height:27rem;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:4px 8px 4px 4px}
     .review-rows:focus-visible {outline-offset:0}
-    .review-rows article.at-cursor {background:var(--selected);box-shadow:inset 3px 0 var(--blue);padding:.75rem}
+    .review-rows article.at-cursor {background:var(--selected);box-shadow:inset 3px 0 var(--blue)}
     .review-rows .receipt {font-size:13px;color:var(--muted)}
     .review-rows button.quiet {text-align:left;justify-content:flex-start;padding-inline:6px}
     .review-rows details {margin-block-start:8px}
@@ -66,7 +67,13 @@ export function minutesRemaining(value:number|null) {
     .provenance dd {margin:0}
     .provenance .soft {display:block}
     .history .history-grid {margin-block-start:14px}
-    .history .history-grid > div {min-width:0}
+    .history .history-grid > div {min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px}
+    .review-selection {margin-bottom:16px}
+    .review-rows .receipt {font-weight:550;font-variant-numeric:tabular-nums}
+    .cursor-controls {justify-content:space-between;margin-top:10px}
+    .cursor-controls .quiet {border:1px solid var(--line)}
+    .history .historical-filters {padding:14px 16px;background:#f4f8fd;border-radius:12px}
+    .bar-labels strong {color:var(--aqua);background:var(--selected);font-size:14px;padding:2px 10px;border-radius:8px}
     .history h3 {font-size:16px;margin:0 0 10px}
     .historical-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(218px,100%),1fr));align-items:end;gap:10px 14px;margin-block:16px}
     .historical-filters button {justify-self:start;min-height:44px}
@@ -77,12 +84,19 @@ export function minutesRemaining(value:number|null) {
     .time-row app-deadline-axis {margin-block-start:0}
     .note {padding:12px 0;border-top:1px solid var(--line)}
     .note:last-child {padding-bottom:0}
-    .review-rows article {padding:.75rem 0;border-bottom:1px solid var(--line)}
-    .review-rows article:first-child {padding-top:0}
+    .review-rows article {padding:10px 12px;border-radius:9px}
+    .review-rows article + article {margin-top:8px}
+    .review-rows article:not(.at-cursor) {background:var(--field)}
     .review-rows article p {margin:.35rem 0}
     .cursor {font-variant-numeric:tabular-nums;color:var(--blue)}
     .at {width:100%;accent-color:var(--blue);min-height:44px}
     .history {margin-top:1rem}
+    @media (max-width:600px) {
+      .history .history-grid > div {padding:8px}
+      .review-rows article {padding:8px}
+      .history .historical-filters {padding:10px}
+      .cursor-controls .quiet {padding-inline:9px}
+    }
     .history[open] {border-block-start:1px solid var(--line);padding-top:1rem}
   `,
 })

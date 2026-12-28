@@ -53,13 +53,15 @@
   <label>Rationale<textarea placeholder="Why is this the preferred option?" formControlName="rationale" required maxlength="2000" rows="3"></textarea>
     <app-field-error name="rationale" [control]="form.controls.rationale" [problem]="send.problem()" hint="Explain the selection and trade-offs."/>
   </label>
-  <label>Outstanding assumptions · one per line<textarea formControlName="assumptions" rows="2"></textarea>
-    <app-field-error name="outstanding_assumptions" [control]="form.controls.assumptions" [problem]="send.problem()"
-      hint="Enter up to 100 assumptions, each no longer than 2,000 characters."/>
-  </label>
-  <label>Reconsideration condition<textarea placeholder="What would trigger another review?" formControlName="reconsider_condition" required maxlength="2000" rows="2"></textarea>
-    <app-field-error name="reconsider_condition" [control]="form.controls.reconsider_condition" [problem]="send.problem()" hint="Describe when to reconsider the decision."/>
-  </label>
+  <div class="paired">
+    <label>Outstanding assumptions · one per line<textarea formControlName="assumptions" rows="3"></textarea>
+      <app-field-error name="outstanding_assumptions" [control]="form.controls.assumptions" [problem]="send.problem()"
+        hint="Enter up to 100 assumptions, each no longer than 2,000 characters."/>
+    </label>
+    <label>Reconsideration condition<textarea placeholder="What would trigger another review?" formControlName="reconsider_condition" required maxlength="2000" rows="3"></textarea>
+      <app-field-error name="reconsider_condition" [control]="form.controls.reconsider_condition" [problem]="send.problem()" hint="Describe when to reconsider the decision."/>
+    </label>
+  </div>
   @if(head()){
     <label>Revision reason<textarea formControlName="revision_reason" rows="2" required maxlength="2000"></textarea>
       @if(form.touched && !form.controls.revision_reason.value.trim()){<span class="field-error">Explain why this revision is needed.</span>}

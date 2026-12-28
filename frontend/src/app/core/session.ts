@@ -20,6 +20,7 @@ export interface ScopeGrant {
 
 export interface Session {
   actor: string;
+  platformRoles?: readonly string[];
   displayName?: string;
   username?: string;
   forced?: boolean;
@@ -320,7 +321,7 @@ export const requireAccess: CanActivateFn = (route) => {
   auth.store.tick(Date.now());
   if (!auth.store.session()) return router.parseUrl('/login');
   if (route.data['requiredResetOnly'] && !auth.store.session()?.forced) return router.parseUrl(auth.landing());
-  if (auth.store.session()?.forced && route.data['permission'] !== 'signed-in') return router.parseUrl('/account/password');
+  if (auth.store.session()?.forced && (route.data['permission'] !== 'signed-in' || route.data['requiresWorkspace'])) return router.parseUrl('/account/password');
   if (!auth.allowed(route.data['permission'])) return router.parseUrl('/denied');
   const xid = route.paramMap.get('xid');
   if (!xid) {

@@ -12,7 +12,7 @@
 @if(kind()==='batches' && id()){
   <app-query-status [view]="batch" label="batch progress"/>
   @if(batch.value();as b){
-    <section class="panel paper">
+    <section class="panel paper batch-progress">
       <div class="panel-heading"><h2 data-progress tabindex="-1">Paired case study</h2>
         <button type="button" class="quiet" (click)="refreshStudy()" [disabled]="batch.busy()">Refresh progress</button>
       </div>
@@ -71,10 +71,19 @@
         }
       </section>
     }
+    @if(hasCharts()){
+      <div class="chart-heading">
+        <h2>Attainment and distributions</h2>
+        <app-chart-mode label="Analysis view" [(flat)]="flatCharts"/>
+      </div>
+    }
     <div class="plan-grid">
       @for(o of a.alternatives;track o.option_version_id){
-        <section class="panel paper">
+        <section class="panel paper study-result">
           <h2>{{o.name}}</h2><p class="attainment">{{o.attainment.label}}</p>
+          @if(o.attainment.frequency!=null){
+            <app-depth-bar class="frequency" [value]="o.attainment.frequency" [max]="1" [flat]="flatCharts"/>
+          }
           <p>{{o.evaluated}} evaluated · {{o.failed}} failed · {{o.incomplete}} incomplete · {{o.missing}} missing</p>
           @if(o.attainment.lower_95!=null){<p>95% interval {{o.attainment.lower_95 | percent:'1.1-1'}}–{{o.attainment.upper_95 | percent:'1.1-1'}} · {{o.attainment.method}}</p>}
           <p class="secondary">{{o.attainment.limitation}}</p>
@@ -88,9 +97,18 @@
             <details><summary>{{$index===0?'Completion minutes':'Staff-minutes'}} · median {{stat.median ?? 'unavailable'}}</summary>
               @if(stat.count){
                 <p>5th–95th percentile {{stat.p05}}–{{stat.p95}} · minimum {{stat.minimum}} · maximum {{stat.maximum}}</p>
-                @for(bucket of stat.distribution;track $index){
-                  <div class="bucket"><span>{{bucket['value']}}</span><meter [max]="stat.count" [value]="bucket['count']" [attr.aria-label]="'Count at '+bucket['value']"></meter><span>{{bucket['count']}}</span></div>
-                }
+                <div class="distribution">
+                  @for(bucket of stat.distribution;track $index){
+                    <div class="bucket">
+                      <span>{{bucket['value']}}</span>
+                      <div class="bucket-measure">
+                        <meter class="sr-only" [max]="stat.count" [value]="bucket['count']" [attr.aria-label]="'Count at '+bucket['value']"></meter>
+                        <app-depth-bar [value]="bucket['count']" [max]="stat.count" [flat]="flatCharts"/>
+                      </div>
+                      <span>{{bucket['count']}}</span>
+                    </div>
+                  }
+                </div>
               }@else{<p>No measured values.</p>}
             </details>
           }
@@ -125,7 +143,7 @@
           <h3>{{c.name}} · {{title(c.option_version_id)}} · {{statusOf(c) | label}}</h3>
           <span class="small-code">{{c.sample_id}}</span>
           @for(change of c.changes;track $index){<p>{{change.code ?? 'Staff limit'}} · {{change.minutes!=null?change.minutes+' min change':change.people+' people'}}</p>}
-          <p>{{c.completion_xt | xt}} · {{c.staff_min ?? 'Unknown'}} staff-min · {{c.objective_met==null?'Not evaluated':c.objective_met?'Met':'Missed'}}</p>
+          <p>{{c.completion_xt | xt}} · {{c.staff_min ?? 'Unknown'}} staff-min · {{c.objective_met | objectiveOutcome}}</p>
           @for(reason of c.failure_reasons;track reason){<p>{{reason}}</p>}
           <div class="actions">
             <a [routerLink]="ws.link('runs',c.run_id)" [queryParams]="ws.query">View run</a>
@@ -164,7 +182,7 @@
           <article class="result">
             <h3>{{['Original','With event','Revision with identical event'][$index]}} · {{run.option_name}} v{{run.version_no}}</h3>
             <p class="small-code">{{$first?'Control without event':'Event '+r.injection.id}}</p>
-            <p>{{run.status | label}} · {{run.completion_xt | xt}} · {{run.staff_min ?? 'Unknown'}} staff-min · {{run.objective_met==null?'Not evaluated':run.objective_met?'Met':'Missed'}}</p>
+            <p>{{run.status | label}} · {{run.completion_xt | xt}} · {{run.staff_min ?? 'Unknown'}} staff-min · {{run.objective_met | objectiveOutcome}}</p>
             @if(run.status==='succeeded'){
               <p>{{margin(run.completion_xt,run.deadline_xt)}} @if(run.failure_reasons.length){ · {{run.failure_reasons.join(', ') | label}} }</p>
             }@else{<p>{{run.progress}} @if(run.error_code){ · {{run.error_code | label}} }</p>}
@@ -209,7 +227,7 @@
     <section class="panel paper">
       <span class="eyebrow">Local AI estimate · Independent approval required</span>
       <h2>{{r.model.name}} · {{r.model.version}}</h2>
-      <p class="notice"><strong>{{r.validation_state}}</strong></p>
+      <p class="notice validation-state"><strong>{{r.validation_state}}</strong></p>
       @if(!r.recommended_option_version_id){
         <p class="notice" role="status"><strong>No suggested alternative.</strong> Review the constraints and model limits below before starting a new study. No selection or approval was recorded.</p>
       }
@@ -248,12 +266,20 @@
     <div class="plan-grid">
       @for(c of r.candidates;track c.option_version_id){
         @let suggested=r.recommended_option_version_id===c.option_version_id;
-        <section class="panel paper" [class.selected-card]="suggested">
+        <section class="panel paper model-result" [class.selected-card]="suggested">
           <div class="wide-link alternative"><h2>{{c.name}}</h2>
             @if(suggested){<strong class="badge">Suggested alternative</strong>}
           </div>
           <p><strong [class.miss]="!c.feasible">{{c.feasible?'Feasible':'Infeasible'}}</strong> · {{c.support | label}}</p>
           <p class="score">Mean model score <strong>{{c.score | number:'1.2-3'}}</strong></p>
+          <div class="score-scale" aria-hidden="true">
+            <span>0</span>
+            <div class="study-scale">
+              <span [style.left.%]="c.score_min * 100" [style.width.%]="(c.score_max-c.score_min) * 100"></span>
+              <i [style.left.%]="c.score * 100"></i>
+            </div>
+            <span>1</span>
+          </div>
           <p class="soft">Range across {{r.case_count}} shared cases · {{c.score_min | number:'1.2-3'}}–{{c.score_max | number:'1.2-3'}}</p>
           <p>Rule-based projection · {{c.completion_xt | xt}} · {{c.staff_min}} staff-min</p>
           <p>Time margin {{c.deadline_margin_min==null?'Unknown':c.deadline_margin_min+' min'}} · effort margin {{c.staff_margin_min==null?'Unrestricted':c.staff_margin_min+' staff-min'}}</p>
@@ -287,7 +313,7 @@
   <app-query-status [view]="catalogue" label="planning inputs"/>
   @if(catalogue.value();as data){
     @if(ws.can('dt.run.execute')){
-      <section class="panel paper">
+      <section class="panel paper study-design">
         <h2>Study conditions</h2>
         <p class="secondary">Use one shared baseline and objective for every option below.</p>
         @if(!data.catalog.baselines.length){<p><a [routerLink]="ws.link('baselines')" [queryParams]="ws.query">Capture a baseline</a> before starting a study.</p>}
@@ -317,7 +343,7 @@
           </fieldset>
         }
       </section>
-      <section class="panel paper">
+      <section class="panel paper comparison-setup">
         <h2>Case comparison</h2>
         <p class="secondary">Choose a case set and at least one option. Recommendations require two or more options.</p>
         <app-query-status [view]="sets" label="saved cases"/>
@@ -326,7 +352,7 @@
           @for(s of sets.value();track s.id){<option [value]="s.id">{{s.name}} · {{s.count}} {{s.method}}</option>}
         </select></label>
         @if(currentSet();as set){
-          <p>{{set.count}} {{set.method==='fixed'?'fixed':'sampled'}} cases · {{set.frozen_at?'Inputs frozen':'Inputs freeze on first use'}}
+          <p class="evidence-strip">{{set.count}} {{set.method==='fixed'?'fixed':'sampled'}} cases · {{set.frozen_at?'Inputs frozen':'Inputs freeze on first use'}}
             @if(set.seed!=null){ · Seed {{set.seed}} · {{set.generator_version}} }</p>
           <details><summary>Preview shared inputs</summary>
             <p class="small-code">{{set.input_sha256}}</p>
@@ -386,7 +412,7 @@
 }
 <section class="panel paper">
   <h2>Study history</h2>
-  <div class="actions">
+  <div class="actions study-tabs">
     @for(item of sections;track item){<button class="quiet" [attr.aria-pressed]="tab()===item" (click)="nextTab(item)">{{item | label}}</button>}
     <button class="quiet" [disabled]="history.busy()" (click)="history.refresh()">Refresh history</button>
   </div>

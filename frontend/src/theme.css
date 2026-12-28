@@ -10,6 +10,11 @@
 :root {
   --font: "IBM Plex Sans";
   --mono: var(--font);
+  --page-title:clamp(1.625rem,1.25rem + .9vw,2.25rem);
+  --section-title:clamp(1.125rem,1rem + .2vw,1.25rem);
+  --body-size:.9375rem;
+  --label-size:.875rem;
+  --caption-size:.8125rem;
   --nav: #001831;
   --navy: #183148;
   --cyan: #12daf7;
@@ -26,6 +31,9 @@
   --subtle: #546a82;
   --line: #d8e2ed;
   --control: #8094aa;
+  --field-edge: #8294a8;
+  --field-hover: #557693;
+  --field-active: #176da8;
   --hover: #edf4fc;
   --aqua: #13578a;
   --blue: #075c9d;
@@ -53,6 +61,10 @@ app-combat .panel, app-battle-hub dialog, app-battle-player, app-fictional-playe
   --subtle: #a4bfd5;
   --line: #28506c;
   --control: #668ea9;
+  --field-edge: #668ea9;
+  --field-hover: #86b9d9;
+  --field-active: #70edff;
+  --field-radius: 9px;
   --hover: #143d5a;
   --aqua: var(--ice);
   --blue: #97d6ff;

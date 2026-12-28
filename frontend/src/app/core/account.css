@@ -183,14 +183,12 @@
   padding:11px 14px 11px 45px;
   font-size:15px;
   background:#f9fafc;
-  border:1px solid #9daaba;
+  --field-radius:13px;
   color:var(--ink);
-  border-radius:clamp(10px,.67vw,14px);
-  transition:background .15s,border-color .15s,box-shadow .15s;
+  transition:background .15s;
 }
-.control input:hover { border-color:#53616d; }
 .control input.ng-invalid.ng-touched { border-color:var(--coral); background:#fff9f9; }
-.control input:focus { background:white; border-color:var(--login-accent); outline:2px solid transparent; box-shadow:0 0 0 3px #3d53651f; }
+.control input:focus { background:white; }
 .control input::placeholder { color:#546279; }
 .control input#password { padding-right:50px; }
 .reveal { position:absolute; right:5px; --icon-size:20px; color:var(--muted); }
@@ -357,4 +355,32 @@
 @media(max-height:540px) and (min-width:540px) {
   .identity h1 { font-size:21px; }
   .identity { margin-block:var(--mast-height) 14px; }
+}
+
+/* Account prompts use the workspace shell, separate from the full-screen sign-in. */
+.account.account-card {
+  --inset:clamp(18px,2.5vw,32px);
+  max-width:540px;
+  margin:clamp(0px,4vh,40px) auto;
+  padding:0 var(--inset) var(--inset);
+}
+.account-card .account-banner {
+  background:linear-gradient(100deg,#03213e,#062949e6 50%,#07345673),
+    #03213e url('/coastal-twin.png') center 51% / cover;
+  margin:0 calc(-1 * var(--inset)) 22px;
+  padding:22px var(--inset);
+  color:white;
+}
+.account-banner .eyebrow { color:#b9e8ff; margin-bottom:9px; overflow-wrap:anywhere; }
+.account-banner .eyebrow app-icon { color:var(--ice); --icon-size:17px; }
+.account-card .account-banner h1 { color:white; line-height:1.2; font-size:27px; }
+:host .account-card .account-banner h1::after { content:none; }
+.account-card .account-note { font-size:14px; color:var(--muted); line-height:1.55; margin:8px 0 20px; }
+.password.account-card .first-use { font-weight:600; color:var(--ink); margin:0; }
+.account-card #requirements { font-size:13px; font-weight:400; }
+.account-card .stack .primary { margin-top:4px; }
+@media(max-width:480px) {
+  .account.account-card { margin-block:0; }
+  .account-card .cta { display:flex; }
+  .account-card .stack input { font-size:16px; }
 }

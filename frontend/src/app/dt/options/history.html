@@ -26,7 +26,7 @@
             </div>
           }
         </div>
-        <div class="actions">
+        <div class="actions versions">
           @for(version of record.history;track version.id) {
             <a [routerLink]="ws.link('options',item.id)" [queryParams]="{generation:ws.scope.generation,version:version.id}"
               [attr.aria-current]="selected()?.id===version.id?'page':null">Version {{version.version_no}}</a>
@@ -38,9 +38,11 @@
             <p>{{version.rationale.reason}}</p>
             <p class="soft">{{version.created_by || 'Package'}} · {{version.created_at | date:'medium'}} local</p>
             <div class="small-code">Version {{version.id}} · SHA-256 {{version.content_sha256}}</div>
-            @for(step of version.plan;track step.code){
-              <p>{{step.code}} · {{step.staff}} staff · {{step.duration_min}} min · Predecessors {{step.predecessors.join(', ') || 'none'}}</p>
-            }
+            <div class="task-sequence">
+              @for(step of version.plan;track step.code){
+                <p><strong>{{step.code}}</strong> · {{step.staff}} staff · {{step.duration_min}} min · Predecessors {{step.predecessors.join(', ') || 'none'}}</p>
+              }
+            </div>
           </div>
           @if(ws.can('dt.run.execute')){
             <div class="actions"><a class="cta" [routerLink]="ws.link('runs')" [queryParams]="{generation:ws.scope.generation,option:item.id,version:version.id}">

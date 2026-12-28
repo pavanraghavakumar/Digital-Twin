@@ -1,12 +1,14 @@
 <section aria-labelledby="geo-view-title geo-title">
-  <div class="heading">
+  <header class="heading">
     <div>
       <p class="eyebrow"><app-icon name="location"/> Situation · {{stream.status.value()?.code}}</p>
-      <h1 id="geo-view-title">{{landscape() || stream.status.value()?.views?.includes('training_areas') ? '3D scene' : 'Area map'}}</h1>
-      <h2 id="geo-title">{{snapshot()?.name || 'Training areas'}}</h2>
+      <div class="area-title">
+        <h1 id="geo-view-title">{{landscape() || stream.status.value()?.views?.includes('training_areas') ? '3D scene' : 'Area map'}}</h1>
+        <h2 id="geo-title">{{snapshot()?.name || 'Training areas'}}</h2>
+      </div>
     </div>
     <span class="fiction">SYNTHETIC DATA · FICTIONAL SCENARIO</span>
-  </div>
+  </header>
   @if (portals().length > 1) {
     <details class="overview">
       <summary>Assigned exercises ({{portals().length}})</summary>
@@ -44,7 +46,7 @@
   @if (snapshot();as snap) {
     <div class="stamp">
       <span><app-icon name="clock"/> {{snap.records.length}} records · confirmed {{snap.exercise_xt|xt:true}} UTC</span>
-      @if (scene();as s) { <span>{{s.domain|label}} · v{{s.version}} · {{s.actors.length}} placed</span> }
+      @if (scene();as s) { <span><app-icon name="layers"/>{{s.domain|label}} · v{{s.version}} · {{s.actors.length}} placed</span> }
       <span class="generation">Generation {{snap.generation}}</span>
     </div>
   }
@@ -304,7 +306,7 @@
       </div>
       @if (selected();as row) {
         <div id="geo-selection" class="section detail">
-          <p class="eyebrow">{{row.key}} · {{row.kind|label}}</p><h2 #detailTitle tabindex="-1">{{row.label}}</h2>
+          <p class="eyebrow"><app-icon name="location"/>{{row.key}} · {{row.kind|label}}</p><h2 #detailTitle tabindex="-1">{{row.label}}</h2>
           @if(hidden().includes(row.kind)){
             <p class="warning">The selected layer is hidden.</p>
             <button type="button" (click)="layer(row.kind)">Show selected layer</button>

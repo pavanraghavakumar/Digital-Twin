@@ -1,7 +1,25 @@
-.information {padding-block:20px;max-width:1520px;margin:auto;}
+.information {max-width:1680px;margin:auto;}
+.authenticated .information .plan-stack > .intro {margin-bottom:0;}
+.information .live-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.authenticated .information .live-intro a.text-link {
+  color:#9af0ff; font-size:14px; font-weight:560; text-underline-offset:3px;
+  margin:0 0 5px; min-height:24px; display:inline-flex; align-items:center; gap:10px;
+}
+.information .live-intro a.text-link::before {content:"";width:8px;height:8px;transform:rotate(45deg);border:solid currentColor;border-width:0 0 2px 2px;}
 .information .info-stream {display:inline-flex;align-items:center;gap:8px;color:var(--amber);padding:8px 12px;}
 .information .info-stream::before {content:'';display:inline-block;border-radius:50%;width:9px;height:9px;background:currentColor;}
-.information .info-stream[data-live=true] {color:var(--aqua);}
+.information .live-actions .info-stream {font-size:14px;background:#03223ceb;border-radius:20px;border:1px solid #6593aa;}
+.information .info-stream::before {background:#ffc75f;}
+.information .info-stream[data-live=true]::before {background:#54e9bf;}
+.information .panel[aria-label="Filter live records"] {background:var(--field);}
+.information [data-information-seq] .wide-link .soft {margin-top:5px;font-size:13px;}
+.information [data-information-seq] .actions .quiet {border:1px solid var(--line);font-size:14px;}
+.information .info-empty {padding:24px 12px;text-align:center;border:1px dashed #b2c8dc;border-radius:10px;color:var(--muted);}
+.information .info-empty strong {color:var(--ink);}
+.information .info-empty p {margin-top:4px;}
+.information .info-summary .measure {background:var(--field);border:1px solid var(--line);border-radius:12px;
+  font-size:14px;font-weight:500;color:var(--muted);display:grid;align-content:center;padding:12px 16px;gap:3px;}
+.information .info-summary .measure strong {color:var(--ink);font-size:25px;line-height:1.2;}
 .information .info-summary {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:10px;}
 .information .info-columns {display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;}
 .information .record-window {height:504px;min-height:72px;display:block;border:1px solid var(--line);border-radius:8px;}
@@ -14,11 +32,18 @@
 .information .record-row small {display:block;margin-top:5px;color:var(--muted);font-size:13px;}
 .information .info-pager {font-size:13px;margin-top:8px;}
 .information .info-value {display:inline-block;border:1px solid var(--line);border-radius:6px;margin:4px 8px 4px 0;padding:4px 10px;font-size:14px;}
-.information [data-status=available] {--info-status:var(--aqua);}
+.information [data-status=available] {--info-status:#08725c;}
+.information .info-map [data-status=available] {--info-status:#66ecc2;}
 .information [data-status=limited] {--info-status:var(--amber);}
 .information [data-status=unavailable] {--info-status:var(--coral);}
 .information [data-status=unknown] {--info-status:var(--muted);}
 .information [data-status] .state,.information .measure[data-status] strong {color:var(--info-status);font-weight:650;}
+.information .record-row .state {
+  display:inline-flex;align-items:center;justify-content:center;line-height:1.4;font-weight:600;
+  font-size:13px; padding:4px 9px; border-radius:8px;
+  background:color-mix(in srgb,var(--info-status) 8%,white);
+}
+.information .record-row[aria-pressed=true] {background:var(--selected);box-shadow:inset 3px 0 #0871b9;}
 .information .info-map {position:relative;display:grid;place-items:center;min-height:310px;margin-block:12px;aspect-ratio:1.15;
   border:1px solid var(--line);border-radius:8px;overflow:hidden;color:var(--muted);
   background-color:#0b1826;background-image:linear-gradient(#8eccee12 1px,transparent 1px),linear-gradient(90deg,#8eccee12 1px,transparent 1px);background-size:26px 26px;}
@@ -30,6 +55,8 @@
 .information .info-map .map-point:focus {z-index:3;}
 .information .cdk-virtual-scroll-content-wrapper {width:100%;max-width:100%;}
 .information app-info-intake details {padding:12px 18px;}
+.information app-info-intake details:not([open]) {padding-block:6px;}
+.information app-info-intake details > summary {font-weight:600;line-height:1.4;}
 .information app-info-intake details[open] summary {margin-bottom:12px;border-bottom:1px solid var(--line);}
 @media(max-width:870px){
   .information .info-columns {grid-template-columns:minmax(0,1fr);}

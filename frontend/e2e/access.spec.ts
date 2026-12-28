@@ -65,11 +65,20 @@ test('sidebar, mobile drawer and local directory filters keep account actions ac
   expect(dueCount).toBeLessThan(total);
   await button(page,'Collapse sidebar').click();
   await expect(link(page,'Users')).toHaveAttribute('aria-current','page');
+  const compact=page.locator('aside .navigation-list a');
+  await expect.poll(()=>compact.evaluateAll(links=>links.every(link=>link.clientWidth>=40 && link.clientHeight>=36))).toBe(true);
+  await captureScreen(page,'sidebar-compact');
   await link(page,'Settings').click();
   await expect(heading(page,'Settings')).toBeVisible();
   await button(page,'Expand sidebar').click();
   await link(page,'Users').click();
-  await page.getByRole('button',{name:/Password change due \d+/}).click();
+  const totals=page.locator('.summaries');
+  await expect(totals.locator('button, a, [role=button], [tabindex]')).toHaveCount(0);
+  const accountFilter=page.getByRole('combobox',{name:'Filter users on this page'});
+  await totals.locator('[data-status=due]').click();
+  await expect(accountFilter).toHaveValue('all');
+  await expect(rows).toHaveCount(total);
+  await accountFilter.selectOption('due');
   await expect(rows).toHaveCount(dueCount);
   await expect(due).toHaveCount(dueCount);
   await due.first().locator('summary').click();
@@ -83,6 +92,7 @@ test('sidebar, mobile drawer and local directory filters keep account actions ac
   await expect(link(page,'Change password')).toHaveCount(0);
   await expect(page.getByRole('dialog',{name:'Navigation'}).getByRole('button',{name:'Sign out'})).toBeVisible();
   await expect(link(page,'Audit history')).toHaveCount(0);
+  await captureScreen(page,'admin-drawer');
   await page.keyboard.press('Escape');
   await expect(menu).toBeFocused();
   await menu.click();
@@ -145,6 +155,7 @@ test('exercise selection stays on Exercises and each sidebar page opens its own 
   const paths=await scoped.evaluateAll(links=>links.map(a=>new URL((a as HTMLAnchorElement).href).pathname));
   expect(paths.length).toBe(14);
   expect(new Set(paths).size).toBe(paths.length);
+  const initialLinks=await nav.locator('a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
   const views=[
     ['Digital twin','twin','app-digital-twin .steps'],
     ['Report conflicts','unresolved','app-unresolved table'],
@@ -165,6 +176,8 @@ test('exercise selection stays on Exercises and each sidebar page opens its own 
     await link.click();
     await expect(page).toHaveURL(new RegExp('/'+path+'[?]generation='));
     await expect(page.locator('main h1')).toHaveText(name);
+    await expect(page).toHaveTitle(name+' · Digital Twin · AIMI Labs');
+    expect(await nav.locator('a').evaluateAll(links=>links.map(a=>a.getAttribute('href')))).toEqual(initialLinks);
     await expect(page.locator(content).first()).toBeVisible();
     await expect(page.locator('.status-strip')).toHaveCount(path==='picture' ? 1 : 0);
     await expect(page.locator('#exercise-controls')).toHaveCount(path==='picture' ? 1 : 0);
@@ -174,6 +187,21 @@ test('exercise selection stays on Exercises and each sidebar page opens its own 
     await expect(title).toHaveText('North Hall readiness');
     await expect.poll(()=>page.locator('main h1').evaluate(el=>el.getBoundingClientRect().top)).toBeLessThan(450);
     if(path==='unresolved') await captureScreen(page,'report-conflicts');
+    if(path==='review') {
+      await page.setViewportSize({width:390,height:640});
+      await button(page,'Open navigation').click();
+      const drawer=page.getByRole('dialog',{name:'Navigation'});
+      const current=drawer.locator('[aria-current="page"]');
+      await expect(current).toHaveText('Decision review');
+      await expect(current).toBeInViewport({ratio:0.99});
+      const signOut=drawer.getByRole('button',{name:'Sign out'});
+      await expect(signOut).toBeInViewport({ratio:0.99});
+      await expect.poll(async()=> (await current.boundingBox())!.y+(await current.boundingBox())!.height)
+        .toBeLessThanOrEqual((await signOut.boundingBox())!.y);
+      await captureScreen(page,'planner-drawer');
+      await page.keyboard.press('Escape');
+      await page.setViewportSize({width:1440,height:900});
+    }
   }
   await nav.getByRole('link',{name:'Exercises',exact:true}).click();
   await rows.filter({hasText:'EX-YARD-01'}).getByRole('link',{name:'Training areas'}).click();
@@ -210,6 +238,17 @@ test('digital twin uses the selected exercise, scoped records and read-only perm
   const rows=page.locator('.exercise-row');
   await rows.filter({hasText:'EX-NORTH-01'}).getByRole('link',{name:'Open digital twin'}).click();
   await expect(twin).toContainText('10 records');
+  const breakdown=twin.getByRole('list',{name:'Availability breakdown'});
+  await expect(breakdown.getByRole('listitem')).toHaveText(['7 Available','0 Limited','2 Unavailable','1 Unknown']);
+  await expect(breakdown.locator('a,button,[tabindex]')).toHaveCount(0);
+  await expect(twin.locator('.availability-band span[data-state=known_available]')).toHaveCSS('flex-grow','7');
+  const chart=twin.getByRole('group',{name:'Availability view'});
+  await expect(twin.locator('.availability-band.projected')).toBeVisible();
+  await chart.getByRole('button',{name:'2D',exact:true}).click();
+  await expect(twin.locator('.availability-band.projected')).toHaveCount(0);
+  await expect(twin.locator('.availability-band span[data-state=known_available]')).toHaveCSS('flex-grow','7');
+  await chart.getByRole('button',{name:'3D',exact:true}).click();
+  await expect(twin.locator('.availability-band.projected')).toBeVisible();
   await expect(twin).toContainText('No saved baseline yet');
   await expect(twin.getByRole('link',{name:'Prepare a baseline'})).toBeVisible();
   await expect(twin.locator('app-playback-launcher')).toHaveCount(0);
@@ -303,11 +342,16 @@ test('real bootstrap, lockout, replacement challenge and neutral rejection', asy
   expect(requests).toBe(7);
   await enter(page,'unassigned');
   await expect(heading(page,'Access unavailable')).toBeVisible();
+  await captureScreen(page,'access-unavailable');
   await expect(link(page,'Users')).toHaveCount(0);
 });
 
 test('first-use password gate, field errors, keyboard change, reload and sign out', async ({page}) => {
   await login(page,'first-use','Change password');
+  await page.goto('/account/access');
+  await expect(page).toHaveURL(/account\/password$/);
+  await expect(page.locator('nav.areas a')).toHaveCount(0);
+  await captureScreen(page,'change-password');
   await expect(link(page,'Users')).toHaveCount(0);
   await page.goto('/admin/users');
   await expect(page).toHaveURL(/account\/password$/);
@@ -327,6 +371,16 @@ test('first-use password gate, field errors, keyboard change, reload and sign ou
   await page.getByLabel('Confirm new password').press('Enter');
   await expect(heading(page,'Sign in')).toBeVisible();
   await enter(page,'first-use',next);
+  await expect(heading(page,'Users')).toBeVisible();
+  await page.goto('/account/security');
+  await expect(heading(page,'Session security')).toBeVisible();
+  const renewed=randomBytes(18).toString('hex');
+  await page.locator('#account-current').fill(next);
+  await page.locator('#account-new').fill(renewed);
+  await page.locator('#account-confirm').fill(renewed);
+  await button(page,'Save password and sign out').click();
+  await expect(heading(page,'Sign in')).toBeVisible();
+  await enter(page,'first-use',renewed);
   await expect(heading(page,'Users')).toBeVisible();
   await page.reload();
   await expect(page.locator('.directory')).toBeVisible();
@@ -398,8 +452,24 @@ for (const [username,role,label] of [
     page.on('request',req => {if (req.url().includes('/api/v1/admin/')) calls.push(req.url());});
     await login(page,username,'Exercises');
     await expectAssignment(page,role,label);
+    await expect.poll(()=>page.locator('nav.areas a').evaluateAll(links=>
+      new Set(links.map(a=>a.getAttribute('href'))).size)).toBeGreaterThanOrEqual(10);
     await expect(page.locator('main .records > div')).toHaveCount(username === 'planner-a' ? 2 : 1);
-    if (username === 'planner-a') await expectAssignment(page,'DT_VIEWER','Viewer');
+    if (username === 'planner-a') {
+      await expectAssignment(page,'DT_VIEWER','Viewer');
+      const scoped=page.locator('nav.areas a[href^="/dt/exercises/"]');
+      const previous=await scoped.evaluateAll(links=>links.map(a=>a.getAttribute('href')));
+      await link(page,'My access').click();
+      const choices=page.locator('#inspect-scope');
+      await expect(choices.locator('option')).toHaveCount(2);
+      for(const name of ['North Hall readiness','Glass Yard']){
+        const id=await choices.locator('option').filter({hasText:name}).getAttribute('value');
+        await choices.selectOption(id!);
+        await expect(page.locator('.permissions')).toContainText('dt.exercise.read');
+        await expect(page.locator('.permissions code').filter({hasText:'dt.run.execute'})).toHaveCount(name==='Glass Yard'?0:1);
+        expect(await scoped.evaluateAll(links=>links.map(a=>a.getAttribute('href')))).toEqual(previous);
+      }
+    }
     for (const name of ['Users','Audit history','Settings']) await expect(link(page,name)).toHaveCount(0);
     await page.goto('/admin/users');
     await expect(heading(page,'Access unavailable')).toBeVisible();
@@ -434,6 +504,7 @@ test('an administrator manages accounts, and auditor links and data remain unava
   await expect(create).toBeFocused();
   await create.click();
   await expect(dialog.getByLabel('Username')).toBeFocused();
+  await captureScreen(page,'create-account');
   await dialog.getByLabel('Username').fill('MANAGER');
   await dialog.getByLabel('Display name').fill('Demo operator');
   await dialog.getByLabel('Temporary password').fill(randomBytes(20).toString('hex'));
@@ -479,6 +550,7 @@ test('grant and revoke affect live sessions and produce searchable immutable evi
   await button(page,'Grant role to recipient').click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Role').selectOption('DT_PLANNER');
+  await captureScreen(page,'assign-role');
   const directory = await (await page.request.get('/api/v1/admin/exercises')).json();
   const north = directory.items.find((row:{code:string}) => row.code==='EX-NORTH-01');
   await dialog.getByLabel('Exercise scope').selectOption(north.id);

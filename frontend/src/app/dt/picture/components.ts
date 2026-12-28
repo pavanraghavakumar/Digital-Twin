@@ -1,6 +1,7 @@
 import { Component, effect, inject, input, output } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ElapsedPipe } from '../../shared/primitives';
+import { IconComponent } from '../../shared/icon';
 import { LabelPipe, Query, XtPipe } from '../api';
 import { PictureRecord, Summary, availability, queryFilters } from './service';
 import { EvidencePanelComponent } from '../fusion/evidence';
@@ -58,22 +59,21 @@ export class RecordFilterComponent {
 }
 
 @Component({
-  selector:'app-availability-totals',
+  selector:'app-availability-totals', imports:[IconComponent],
   template:`
     <div class="totals" role="group" aria-label="Availability totals">
       @for (item of states;track item[0]) {
-        <button type="button" class="metric" [attr.data-value]="item[0]" [attr.aria-pressed]="active()===item[0]"
-          (click)="applied.emit(summary().filters[item[0]]!)">
+        <div class="metric" [attr.data-value]="item[0]">
+          <app-icon [name]="icons[item[0]]"/>
           <span>{{item[1]}}</span><strong>{{summary().counts[item[0]]}}</strong>
-        </button>
+        </div>
       }
     </div>`,
 })
 export class AvailabilityTotalsComponent {
   readonly summary=input.required<Summary>();
-  readonly active=input<string>();
-  readonly applied=output<Query>();
   readonly states=availability;
+  readonly icons={known_available:'checkCircle',known_limited:'clock',known_unavailable:'alertCircle',unknown:'search'} as const;
 }
 
 @Component({
@@ -146,7 +146,7 @@ export class SiteOverviewComponent {
 }
 
 @Component({
-  selector:'app-record-detail-drawer',imports:[EvidencePanelComponent],
+  selector:'app-record-detail-drawer',imports:[EvidencePanelComponent,IconComponent],
   template:`
     <aside class="panel drawer" aria-label="Record evidence">
       <div class="panel-heading"><h2>Evidence</h2>
@@ -155,7 +155,13 @@ export class SiteOverviewComponent {
       @if (selected(); as id) {
         @if (!visible()) {<p class="warning inset" role="status">The selected record is outside this page or filter. Its evidence remains open.</p>}
         <app-evidence-panel [recordId]="id"/>
-      } @else { <p class="empty">Select a marker or record to inspect its sources, field history and conflicts.</p> }
+      } @else {
+        <div class="empty choose-evidence">
+          <app-icon name="layers"/>
+          <strong>Inspect a record</strong>
+          <p>Select a marker or record to inspect its sources, field history and conflicts.</p>
+        </div>
+      }
     </aside>`,
 })
 export class RecordDetailDrawerComponent {

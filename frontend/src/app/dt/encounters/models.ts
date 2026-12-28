@@ -1,3 +1,4 @@
+import { bakeSkyOcclusion } from './sky-occlusion';
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -54,6 +55,7 @@ export class Parts {
   mesh(finish:'fabric'|'armour'|'metal'|'plain'='plain') {
     const merged=mergeGeometries(this.pieces)!;
     this.pieces.forEach(piece=>piece.dispose());
+    if(finish==='metal'||finish==='armour')bakeSkyOcclusion(merged,new T.Color(glass));
     const mesh=new T.Mesh(merged,new T.MeshStandardMaterial({vertexColors:true,roughness:.64,metalness:.23,side:T.DoubleSide}));
     if(finish!=='plain'){
       const material=mesh.material;
@@ -96,7 +98,19 @@ export class Parts {
             vec3 pattern=mix(vec3(.42,.45,.38),vec3(.95),smoothstep(.408,.424,chip));
             pattern=mix(pattern,vec3(1.4,1.32,1.08),smoothstep(.579,.60,chip));
             diffuseColor.rgb*=mix(vec3(1.),pattern,paint);
-          `:`diffuseColor.rgb*=.81+chip*.38;`}
+          `:`
+            // Sheet metal in local coordinates. Suppress the axis normal to
+            // each panel and fade the joints when they approach a pixel.
+            vec3 sheets=modelPoint*vec3(.86,1.43,1.28)+vec3(.12,.23,.36);
+            vec3 span=fwidth(sheets);
+            vec3 joint=abs(fract(sheets+.5)-.5);
+            vec3 coverage=(1.-smoothstep(vec3(.004),vec3(.012)+span,joint))
+              *smoothstep(vec3(.001),vec3(.014),span)
+              *(1.-smoothstep(vec3(.03),vec3(.125),span));
+            float seam=max(coverage.x,max(coverage.y,coverage.z));
+            float alloy=.81+chip*.38+(fleck(floor(sheets))-.5)*.06*detail;
+            diffuseColor.rgb*=mix(alloy*(1.-.21*seam),1.,windowPane);
+          `}
           ${finish==='armour'?`
             float dust=(1.-smoothstep(.12,1.19,modelPoint.y+chip*.48))*.28;
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.156,.083),dust);

@@ -27,7 +27,7 @@
           }
         </div>
       </div>
-      <div>
+      <div class="evidence-strip">
         <a [routerLink]="ws.link('baselines')" [queryParams]="{generation:ws.scope.generation,baseline:run.baseline_id}">{{run.baseline_name}}</a> ·
         <a [routerLink]="ws.link('options',run.option_id)" [queryParams]="{generation:ws.scope.generation,version:run.option_version_id}">{{run.option_name}} v{{run.version_no}}</a>
         <p>Start {{run.baseline_xt|xt}} · Horizon {{run.horizon_xt|xt}} · Deadline {{run.deadline_xt|xt}} · {{run.case_id || 'Original conditions'}}</p>
@@ -37,14 +37,14 @@
         <div class="measure-grid">
           <div class="measure"><span>Projected finish</span><strong>{{run.completion_xt ? (run.completion_xt|xt) : 'No finish'}}</strong>{{margin(run.completion_xt,run.deadline_xt)}}</div>
           <div class="measure"><span>Staff effort</span><strong>{{run.staff_min|effort}}</strong>{{run.staff_min | effort:true}}</div>
-          <div class="measure"><span>Objective</span><strong [class.good]="run.objective_met" [class.miss]="run.objective_met===false">{{run.objective_met==null?'Not evaluated':run.objective_met?'Met':'Missed'}}</strong>
+          <div class="measure"><span>Objective</span><strong [class.good]="run.objective_met" [class.miss]="run.objective_met===false">{{run.objective_met | objectiveOutcome}}</strong>
             @for(reason of run.failure_reasons;track reason){<div>{{reason|label}}</div>}
           </div>
         </div>
       } @else if(run.status==='failed'){
         <p class="warning" role="alert">Run failed · {{run.error_code | label}}. {{run.can_repeat?'Retry with the same frozen inputs.':'Ask the operator to restore the pinned package and engine.'}}</p>
       } @else {<p class="notice" role="status">{{run.progress}} · No final projection yet. This page refreshes automatically.</p>}
-      <div>
+      <div class="secondary">
         <strong>Engine {{run.engine_version}}</strong> · {{run.represented_ms / 60000 | number:'1.0-2'}} min represented ·
         {{run.elapsed_us==null?'Elapsed time pending':((run.elapsed_us/1000000|number:'1.3-6')+' s including queue')}} ·
         {{run.speed_ratio==null?'Simulation speed unavailable':((run.speed_ratio|number:'1.1-2')+'× simulation speed')}}

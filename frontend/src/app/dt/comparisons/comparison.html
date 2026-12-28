@@ -4,6 +4,7 @@
 </div>
 <app-query-status [view]="data" label="comparison"/>
 @if(data.value();as page){
+  <app-plan-totals [items]="totals()"/>
   <div class="plan-stack">
     @if(headline()){<p class="notice">{{headline()}}</p>}
     <section class="panel">
@@ -11,7 +12,7 @@
         <app-basis-label basis="projected"/></div>
       @for(row of rows();track row.run_id){
         @let projection=run(row.run_id);
-        <article class="run-row">
+        <article class="run-row" [class.reference-row]="row.run_id===page.comparison.reference_run_id">
           <div class="wide-link">
             <h3>{{row.plan_name}} v{{projection?.version_no}}
               @if(row.run_id===page.comparison.reference_run_id){<span class="badge">Reference</span>}
@@ -30,10 +31,10 @@
             }
             <span class="deadline" [style.left.%]="offset(row.deadline_xt)"></span>
           </div>
-          <div class="wide-link">
+          <div class="wide-link run-outcome">
             <strong>{{row.finish_xt?(row.finish_xt|xt):'No finish'}} · {{margin(row.finish_xt,row.deadline_xt)}}</strong>
             <span>{{row.staff_min|effort}} · {{row.staff_min|effort:true}}</span>
-            <strong [class.good]="row.objective_met" [class.miss]="row.objective_met===false">{{row.objective_met==null?(row.status|label):(row.objective_met?'Met':'Missed')}}</strong>
+            <strong [class.good]="row.objective_met" [class.miss]="row.objective_met===false">{{row.objective_met==null && row.status!=='succeeded' ? (row.status|label) : (row.objective_met|objectiveOutcome)}}</strong>
           </div>
           @if(!row.matched){
             <p class="warning">Different conditions · Unranked</p>

@@ -16,8 +16,9 @@ import { LoadStatusComponent } from './results';
 @Component({
   selector: 'app-setting',
   imports: [IconComponent, DatePipe, ReactiveFormsModule, LoadStatusComponent, FieldErrorComponent, ProblemPanelComponent],
+  styleUrl:'./setting.css',
   template: `
-    <section class="panel">
+    <section class="panel" [class.audit-setting]="key()==='audit_page_size'">
       <div class="panel-heading">
         <h2 class="section-heading"><app-icon [name]="key() === 'audit_page_size' ? 'history' : 'sliders'"/>{{ title() }}</h2>
         <button type="button" class="quiet" (click)="read()" [disabled]="current.busy() || saving()">
@@ -27,7 +28,7 @@ import { LoadStatusComponent } from './results';
       <app-load-status [state]="current" />
       @if (current.value(); as item) {
         <form class="stack inset" [formGroup]="form" (ngSubmit)="save()">
-          <div>
+          <div class="current-value">
             <p>Current value <strong>{{ item.value }}</strong> · Version {{ item.version }}</p>
             @if (item.updated_at) {
               <small class="muted">Changed {{ item.updated_at | date:'medium' }} by {{ item.updated_by || 'Unknown' }}</small>
@@ -37,6 +38,9 @@ import { LoadStatusComponent } from './results';
             <input type="number" formControlName="value" min="1" max="200" step="1" [readOnly]="saving()" required>
             <app-field-error name="value" [control]="value" [problem]="problem()" hint="Enter a whole number between 1 and 200." />
           </label>
+          @if (!saving() && !conflict() && !message() && value.value !== item.value) {
+            <p class="unsaved"><app-icon name="edit"/>Unsaved changes</p>
+          }
           @if (problem(); as p) { <app-problem-panel [problem]="p" /> }
           @if (conflict()) {
             <div class="warning" role="alert">
@@ -145,8 +149,9 @@ export class SettingComponent implements OnInit {
 
 @Component({
   selector: 'app-settings', imports: [SettingComponent, RouterOutlet],
+  styleUrl: './page-heading.css',
   template: `
-    <div class="intro"><div><h1>Settings</h1><p class="subtitle">Choose how many records to show on each page.</p></div></div>
+    <div class="intro service-heading"><div><h1>Settings</h1><p class="subtitle">Choose how many records to show on each page. Save each setting separately.</p></div></div>
     <div class="settings">
       <app-setting key="default_page_size" title="Default page size" />
       <app-setting key="audit_page_size" title="Audit page size" />

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import {canvasViewport} from '../../shared/webgl-viewport';
 import { craft } from '../encounters/models';
 import { separateLabels, sightlines, vehicleLabel } from './framing';
@@ -97,7 +98,9 @@ function landscape(world:T.Scene, elevation:ReturnType<typeof heightField>, aeri
     tint.copy(haze).lerp(zenith,Math.sqrt(Math.max(0,vertices.getY(i)/262))).toArray(skyColours,3*i);
   }
   sky.setAttribute('color',new T.Float32BufferAttribute(skyColours,3));
-  world.add(new T.Mesh(sky,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false})));
+  const dome=new T.Mesh(sky,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false}));
+  dome.name='valley-sky';
+  world.add(dome);
   const {box,wheel,crown,rock,part,finish,group,ungroup}=shapes(world);
   for(let i=0;i<(light?420:1650);i++) {
     const x=(random()-.5)*260,z=(random()-.5)*230;
@@ -184,6 +187,7 @@ export class CombatScene {
   private dirty=true;
   private readonly elevation:ReturnType<typeof heightField>;
   private readonly aerial:T.Texture;
+  private environment?:T.Texture;
 
   constructor(private readonly canvas:HTMLCanvasElement, lost:()=>void, grid:Uint8Array, photo:HTMLImageElement) {
     this.elevation=heightField(grid);
@@ -210,6 +214,20 @@ export class CombatScene {
     this.aerial.anisotropy=this.light?1:Math.min(4,this.renderer.capabilities.getMaxAnisotropy());
     this.aerial.needsUpdate=true;
     this.clearView=landscape(this.world,this.elevation,this.aerial,this.light,this.vehicles);
+    // Use the existing local daylight panorama for sky and indirect light.
+    // Keep the lightweight sky for software WebGL and missing assets.
+    if(!this.light){
+      void new HDRLoader().loadAsync('/battles/kloofendal_48d_partly_cloudy_puresky_1k.hdr').then(sky=>{
+        if(this.listeners.signal.aborted){sky.dispose();return;}
+        sky.mapping=T.EquirectangularReflectionMapping;
+        this.environment=sky;
+        this.world.background=this.world.environment=sky;
+        this.world.backgroundIntensity=.55;
+        this.world.environmentIntensity=.28;
+        this.world.getObjectByName('valley-sky')!.visible=false;
+        this.dirty=true;
+      }).catch(()=>{ /* A local sky gradient remains available offline. */ });
+    }
     const sprite=document.createElement('canvas');
     sprite.width=sprite.height=96;
     const ctx=sprite.getContext('2d')!;
@@ -369,6 +387,7 @@ export class CombatScene {
     materials.forEach(m=>m.dispose());
     this.texture.dispose();
     this.aerial.dispose();
+    this.environment?.dispose();
     this.renderer.dispose();
   }
 }

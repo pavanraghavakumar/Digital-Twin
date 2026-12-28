@@ -1,0 +1,177 @@
+/* Shared workspace chrome. Keep sign-in and fullscreen renderers independent. */
+.authenticated > .page:not(.login-page) {
+  --gutter:clamp(12px,1.25vw,22px);
+  --panel-shadow:0 1px 3px #09234305,0 5px 16px #09234306;
+}
+.authenticated .page:not(.login-page) > main {
+  padding:clamp(12px,1.15vw,20px) var(--gutter) 28px;
+}
+.authenticated .page:not(.login-page) main h1::after { content:none; }
+.page:not(.login-page) main .panel { border-color:#d7e2ef; }
+.page:not(.login-page) main .panel-heading { gap:8px 16px; flex-wrap:wrap; }
+.page:not(.login-page) main .panel-heading h2 {
+  font-size:var(--section-title);font-weight:640;line-height:1.35;
+}
+:is(.authenticated main,.cdk-overlay-container) :is(h1,h2,h3) {
+  text-wrap:balance; overflow-wrap:anywhere;
+}
+.authenticated main :where(.subtitle,.notice,.empty,.field-error,.hint) {text-wrap:pretty;}
+.authenticated main :is(.stamp,.secondary,.code) {font-size:var(--caption-size);line-height:1.5;}
+:is(.authenticated main,.cdk-overlay-container) :is(input,textarea)::placeholder {
+  color:var(--muted);opacity:1;
+}
+/* One rounded stroke for native fields, including sign-in and detached forms.
+   Retain each layout's existing space for icons, reveal buttons and dates. */
+:is(.shell .page, .cdk-overlay-container) :is(
+  input:not([type=radio],[type=checkbox],[type=range],[type=file],[type=hidden],[type=color],[type=submit],[type=button]),
+  select, textarea
+) {
+  --field-accent:var(--field-active);
+  border:1px solid var(--field-edge);
+  border-radius:var(--field-radius,11px);
+  background-clip:padding-box;
+  box-shadow:0 1px 2px #09274406;
+  &:enabled:hover:not(:focus) { border-color:var(--field-hover); }
+  &:enabled:is([aria-invalid=true],.ng-invalid.ng-touched,:user-invalid) {
+    --field-accent:var(--coral);
+    border-color:var(--field-accent);
+  }
+  &:enabled:focus {
+    border-color:var(--field-accent);
+    outline:2px solid var(--field-accent);
+    outline-offset:-2px;
+    box-shadow:0 0 0 3px color-mix(in srgb,var(--field-accent) 9%,transparent);
+  }
+  &:disabled {
+    color:var(--muted); background-color:var(--bg);
+    border-color:var(--line); box-shadow:none; opacity:1;
+  }
+  @media(forced-colors:active) {
+    &:enabled:focus { outline:2px solid Highlight; outline-offset:1px; box-shadow:none; }
+  }
+}
+@media(max-width:600px) {
+  :is(.authenticated main,.cdk-overlay-container) :is(form,.toolbar,.stack,.directory-fields,.actions,.paper)
+    :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea) {
+    font-size:1rem;
+  }
+}
+.page:not(.login-page) main :where(.toolbar,.plan-form,.picture-filters,.catalogue-filters,.directory-fields,.stack)
+  :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea) {
+  background-color:var(--surface);
+}
+.page:not(.login-page) main :where(.toolbar,.plan-form,.picture-filters,.catalogue-filters,.directory-fields,.stack) :disabled {
+  cursor:default;
+}
+.page:not(.login-page) main table thead th {
+  background:#f2f6fb; color:#435e78; letter-spacing:.05em; font-size:.75rem; font-weight:600; line-height:1.45;
+}
+.page:not(.login-page) main tbody tr:not(.chosen):focus-within { background:var(--hover); }
+.page:not(.login-page) main tbody tr.chosen {
+  background:#e9f4ff; box-shadow:inset 3px 0 #0e70be;
+}
+.page:not(.login-page) main td.empty { text-align:center; }
+.page:not(.login-page) main :is(td.empty,.empty-result) strong { color:var(--ink); font-weight:600; }
+main :where(.panel,.notice,.plan-stack,.actions) button.primary:enabled,
+main :where(.panel,.actions) a.cta {
+  border-radius:9px; background-color:var(--navy); border-color:var(--navy);
+  box-shadow:0 2px 5px #102d4915;
+}
+main :where(.panel,.notice,.plan-stack,.actions) button.primary:enabled:hover,
+main :where(.panel,.actions) a.cta:hover { box-shadow:0 3px 9px #102d492e; }
+.mat-mdc-dialog-container .mat-mdc-dialog-surface .mat-mdc-dialog-title {
+  letter-spacing:-.02em; font-size:22px; font-weight:640;
+}
+.mat-mdc-dialog-container .mat-mdc-dialog-surface .mat-mdc-dialog-actions { background:var(--field); }
+
+/* An exercise may supply only a previously matched catalogue cover.
+   A dark gradient keeps the title readable if the local photo is unavailable. */
+app-exercise-shell,app-exercises,app-information,app-unresolved,app-picture { display:block; min-width:0; }
+app-exercises,app-information { --exercise-cover:url('/coastal-twin.png'); }
+app-exercise-shell { --cover-position:50%; }
+.authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) {
+  --cover-filter:linear-gradient(96deg,#041f3c 0%,#072e50fa 32%,#08355ce6 49%,#0537576b 76%,#021b32ad);
+  position:relative; color:white; align-items:center; gap:12px 20px; flex-wrap:wrap;
+  margin:0 0 16px; padding:18px clamp(18px,1.65vw,30px); border-radius:15px;
+  background:var(--cover-filter),var(--exercise-cover,url('/coastal-twin.png')) right var(--cover-position,48%) / 72% auto no-repeat,#062847;
+  box-shadow:0 2px 5px #09234309;
+}
+.authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) > * {
+  min-width:0; max-width:100%; overflow-wrap:anywhere;
+}
+.authenticated :is(app-exercise-shell,app-information) .intro:has(h1) > div:first-child { flex:1 1 360px; }
+.authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) h1 {
+  font-size:var(--page-title); color:#fff; line-height:1.2; font-weight:650; letter-spacing:-.03em;
+}
+.authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) :is(.eyebrow,.good) {
+  margin-bottom:5px; color:#7bebfc; font-size:12px; font-weight:600;
+}
+.authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) :is(p,.refresh,time,.subtitle,.muted) {
+  font-size:var(--body-size); line-height:1.5; color:#e2f1ff;
+}
+.authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) p {
+  margin:6px 0 0; max-inline-size:65ch;
+}
+.authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) :is(.actions,.refresh) {
+  gap:8px; flex-wrap:wrap;
+}
+.authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) :is(button,a:not(.text-link)) {
+  color:#113754; border:1px solid #d9edfb; background:#fff; box-shadow:0 2px 8px #021d392b;
+  font-weight:600; border-radius:9px; line-height:1.25; font-size:14px;
+  padding:9px 15px; min-height:40px; text-align:center; text-decoration:none;
+}
+.authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) :is(a:not(.text-link),button:enabled):hover {
+  color:#0c406d; background:#dff3ff;
+}
+.authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) :is(button.primary:enabled,a.cta) {
+  color:white; background:#183148; border-color:#8de7ff;
+}
+.authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) :is(a,button):focus-visible {
+  outline:3px solid #7ee9ff; outline-offset:3px;
+}
+.authenticated app-exercise-shell .intro:has(h1) app-basis-label .status {
+  margin-top:8px; padding:3px 9px; border-radius:6px; background:#f3f9ff; color:#154978;
+}
+.authenticated app-exercise-shell .intro:has(h1) app-basis-label [data-basis=projected] {
+  color:#6343a4; background:#f4edff;
+}
+.authenticated app-exercise-shell .intro:has(h1) .refresh span {
+  flex-basis:100%; font-size:13px; font-weight:500;
+}
+.authenticated app-exercise-shell .intro:has(h1) .refresh { justify-content:flex-end; text-align:right; }
+.authenticated app-exercise-shell .intro:has(h1) .refresh span,.authenticated app-information .intro .info-stream {
+  color:#e8f7ff; text-shadow:0 1px 3px #041c32;
+}
+.authenticated app-exercise-shell .intro:has(h1) .refresh span {
+  background:#041e36b8; border-radius:6px; padding:4px 9px; flex-basis:auto;
+}
+@media(max-width:1000px) {
+  .authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) {
+    --cover-filter:linear-gradient(90deg,#042445fa,#082c50eb 40%,#053758a6);
+    padding:16px 18px; background-size:auto,cover;
+  }
+  .authenticated app-exercise-shell .intro:has(h1) .refresh { text-align:left; justify-content:flex-start; }
+}
+@media(max-width:580px) {
+  .authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) {
+    padding:15px; gap:10px 12px; margin-bottom:12px; border-radius:13px;
+  }
+  .authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) :is(button,a:not(.text-link)) {
+    padding:8px 11px; font-size:13px;
+  }
+  .authenticated app-exercise-shell .intro:has(h1) .refresh span { flex-basis:100%; }
+}
+@media(forced-colors:active) {
+  .authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) {
+    background:none; border:1px solid CanvasText;
+  }
+}
+
+.authenticated app-exercises .intro .directory-checked p.stamp,
+.authenticated app-exercises .intro .directory-checked p.loading {
+  color:#e6f5ff; font-size:13px; margin:0;
+}
+.authenticated app-exercises .intro .directory-checked time { color:#fff; font-size:13px; }
+@media(max-width:780px) {
+  .directory-heading .directory-checked { justify-self:start; }
+}

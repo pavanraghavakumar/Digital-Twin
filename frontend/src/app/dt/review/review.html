@@ -4,7 +4,7 @@
 <app-query-status [view]="history" label="decisions"/>
 @if(history.value();as rows){
   @if(rows.length){
-    <div class="paired">
+    <div class="paired review-selection panel paper">
       <label>Decision revision<select [value]="id()" (change)="select($any($event.target).value)">
         @for(d of rows;track d.id){<option [value]="d.id" [selected]="d.id===id()">{{d.plan_name}} · {{d.decided_xt|xt}} · {{d.current?'Current':'Superseded'}} · {{d.decided_by}}</option>}
       </select></label>
@@ -14,7 +14,7 @@
       </select></label>
     </div>
     <app-query-status [view]="attempts" label="attempts"/>
-  }@else{<p>No decisions recorded yet. Browse the exercise timeline below.</p>}
+  }@else{<p class="notice">No decisions recorded yet. Browse the exercise timeline below.</p>}
 }
 <app-query-status [view]="review" label="review"/>
 @if(review.value();as r){
@@ -58,7 +58,7 @@
         </div>
       }
       @if(r.actual_finish_xt){
-        <strong [class.good]="r.objective_met" [class.miss]="!r.objective_met">{{r.objective_met?'Objective met':'Objective missed'}}</strong>
+        <strong [class.good]="r.objective_met" [class.miss]="r.objective_met===false">{{r.objective_met | objectiveOutcome:true}}</strong>
         <p>{{time(r.delta_min)}} · {{remaining(r.remaining_min)}} · {{effort(r.delta_staff_min)}}</p>
         @if(r.execution && projection.value();as run){
           @for(row of r.activities;track row.activity_code){
@@ -101,7 +101,7 @@
   <input aria-label="Evidence time" class="at" type="range" [min]="first()" [max]="last()" step="1000"
     [value]="cursor()" [attr.aria-valuetext]="cursor()|xt:true" (input)="at.set($any($event.target).valueAsNumber)"/>
   <div class="bar-labels"><span>{{first()|xt}}</span><strong>{{cursor()|xt:true}}</strong><span>{{last()|xt}}</span></div>
-  <div class="actions">
+  <div class="actions cursor-controls">
     <button class="quiet" type="button" [disabled]="event(-1)==null" (click)="step(-1)">Previous event</button>
     <button class="quiet" type="button" [disabled]="event(1)==null" (click)="step(1)">Next event</button>
   </div>

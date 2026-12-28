@@ -12,6 +12,7 @@
     }
   </div>
   <nav class="areas" aria-label="Workspace" [class.operations]="operator()">
+    <div class="navigation-list" #navigationList>
     @for (link of areas(); track link.url; let i = $index) {
       @if (link.group !== areas()[i-1]?.group) {
         <div class="section-label">{{ link.group }}</div>
@@ -19,8 +20,8 @@
       @let battleScope = link.url === '/dt/combat' ? menu.current() : null;
       <a [routerLink]="battleScope ? ['/dt/exercises',battleScope.id,'combat'] : link.url"
         [queryParams]="battleScope ? {generation:battleScope.generation} : null"
-        routerLinkActive="selected" ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="battleScope ? matchPage : {exact:true}"
+        routerLinkActive="selected" ariaCurrentWhenActive="page" (isActiveChange)="$event && revealPage(navigationList)"
+        [routerLinkActiveOptions]="battleScope ? matchPage : exactPage"
         [attr.aria-label]="link.label" [title]="link.label" (click)="closeMenu()">
         <app-icon [name]="link.icon"/><span>{{ link.label }}</span>
       </a>
@@ -29,24 +30,18 @@
           @for (page of menu.pages(); track page.path; let j = $index) {
             @if (page.group !== menu.pages()[j-1]?.group) { <div class="section-label">{{ page.group }}</div> }
             <a [routerLink]="['/dt/exercises',current.id,page.route]" [queryParams]="{generation:current.generation}"
-              routerLinkActive="selected" [routerLinkActiveOptions]="matchPage" ariaCurrentWhenActive="page"
+              [class.selected]="activeSection()===page.route" [attr.aria-current]="activeSection()===page.route ? 'page' : null"
               [title]="page.label + ' · ' + current.name" [attr.aria-label]="page.label + ' · ' + current.name"
               (click)="closeMenu()">
               <app-icon [name]="page.icon"/><span>{{ page.label }}</span>
             </a>
           }
-          @for (shortcut of auth.store.links(); track shortcut.label) {
-            @if (shortcut.label === 'Compare' || shortcut.label === 'Run replay') {
-              <a [routerLink]="shortcut.commands" [queryParams]="shortcut.query" class="shortcut"
-                [title]="shortcut.label" [attr.aria-label]="shortcut.label" (click)="closeMenu()">
-                <app-icon name="right"/><span>{{ shortcut.label }}</span>
-              </a>
-            }
-          }
         }
       }
     }
     <div class="skyline" aria-hidden="true"></div>
+    </div>
+    <div class="session-actions">
     @if (mobile()) {
       @if (auth.store.session(); as user) {
         <div class="profile">
@@ -58,6 +53,7 @@
     <button type="button" class="sign-out" aria-label="Sign out" title="Sign out" [disabled]="pending()" (click)="closeMenu(); account(true)">
       <app-icon name="logout"/><span>Sign out</span>
     </button>
+    </div>
   </nav>
 </ng-template>
 <div class="shell" [class.authenticated]="auth.store.session()" [class.compact]="compact() && !mobile()">
@@ -153,6 +149,15 @@
         </section>
       }
       @if (auth.store.session() || !protectedArea()) { <router-outlet /> }
+      @if(shortcuts().length){
+        <div class="saved-links" role="group" aria-label="Saved exercise shortcuts">
+          @for(shortcut of shortcuts();track shortcut.label){
+            <a [routerLink]="shortcut.commands" [queryParams]="shortcut.query">
+              <app-icon name="right"/>{{shortcut.label}}
+            </a>
+          }
+        </div>
+      }
     </main>
   </div>
 </div>

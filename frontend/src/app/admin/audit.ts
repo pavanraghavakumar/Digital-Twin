@@ -9,6 +9,19 @@ import { FieldErrorComponent } from '../shared/validation';
 
 @Component({
   selector: 'app-audit-event', imports: [JsonPipe, MatDialogModule],
+  styles: `
+    mat-dialog-content { container-type:inline-size; }
+    .records div { grid-template-columns:minmax(120px,1fr) minmax(0,2.5fr); }
+    .records dd { color:var(--ink); font-weight:500; }
+    .changes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+    .changes h3 { font-size:15px; margin:0 0 8px; }
+    .changes pre { margin:0; border:1px solid var(--line); font-size:13px; }
+    .changes > div:last-child pre { background:#eaf8f5; border-color:#c4ebe1; color:#104c44; }
+    @container (max-width:470px) {
+      .records div,.changes { grid-template-columns:minmax(0,1fr); }
+      .records div { gap:4px; }
+    }
+  `,
   template: `
     <h2 mat-dialog-title>Event {{ event.seq }} · {{ event.action }}</h2>
     <mat-dialog-content>
@@ -24,8 +37,10 @@ import { FieldErrorComponent } from '../shared/validation';
         <div><dt>Correlation ID</dt><dd>{{ event.correlation_id }}</dd></div>
         <div><dt>Reason</dt><dd>{{ event.reason || 'No reason recorded' }}</dd></div>
       </dl>
-      <h3>Before</h3><pre>{{ event.previous == null ? 'No value recorded' : (event.previous | json) }}</pre>
-      <h3>After</h3><pre>{{ event.new == null ? 'No value recorded' : (event.new | json) }}</pre>
+      <div class="changes">
+        <div><h3>Before</h3><pre>{{ event.previous == null ? 'No value recorded' : (event.previous | json) }}</pre></div>
+        <div><h3>After</h3><pre>{{ event.new == null ? 'No value recorded' : (event.new | json) }}</pre></div>
+      </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end"><button class="quiet" type="button" mat-dialog-close>Close</button></mat-dialog-actions>`,
 })
@@ -35,6 +50,7 @@ export class AuditEventDialogComponent { readonly event = inject<AuditEvent>(MAT
   selector: 'app-audit',
   imports: [IconComponent, ReactiveFormsModule, FieldErrorComponent, LoadStatusComponent, PagerComponent, DatePipe],
   templateUrl: './audit.html',
+  styleUrls: ['./page-heading.css', './audit.css'],
 })
 export class AuditPageComponent {
   private readonly api = inject(AdminApi);

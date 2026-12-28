@@ -1,0 +1,211 @@
+@if (heading && permitted()) {
+  <header class="intro service-heading">
+    <div><h1>{{heading.title}}</h1><p class="subtitle">{{heading.subtitle}}</p></div>
+    <button type="button" [disabled]="snapshot.busy()" (click)="refresh()">
+      <app-icon name="refresh"/>{{snapshot.problem() ? 'Retry' : 'Refresh'}}
+    </button>
+  </header>
+
+  @if (snapshot.value()) {
+    <dl class="metrics" aria-label="Totals on this page">
+      @switch (view) {
+        @case ('role-assignments') {
+          <div><dt><app-icon name="users"/>Assigned accounts</dt><dd>{{roster().assigned}}</dd></div>
+          <div><dt><app-icon name="grant"/>Distinct roles</dt><dd>{{roster().codes.length}}</dd></div>
+          <div><dt><app-icon name="layers"/>Exercise grants</dt><dd>{{roster().rows.length-roster().global}}</dd></div>
+          <div><dt><app-icon name="lock"/>Global grants</dt><dd>{{roster().global}}</dd></div>
+        }
+        @case ('account-readiness') {
+          <div><dt><app-icon name="checkCircle"/>Ready users</dt><dd>{{checks().ready}}</dd></div>
+          <div><dt><app-icon name="key"/>Password due</dt><dd>{{checks().due}}</dd></div>
+          <div><dt><app-icon name="alertCircle"/>No grants</dt><dd>{{checks().missing}}</dd></div>
+          <div><dt><app-icon name="disabled"/>Disabled</dt><dd>{{checks().disabled}}</dd></div>
+        }
+        @case ('exercise-operations') {
+          <div><dt><app-icon name="layers"/>Open exercises</dt><dd>{{feeds().open}}</dd></div>
+          <div><dt><app-icon name="pulse"/>Running feeds</dt><dd>{{feeds().running}}</dd></div>
+          <div><dt><app-icon name="clock"/>Paused feeds</dt><dd>{{feeds().paused}}</dd></div>
+          <div><dt><app-icon name="alertCircle"/>Need attention</dt><dd>{{feeds().alerts}}</dd></div>
+        }
+      }
+    </dl>
+    <p class="scope-note">Totals cover this page before local filters.@if(view==='account-readiness'){ An active account can need both a password change and a role.}</p>
+  }
+
+  <section class="panel worklist">
+    <div class="bar">
+      @if (isOperations) {
+        <h2><app-icon name="pulse"/>Feed monitor</h2>
+        <a routerLink="/admin/settings/demo">Manage packages <app-icon name="arrow"/></a>
+      } @else {
+        <h2><app-icon name="users"/>{{view==='role-assignments' ? 'Access by role' : 'Account checks'}}</h2>
+        <a routerLink="/admin/users">Open user directory <app-icon name="arrow"/></a>
+      }
+    </div>
+    <div class="filters directory-fields">
+      @if (isOperations) {
+        <label class="lookup">Search this page
+          <input #feedQuery type="search" autocomplete="off" placeholder="Exercise, code, domain or version" maxlength="120"
+            [value]="query()" (input)="query.set(feedQuery.value)">
+        </label>
+        <label>Feed or exercise
+          <select #state [value]="status()" (change)="status.set(state.value)">
+            <option value="">All states</option><option value="attention">Needs attention</option>
+            <option value="open">Open</option><option>Running</option><option>Paused</option>
+            <option>Pausing</option><option>Closed</option>
+          </select>
+        </label>
+      } @else {
+        <form class="lookup" role="search" (submit)="find($event)">
+          <label>Search all accounts
+            <input #userQuery type="search" autocomplete="off" placeholder="Name, username or ID" maxlength="120"
+              [value]="query()" (input)="query.set(userQuery.value)">
+          </label>
+          <button class="primary" type="submit" [disabled]="snapshot.busy()"><app-icon name="search"/>Search</button>
+        </form>
+        @if(view==='role-assignments') {
+          <label>Role on this page
+            <select #code [value]="role()" (change)="role.set(code.value)">
+              <option value="">All roles</option>
+              @for (key of roster().codes; track key) {
+                <option [value]="key">{{roleLabels[key] ?? key}}</option>
+              }
+            </select>
+          </label>
+          <label>Scope on this page
+            <select #place [value]="scope()" (change)="scope.set(place.value)">
+              <option value="">All scopes</option>
+              @for (id of roster().scopes; track id) {
+                <option [value]="id===null ? 'global' : 'exercise/'+id">{{scopeName(id,directory.snapshot.value()?.scopes ?? [])}}</option>
+              }
+            </select>
+          </label>
+        } @else {
+          <label>Check on this page
+            <select #condition [value]="status()" (change)="status.set(condition.value)">
+              <option value="">All checks</option><option value="due">Password due</option><option value="missing">No grants</option>
+              <option value="disabled">Disabled</option><option value="ready">Ready users</option><option value="service">Service accounts</option>
+            </select>
+          </label>
+        }
+      }
+      <button class="quiet" type="button" [disabled]="snapshot.busy() || !(query() || directory.filters()['q'] || status() || scope() || role())"
+        (click)="clear()">Clear</button>
+    </div>
+    <app-load-status [state]="snapshot" [label]="isOperations ? 'Feed snapshot' : directory.filters()['q'] ? 'Search · '+directory.filters()['q'] : ''"/>
+    @if(message()){<p class="notice" role="status">{{message()}}</p>}
+
+    @if (directory.snapshot.value(); as page) {
+      @if(view==='role-assignments') {
+        @for (group of grouped(); track group.code) {
+          <section class="role-group">
+            <h3><app-icon name="grant"/>{{roleLabels[group.code] ?? group.code}}
+              <span>{{group.members.length}} {{group.members.length===1 ? 'assignment' : 'assignments'}}</span>
+            </h3>
+            @for(person of group.members; track person.grant.id) {
+              @let user = person.user;
+              @let grant = person.grant;
+              @let place = scopeName(grant.scope_id,page.scopes);
+              <div class="row">
+                <div class="identity">
+                  <span aria-hidden="true" class="initials">{{initials(user.display_name)}}</span>
+                  <div><strong>{{user.display_name}}</strong><small>{{user.username}} · {{user.status==='active' ? 'Active' : 'Disabled'}}</small></div>
+                </div>
+                <div><strong>{{place}}</strong><small>Granted {{grant.granted_at | date:'dd MMM y, HH:mm':'UTC'}} UTC</small></div>
+                @if(canGrant()) {
+                  <div class="actions">
+                    <button type="button" class="quiet" [disabled]="snapshot.state()!=='ready'" (click)="open('revoke',user,grant)"
+                      [attr.aria-label]="'Revoke '+group.code+' for '+user.username+' in '+place">Revoke</button>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        } @empty {
+          <p class="no-rows" role="status">No role assignments match this page. Check other pages or open the user directory to assign a role.</p>
+        }
+      } @else {
+        <p class="guide">Ready users have an active account, a role and no required password change. Service accounts are listed separately from ready users.</p>
+        @for (item of accounts(); track item.user.id) {
+          @let user = item.user;
+          <div class="row">
+            <div class="identity">
+              <span aria-hidden="true" class="initials">{{initials(user.display_name)}}</span>
+              <div><strong>{{user.display_name}}</strong><small>{{user.username}} · {{user.grants.length}} {{user.grants.length===1 ? 'grant' : 'grants'}}</small></div>
+            </div>
+            <div class="checks">
+              @if(item.disabled){<span class="badge">Disabled</span>}
+              @if(item.service){<span class="badge">Service account</span>}
+              @if(item.ready){<span class="badge good">Ready</span>}
+              @if(item.missing){<span class="badge attention">No grants</span>}
+              @if(item.due){<span class="badge attention">Password due</span><small>The user must change their password at sign-in.</small>}
+            </div>
+            <div class="actions">
+              @if(item.disabled) {
+                <button type="button" class="quiet" [disabled]="snapshot.state()!=='ready'" [attr.aria-label]="'Enable '+user.username"
+                  (click)="open('enable',user)"><app-icon name="active"/>Enable</button>
+              } @else if(canGrant()) {
+                <button type="button" class="quiet" [disabled]="snapshot.state()!=='ready'" [attr.aria-label]="'Grant role to '+user.username"
+                  (click)="open('grant',user)"><app-icon name="grant"/>Grant role</button>
+              }
+              <button type="button" class="quiet" [disabled]="snapshot.state()!=='ready'" [attr.aria-label]="'Edit '+user.username"
+                (click)="open('edit',user)"><app-icon name="edit"/>Edit</button>
+            </div>
+          </div>
+        } @empty {<p class="no-rows" role="status">No matching accounts on this page. Clear the filters or check another page.</p>}
+      }
+      <app-pager [results]="directory"/>
+    }
+    @if (packages.snapshot.value()) {
+      @for(item of filteredFeeds(); track item.row.id) {
+        @let row = item.row;
+        @let key = row.id+'/'+row.generation;
+        <article>
+          <div class="row">
+            <div class="identity">
+              <app-exercise-preview [scene]="item.brief.illustration" [name]="row.name"/>
+              <div><h3>{{row.name}}</h3><small>{{row.code}} · {{row.clock_xt | xt:true}} XT</small></div>
+            </div>
+            <div class="checks">
+              <span class="badge" [class.attention]="item.alert" [class.good]="item.running">{{item.state}}</span>
+              @if(item.open && item.feed){<small>{{item.feed.items_sent}} sent · {{item.feed.speed}}× speed</small>}
+            </div>
+            <div class="actions">
+              <button type="button" class="quiet" [attr.aria-expanded]="expanded()===key" [attr.aria-label]="'Inspect '+row.name"
+                (click)="inspect(key)">Inspect <app-icon [name]="expanded()===key ? 'up' : 'right'"/></button>
+            </div>
+          </div>
+          @if (expanded()===key) {
+            <div class="detail">
+              <dl>
+                <div><dt>Package version</dt><dd>{{row.package_version}}</dd></div>
+                <div><dt>Exercise sequence</dt><dd>{{row.seq}}</dd></div>
+                @if(item.feed; as feed){
+                  <div><dt>Last batch</dt><dd>{{feed.batch_no}}</dd></div>
+                  <div><dt>Last contact · UTC</dt><dd>{{(feed.last_contact_at | date:'dd MMM y, HH:mm:ss':'UTC') ?? 'None recorded'}}</dd></div>
+                  <div><dt>Last confirmation · UTC</dt><dd>{{(feed.last_confirmed_at | date:'dd MMM y, HH:mm:ss':'UTC') ?? 'None recorded'}}</dd></div>
+                }
+              </dl>
+              @if(!item.open){<p>This exercise is closed. Delivery details reflect its saved history.</p>}
+              @else if(!item.feed){<p>Feed details are unavailable for this generation. Refresh the snapshot.</p>}
+              @else {
+                @if(item.feed.error){<p class="attention">{{item.feed.error}}</p>}
+                @if(canControl()) {
+                  <button type="button" class="quiet" [disabled]="snapshot.state()!=='ready'" [attr.aria-expanded]="controls()===key"
+                    (click)="controls.set(controls()===key ? '' : key)"><app-icon name="sliders"/>Feed controls</button>
+                  @if(controls()===key){
+                    <app-feed-control [target]="row" [management]="true" [available]="snapshot.state()==='ready'" (updated)="refresh()"/>
+                    <p>Refresh the page snapshot to include recent feed changes in the totals.</p>
+                  }
+                }
+              }
+            </div>
+          }
+        </article>
+      } @empty {<p class="no-rows" role="status">No matching exercises on this page. Clear the filters or check another page.</p>}
+      <app-pager [results]="packages"/>
+    }
+  </section>
+} @else {
+  <p role="alert">You need administrator access to view this page.</p>
+}

@@ -15,11 +15,11 @@ import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace }
     <app-query-status [view]="data" label="decisions"/>
     @if(data.value();as rows){<div class="plan-stack">
     @for(d of rows;track d.id){
-      <article class="panel paper" [class.selected-card]="d.current">
-        <strong [class.good]="d.current">{{d.current?'Current':'Superseded'}}</strong> · {{d.decided_xt|xt}} EX · {{d.decided_by}}
+      <article class="panel paper decision-card" [class.selected-card]="d.current">
+        <div class="secondary"><strong class="state-pill" [class.neutral]="!d.current">{{d.current?'Current':'Superseded'}}</strong> · {{d.decided_xt|xt}} EX · {{d.decided_by}}</div>
         <h2><a [routerLink]="ws.link('decisions',d.id)" [queryParams]="ws.query">{{d.plan_name}}</a></h2>
         <p class="narrative">{{d.rationale}}</p>
-        <p>Reconsider if {{d.reconsider_condition}}</p>
+        <p class="reconsider"><strong>Reconsider if</strong> {{d.reconsider_condition}}</p>
         <a [routerLink]="ws.link('review')" [queryParams]="{generation:ws.scope.generation,decision:d.id}">Review this decision</a>
       </article>
     } @empty {<p class="notice">No decision recorded. A decision owner can approve an option from a saved comparison.</p>}</div>}`
@@ -45,7 +45,7 @@ export class DecisionListPageComponent {
     <app-query-status [view]="data" label="decision"/>
     @if(data.value();as result){
       @let d=result.decision;
-      <header class="intro"><div><strong [class.good]="d.current">{{d.current?'Current decision':'Superseded decision'}}</strong>
+      <header class="intro"><div><strong class="eyebrow">{{d.current?'Current decision':'Superseded decision'}}</strong>
       <h1>{{d.plan_name}}</h1><p>{{d.decided_by}} · {{d.decided_xt|xt:true}} EX · {{d.decided_at}} wall time</p></div>
       <a [routerLink]="ws.link('review')" [queryParams]="{generation:ws.scope.generation,decision:d.id}">Review decision</a></header>
       <div class="plan-grid">
@@ -74,11 +74,13 @@ export class DecisionListPageComponent {
             Revise decision from a comparison</a></p>}
         </section>
       </div>
-      <section class="panel paper"><h2>Execution history</h2>
+      <section class="panel paper execution-history"><h2>Execution history</h2>
         @for(a of result.attempts;track a.id){
-          <p><a [routerLink]="ws.link('review')" [queryParams]="{generation:ws.scope.generation,decision:d.id,execution:a.id}">
-            Attempt {{a.attempt_no}} · {{a.state|label}}</a> · {{a.started_xt|xt}} → {{a.finished_xt|xt}} · {{a.started_by}}</p>
-          <p>{{a.reason}}</p>
+          <div class="attempt">
+            <p><a [routerLink]="ws.link('review')" [queryParams]="{generation:ws.scope.generation,decision:d.id,execution:a.id}">
+              Attempt {{a.attempt_no}} · {{a.state|label}}</a> · {{a.started_xt|xt}} → {{a.finished_xt|xt}} · {{a.started_by}}</p>
+            <p>{{a.reason}}</p>
+          </div>
         } @empty {
           <p>No execution for this revision yet.</p>
           @if(!result.all.length && d.current){<p>A planner can start the feed at the exercise checkpoint to run the approved option.</p>}

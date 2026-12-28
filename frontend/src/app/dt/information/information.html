@@ -1,12 +1,12 @@
 @if(api.active()){
 <div class="plan-stack">
-  <header class="wide-link">
-    <div>
+  <header class="wide-link intro">
+    <div class="live-intro">
       <a class="text-link" routerLink="/dt/exercises">All exercises</a>
       <h1>Live records</h1>
       <p>View authorised reports and their positions. Times are shown in UTC.</p>
     </div>
-    <div>
+    <div class="live-actions">
       <strong class="info-stream" [attr.data-live]="channel.state()==='live' && !view.problem()" role="status">
         {{view.problem()?'Refresh required':channel.state()|label}}
       </strong>
@@ -24,7 +24,7 @@
     }
     <app-info-intake/>
   }
-  <section class="panel paper">
+  <section class="panel paper" aria-label="Filter live records">
     <form class="toolbar" (ngSubmit)="apply()">
       <label>Business key<input name="key" [(ngModel)]="search" maxlength="128" placeholder="Find a record" /></label>
       <label>Match<select name="match" [(ngModel)]="match"><option value="prefix">Starts with</option><option value="business_key">Exact key</option></select></label>
@@ -112,7 +112,13 @@
             <p class="soft">{{points().length}} mapped on this page · X east, Y north in metres · ! conflict. Select a marker or use the record list for exact coordinates.</p>
           </section>
         </div>
-      } @else {<p>No records match. Clear filters or check the source history.</p>}
+      } @else {
+        <div class="info-empty" role="status">
+          <strong>No records match.</strong>
+          @if (replay()!==null) { <p>Clear the filters or return to live records to check newer reports.</p> }
+          @else { <p>Clear filters or check the source history.</p> }
+        </div>
+      }
     </section>
   } @else if(view.problem()){<button class="quiet" type="button" (click)="first();reset()">Restart this search</button>}
   @if(selected();as id){

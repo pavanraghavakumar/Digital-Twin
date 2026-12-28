@@ -1,3 +1,4 @@
+import { ObjectiveOutcomePipe } from '../runs/objective';
 import { Component, computed, inject } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -13,6 +14,7 @@ import { DtSimulationService } from '../runs/service';
 import { DtComparisonService, Member } from './service';
 import { DeadlineAxisComponent } from './deadline-axis';
 import { axisEnd, axisOffset } from './timeline';
+import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
 
 export function tradeoff(rows:Member[]){
   const comparable=rows.filter(r=>r.matched && r.status==='succeeded' && r.finish_xt && r.staff_min!=null);
@@ -26,7 +28,7 @@ export function tradeoff(rows:Member[]){
 
 @Component({
   selector:'app-comparison',host:{class:'planning'},
-  imports:[RouterLink,JsonPipe,XtPipe,LabelPipe,EffortPipe,QueryStatusComponent,BasisLabelComponent,PlaybackLauncherComponent,DecisionFormComponent,DeadlineAxisComponent],
+  imports:[RouterLink,JsonPipe,ObjectiveOutcomePipe,XtPipe,LabelPipe,EffortPipe,QueryStatusComponent,BasisLabelComponent,PlaybackLauncherComponent,DecisionFormComponent,DeadlineAxisComponent,PlanTotalsComponent],
   templateUrl:'./comparison.html',
 })
 export class ComparisonPageComponent {
@@ -39,6 +41,16 @@ export class ComparisonPageComponent {
   readonly data=new View(()=>forkJoin({comparison:this.service.get(this.id()),runs:this.simulation.runs(),
     decisions:this.decisions.list(),baselines:this.simulation.baselines()}),this.id,true);
   readonly rows=computed(()=>this.data.value()?.comparison.runs??[]);
+  readonly totals=computed<PlanTotal[]>(()=>{
+    const rows=this.rows();
+    const matched=rows.filter(row=>row.matched).length;
+    return [
+      {label:'Saved projections',count:rows.length,icon:'layers'},
+      {label:'Matched conditions',count:matched,icon:'checkCircle',tone:'green'},
+      {label:'Different conditions',count:rows.length-matched,icon:'alertCircle',tone:'amber'},
+      {label:'Ranked runs',count:rows.filter(row=>row.rank!=null).length,icon:'sort',tone:'violet'},
+    ];
+  });
   readonly replayIds=computed(()=>this.rows().filter(r=>r.status==='succeeded').map(r=>r.run_id));
   readonly head=computed(()=>this.data.value()?.decisions.find(d=>d.current)??null);
   readonly headline=computed(()=>tradeoff(this.rows()));

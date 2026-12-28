@@ -1,5 +1,7 @@
 # Digital Twin v2.4 implementation waves
 
+**Workspace and visualization.** Wave 6 groups the role menu, guarded destinations and projected charts with their corresponding data views. Wave 7 verifies direct links, authorization, keyboard and mobile layouts, both chart modes and disconnected installation. The [workspace review](../docs/test-rounds/workspace-refresh.md) records the evidence for #103 and #107. The seven waves and release gates are unchanged.
+
 **Guided exercise collection.** Wave 6 adds the [ten exercise packages](../docs/exercise-collection.md), then scoped setup, scenario-specific maps, frozen replay and the directory. Wave 7 runs [package, role, browser and recovery checks](../docs/test-rounds/exercise-collection.md). Package generation and the read-only directory can proceed in parallel against the same codes. Merge bindings before replay and setup before browser tests. Existing dependencies and release gates remain in force.
 
 **27 December 2026 · Software MVP.** [Wave 6 implementation and Wave 7 retests](../docs/test-rounds/software-mvp.md) retain the seven-wave order, dependencies and all release checks. The MVP requires no device integration. Use the offline review worksheet for the 129 open delivery checks. The worksheet cannot approve a build.

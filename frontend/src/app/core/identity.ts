@@ -68,6 +68,7 @@ export function verifiedIdentity(user: GetCurrentUserResponse, now = Date.now())
     userVersion: user.user_version, roleKey: JSON.stringify(identities.sort()),
     forced: user.must_change_password, csrf: user.csrf_token,
     expiresAt: Math.min(idle, absolute), absolute,
+    platformRoles: user.grants.filter(g=>g.scope_id===null).map(g=>g.role_code).sort(),
     permissions: [...global].sort(), grants: [...byExercise.values()].sort((a,b) => a.exercise.localeCompare(b.exercise)),
     assignments: [...assigned].map(([scope,roles]) => ({ scope, roles: [...roles].sort() })),
   };

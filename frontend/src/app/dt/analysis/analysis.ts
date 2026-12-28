@@ -1,3 +1,4 @@
+import { ObjectiveOutcomePipe } from '../runs/objective';
 import { Component, ElementRef, computed, effect, inject, linkedSignal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe, DecimalPipe, KeyValuePipe, PercentPipe } from '@angular/common';
@@ -18,6 +19,8 @@ import { DtSimulationService, type Run } from '../runs/service';
 import { RunInputsComponent } from '../runs/inputs';
 import { PlaybackLauncherComponent } from '../run-playback/launcher';
 import { BasisLabelComponent } from '../../shared/primitives';
+import { DepthBarComponent } from '../../shared/depth-bar';
+import { ChartModeComponent } from '../../shared/chart-mode';
 import { casePage, inspectionStudy, needsResults, statusOf } from './evidence';
 
 type Study='batches'|'rehearsals'|'recommendations';
@@ -90,8 +93,9 @@ export function visibleCells<T extends Pick<Cell,'name'|'sample_id'|'case_no'|'s
 
 @Component({
   selector:'app-analysis',host:{class:'planning'},
-  imports:[FormsModule,RouterLink,DatePipe,DecimalPipe,KeyValuePipe,PercentPipe,LabelPipe,XtPipe,
-    QueryStatusComponent,SubmitProblemComponent,RunInputsComponent,PlaybackLauncherComponent,BasisLabelComponent],
+  imports:[FormsModule,RouterLink,DatePipe,DecimalPipe,KeyValuePipe,PercentPipe,LabelPipe,ObjectiveOutcomePipe,XtPipe,
+    QueryStatusComponent,SubmitProblemComponent,RunInputsComponent,PlaybackLauncherComponent,BasisLabelComponent,
+    DepthBarComponent,ChartModeComponent],
   templateUrl:'./analysis.html',styleUrl:'./analysis.css',
 })
 export class AnalysisPageComponent {
@@ -146,6 +150,9 @@ export class AnalysisPageComponent {
     ?this.api.get<GetBatchAnalysisResponse>('/batches/'+part(this.id())+'/analysis')
       .pipe(exact<GetBatchAnalysisResponse>(this.id())):of(null),this.detailKey);
   readonly inspection=computed(()=>inspectionStudy(this.analysis.value()));
+  flatCharts=false;
+  readonly hasCharts=computed(()=>this.analysis.value()?.alternatives.some(option=>
+    option.attainment.frequency!=null || option.finish_min.distribution.length || option.effort_staff_min.distribution.length));
   readonly reference=new View(()=>{
     const key=this.inspection()?.reference;
     return key?this.simulation.run(key).pipe(map(run=>{

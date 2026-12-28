@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import {captureScreen} from './screen-capture';
 import type { ListExercisesResponse } from '../src/app/core/openapi';
 
 test.skip(!!process.env['AIMI_BASE_URL'], 'Only use the disposable Playwright accounts.');
@@ -26,7 +27,35 @@ test('Dashboard shows the assigned directory and keeps links within the current 
   await expect(root.locator('.metrics .all strong')).toHaveText(String(directory.total));
   const open = directory.items.filter(row=>row.status==='open');
   await expect(root.locator('.metrics .open strong')).toHaveText(String(open.length));
-  await root.locator('.metrics .open').click();
+  const totals=root.getByRole('list',{name:'Exercise totals'});
+  await expect(totals.getByRole('listitem')).toHaveCount(4);
+  await expect(totals.locator('button, a, [role=button], [aria-pressed], [tabindex]')).toHaveCount(0);
+  const status=root.getByRole('combobox',{name:'Filter by status'});
+  for(const field of [root.getByRole('searchbox'),status]){
+    await expect(field).toHaveCSS('border-radius','11px');
+    const before=await field.boundingBox();
+    await field.focus();
+    expect(await field.boundingBox()).toEqual(before);
+    await expect(field).toBeFocused();
+    await expect(field).toHaveCSS('outline-offset','-2px');
+    await expect(field).toHaveCSS('outline-width','2px');
+    await expect(field).toHaveCSS('outline-style','solid');
+    await expect(field).toHaveCSS('outline-color',await field.evaluate(el=>getComputedStyle(el).borderColor));
+  }
+  await captureScreen(page,'status-focus');
+  const mode=root.getByRole('group',{name:'Dashboard charts view'});
+  await expect(root.locator('.ring .surface')).toHaveCount(2);
+  await mode.getByRole('button',{name:'2D',exact:true}).click();
+  await expect(root.locator('.ring')).toHaveCSS('background-image',/conic-gradient/);
+  await mode.getByRole('button',{name:'3D',exact:true}).click();
+  await expect(root.locator('.ring .surface')).toHaveCount(2);
+  await expect(status).toHaveValue('all');
+  await status.selectOption('open');
+  await expect(root.getByRole('button',{name:'Clear filter'})).toBeVisible();
+  for(const card of await totals.getByRole('listitem').all()){
+    await card.click();
+    await expect(status).toHaveValue('open');
+  }
   const rows = root.locator('li.activity-row');
   await expect(rows).toHaveCount(open.length);
   for (const item of open) {

@@ -1,0 +1,190 @@
+@if (account(); as user) {
+  <div class="intro service-heading">
+    <div>
+      <h1>{{ title }}</h1>
+      <p class="subtitle">
+        @switch (view) {
+          @case ('profile') { Check your identity and assigned roles. }
+          @case ('access') { See which actions you can perform in each workspace. }
+          @case ('security') { Review this sign-in and manage your password. }
+        }
+      </p>
+    </div>
+    <button type="button" (click)="verify()" [disabled]="!!busy()">
+      <app-icon name="refresh"/>{{ busy() === 'verify' ? 'Checking…' : 'Verify session' }}
+    </button>
+  </div>
+  @if (problem(); as issue) { <app-problem-panel [problem]="issue"/> }
+  @if (checkedAt(); as checked) {
+    <p class="verified" role="status"><app-icon name="checkCircle"/>Session verified at {{ checked | date:'mediumTime' }}.</p>
+  }
+  <div class="columns">
+    @switch (view) {
+      @case ('profile') {
+        <section class="panel" aria-labelledby="identity-heading">
+          <header class="panel-heading">
+            <h2 id="identity-heading" class="section-heading"><app-icon name="user"/>Account details</h2>
+          </header>
+          <div class="body">
+            <div class="identity">
+              <span class="avatar" aria-hidden="true">{{ initials(user.displayName || user.username || user.actor) }}</span>
+              <div>
+                <strong>{{ user.displayName || user.username || user.actor }}</strong>
+                <p class="muted">{{ user.username }}</p>
+              </div>
+            </div>
+            <dl>
+              <div><dt>Account ID</dt><dd>{{ user.actor }}</dd></div>
+              @if (user.userVersion !== undefined) {
+                <div><dt>Account version</dt><dd>{{ user.userVersion }}</dd></div>
+              }
+              <div><dt>Session expires</dt><dd>{{ user.expiresAt | date:'MMM d, y, HH:mm:ss Z' }}</dd></div>
+            </dl>
+            <a routerLink="/account/security">Review session security <app-icon name="arrow"/></a>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="roles-heading">
+          <header class="panel-heading">
+            <h2 id="roles-heading" class="section-heading"><app-icon name="layers"/>Assigned roles</h2>
+          </header>
+          <div class="body">
+            @if (platformRoles().length || responsibilities().length) {
+              <ul class="rows">
+                @for (role of platformRoles(); track role) {
+                  <li><strong>{{ role }}</strong><span class="tag">Platform</span></li>
+                }
+                @for (item of responsibilities(); track item[0]) {
+                  <li>
+                    <strong>{{ item[0] }}</strong>
+                    <span class="tag">{{ item[1] }} {{ item[1] === 1 ? 'exercise' : 'exercises' }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="muted">No roles are listed for this account.</p>
+            }
+            <p class="muted">Contact your administrator if your name or role assignments need updating.</p>
+            <a routerLink="/account/access">Review my permissions <app-icon name="arrow"/></a>
+          </div>
+        </section>
+      }
+      @case ('access') {
+        <section class="panel" aria-labelledby="scope-heading">
+          <header class="panel-heading">
+            <h2 id="scope-heading" class="section-heading"><app-icon name="layers"/>Access scope</h2>
+          </header>
+          <div class="body">
+            @if (inspected(); as scope) {
+              @if (scopes().length > 1) {
+                <div class="stack picker">
+                  <label for="inspect-scope">Workspace</label>
+                  <select id="inspect-scope" #picker (change)="selected.set(picker.value)" aria-describedby="scope-help">
+                    @for (entry of scopes(); track entry.id) {
+                      <option [value]="entry.id" [selected]="entry.id === scope.id">{{ entry.name }}</option>
+                    }
+                  </select>
+                  <p class="muted" id="scope-help">Selecting a workspace here keeps your current exercise open.</p>
+                </div>
+              }
+              <dl>
+                <div><dt>{{ scope.id ? 'Exercise' : 'Scope' }}</dt><dd>{{ scope.name }}</dd></div>
+                <div><dt>Roles</dt><dd>{{ scope.roles.join(', ') || 'No roles listed' }}</dd></div>
+              </dl>
+              @if (!scope.active) {
+                <p class="warning">This assignment has no active exercise package.</p>
+              }
+            } @else {
+              <p class="muted">No platform or exercise access is assigned to this account.</p>
+            }
+            <p class="muted">Ask your administrator to review any missing permissions.</p>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="permissions-heading">
+          <header class="panel-heading">
+            <h2 id="permissions-heading" class="section-heading"><app-icon name="key"/>Granted permissions</h2>
+            <span class="tag">{{ inspected()?.permissions.length ?? 0 }}</span>
+          </header>
+          <div class="body">
+            <p class="muted" role="status">{{ inspected()?.name || 'No workspace assigned' }}</p>
+            <ul class="rows permissions">
+              @for (code of inspected()?.permissions; track code) {
+                <li>
+                  <span><app-icon name="checkCircle"/>{{ actions.get(code) || 'Granted permission' }}</span>
+                  <code>{{ code }}</code>
+                </li>
+              } @empty {
+                <li class="muted">No permissions are available for this scope.</li>
+              }
+            </ul>
+          </div>
+        </section>
+      }
+      @case ('security') {
+        <section class="panel" aria-labelledby="session-heading">
+          <header class="panel-heading">
+            <h2 id="session-heading" class="section-heading"><app-icon name="clock"/>Current session</h2>
+          </header>
+          <div class="body">
+            <dl>
+              <div><dt>Signed in as</dt><dd>{{ user.username || user.displayName || user.actor }}</dd></div>
+              <div><dt>Expires if idle</dt><dd>{{ user.expiresAt | date:'MMM d, y, HH:mm:ss Z' }}</dd></div>
+              @if (user.absolute; as deadline) {
+                <div><dt>Latest sign-out</dt><dd>{{ deadline | date:'MMM d, y, HH:mm:ss Z' }}</dd></div>
+              }
+            </dl>
+            <p class="muted">Activity may extend the idle deadline. The latest sign-out time stays fixed. Times use your device’s time zone.</p>
+            <p class="advice"><app-icon name="lock"/>Use the account menu to sign out before leaving a shared device.</p>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="password-heading">
+          <header class="panel-heading">
+            <h2 id="password-heading" class="section-heading"><app-icon name="key"/>Update password</h2>
+          </header>
+          <form class="body stack" [formGroup]="password" (ngSubmit)="savePassword()">
+            <p class="muted">Save your work first. Updating your password signs you out on every device.</p>
+            <input type="text" [value]="user.username || ''" autocomplete="username" readonly hidden>
+            <div>
+              <label for="account-current">Current password</label>
+              <input id="account-current" type="password" formControlName="current_password" autocomplete="current-password"
+                required [readOnly]="!!busy()" aria-describedby="account-current-error">
+              <app-field-error id="account-current-error" [control]="password.controls.current_password" name="current_password"
+                [problem]="problem()" hint="Enter your current password."/>
+            </div>
+            <div>
+              <label for="account-new">New password</label>
+              <input id="account-new" type="password" formControlName="new_password" autocomplete="new-password"
+                required [readOnly]="!!busy()" aria-describedby="account-rule account-new-error"
+                [attr.aria-invalid]="password.controls.new_password.touched && (password.controls.new_password.invalid ||
+                  password.controls.new_password.value === password.controls.current_password.value) || null">
+              <span id="account-rule" class="muted">Use 10 to 256 characters.</span>
+              <div id="account-new-error">
+                <app-field-error [control]="password.controls.new_password" name="new_password"
+                  [problem]="problem()" hint="Use 10 to 256 characters."/>
+                @if (password.controls.new_password.touched && password.controls.new_password.valid &&
+                     password.controls.new_password.value === password.controls.current_password.value) {
+                  <span role="alert" class="field-error">Choose a different password.</span>
+                }
+              </div>
+            </div>
+            <div>
+              <label for="account-confirm">Confirm new password</label>
+              <input id="account-confirm" type="password" formControlName="confirm" autocomplete="new-password"
+                required [readOnly]="!!busy()" aria-describedby="account-confirm-error"
+                [attr.aria-invalid]="password.controls.confirm.touched && (!password.controls.confirm.value ||
+                  password.controls.new_password.value !== password.controls.confirm.value) || null">
+              <div id="account-confirm-error">
+                @if (password.controls.confirm.touched && (!password.controls.confirm.value ||
+                     password.controls.new_password.value !== password.controls.confirm.value)) {
+                  <span role="alert" class="field-error">Enter the same new password in both fields.</span>
+                }
+              </div>
+            </div>
+            <button class="primary" type="submit" [disabled]="!!busy()">
+              <app-icon name="lock"/>{{ busy() === 'password' ? 'Saving…' : 'Save password and sign out' }}
+            </button>
+          </form>
+        </section>
+      }
+    }
+  </div>
+}

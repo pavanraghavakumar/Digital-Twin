@@ -13,6 +13,7 @@ import { ServiceMapComponent } from '../shared/service-map';
 @Component({
   selector: 'app-overview',
   templateUrl: './overview.html',
+  styleUrls: ['../admin/page-heading.css', './overview.css'],
   imports: [IconComponent, DataTableComponent, DatePipe, ElapsedPipe, EmptyStateComponent, ProblemPanelComponent,
     EffortChartComponent, ServiceMapComponent],
 })

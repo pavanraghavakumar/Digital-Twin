@@ -82,14 +82,12 @@ def _verified_release(media, trust):
     except InvalidSignature as exc:
         raise ValueError("Untrusted release signature.") from exc
     meta = json.loads(payload)
-    if (
-        not isinstance(meta, dict)
-        or type(meta.get("format")) is not int
-        or meta["format"] != 1
-        or meta.get("host") != identity()
-        or meta.get("files") != inventory(media)
-    ):
-        raise ValueError("Platform, release contents or checksums do not match.")
+    if not isinstance(meta, dict) or type(meta.get("format")) is not int or meta["format"] != 1:
+        raise ValueError("Unsupported release manifest format.")
+    if meta.get("host") != identity():
+        raise ValueError("Platform or Python version does not match the signed release.")
+    if meta.get("files") != inventory(media):
+        raise ValueError("Release contents or checksums do not match.")
     return len(meta["files"]), payload
 
 

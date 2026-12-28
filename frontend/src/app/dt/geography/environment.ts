@@ -1,5 +1,5 @@
 /** Local lighting and motion samples. Never modifies the exercise clock or evidence. */
-import type { Scene, State } from './playback';
+import type { Point, Pose, Scene, State } from './playback';
 
 export const daylights=['Daylight','Dusk','Night'] as const;
 export const conditions=['Clear','Overcast','Light rain','Mist'] as const;
@@ -10,12 +10,25 @@ export const normal:Appearance={daylight:'Daylight', weather:'Clear',reduced:fal
 export function environment({daylight,weather,reduced}:Appearance,time:number){
   const day=daylight==='Daylight', dusk=daylight==='Dusk', clear=weather==='Clear';
   const mist=weather==='Mist',wet=weather==='Light rain';
-  const sky=day?(clear?'#c0d7d8':mist?'#bccdcc':'#96adbb'):dusk?(clear?'#d59578':'#967e81'):(clear?'#19354d':'#364456');
-  return {sky,skyLight:day?'#f0ffff':dusk?'#f6d2b8':'#b0d7ff',sun:day?'#fff2ce':dusk?'#ffbb83':'#91bfff',
-    ambient:day?1.75:dusk?1.44:1.24,intensity:(day?2.25:dusk?1.42:1.1)*(clear?1:.68),
-    fogNear:mist?50:wet?90:157,fogFar:mist?222:wet?277:320,shadow:clear?(day?.22:.28):.12,
-    roughness:wet?.41:.84,wet,wind:wet?1.5:clear?.65:1,water:day?(clear?'#317989':'#426b78'):dusk?'#6a6474':'#244964',
+  const sky=day?(clear?'#b7d8ed':mist?'#c6d4d6':'#a6bac7'):dusk?(clear?'#e5a17f':'#a4888b'):(clear?'#19354d':'#364456');
+  // Diffuse skylight fills the shadows under cloud cover. The lower hemisphere
+  // reflects the colour of the ground rather than a constant green at night.
+  const sunPosition:Point=[-48,dusk?39:90,60];
+  return {sky,skyLight:day?(clear?'#e2f2ff':'#f0f6ff'):dusk?'#e7dcf4':'#b0d7ff',
+    groundLight:day?(wet?'#889599':'#c4b89e'):dusk?'#ca947b':'#70819a',
+    sunPosition,sun:day?'#fff1d6':dusk?'#ffbb83':'#91bfff',
+    ambient:(day?1.7:dusk?1.44:1.24)*(clear?1:1.18),intensity:(day?2.48:dusk?1.75:1.1)*(clear?1:mist?.44:.56),
+    fogNear:mist?50:wet?90:clear?132:108,fogFar:mist?222:wet?277:clear?350:316,shadow:clear?(day?.44:dusk?.4:.31):mist?.21:.27,
+    roughness:wet?.47:clear?.79:.89,wet,wind:wet?1.5:clear?.65:1,water:day?(clear?'#25788d':'#426b78'):dusk?'#6a6474':'#244964',
     phase:reduced?0:time};
+}
+
+// Project onto the display floor in world space. Applying the actor's local
+// transform to this offset makes the shadow turn with the vehicle and causes
+// a scaled aircraft's shadow to rise above or sink below the ground.
+export function groundShadow(pose:Pose,sun:Point):Point {
+  const distance=Math.max(0,pose[2])/sun[1];
+  return [pose[0]-sun[0]*distance,.075,-pose[1]-sun[2]*distance];
 }
 export function drop(index:number,t:number):[number,number,number]{
   const y=26-((index*17.26+t*11)%26);

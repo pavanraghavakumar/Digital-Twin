@@ -8,6 +8,11 @@ import { ProblemPanelComponent } from '../shared/primitives';
 import { FieldErrorComponent, passwordLength, requiredText, usernameChecks } from '../shared/validation';
 import { AdminApi, Grant, Scope, User } from './api';
 
+export const roleLabels: Record<string, string> = {
+  INGEST_SERVICE:'Ingest service', PLATFORM_ADMIN:'Platform admin', SECURITY_AUDITOR:'Security auditor',
+  DT_PLANNER:'Planner', DT_DECISION_OWNER:'Decision owner', DT_REVIEWER:'Reviewer', DT_VIEWER:'Viewer',
+};
+
 const actions = {
   create:'Create user', edit:'Save changes', enable:'Enable user', disable:'Disable user',
   grant:'Grant role', revoke:'Revoke role',
@@ -25,6 +30,15 @@ export function scopeName(id: string | null, scopes: Scope[]) {
   selector: 'app-role-assignment-dialog',
   imports: [MatDialogModule, ReactiveFormsModule, FieldErrorComponent, ProblemPanelComponent],
   templateUrl: './user-dialog.html',
+  styles: `
+    .subject,.stack > .warning,.hint { border-radius:9px; padding:12px 14px; font-size:14px; line-height:1.45; }
+    .subject { color:var(--ink); background:var(--field); border:1px solid var(--line); }
+    .subject .secondary { user-select:all; }
+    .hint { background:var(--selected); color:#154b77; }
+    .stack > .warning { background:var(--warning-bg); }
+    .warning button { margin-top:8px; }
+    .stack > label { font-weight:550; }
+  `,
 })
 export class RoleAssignmentDialogComponent {
   private readonly ref = inject(MatDialogRef<RoleAssignmentDialogComponent,User>);
@@ -41,6 +55,7 @@ export class RoleAssignmentDialogComponent {
   readonly latest = signal<User | null>(null);
   readonly roles = this.data.target?.service_account ? ['INGEST_SERVICE'] :
     ['DT_PLANNER','DT_DECISION_OWNER','DT_REVIEWER','DT_VIEWER','PLATFORM_ADMIN','SECURITY_AUDITOR'];
+  readonly roleLabels = roleLabels;
   readonly grant = this.data.grant;
   readonly scopeName = scopeName;
   readonly profile = this.action === 'create' || this.action === 'edit';

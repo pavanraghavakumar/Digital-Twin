@@ -4,12 +4,14 @@
 }
 :host(.projected){border-radius:10px}
 .controls,.caption{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;padding:.48rem .7rem}
-.controls{background:#0e304a}
+.controls{background:linear-gradient(110deg,#0f324e,#092239);border-top:1px solid #31516a}
 button {cursor:pointer;color:#effaff;background:#16415d;border:1px solid #5c849a;
   border-radius:7px;line-height:1.15;font:inherit;font-size:.86rem;min-height:40px;min-width:40px;padding:.4rem .66rem}
 button:disabled{opacity:.55;cursor:default}
 button:not(.pin):hover:enabled{background:#215475;border-color:#a4ede9}
-.symbol{font-size:1.16rem;font-weight:700;line-height:1}
+.controls button {font-weight:550; background:#143b5b; border-color:#4e788e}
+.controls svg {width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.controls .mirror {transform:scaleX(-1)}
 button:focus-visible,canvas:focus-visible{outline:3px solid #ffe58f;outline-offset:1px}
 .view{position:relative;isolation:isolate;height:clamp(320px,55cqi,590px);background:#18354b;overflow:hidden}
 :host(.projected) .view{height:clamp(240px,46cqi,410px)}
@@ -30,13 +32,19 @@ canvas:active{cursor:grabbing}
 [data-tone=working]{border-color:#59dcff}
 [data-tone=ready]{border-color:#4fe3bc}
 [data-tone=warning]{border-color:#ffab38}
-.caption{font-size:.91rem;line-height:1.45;padding:.64rem .82rem .35rem}
+.caption{font-size:.91rem;line-height:1.45;padding:.64rem .82rem .35rem;border-top:1px solid #31516a}
 .caption>span:not(.number){min-width:0;max-width:100%;overflow-wrap:anywhere}
-.position{margin-inline-start:auto;color:#c2e0eb;font-variant-numeric:tabular-nums;font-size:.83rem}
+.position{margin-inline-start:auto;color:#bde9fa;background:#071f31;border-radius:6px;padding:4px 8px;font-variant-numeric:tabular-nums;font-size:.83rem}
 .guide{font-size:.84rem;color:#c4dce9;line-height:1.45;margin:0;padding:.2rem .82rem .75rem}
 @container exercise-scene (max-width:27rem) {
   button:not(.pin){padding:.35rem .48rem}
   .controls{gap:.32rem}
   .position{margin-inline-start:0}
   .view{height:clamp(260px,87cqi,330px)}
+}
+@container exercise-scene (max-width:35rem) {
+  .controls {justify-content:center}
+  .controls:not(:has([role=status])) {display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+  .controls:not(:has([role=status])) button {grid-column:span 3;min-width:0;padding-inline:4px}
+  .controls:not(:has([role=status])) button:nth-child(-n+3) {grid-column:span 4}
 }

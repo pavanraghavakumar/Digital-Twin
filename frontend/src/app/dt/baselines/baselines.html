@@ -9,13 +9,17 @@
 @if(saved()){<p class="good" role="status">{{saved()}}</p>}
 <app-query-status [view]="rows" label="baselines"/>
 @if(rows.value();as list){
-  <div class="plan-grid">
+  @if(list.length){<app-plan-totals [items]="totals()"/>}
+  <div class="plan-grid baseline-grid">
     @for(row of list;track row.id) {
-      <section class="panel paper" [class.selected-card]="selected()===row.id">
-        <div class="eyebrow">{{row.baseline_xt | xt}} · {{row.gaps.length}} gaps</div>
+      <section class="panel paper baseline-card" [class.selected-card]="selected()===row.id">
+        <div class="wide-link">
+          <span class="eyebrow">Frozen at {{row.baseline_xt | xt}} EX</span>
+          <span class="state-pill" [class.attention]="row.gaps.length>0">{{row.gaps.length}} {{row.gaps.length===1?'gap':'gaps'}}</span>
+        </div>
         <h2>{{row.name}}</h2>
         <p class="soft">{{row.created_by}} · {{row.created_at|date:'medium'}} local</p>
-        <div class="actions">
+        <div class="actions card-actions">
           <a [routerLink]="ws.link('baselines')" [queryParams]="{generation:ws.scope.generation,baseline:row.id}">Inspect {{row.name}}</a>
           @if(ws.can('dt.run.execute')){
             <a class="minor" [routerLink]="ws.link('runs')" [queryParams]="{generation:ws.scope.generation,baseline:row.id}">Set up run</a>
@@ -26,7 +30,7 @@
         </div>
       </section>
     } @empty {
-      <section class="panel paper">
+      <section class="panel paper plan-empty">
         <h2>No baselines have been saved for this exercise.</h2>
         <p>Check the latest site records before capturing a starting point for your plans.</p>
         <a [routerLink]="ws.link('picture')" [queryParams]="ws.query">Review site records</a>
@@ -39,7 +43,7 @@
   @if(detail.value();as item){
     <section class="panel">
       <div class="panel-heading"><div><div class="eyebrow">Frozen at {{item.baseline_xt | xt:true}}</div><h2>{{item.name}}</h2></div><app-basis-label basis="recorded"/></div>
-      <div class="paper">
+      <div class="paper evidence-strip">
         <p>{{item.records.length}} records · {{item.gaps.length}} evidence gaps</p>
         <div class="small-code">Package {{item.package_id}} · SHA-256 {{item.content_sha256}}</div>
       </div>
@@ -47,7 +51,7 @@
         <div class="run-row">
           <div class="wide-link">
             <strong>{{record.exercise_ref}} · {{record.name}}</strong>
-            <span [class.warning]="record.has_conflict || record.freshness!=='current'">{{record.freshness | label}} {{record.has_conflict?' · Conflict':''}}</span>
+            <span class="state-pill" [class.attention]="record.has_conflict || record.freshness!=='current'">{{record.freshness | label}} {{record.has_conflict?' · Conflict':''}}</span>
           </div>
           <p class="soft">{{record.area_name || 'Unspecified'}} · {{record.location_name || 'Unspecified location'}}</p>
           <p>Recorded {{record.reported_availability | label}} · Decision value {{record.decision_availability | label}}</p>

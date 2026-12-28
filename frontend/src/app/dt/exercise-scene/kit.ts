@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { footprintGeometry, footprintMaterial } from '../geography/contact-shadow';
 
 type Shape='block'|'drum'|'roof'|'canopy'|'rock'|'shadow'|'ring';
 export type Spot=[number,number];
@@ -10,14 +11,14 @@ export class Materials {
   readonly paint=new T.MeshStandardMaterial({roughness:.88,flatShading:true});
   readonly ground=new T.MeshLambertMaterial({vertexColors:true,flatShading:true});
   readonly flat=new T.MeshBasicMaterial({side:T.DoubleSide});
-  readonly shade=new T.MeshBasicMaterial({transparent:true,opacity:.21,depthWrite:false});
+  readonly shade=footprintMaterial();
   readonly geometry={
     block:new T.BoxGeometry(),
     drum:new T.CylinderGeometry(.5,.5,1,12),
     roof:new T.CylinderGeometry(.025,.5,1,4).rotateY(Math.PI/4).scale(Math.SQRT2,1,Math.SQRT2),
     canopy:new T.ConeGeometry(.5,1,7),
     rock:new T.IcosahedronGeometry(.5,0),
-    shadow:new T.CircleGeometry(.5,16).rotateX(-Math.PI/2),
+    shadow:footprintGeometry(),
     ring:new T.RingGeometry(.45,.5,48).rotateX(-Math.PI/2),
   };
   dispose(){

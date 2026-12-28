@@ -25,6 +25,28 @@ def drill(monkeypatch):
     return rehearse_disconnected
 
 
+def test_offline_verifier_preserves_host_fields_and_rejects_a_different_machine(drill, tmp_path, monkeypatch):
+    monkeypatch.setenv("PROCESSOR_ARCHITECTURE", "x86")
+    monkeypatch.setenv("PROCESSOR_ARCHITEW6432", "AMD64")
+    monkeypatch.setenv("PROCESSOR_OTHER", "preparation-only")
+    env = drill.client_environment(tmp_path)
+    assert env["PROCESSOR_ARCHITECTURE"] == "x86"
+    assert env["PROCESSOR_ARCHITEW6432"] == "AMD64"
+    assert "PROCESSOR_OTHER" not in env
+    secret, trust = tmp_path / "secret", tmp_path / "trust"
+    key = Ed25519PrivateKey.generate()
+    drill.offline.private(secret, key.private_bytes_raw())
+    trust.write_bytes(key.public_key().public_bytes_raw())
+    media = tmp_path / "media"
+    media.mkdir()
+    (media / "payload").write_bytes(b"demo")
+    drill.offline.sign(media, secret)
+    host = drill.offline.identity()
+    monkeypatch.setattr(drill.offline, "identity", lambda: {**host, "machine": "other"})
+    with pytest.raises(ValueError, match="Platform"):
+        drill.offline.verify(media, trust)
+
+
 def test_client_cache_is_fresh_and_separate_from_preparation(drill, tmp_path, monkeypatch):
     for name in ("HTTP_PROXY", "AIMI_FEED_TOKEN", "PYTHONPATH", *drill.PACKAGE_CACHES):
         monkeypatch.setenv(name, "preparation-only")

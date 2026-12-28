@@ -16,7 +16,11 @@
         <h2>{{model.name}} · {{model.model_version}}</h2>
         <span class="status">Local behaviour tree</span>
       </div>
-      <p>{{model.origin}}</p><p>{{model.usage_rights}}</p><p>{{model.limitations}}</p>
+      <dl class="model-context">
+        <div><dt>Origin</dt><dd>{{model.origin}}</dd></div>
+        <div><dt>Usage rights</dt><dd>{{model.usage_rights}}</dd></div>
+        <div><dt>Limitations</dt><dd>{{model.limitations}}</dd></div>
+      </dl>
       <p class="secondary">Engine {{model.engine_version}} · Deterministic · No random seed</p>
       <div class="small-code">Model SHA-256 {{model.model_sha256}}</div>
     </section>
@@ -65,13 +69,19 @@
             <span>{{saved.created_at}}</span>
             <code>{{saved.id}}</code>
           </button>
-        }@empty{<p>No simulations have been saved in this exercise.</p>}
+        }@empty{<p class="secondary">No simulations have been saved in this exercise.</p>}
       }
     </section>
   </div>
-  <section class="panel paper">
+  <section class="panel paper trace">
     <h2>Simulation trace</h2>
-    @if(!selected()){<p>Select a saved run to inspect its frozen inputs and decisions.</p>}
+    @if(!selected()){
+      <div class="trace-prompt">
+        <strong>No simulation selected</strong>
+        <p>Select a saved run to inspect its frozen inputs and decisions.</p>
+        @if(canPlan()){<p>For a new trace, choose a sealed baseline and run the model.</p>}
+      </div>
+    }
     @else{<app-query-status [view]="current" label="run status"/>}
     @if(row();as saved){
       <div class="panel-heading">
@@ -112,7 +122,13 @@
           <div aria-live="polite">
             <h3>{{step.instant_xt|xt:true}} EX · {{names[step.action]}}</h3>
             <p>{{step.reason}}</p>
-            <p>{{step.waiting}} waiting · {{step.available}} visible slots · {{step.excluded}} excluded · {{step.served}} served · {{step.remaining}} remaining</p>
+            <dl class="queue-state">
+              <div><dt>Waiting</dt><dd>{{step.waiting}}</dd></div>
+              <div><dt>Visible slots</dt><dd>{{step.available}}</dd></div>
+              <div><dt>Excluded</dt><dd>{{step.excluded}}</dd></div>
+              <div><dt>Served</dt><dd>{{step.served}}</dd></div>
+              <div><dt>Remaining</dt><dd>{{step.remaining}}</dd></div>
+            </dl>
           </div>
           <label>Simulation minute {{minute()}}
             <input type="range" min="0" [max]="data.trace.length-1" [value]="minute()" step="1" aria-label="Simulation minute"

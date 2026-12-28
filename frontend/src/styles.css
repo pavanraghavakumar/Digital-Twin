@@ -2,13 +2,14 @@
 @import './theme.css';
 @import './access.css';
 @import './exercise.css';
+@import './workspace.css';
 
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body {
   background: var(--bg);
   color: var(--ink);
-  font: 15px/1.5 var(--font);
+  font: var(--body-size)/1.5 var(--font);
   -webkit-font-smoothing: antialiased;
   scrollbar-color: var(--control) var(--bg);
   font-variant-numeric: tabular-nums;
@@ -56,8 +57,8 @@ body:has(dialog[open]) { overflow:hidden; }
 .intro > button.primary { min-height:44px; padding-inline:18px; }
 .intro > .actions { gap:10px; }
 button.danger:enabled:hover { background:var(--error-bg); color:var(--coral); }
-:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
-main:focus-visible { outline: 2px solid var(--amber); outline-offset: -3px; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+main:focus-visible { outline-offset: -2px; }
 main { scroll-margin-top: 110px; }
 :where(button, a, textarea) { scroll-margin-block-start: 120px; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -88,8 +89,8 @@ main { flex: 1; padding-block: 30px; min-width:0; }
 }
 .eyebrow { color: var(--aqua); font: 650 11px/1.4 var(--font); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 5px; }
 h1, h2, p, dl, dd { margin: 0; }
-h1 { font-size: 31px; line-height: 1.2; letter-spacing: -.9px; font-weight: 680; }
-h2 { font-weight: 600; font-size: 18px; line-height: 1.3; letter-spacing: -.3px; }
+h1 { font-size: var(--page-title); line-height: 1.2; letter-spacing: -.03em; font-weight: 650; }
+h2 { font-weight: 640; font-size: var(--section-title); line-height: 1.3; letter-spacing: -.015em; }
 .refresh { color: var(--muted); font-size: 14px; }
 time { font-family: var(--mono); color: var(--ink); }
 .split { display: grid; gap: 18px; grid-template-columns: minmax(0,2fr) minmax(0,1fr); }
@@ -174,7 +175,6 @@ textarea { display: block; max-width: 100%; width: 100%; background: var(--field
   .wordmark img { height: 28px; width: 28px; }
   main { padding-block: 18px; }
   .refresh { width: 100%; justify-content: space-between; }
-  h1 { font-size: 26px; }
   .details dl { display: block; padding-inline: 16px; }
   .panel-heading { padding: 14px 16px; }
   .diagram { height: auto; padding: 16px; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }

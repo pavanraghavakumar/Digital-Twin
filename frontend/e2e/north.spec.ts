@@ -195,7 +195,7 @@ test('North Hall through 09:30, live report latency, selection, evidence and the
   await expect(button(page,'Revise Availability assumption')).toBeFocused();
   await expect(page.locator('.conflict .sources > div')).toHaveCount(2);
   await expect(metrics(page)).toHaveText(['6','1','2','1']);
-  await page.locator('.metric').nth(1).click();
+  await page.getByRole('combobox',{name:'Narrow results by availability'}).selectOption('known_limited');
   await expect(page.locator('.picture-table tbody tr')).toHaveCount(1);
   await expect(row(page,'TF-02')).toContainText('Known Limited');
   await page.goBack();
@@ -322,9 +322,14 @@ test('silent exercise clock refreshes SV-07 at the freshness boundary and freeze
 test('close confirmation, reopen and independent drilldowns preserve the saved exercise',async({page})=>{
   await picture(page);
   const {status}=await target(page);
-  await page.locator('.metric').first().click();
+  const totals=page.getByRole('group',{name:'Availability totals'});
+  await expect(totals.locator('button, a, [role=button], [tabindex]')).toHaveCount(0);
+  await totals.locator('.metric').first().click();
+  await expect(page.locator('.picture-table tbody tr')).toHaveCount(10);
+  const narrowResults=page.getByRole('combobox',{name:'Narrow results by availability'});
+  await narrowResults.selectOption('known_available');
   await expect(page.locator('.picture-table tbody tr')).toHaveCount(7);
-  await page.locator('.metric').nth(2).click();
+  await narrowResults.selectOption('known_unavailable');
   await expect(page.locator('.picture-table tbody tr')).toHaveCount(0);
   await expect(page.locator('app-picture')).toContainText('No records match');
   await page.getByRole('combobox',{name:'Availability',exact:true}).selectOption('known_unavailable');

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import {captureScreen} from './screen-capture';
 import { AxeBuilder } from '@axe-core/playwright';
 
 async function verify(page: Page) {
@@ -29,6 +30,15 @@ test('local health and API examples, keyboard, charts and focus restoration', as
   }
   await page.getByRole('button',{name:'Chart'}).click();
   await expect(page.locator('canvas')).toBeVisible();
+  const chart=page.getByRole('group',{name:'Staff effort view'});
+  await expect(chart.getByRole('button',{name:'3D',exact:true})).toHaveAttribute('aria-pressed','true');
+  await captureScreen(page,'staff-effort-3d');
+  const plotted=async()=>page.locator('canvas').first().evaluate((c:HTMLCanvasElement)=>c.toDataURL());
+  const projected=await plotted();
+  await chart.getByRole('button',{name:'2D',exact:true}).press('Enter');
+  await expect(chart.getByRole('button',{name:'2D',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect.poll(async()=>await plotted()!==projected).toBe(true);
+  await expect(page.locator('canvas')).toHaveCount(1);
   await page.getByRole('button',{name:'Table'}).click();
   await page.getByRole('button',{name:'Next'}).click();
   await expect(page.getByText('Contract example 006', { exact:true })).toBeVisible();

@@ -27,25 +27,24 @@
       <p>Your dashboard will show activity when an administrator assigns an exercise.</p>
     </section>
   } @else {
-    <div class="metrics" role="group" aria-label="Filter exercise activity">
-      <button type="button" class="all" aria-controls="activity" (click)="choose('all')"
-        [attr.aria-pressed]="!filtered()">
+    <ul class="metrics" aria-label="Exercise totals">
+      <li class="all">
         <app-icon name="layers"/><span>All exercises</span>
         <strong>{{stats.total}}</strong><small>{{stats.groups.length}} {{stats.groups.length===1?'domain':'domains'}}</small>
-      </button>
-      <button type="button" class="open" aria-controls="activity" (click)="choose('open')" [attr.aria-pressed]="filter()==='open'">
+      </li>
+      <li class="open">
         <app-icon name="overview"/><span>Open exercises</span>
         <strong>{{stats.open}}</strong><small>{{stats.closed}} closed</small>
-      </button>
-      <button type="button" class="running" aria-controls="activity" (click)="choose('running')" [attr.aria-pressed]="filter()==='running'">
+      </li>
+      <li class="running">
         <app-icon name="pulse"/><span>Running feeds</span>
         <strong>{{stats.running}}</strong><small>{{stats.paused}} paused</small>
-      </button>
-      <button type="button" class="review" aria-controls="activity" (click)="choose('review')" [attr.aria-pressed]="filter()==='review'">
+      </li>
+      <li class="review">
         <app-icon name="alertCircle"/><span>Needs review</span>
         <strong>{{stats.review}}</strong><small>of {{stats.open}} open</small>
-      </button>
-    </div>
+      </li>
+    </ul>
     <div class="dashboard-grid" [class.few]="stats.total<=3">
       <section class="panel activity" id="activity" aria-labelledby="activity-heading">
         <div class="panel-heading">
@@ -63,6 +62,12 @@
             @for (group of stats.groups; track group.id) { <option [value]="group.id">{{group.label}}</option> }
             @if (domain() && !domainName()) { <option [value]="domain()">Domain unavailable</option> }
           </select>
+          <select aria-label="Filter by status" [ngModel]="filter()" (ngModelChange)="filter.set($event)" aria-controls="activity-list">
+            <option value="all">All statuses</option>
+            <option value="open">Open exercises</option>
+            <option value="running">Running feeds</option>
+            <option value="review">Needs review</option>
+          </select>
           <label class="order">
             <app-icon name="sort"/>
             <select aria-label="Sort exercises" [ngModel]="order()" (ngModelChange)="order.set($event)" aria-controls="activity-list">
@@ -76,7 +81,7 @@
           <span>{{filterLabels[filter()]}} @if (domain()) { · {{domainName() ?? 'Domain unavailable'}} }
             · {{visible().length}} {{visible().length===1?'result':'results'}}</span>
           @if (filtered()) {
-            <button class="quiet" type="button" (click)="choose('all')"><app-icon name="close"/>Clear filter</button>
+            <button class="quiet" type="button" (click)="clearFilters()"><app-icon name="close"/>Clear filter</button>
           }
         </div>
         <div id="activity-list">
@@ -143,10 +148,14 @@
       </section>
       <div class="insights">
         <section class="panel" aria-labelledby="domain-heading">
-          <h2 id="domain-heading">Exercises by domain</h2>
+          <div class="chart-header">
+            <h2 id="domain-heading">Exercises by domain</h2>
+            <app-chart-mode label="Dashboard charts view" [(flat)]="flatCharts"/>
+          </div>
           <p>Choose a domain to filter activity.</p>
           <div class="breakdown">
-            <div class="ring" aria-hidden="true" [style.background-image]="ring()">
+            <div class="ring" [class.projected]="!flatCharts()" aria-hidden="true" [style.background-image]="flatCharts() ? ring() : null">
+              @if (!flatCharts()) { <app-domain-chart [data]="slices()"/> }
               <strong>{{stats.total}}</strong>Total
             </div>
             <div class="legend">
@@ -166,6 +175,7 @@
               <app-icon [name]="stats.review?'alertCircle':'checkCircle'"/>
               <strong>{{stats.open - stats.review}} of {{stats.open}} open {{stats.open===1?'exercise':'exercises'}} clear</strong>
             </div>
+            <app-depth-bar class="report-share" [max]="stats.open" [value]="stats.open-stats.review" [flat]="flatCharts()"/>
           } @else { <p>No open exercises to check.</p> }
           <dl>
             <div><dt><app-icon name="clock"/>Stale records</dt><dd>{{stats.stale ?? 'Unknown'}}</dd></div>

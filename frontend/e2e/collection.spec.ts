@@ -169,7 +169,20 @@ for(const [index,[slug,domain]] of scenarios.entries()){
     await button(study,'Run paired cases').click();
     await expect(study).toContainText('5 sampled readiness cases',{timeout:50_000});
     await expect(study).toContainText('95% interval');
-    if(!index)await captureScreen(page,'collection-monte-carlo');
+    if(!index){
+      const mode=study.getByRole('group',{name:'Analysis view'});
+      const graph=study.locator('app-depth-bar.frequency').first();
+      await expect(graph).toBeVisible();
+      await expect(graph).not.toHaveClass(/flat/);
+      await study.locator('details summary').filter({hasText:'Completion minutes'}).first().click();
+      await expect(study.locator('.bucket app-depth-bar').first()).toBeVisible();
+      await captureScreen(page,'collection-monte-carlo');
+      await mode.getByRole('button',{name:'2D',exact:true}).click();
+      await expect(graph).toHaveClass(/flat/);
+      await expect(study.locator('.bucket meter').first()).toHaveAttribute('value',/.+/);
+      await mode.getByRole('button',{name:'3D',exact:true}).click();
+      await expect(graph).not.toHaveClass(/flat/);
+    }
     await link(study,'New study').click();
     await choose();
     await study.getByLabel('Shared case set').selectOption(cases);

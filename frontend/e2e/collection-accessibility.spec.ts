@@ -169,15 +169,28 @@ test('All ten dashboard assignments, pages, filters and report links',async({pag
     await expect(rows).toHaveCount(5);
   }
   await expect(rows).toHaveCount(5);
-  await dash.locator('.metrics .running').click();
+  const status=dash.getByRole('combobox',{name:'Filter by status'});
+  await status.selectOption('running');
   await expect(rows).toHaveCount(0);
   await dash.locator('.metrics .all').click();
+  await expect(status).toHaveValue('running');
+  await expect(rows).toHaveCount(0);
+  await status.selectOption('all');
   await expect(rows).toHaveCount(5);
   const search=dash.getByRole('searchbox',{name:'Search exercises'});
   const domain=dash.getByRole('combobox',{name:'Filter by domain'});
   const sort=dash.getByRole('combobox',{name:'Sort exercises'});
   await expect(dash.locator('.ring strong')).toHaveText('10');
+  const mode=dash.getByRole('group',{name:'Dashboard charts view'});
+  const slices=dash.locator('.ring .surface');
+  await expect(slices).toHaveCount(new Set(directory.map(d=>d.domain)).size);
+  expect(await slices.evaluateAll(paths=>paths.reduce((sum,p)=>sum+Number(p.getAttribute('data-count')),0))).toBe(10);
+  await mode.getByRole('button',{name:'2D',exact:true}).click();
   await expect(dash.locator('.ring')).toHaveCSS('background-image',/conic-gradient/);
+  await expect(slices).toHaveCount(0);
+  await mode.getByRole('button',{name:'3D',exact:true}).press('Enter');
+  await expect(slices.first()).toBeVisible();
+  await expect(dash.locator('.ring strong')).toHaveText('10');
   await expect(dash.locator('.health')).toContainText('10 of 10');
   await dash.getByRole('button',{name:'Next',exact:true}).click();
   // The first page's label can still be visible until the Next click renders.
@@ -200,7 +213,7 @@ test('All ten dashboard assignments, pages, filters and report links',async({pag
   await search.fill('  EX_lift clinic  ');
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText('EX-LIFT-01');
-  await dash.locator('.metrics .open').click();
+  await status.selectOption('open');
   await expect(rows).toHaveCount(1);
   await dash.getByRole('button',{name:'Refresh',exact:true}).click();
   await expect(dash.getByRole('button',{name:'Refresh',exact:true})).toBeEnabled();
@@ -213,6 +226,7 @@ test('All ten dashboard assignments, pages, filters and report links',async({pag
   await expect(dash.locator('.metrics .all strong')).toHaveText('10');
   await dash.getByRole('button',{name:'Clear filter'}).click();
   await expect(domain).toHaveValue('');
+  await expect(status).toHaveValue('all');
   await expect(search).toHaveValue('');
   await expect(rows).toHaveCount(5);
   await sort.selectOption('priority');

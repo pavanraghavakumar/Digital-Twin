@@ -1,4 +1,7 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { DomainChartComponent } from './domain-chart';
+import { ChartModeComponent } from '../../shared/chart-mode';
+import { DepthBarComponent } from '../../shared/depth-bar';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LoadStatusComponent } from '../../admin/results';
@@ -16,7 +19,7 @@ const colors:Record<Domain,string> = {
 
 @Component({
   selector:'app-exercise-dashboard',
-  imports:[FormsModule, RouterLink, IconComponent, XtPipe, LoadStatusComponent, ExercisePreview],
+  imports:[ChartModeComponent, DomainChartComponent, DepthBarComponent, FormsModule, RouterLink, IconComponent, XtPipe, LoadStatusComponent, ExercisePreview],
   templateUrl:'./dashboard.html', styleUrl:'./dashboard.css',
 })
 export class ExerciseDashboardComponent {
@@ -25,6 +28,8 @@ export class ExerciseDashboardComponent {
   readonly summary = computed(() => overview(this.records.value() ?? []));
   readonly domains = domains;
   readonly colors = colors;
+  readonly flatCharts=signal(false);
+  readonly slices=computed(()=>this.summary().groups.map(({id,count})=>({id,count,color:colors[id]})));
   readonly filterLabels = {all:'All exercises', open:'Open exercises', running:'Running feeds', review:'Needs review'};
   readonly filter = signal<ActivityFilter>('all');
   readonly domain = signal('');
@@ -59,12 +64,10 @@ export class ExerciseDashboardComponent {
   ngOnDestroy() { this.records.clear(); }
   refresh() { this.records.load(this.api.directory(false)); }
 
-  choose(filter:ActivityFilter) {
-    if (filter==='all') {
-      this.domain.set('');
-      this.query.set('');
-    }
-    this.filter.set(filter);
+  clearFilters() {
+    this.domain.set('');
+    this.query.set('');
+    this.filter.set('all');
   }
   chooseDomain(id:string) {
     this.domain.update(current=>current===id?'':id);

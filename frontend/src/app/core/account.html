@@ -119,11 +119,13 @@
     </section>
   </div>
 } @else if (title === 'Change password' && auth.store.session()?.forced) {
-  <section class="panel account password">
-    <div class="eyebrow section-heading"><app-icon name="lock"/>Account · {{ auth.store.session()?.username }}</div>
-    <h1>Change password</h1>
-    <p class="warning">Set a new password before opening your workspace.</p>
-    <p>Changing your password signs you out on every device. Sign in again with your new password.</p>
+  <section class="panel account password account-card">
+    <div class="account-banner">
+      <div class="eyebrow section-heading"><app-icon name="lock"/>Account · {{ auth.store.session()?.username }}</div>
+      <h1>Change password</h1>
+    </div>
+    <p class="first-use">Set a new password before opening your workspace.</p>
+    <p class="account-note">Changing your password signs you out on every device. Sign in again with your new password.</p>
     @if (error(); as p) { <app-problem-panel [problem]="p" /> }
     <form class="stack" [formGroup]="password" (ngSubmit)="changePassword()">
       <label>Current password
@@ -141,13 +143,16 @@
           <span class="field-error" role="alert">Enter the same new password in both fields.</span>
         }
       </label>
-      <button class="primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Change password and sign out' }}</button>
+      <button class="primary" [disabled]="busy()"><app-icon name="key"/>{{ busy() ? 'Saving…' : 'Change password and sign out' }}</button>
     </form>
   </section>
 } @else {
-  <section class="panel account">
-    <h1>Access unavailable</h1>
-    <p>This page is unavailable for your account. Ask your administrator if you need access.</p>
-    <a routerLink="/">Open system overview</a>
+  <section class="panel account account-card">
+    <div class="account-banner">
+      <div class="eyebrow section-heading"><app-icon name="lock"/>Account permissions</div>
+      <h1>Access unavailable</h1>
+    </div>
+    <p class="account-note">This page is unavailable for your account. Ask your administrator if you need access.</p>
+    <a class="cta" routerLink="/">Open system overview <app-icon name="arrow"/></a>
   </section>
 }

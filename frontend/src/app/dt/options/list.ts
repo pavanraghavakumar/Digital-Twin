@@ -70,7 +70,7 @@ export class OptionGeneratorComponent {
   selector:'app-option-card',imports:[RouterLink,EffortPipe,XtPipe,BasisLabelComponent],
   template:`
     @let item=option(); @let version=item.head; @let why=version.rationale;
-    <article class="panel paper plan-stack" [class.selected-card]="item.is_reference">
+    <article class="panel paper plan-stack option-card" [class.selected-card]="item.is_reference">
       <div>
         <div class="wide-link"><h2>{{item.name}} <span class="heading-tag">v{{version.version_no}}</span></h2>
           @if(item.is_reference){<span class="badge">Reference</span>}
@@ -98,14 +98,14 @@ export class OptionGeneratorComponent {
         @for(change of why.changes;track $index){<p>{{change}}</p>}
         @for(assumption of why.assumptions;track $index){<p><app-basis-label basis="assumed"/> {{formatAssumption(assumption)}}</p>}
       </div>
-      <div>
+      <div class="task-sequence">
         @for(step of version.plan;track step.code){
-          <p>{{step.code}} · {{step.staff}} staff · {{step.duration_min ?? 'Mode duration'}} {{step.duration_min?'min':''}}
+          <p><strong>{{step.code}}</strong> · {{step.staff}} staff · {{step.duration_min ?? 'Mode duration'}} {{step.duration_min?'min':''}}
             @if(step.predecessors.length){ · After {{step.predecessors.join(', ')}}}
           </p>
         }
       </div>
-      <div class="actions">
+      <div class="actions card-actions">
         <a [routerLink]="ws.link('options',item.id)" [queryParams]="ws.query">Inspect {{item.name}}</a>
         @if(ws.can('dt.run.execute')){
           <a class="cta" [routerLink]="ws.link('runs')" [queryParams]="{generation:ws.scope.generation,option:item.id,version:version.id,baseline:baseline() || null}">
@@ -150,9 +150,9 @@ export class OptionCardComponent {
       <div><h2>Saved options @if(list.value();as values){<span class="view-count">{{values.length}}</span>}</h2><app-query-status [view]="list" label="options"/></div>
       @if(list.value();as values){
         @if(!hasReference(values)){<p class="warning">No current reference. Changes against a reference are unavailable.</p>}
-        <div class="plan-grid">
+        <div class="plan-grid option-grid">
           @for(option of values;track option.id){<app-option-card [option]="option" [baseline]="baseline()"/>}
-          @empty {<p class="empty">No options have been saved.</p>}
+          @empty {<p class="panel plan-empty empty">No options have been saved.</p>}
         </div>
       }
     </div>`,

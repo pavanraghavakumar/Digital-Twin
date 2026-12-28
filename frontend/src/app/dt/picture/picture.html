@@ -11,12 +11,19 @@
 <app-exercise-status-bar/>
 @if (page.problem(); as problem) { <app-problem-panel [problem]="problem" [stale]="page.state()==='stale'"/> }
 @if (page.value(); as data) {
-  <app-availability-totals [summary]="data.summary" [active]="filters()['availability']" (applied)="apply($event)"/>
+  <app-availability-totals [summary]="data.summary"/>
   <div class="picture-meta">
     <span>{{data.summary.total}} sites and assets tracking availability</span>
     <span>{{data.rows.total}} matching {{data.rows.total===1?'record':'records'}} · {{data.summary.conflicts}} {{data.summary.conflicts===1?'conflict':'conflicts'}}</span>
+    <label class="refine">Narrow results
+      <select #refine aria-label="Narrow results by availability" [disabled]="page.state()!=='ready'"
+        (change)="apply(data.summary.filters[refine.value]!); refine.value=''">
+        <option value="" disabled selected>By availability</option>
+        @for(item of availability;track item[0]) { <option [value]="item[0]">{{item[1]}}</option> }
+      </select>
+    </label>
   </div>
-  <section class="panel inset">
+  <section class="panel inset" aria-label="Record filters">
     <app-record-filter [summary]="data.summary" [filters]="filters()" (applied)="apply($event)"/>
   </section>
   <app-area-changes [generation]="data.rows.generation" (select)="select($event)"/>

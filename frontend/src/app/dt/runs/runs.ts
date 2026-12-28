@@ -1,3 +1,4 @@
+import { ObjectiveOutcomePipe } from './objective';
 import { Component, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -10,6 +11,7 @@ import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace }
 import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
 import { RunInputsComponent } from './inputs';
 import { Catalog, DtSimulationService } from './service';
+import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
 
 @Component({
   selector:'app-run-setup',
@@ -84,7 +86,7 @@ export class RunSetupComponent implements OnInit {
 
 @Component({
   selector:'app-runs',host:{class:'planning'},
-  imports:[RunSetupComponent,DatePipe,XtPipe,LabelPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,RouterLink],
+  imports:[RunSetupComponent,ObjectiveOutcomePipe,DatePipe,XtPipe,LabelPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,RouterLink,PlanTotalsComponent],
   template:`
     <div class="intro"><div><div class="eyebrow">Planning · Simulations</div><h1>Simulation runs</h1>
       <p class="subtitle">Track each run from submission to completion and check its outcome against the objective.</p>
@@ -107,13 +109,14 @@ export class RunSetupComponent implements OnInit {
     <div class="intro"><h2>Run history @if(runs.value();as list){<span class="view-count">{{list.length}}</span>}</h2><button class="quiet" type="button" (click)="runs.refresh()">Refresh runs</button></div>
     <app-query-status [view]="runs" label="runs"/>
     @if(runs.value();as list){
+      @if(list.length){<app-plan-totals [items]="totals()"/>}
       <section class="panel">
         @for(r of list;track r.id){
           <div class="run-row">
             <div class="wide-link"><a [routerLink]="ws.link('runs',r.id)" [queryParams]="ws.query">{{r.option_name}} v{{r.version_no}} · {{r.baseline_name}}</a>
-              <span>{{r.status | label}} · {{r.created_at | date:'medium'}} local</span></div>
+              <span><span class="state-pill" [class.attention]="r.status==='failed'" [class.neutral]="r.status!=='succeeded' && r.status!=='failed'">{{r.status | label}}</span> · {{r.created_at | date:'medium'}} local</span></div>
             <app-basis-label basis="projected"/>
-            @if(r.status==='succeeded'){ {{r.completion_xt ? (r.completion_xt|xt) : 'No finish'}} · {{r.staff_min|effort}} · {{r.objective_met?'Met':'Missed'}} }
+            @if(r.status==='succeeded'){ {{r.completion_xt ? (r.completion_xt|xt) : 'No finish'}} · {{r.staff_min|effort}} · {{r.objective_met | objectiveOutcome}} }
             @else { {{r.error_code || r.progress}} }
             <span class="small-code">{{r.id}}</span>
           </div>
@@ -126,6 +129,16 @@ export class RunListPageComponent {
   private api=inject(DtSimulationService);
   private options=inject(DtOptionService);
   readonly runs=new View(()=>this.api.runs(),()=>'',true);
+  readonly totals=computed<PlanTotal[]>(()=>{
+    const rows=this.runs.value() ?? [];
+    const completed=rows.filter(row=>row.status==='succeeded');
+    return [
+      {label:'Successful runs',count:completed.length,icon:'flask'},
+      {label:'Objective met',count:completed.filter(row=>row.objective_met===true).length,icon:'checkCircle',tone:'green'},
+      {label:'Objective missed',count:completed.filter(row=>row.objective_met===false).length,icon:'clock',tone:'violet'},
+      {label:'Failed runs',count:rows.filter(row=>row.status==='failed').length,icon:'alertCircle',tone:'amber'},
+    ];
+  });
   readonly inputs=new View(()=>this.ws.can('dt.run.execute')?
     forkJoin({catalog:this.api.catalog(),options:this.options.list()}):of(null),()=>'',true);
 }

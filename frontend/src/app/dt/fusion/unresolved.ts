@@ -36,7 +36,12 @@ import { OriginalReportDialogComponent } from './report';
               <td data-label="Received">{{row.received_xt | xt}}</td>
               <td data-label="Reason">{{row.association_reason}}</td>
               <td><button type="button" class="quiet" (click)="inspect(row.id)">Original report</button></td></tr>
-          } @empty {<tr><td colspan="5" class="empty">{{filter() ? 'No matches on this page.' : 'No unresolved reports.'}}</td></tr>}
+          } @empty {
+            <tr><td colspan="5" class="empty">
+              <strong>{{filter() ? 'No matches on this page.' : 'No unresolved reports.'}}</strong>
+              <p>{{filter() ? 'Clear your search to see all reports on this page.' : 'Reports that cannot be linked to a record will appear here.'}}</p>
+            </td></tr>
+          }
           </tbody>
         </table>
         <app-pager [results]="list"/>

@@ -6,7 +6,9 @@ import type { PlacedObject } from './relief';
 export function recordedLocations(items:PlacedObject[],selected:string|null){
   const groups=new Map<string,PlacedObject[]>();
   for(const item of items){
-    if(!Number.isFinite(item.x)||!Number.isFinite(item.y)||item.visual)continue;
+    // Match reliefProjection before grouping. An invalid height must not hide
+    // a valid report sharing the same east and north coordinates.
+    if(!Number.isFinite(item.x)||!Number.isFinite(item.y)||!Number.isFinite(item.elevation??0)||item.visual)continue;
     const key=item.x+','+item.y;
     const group=groups.get(key);
     if(group)group.push(item);

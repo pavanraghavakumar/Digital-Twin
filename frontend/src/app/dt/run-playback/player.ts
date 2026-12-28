@@ -47,7 +47,7 @@ export function replayConditions(run:Pick<Run,'conditions'|'case_id'>){
   styles:`
     :host {display:flex;flex-direction:column;height:100%;max-height:98dvh;min-height:0}
     :host .playback-body.mat-mdc-dialog-content {max-height:none;min-height:0;flex:1;padding-top:0}
-    .replay-title {display:flex;align-items:center;justify-content:space-between;gap:4px 14px;padding:12px 24px;border-bottom:1px solid var(--line)}
+    .replay-title {display:flex;align-items:center;justify-content:space-between;gap:4px 14px;padding:12px 24px;border-bottom:1px solid var(--line);background:linear-gradient(110deg,#0f3859,#041c33)}
     .replay-title h2[mat-dialog-title] {margin:0;padding:0;line-height:1.25;font-size:1.25rem}
     .replay-title h2[mat-dialog-title]::before {display:none}
     .playback-body .intro {margin:12px 0;display:flex;align-items:center;gap:8px 18px;justify-content:space-between}
@@ -57,10 +57,14 @@ export function replayConditions(run:Pick<Run,'conditions'|'case_id'>){
     :host .mat-mdc-dialog-actions {min-height:0;padding-block:6px}
     .intro>*,.actions>*,.viewer>* {min-width:0;max-width:100%}
     .intro select {width:100%;max-width:100%}
-    .transport {background:var(--field);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:16px}
+    .transport {background:#061b32;border:1px solid #315069;border-radius:12px;padding:12px 16px;margin-bottom:16px}
     .transport .actions {gap:6px 10px}
     .transport .count {font-family:var(--mono);letter-spacing:.01em;margin-inline-end:auto}
-    .transport button.primary {min-width:76px}
+    .transport button.primary,.transport button.primary:enabled:hover {min-width:76px;background:#75e8f7;color:#06213a;border-color:#75e8f7}
+    .transport button.primary:enabled:hover {background:#b8f9ff}
+    .transport button.quiet {background:var(--surface);border-color:var(--line);color:#ddf0ff}
+    .transport button.quiet:enabled:hover {background:var(--selected);border-color:var(--selected-line)}
+    .transport input[type=range]{accent-color:var(--ice);cursor:pointer}
     .transport label {display:flex;align-items:center;gap:8px}
     .transport select {margin:0;min-inline-size:74px}
     .transport .bar-labels {font-variant-numeric:tabular-nums}
@@ -80,7 +84,7 @@ export function replayConditions(run:Pick<Run,'conditions'|'case_id'>){
     .stations {display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-around;padding:.6rem;font-size:.85rem;color:var(--blue)}
     .stations span {display:inline-grid;text-align:center;gap:2px}
     .stations span::before{content:"";border-top:3px solid currentColor}
-    .phase {border-left:3px solid var(--blue);padding:4px 12px;margin-bottom:.75rem}
+    .phase {border-left:3px solid var(--blue);padding:8px 12px;margin-bottom:.75rem;border-radius:0 9px 9px 0;background:#123451}
     .done {border-color:var(--aqua)}
     .count {font-size:1.25rem;font-variant-numeric:tabular-nums;color:var(--blue)}
     @media(max-width:760px){

@@ -1,6 +1,6 @@
-<div class="intro">
+<div class="intro service-heading">
   <div><h1>Users</h1><p class="subtitle">Manage accounts, roles and exercise access.</p></div>
-  <button class="primary" type="button" [disabled]="records.state() !== 'ready'" (click)="open('create')">
+  <button type="button" [disabled]="records.state() !== 'ready'" (click)="open('create')">
     <app-icon name="addUser"/>Create user
   </button>
 </div>
@@ -8,24 +8,29 @@
   @if (page.items.length < page.total || directory.filters()['q']) {
     <p class="summary-note">{{ page.items.length < page.total ? 'Accounts on this page' : 'Search results' }}</p>
   }
-  <div class="summaries" role="group" aria-label="Filter accounts on this page">
+  <div class="summaries" role="group" aria-label="Account totals on this page">
     @for (item of segments; track item.key; let i = $index) {
-      <button type="button" [attr.data-filter]="item.key" [attr.aria-pressed]="segment() === item"
-        [disabled]="records.busy()" (click)="segment.set(item)">
+      <div class="summary-card" [attr.data-status]="item.key">
         <span class="tile-icon"><app-icon [name]="item.icon"/></span>
         <span class="stat"><span>{{ item.label }}</span><strong>{{ counts()[i] }}</strong></span>
-      </button>
+      </div>
     }
   </div>
 }
 <section class="panel" aria-label="User directory">
   <form class="toolbar" [formGroup]="form" (ngSubmit)="find()">
-    <label>
+    <label class="lookup">
       <span class="sr-only">Find a user</span>
       <app-icon name="search"/>
       <input formControlName="search" type="search" placeholder="Name, username or ID" autocomplete="off">
     </label>
-    <button class="outline" [disabled]="records.busy()">Search</button>
+    <button class="primary" [disabled]="records.busy()">Search</button>
+    <label class="status-filter">
+      <span class="sr-only">Filter users on this page</span>
+      <select #status [value]="segment().key" [disabled]="records.busy()" (change)="filterStatus(status.value)">
+        @for (item of segments; track item.key) { <option [value]="item.key">{{item.label}}</option> }
+      </select>
+    </label>
     @if (search.value || directory.filters()['q'] || segment().key !== 'all') {
       <button class="quiet" type="button" (click)="clear()" [disabled]="records.busy()">Clear</button>
     }
@@ -41,6 +46,9 @@
   @if (message()) { <p class="status inset" role="status">{{ message() }}</p> }
   @if (records.problem(); as problem) { <app-problem-panel [problem]="problem" [stale]="records.state() === 'stale'"/> }
   @if (records.value(); as page) {
+    @if (segment().key !== 'all') {
+      <p class="result-line" role="status">{{segment().label}} · {{rows().length}} of {{page.items.length}} users on this page</p>
+    }
     @if (rows().length) {
       @if (page.next_cursor || directory.previous().length) {
         <button class="quiet pager-jump" type="button" (click)="pager.focus()">Jump to page controls</button>

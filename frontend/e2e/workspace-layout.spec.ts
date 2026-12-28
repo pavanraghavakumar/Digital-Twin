@@ -20,15 +20,19 @@ async function inspect(page:Page, name:string) {
   await expect.soft(page.locator('main h1')).toHaveCount(1,{timeout:2000});
   await expect(page.locator('main app-problem-panel [role="alert"]')).toHaveCount(0);
   if(name==='information') await expect(page.locator('[data-information-seq]')).toBeVisible();
+  await expect(page.locator('main app-load-status .loading')).toHaveCount(0);
   if(name==='analysis') await expect(page.getByRole('button',{name:'Refresh history'})).toBeEnabled();
   if(name==='admin-settings-demo') {
     await expect(page.locator('app-exercises .exercise-row').first()).toBeVisible();
     await expect(page.locator('.archives table')).toBeVisible();
   }
   if(name==='runs') await expect(page.locator('app-runs .run-row,app-runs .empty').first()).toBeVisible();
+  if(name==='comparisons') {
+    await expect(page.getByRole('button',{name:'Save comparison'})).toBeDisabled();
+    await expect(page.getByRole('link',{name:'Review simulation runs'})).toBeVisible();
+  }
   if(name==='adversary') {
     await expect(page.locator('main .provenance')).toBeVisible();
-    await expect(page.locator('main app-load-status .loading')).toHaveCount(0);
   }
   if(name==='decisions') await expect(page.locator('app-decision-list app-load-status time')).toBeVisible();
   await page.evaluate(()=>window.scrollTo(0,0));
@@ -65,6 +69,16 @@ async function inspect(page:Page, name:string) {
   }
   for (const [width,height] of viewports) {
     await page.setViewportSize({width,height});
+    if(name==='overview' && width===360) {
+      const runtime=page.locator('.details dl');
+      const rows=await runtime.locator('div').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().top));
+      expect(new Set(rows).size).toBe(rows.length);
+    }
+    if(name==='exercises' && width===1366) {
+      const card=page.locator('.exercise-row:only-child');
+      const [preview,actions]=await Promise.all([card.locator('.exercise-identity').boundingBox(),card.locator('.card-controls').boundingBox()]);
+      expect(actions!.x).toBeGreaterThanOrEqual(preview!.x+preview!.width-1);
+    }
     const result = await page.evaluate(async () => {
       await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       const controls = Array.from(document.querySelectorAll<HTMLElement>(

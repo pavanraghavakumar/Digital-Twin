@@ -2,9 +2,12 @@
 @if (permitted()) {
   <section class="panel archives">
     <div class="panel-heading">
-      <div><div class="eyebrow">Recovery</div><h2>Verified archives</h2></div>
+      <div>
+        <h2 class="section-heading"><app-icon name="package"/>Verified archives</h2>
+        <p>Choose an exercise or the full collection. Review a restore before applying it.</p>
+      </div>
       <button type="button" class="quiet" [disabled]="!!pending()" (click)="archives.snapshot.problem() ? archives.retry() : archives.refresh()">
-        {{archives.snapshot.problem() ? 'Retry' : 'Refresh archives'}}
+        <app-icon name="refresh"/>{{archives.snapshot.problem() ? 'Retry' : 'Refresh archives'}}
       </button>
     </div>
     <div class="toolbar">
@@ -26,7 +29,7 @@
     }
     @if (preview();as checked) {
       <section class="preview inset" aria-label="Restore preview">
-        <h3>Restore preview · {{checked.id}}</h3>
+        <h3 class="section-heading"><app-icon name="history"/>Restore preview · {{checked.id}}</h3>
         <p>Requires {{checked.required_bytes}} bytes · {{checked.file_count}} verified files</p>
         <dl class="records">
           @for (item of checked.current_generations | keyvalue;track item.key) {
@@ -62,8 +65,8 @@
   </section>
 }
 @if (resetAllowed()) {
-  <section class="panel panel-heading archives">
-    <div><h2>Entire demo</h2><p>Reset every exercise to its starting state and sign everyone out.</p></div>
+  <section class="panel panel-heading archives reset">
+    <div><h2 class="section-heading"><app-icon name="alertCircle"/>Entire demo</h2><p>Reset every exercise to its starting state and sign everyone out.</p></div>
     <button type="button" class="danger" [disabled]="!!pending() || !available()" (click)="reset()">Reset entire demo</button>
   </section>
 }

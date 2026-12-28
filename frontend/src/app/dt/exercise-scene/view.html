@@ -6,8 +6,15 @@
     @for(item of controls;track item.name){
       <button type="button" (click)="move(item.name)" [attr.aria-label]="item.label"
         [disabled]="state()!=='ready'||(item.name==='focus'&&!choice())" [title]="item.label+' ('+item.shortcut+')'">
-        @if(item.shortcut && ['left','right','closer','farther'].includes(item.name)){
-          <span aria-hidden="true" class="symbol">{{item.shortcut}}</span>
+        @if(item.name==='left'||item.name==='right'){
+          <svg aria-hidden="true" viewBox="0 0 24 24" [class.mirror]="item.name==='right'">
+            <path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/>
+          </svg>
+        }@else if(item.name==='closer'||item.name==='farther'){
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6"/>
+            @if(item.name==='closer'){<path d="M10 7v6"/>}
+          </svg>
         }@else{ {{item.label}} }
       </button>
     }

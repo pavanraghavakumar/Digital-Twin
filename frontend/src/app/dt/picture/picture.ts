@@ -11,7 +11,7 @@ import { ProblemHandler, Snapshot } from '../../core/api';
 import { DtStreamService } from '../../core/stream';
 import { ProblemPanelComponent } from '../../shared/primitives';
 import { Query, ScopedApi, XtPipe } from '../api';
-import { DtPictureService, Picture, filterKeys, queryFilters } from './service';
+import { DtPictureService, Picture, availability, filterKeys, queryFilters } from './service';
 import { RecordFilterComponent, RecordTableComponent, RecordDetailDrawerComponent, AvailabilityTotalsComponent, SiteOverviewComponent } from './components';
 
 @Component({
@@ -21,6 +21,7 @@ import { RecordFilterComponent, RecordTableComponent, RecordDetailDrawerComponen
   templateUrl:'./picture.html',
 })
 export class PicturePageComponent {
+  readonly availability=availability;
   private readonly api = inject(DtPictureService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

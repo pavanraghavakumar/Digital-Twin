@@ -1,4 +1,5 @@
-import { Component, DestroyRef, computed, inject, signal, viewChild, ElementRef } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, viewChild, ElementRef } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { NavigationEnd, NavigationError, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
@@ -8,6 +9,7 @@ import type { ConnectedPosition } from '@angular/cdk/overlay';
 import { IconComponent, initials } from './shared/icon';
 import { timeout, type Observable, type Subscription } from 'rxjs';
 import { AuthService } from './core/session';
+import { accountPages, auditPages, managementPages } from './core/pages';
 import { ExerciseMenu } from './core/exercise-menu';
 import { DtExerciseService } from './dt/api';
 import { ProblemHandler } from './core/api';
@@ -25,6 +27,7 @@ export class AppComponent {
   private directoryRequest?: Subscription;
   readonly operator = computed(() => this.auth.allowed('dt.exercise.read'));
   readonly matchPage = {paths:'subset', queryParams:'ignored', matrixParams:'ignored', fragment:'ignored'} as const;
+  readonly exactPage={...this.matchPage, paths:'exact'} as const;
   private readonly router = inject(Router);
   // Router.url is still "/" while the initial lazy route loads. Paint the
   // requested shell immediately, then use NavigationEnd for resolved redirects.
@@ -37,6 +40,10 @@ export class AppComponent {
   readonly dashboard = computed(() => /^\/dt\/dashboard\/?(?:[?#]|$)/.test(this.route()));
   readonly workspaceExercise = computed(() =>
     !this.exerciseLibrary() && this.route().startsWith('/dt/exercises/') ? this.menu.current() : undefined);
+  readonly activeSection = computed(()=>{
+    const segment=this.route().match(/^\/dt\/exercises\/[^/]+\/([^/?#]+)/)?.[1];
+    return segment==='batches'||segment==='rehearsals'?'analysis':segment;
+  });
   readonly workspaceTitle = computed(() =>
     this.dashboard() ? 'Workspace overview' :
     this.exerciseLibrary() ? 'Exercise library' : this.workspaceExercise()?.name || 'Tactical Digital Twin');
@@ -51,21 +58,54 @@ export class AppComponent {
     {url:'/dt/exercises', label:'Exercises', group:'Workspace', icon:'layers', permission:'dt.exercise.read'},
     {url:'/dt/combat', label:'3D Combat', group:'Workspace', icon:'package', permission:'dt.exercise.read'},
     {url:'/admin/users', label:'Users', group:'Administration', icon:'users', permission:'core.user.manage'},
+    ...managementPages.map(page=>({...page,url:'/admin/'+page.path})),
     {url:'/admin/settings/demo', label:'Demo management', group:'Administration', icon:'package', permission:'core.config.manage'},
     {url:'/admin/settings', label:'Settings', group:'Administration', icon:'settings', permission:'core.config.manage'},
-    {url:'/admin/audit', label:'Audit history', group:'Administration', icon:'history', permission:'core.audit.read'},
+    {url:'/admin/audit', label:'Audit history', group:'Audit', icon:'history', permission:'core.audit.read'},
+    ...auditPages.map(page=>({...page,url:'/admin/'+page.path})),
+    ...accountPages.map(page=>({...page,url:'/account/'+page.path})),
   ] as const;
-  readonly areas = computed(() => this.navigation.filter(link => this.auth.allowed(link.permission)));
+  readonly areas = computed(() => this.auth.store.session()?.forced ? [] :
+    this.navigation.filter(link => this.auth.allowed(link.permission)));
+  readonly shortcuts = computed(()=>this.workspaceExercise() ?
+    this.auth.store.links().filter(link=>link.label==='Compare' || link.label==='Run replay') : []);
+  private readonly navigationList=viewChild<ElementRef<HTMLElement>>('navigationList');
+  private readonly pageLabel=computed(()=>{
+    const path=this.route().split(/[?#]/)[0];
+    if(this.loginPage())return 'Sign in';
+    if(path==='/account/password')return 'Change password';
+    if(path==='/denied')return 'Access unavailable';
+    if(this.activeSection()==='combat')return '3D Combat';
+    return this.menu.pages().find(page=>page.route===this.activeSection())?.label ??
+      this.areas().find(link=>link.url===path)?.label;
+  });
   private readonly profileTrigger = viewChild(CdkMenuTrigger);
   readonly profilePosition: ConnectedPosition[] = [
     {originX:'end', originY:'bottom', overlayX:'end', overlayY:'top', offsetY:8},
   ];
 
   toggleMenu() {
-    if (this.mobile()) this.drawer()?.nativeElement.showModal();
-    else this.compact.update(value => !value);
+    if (this.mobile()) {
+      const drawer=this.drawer()?.nativeElement;
+      drawer?.showModal();
+      const list=drawer?.querySelector<HTMLElement>('.navigation-list');
+      if(list)this.revealPage(list);
+    } else this.compact.update(value => !value);
   }
 
+  // Scroll only the navigation. Route changes must leave the content's scroll
+  // position and the keyboard user's focus alone.
+  revealPage(list:HTMLElement) {
+    requestAnimationFrame(()=>{
+      if (!list.isConnected || !list.clientHeight) return;
+      const active=list.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!active) return;
+      const bounds=list.getBoundingClientRect();
+      const row=active.getBoundingClientRect();
+      if (row.bottom>bounds.bottom-6) list.scrollTop+=row.bottom-bounds.bottom+6;
+      else if (row.top<bounds.top+6) list.scrollTop+=row.top-bounds.top-6;
+    });
+  }
   closeMenu() {
     this.profileTrigger()?.close();
     this.drawer()?.nativeElement.close();
@@ -104,6 +144,14 @@ export class AppComponent {
 
   constructor() {
     const dialogs = inject(MatDialog);
+    const title=inject(Title);
+    effect(()=>{
+      // Keep account names, exercise IDs and query parameters out of tab history.
+      const label=this.pageLabel();
+      title.setTitle((label ? label+' · ' : '')+'Digital Twin · AIMI Labs');
+      const list=this.navigationList();
+      if(list && label)this.revealPage(list.nativeElement);
+    });
     const resize = () => {
       this.closeMenu();
       this.mobile.set(this.narrow.matches);
@@ -120,7 +168,7 @@ export class AppComponent {
         this.closeMenu();
         const oldPath = this.route().split(/[?#]/)[0];
         const newPath = event.urlAfterRedirects.split(/[?#]/)[0];
-        if (newPath?.startsWith('/dt/') && oldPath !== newPath && !event.urlAfterRedirects.includes('#')) {
+        if (oldPath !== newPath && !event.urlAfterRedirects.includes('#')) {
           window.scrollTo({top:0, behavior:'instant'});
         }
         this.route.set(event.urlAfterRedirects);

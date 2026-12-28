@@ -1,0 +1,66 @@
+:host { display:block; min-width:0; overflow-wrap:anywhere; }
+.columns {
+  display:grid;
+  grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr);
+  gap:18px;
+  align-items:start;
+}
+.panel { min-width:0; }
+.panel-heading { flex-wrap:wrap; gap:8px; }
+.body {
+  display:grid;
+  gap:16px;
+  grid-template-columns:minmax(0,1fr);
+  padding:clamp(16px,1.6vw,24px);
+}
+.body a { display:inline-flex; align-items:center; gap:8px; width:fit-content; font-weight:600; --icon-size:16px; }
+.identity { display:flex; align-items:center; gap:16px; }
+.identity strong { font-size:var(--section-title); line-height:1.3; }
+.identity .avatar {
+  width:58px;
+  height:58px;
+  background:linear-gradient(140deg,#0d749e,#092b51);
+  color:white;
+  font-size:20px;
+}
+.rows { padding:0; margin:0; list-style:none; }
+dl > div, .rows li {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:center;
+  gap:6px 14px;
+  padding-block:14px;
+}
+dl > div + div, .rows li + li { border-top:1px solid var(--line); }
+dl > div:first-child, .rows li:first-child { padding-top:0; }
+dl > div:last-child, .rows li:last-child { padding-bottom:0; }
+dt { color:var(--muted); font-size:14px; }
+dd, .rows strong { font-weight:600; font-variant-numeric:tabular-nums; }
+.permissions span, .verified, .advice { display:flex; align-items:center; gap:9px; }
+.permissions app-icon, .advice app-icon { color:var(--aqua); --icon-size:17px; }
+.permissions code { color:var(--muted); font:13px/1.5 var(--mono); }
+.tag { padding:4px 10px; border-radius:16px; background:var(--selected); color:var(--blue); font-size:13px; font-weight:600; }
+.advice, .verified {
+  gap:10px;
+  padding:14px;
+  background:var(--selected);
+  color:var(--ink);
+  border-radius:10px;
+  font-size:14px;
+}
+.verified { margin-bottom:16px; color:var(--aqua); }
+.body input[hidden] { display:none; }
+.body .picker { gap:6px; }
+form.body label { margin-bottom:5px; }
+#account-rule { display:block; margin-top:5px; }
+.body button { justify-self:start; white-space:normal; }
+@media (max-width:1050px) {
+  .columns { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:540px) {
+  .panel-heading { padding:14px 16px; }
+  dl > div, .permissions li { flex-direction:column; align-items:flex-start; }
+  .permissions code { padding-inline-start:26px; }
+  .body button { width:100%; }
+}

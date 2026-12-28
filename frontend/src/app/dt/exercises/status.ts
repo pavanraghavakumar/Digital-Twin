@@ -1,4 +1,5 @@
-import { Component, inject, signal, ViewEncapsulation } from '@angular/core';
+import { Component, computed, inject, signal, ViewEncapsulation } from '@angular/core';
+import { profile } from './catalogue';
 import { UpdateQueueComponent } from '../update-queue/queue';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -44,6 +45,7 @@ export class ExerciseStatusBarComponent {
 
 @Component({
   selector:'app-exercise-shell', providers:[DtStreamService],
+  host:{'[style.--exercise-cover]':'cover()'},
   imports:[RouterOutlet, RouterLink, RouterLinkActive, ProblemPanelComponent],
   styleUrl:'../planning/planning.css',encapsulation:ViewEncapsulation.None,
   template:`
@@ -80,6 +82,13 @@ export class ExerciseStatusBarComponent {
 })
 export class ExerciseShellComponent {
   readonly stream = inject(DtStreamService);
+  // Never build a URL from the incoming exercise code. Only a matched catalogue
+  // profile can select a local reference photo for the workspace header.
+  readonly cover = computed(() => {
+    const row=this.stream.status.value();
+    const illustration=row && profile(row).illustration;
+    return illustration && illustration!=='other' ? 'url("/exercise-photos/'+illustration+'.jpg")' : null;
+  });
   readonly tabs=[
     {path:'baselines',name:'Baselines'},{path:'options',name:'Options'},
     {path:'runs',name:'Runs'},{path:'comparisons',name:'Comparisons'},
