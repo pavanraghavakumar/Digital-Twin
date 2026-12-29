@@ -10,7 +10,9 @@ router = APIRouter(prefix="/dt/exercises/{xid}/scenes/{id}", tags=["fictional de
 def stories(request: Request, xid: str, id: str) -> LanternRuns:
     from .service import catalogue
 
-    return read(request, xid, lambda db, s: catalogue(db, s.generation, id))
+    # The open player polls this endpoint every five seconds. A successful
+    # foreground storyboard or comparison read still refreshes the session.
+    return read(request, xid, lambda db, s: catalogue(db, s.generation, id), renew_session=False)
 
 
 @router.get("/storyboard", operation_id="getLanternStoryboard")

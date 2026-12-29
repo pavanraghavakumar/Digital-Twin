@@ -78,6 +78,48 @@ def fetch(client, lantern, resource, status=200, **params):
     return response.json()
 
 
+def test_passive_story_check_does_not_keep_an_idle_session_alive(runtime):
+    from aimi.core.auth.session import IDLE_MS
+
+    client, db, lantern, _ = runtime
+    clock = NOW + 5000
+    client.app.state.now = lambda: clock
+    db.execute("UPDATE core_session SET expires_at=? WHERE user_id='reader'", (NOW + 2 * IDLE_MS,))
+
+    def last_seen():
+        return db.execute("SELECT last_seen_at FROM core_session WHERE user_id='reader'").fetchone()[0]
+
+    stories = fetch(client, lantern, "stories")
+    assert last_seen() == NOW
+    # Opening a storyboard is a foreground action and renews the session.
+    fetch(client, lantern, "storyboard", run_id=stories["story_a"])
+    assert last_seen() == clock
+    clock += IDLE_MS - 1
+    assert fetch(client, lantern, "stories") == stories
+    assert last_seen() == NOW + 5000
+    clock += 1
+    fetch(client, lantern, "stories", status=401)
+    assert last_seen() == NOW + 5000
+    assert db.execute("SELECT revoked_at FROM core_session WHERE user_id='reader'").fetchone()[0] == clock
+
+
+def test_story_access_rechecked_after_catalogue_read(runtime, monkeypatch):
+    from aimi.core.db import connect
+    from aimi.dt.storyboard import service
+
+    client, _, lantern, path = runtime
+    original = service.catalogue
+
+    def revoke_during_read(*args):
+        value = original(*args)
+        with closing(connect(path)) as writer:
+            writer.execute("UPDATE core_session SET revoked_at=? WHERE user_id='reader'", (NOW,))
+        return value
+
+    monkeypatch.setattr(service, "catalogue", revoke_during_read)
+    assert "story_a" not in fetch(client, lantern, "stories", status=401)
+
+
 def test_original_content_and_immutable_handoff():
     raw = build_package(ROOT)
     assert unpack(raw).manifest == reviewed_manifest()

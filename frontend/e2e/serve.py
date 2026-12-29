@@ -121,6 +121,23 @@ def feed_loop(port: int, token: str, secret: str, stop: Event) -> None:
             stop.wait(max(0, 3 - (time.monotonic() - started)))
 
 
+def observe_access_checks(app):
+    """Report slow catalogue calls in the opt-in rehearsal without logging request data."""
+
+    async def observed(scope, receive, send):
+        if scope["type"] != "http" or not scope["path"].endswith("/lantern-basin/stories"):
+            return await app(scope, receive, send)
+        start = time.perf_counter()
+        try:
+            return await app(scope, receive, send)
+        finally:
+            elapsed = time.perf_counter() - start
+            if elapsed > 0.5:
+                print(f"Slow story access check in ASGI: {elapsed:.3f} s", file=sys.stderr, flush=True)
+
+    return observed
+
+
 def main():
     from aimi.app import create_app
     from aimi.cli.server import loopback_config
@@ -191,7 +208,8 @@ def main():
                 env={k: v for k, v in os.environ.items() if k != "AIMI_E2E_SECRET"},
             )
         try:
-            uvicorn.Server(loopback_config(app, port)).run()
+            server_app = observe_access_checks(app) if os.environ.get("AIMI_LANTERN_REALTIME") == "1" else app
+            uvicorn.Server(loopback_config(server_app, port)).run()
         finally:
             stop.set()
             if worker:

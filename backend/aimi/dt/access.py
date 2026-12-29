@@ -99,7 +99,7 @@ def envelope(scope, value):
     return {**value, "generation": scope.generation, "data_origin": "synthetic"}
 
 
-def read(request: Request, xid, callback, permission=READ):
+def read(request: Request, xid, callback, permission=READ, *, renew_session=True):
     with closing(connect(request.app.state.db_path)) as db:
         db.execute("BEGIN")
         try:
@@ -108,9 +108,10 @@ def read(request: Request, xid, callback, permission=READ):
         finally:
             db.rollback()
 
-        # A concealed foreign child or a failed lookup does not renew the session.
+        # Always rebind under the publication guard. A passive permission
+        # check must not count as user input or write to the idle clock.
         def finish(conn):
-            if bind(conn, request, xid, permission) != scope:
+            if bind(conn, request, xid, permission, touch=renew_session) != scope:
                 raise Conflict("STALE_GENERATION", scope.correlation_id)
 
         immediate(db, finish, correlation_id=request.state.correlation_id)
