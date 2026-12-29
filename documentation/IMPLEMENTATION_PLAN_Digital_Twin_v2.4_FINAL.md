@@ -1,5 +1,7 @@
 # AIMI Labs Digital Twin · Implementation plan
 
+Use the [connected exercise checks](../docs/test-rounds/connected-checks.md) to verify mapped availability, revision and recovery, scoped comparison, creator validation and the full exercise journey. Keep the route heading before exercise details. In the top header the visible step must also begin the accessible name. Compare database work, durable report throughput and five-session visibility as separate measurements.
+
 ### Exercise-specific fictional battles · #125
 
 An explicit request in the description adds an editable game alongside the readiness brief. The existing creator endpoint detects the request even without the UI hint. Bound model output to the installed terrain and piece vocabulary. Publish both parts with the same reviewed assignments, exercise generation and package receipt. Absence of a game must preserve the original package representation. Keep the local game worker, visual and audio events independent of the planning worker and decision records. The [operator guide and test record](../docs/test-rounds/combat-practice.md) includes the prompt, replay keys, approval boundaries and failure handling.

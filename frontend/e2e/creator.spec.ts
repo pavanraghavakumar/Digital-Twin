@@ -96,6 +96,7 @@ for(const example of cases){
       const route=(suffix:string)=>root+'/'+suffix+'?generation='+exercise.generation;
       await planner.goto(route('twin'));
       await expect(planner.locator('.brief')).toContainText(draft.objective);
+      await expect(planner.locator('header.twin-heading + details.brief')).toBeVisible();
       await captureScreen(planner,'creator-workspace-'+example.domain);
       const guide=planner.locator('.brief .instructions');
       await guide.locator('summary').click();

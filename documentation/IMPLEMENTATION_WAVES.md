@@ -1,5 +1,7 @@
 # Digital Twin v2.4 implementation waves
 
+**Connected workflow and performance follow-up.** Wave 6 owns the journal and timing changes in #115–#116, the reviewed input in #120, scoped playback in #121 and the workspace header in #122. The exercise brief belongs below the Digital twin page heading. The [Wave 7 record](../docs/test-rounds/connected-checks.md) includes both #124 creation paths and the distinct role handoffs. Keep hardware, signed rights, model evaluation, independent assessment and human acceptance separate.
+
 **#125 · Request a 3D game in the exercise brief.** Wave 6 starts with the creator schema, authoring and package tests. Regenerate the API types before connecting the creator, exercise directory and workspace. The encounters worker and audio controls can proceed independently against the same schema. Integrate by replaying an assigned exercise from its own workspace. Wave 7 checks camera placement, reproducible scores, sound, separate readiness calculations and review. The [Snowy Valley rehearsal](../docs/test-rounds/combat-practice.md) records these results and remaining release gates.
 
 **Training scenery and evidence review · #121, #122, #124.** Wave 6 connects the training catalogue, offline creation constraints, scene geometry and evidence clock. Wave 7 checks the installed scopes, manual plan switch, separate decision and report reload. The [Chrome rehearsal](../docs/test-rounds/defence-catalogue.md) records what passed and what still needs independent review.

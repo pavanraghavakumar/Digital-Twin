@@ -11,6 +11,7 @@
       <app-icon name="refresh"/>Refresh workspace
     </button>
   </header>
+  <ng-container [ngTemplateOutlet]="workflow.brief()"/>
 
   @if(practice();as game){
     <section class="game-strip" aria-label="Exercise practice">

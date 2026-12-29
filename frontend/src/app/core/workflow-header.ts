@@ -5,4 +5,5 @@ import { Injectable, TemplateRef, signal } from '@angular/core';
 @Injectable({providedIn:'root'})
 export class WorkflowHeader {
   readonly content=signal<TemplateRef<unknown>|null>(null);
+  readonly brief=signal<TemplateRef<unknown>|null>(null);
 }

@@ -3,7 +3,6 @@
 .journey a,.journey button{display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;min-height:40px;padding:6px 10px;font-size:14px;font-weight:600;border:1px solid transparent;border-radius:9px;background:none;color:var(--blue)}
 .journey .step-toggle{color:var(--ink);border-color:var(--line);padding:5px 13px 5px 7px;min-height:42px;background:var(--surface)}
 .count{font-size:13px;display:inline-flex;align-items:center;gap:3px;background:#e0f2f5;color:#075765;font-weight:700;border-radius:6px;padding:4px 8px}
-.count span{font-weight:400;color:#43737b}
 .chevron{display:block;width:7px;height:7px;flex:none;border:solid currentColor;border-width:0 1.6px 1.6px 0}
 .back{transform:rotate(135deg)}
 .forward{transform:rotate(-45deg)}

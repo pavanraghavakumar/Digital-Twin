@@ -20,6 +20,7 @@ export class JourneyBarComponent {
   private readonly api=inject(ScopedApi);
   private readonly document=inject(DOCUMENT);
   private readonly headerTemplate=viewChild.required<TemplateRef<unknown>>('headerTemplate');
+  private readonly briefTemplate=viewChild.required<TemplateRef<unknown>>('briefTemplate');
   readonly canFeed=computed(()=>this.api.allows('dt.feed.control'));
   readonly canCapture=computed(()=>this.api.allows('dt.baseline.create'));
   readonly canRun=computed(()=>this.api.allows('dt.run.execute'));
@@ -92,10 +93,13 @@ export class JourneyBarComponent {
     const destroy=inject(DestroyRef);
     afterNextRender(()=>{
       const template=this.headerTemplate();
+      const brief=this.briefTemplate();
       header.content.set(template);
+      header.brief.set(brief);
       destroy.onDestroy(()=>{
         // An outgoing route must never clear the next exercise's selector.
         if(header.content()===template)header.content.set(null);
+        if(header.brief()===brief)header.brief.set(null);
       });
     });
     effect(()=>{this.url();this.expanded.set(false);});

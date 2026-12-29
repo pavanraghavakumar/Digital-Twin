@@ -4,10 +4,10 @@
     <section id="exercise-workflow" class="journey" aria-label="Exercise workflow" (keydown.escape)="collapse(toggle)">
       <button #toggle class="step-toggle" type="button" (click)="expanded.set(!expanded())"
         [attr.aria-controls]="expanded()?'journey-menu':null" [attr.aria-expanded]="expanded()"
-        [attr.aria-label]="'Step '+(a.index+1)+' of '+steps.length+' · '+steps[a.index]!.label+' · Workflow steps'"
+        [attr.aria-label]="(a.index+1)+'/'+steps.length+' '+steps[a.index]!.label+' · Step '+(a.index+1)+' of '+steps.length+' · Workflow steps'"
         [title]="steps[a.index]!.label+' · '+(expanded()?'Hide workflow':'Show all workflow steps')">
-        <span class="count">{{a.index+1}}<span>/</span>{{steps.length}}</span>
-        <span class="current">{{steps[a.index]!.label}}</span>
+        <span class="count">{{a.index+1}}/{{steps.length}}</span>
+        <span class="current">{{' '+steps[a.index]!.label}}</span>
         <span class="chevron down" aria-hidden="true"></span>
       </button>
       @if(expanded()){
@@ -59,6 +59,7 @@
   }
 </ng-template>
 
+<ng-template #briefTemplate>
 @if(active();as a){
   @let x=context();
   @if(a.index===0 && x?.brief;as brief){
@@ -141,3 +142,4 @@
     <p role="status">The saved exercise brief could not be verified. Check the installed exercise content.</p>
   }
 }
+</ng-template>

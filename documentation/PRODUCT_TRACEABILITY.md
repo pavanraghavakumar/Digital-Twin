@@ -1,5 +1,7 @@
 # Digital Twin v2.4 · capability and acceptance record
 
+The [December 29 engineering record](../docs/test-rounds/connected-checks.md) covers #120–#122 and #124. It separates the two Chrome rehearsals from the database measurements for #115–#116 and the independent release gates.
+
 ### Connected MVP
 
 | Capability | Issues and waves | Evidence from [Snowy Valley](../docs/test-rounds/combat-practice.md) | Boundary |

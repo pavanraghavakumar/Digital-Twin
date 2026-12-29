@@ -50,7 +50,8 @@ test('saved alternatives finish one automatic study and retain the selected inpu
   await page.goto(url('/runs/'+fast.id));
   const bar=page.getByRole('banner').getByRole('region',{name:'Exercise workflow'});
   await expect(page.getByRole('main').getByRole('region',{name:'Exercise workflow'})).toHaveCount(0);
-  const steps=bar.getByRole('button',{name:/Step 5 of 8/});
+  const steps=bar.getByRole('button',{name:'5/8 Simulation · Step 5 of 8 · Workflow steps',exact:true});
+  await expect(steps).toHaveText('5/8 Simulation');
   await expect(steps).toHaveAttribute('aria-expanded','false');
   await expect(bar.locator('#journey-steps')).toHaveCount(0);
   await steps.click();
@@ -65,7 +66,8 @@ test('saved alternatives finish one automatic study and retain the selected inpu
   await captureScreen(page,'connected-workflow');
   await bar.getByRole('link',{name:/Next · Compare/}).click();
   await expect(page).toHaveURL(comparison);
-  const compare=bar.getByRole('button',{name:/Step 6 of 8/});
+  const compare=bar.getByRole('button',{name:'6/8 Compare · Step 6 of 8 · Workflow steps',exact:true});
+  await expect(compare).toHaveText('6/8 Compare');
   await expect(compare).toHaveAttribute('aria-expanded','false');
   await expect(bar.locator('#journey-steps')).toHaveCount(0);
   await compare.click();
