@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { openAssignedExercises } from './landing';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import type { GetAreaLayersResponse, ListAreasResponse } from '../src/app/core/openapi';
 
 // These checks insert reports and need their own expanded North Hall, never the operator's store.
 test.skip(!!process.env['AIMI_BASE_URL'] || process.env['AIMI_E2E_REGISTER']!=='1',
@@ -51,6 +52,25 @@ test('six local profile layers keep matched, corrected and unresolved evidence a
     const controls=layers.getByRole('checkbox');
     await expect(controls).toHaveCount(6);
     const base='/api/v1/dt/exercises/'+new URL(view.url()).pathname.split('/')[3];
+    // A client using the documented area endpoint must see the same receipts,
+    // including the non-positional and unmatched reports in the existing UI.
+    const areas=await view.request.get(base+'/areas');
+    expect(areas.ok()).toBe(true);
+    const cloud=(await areas.json() as ListAreasResponse).items.find(area=>area.code==='CLOUD');
+    expect(cloud).toBeDefined();
+    const response=await view.request.get(base+'/areas/'+cloud!.id+'/layers');
+    expect(response.ok()).toBe(true);
+    const area=await response.json() as GetAreaLayersResponse;
+    expect(area.total).toBe(catalogue.length);
+    expect(area.legend).toHaveLength(6);
+    for(const [index,report] of area.items.entries()){
+      expect(catalogue[index]).toContain(report.external_ref);
+      expect(catalogue[index]).toContain(report.source);
+    }
+    for(const entry of area.legend){
+      await expect(layers.getByRole('checkbox',{name:entry.label,exact:true})).toHaveCount(1);
+      expect(entry.reports).toEqual(area.items.filter(r=>r.profile.layer===entry.layer).length);
+    }
     const summary=async()=>{const response=await view.request.get(base+'/summary');expect(response.ok()).toBe(true);return response.json();};
     const before=await summary();
     await reader.setOffline(true);

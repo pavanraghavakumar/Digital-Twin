@@ -2,6 +2,16 @@
 
 Use an assigned account on a protected local installation. Test with disposable business-shaped records and the packaged fictional exercises. The [crosswalk](../documentation/PRODUCT_TRACEABILITY.md) separates implemented workflows from release acceptance. See [the offline guide](offline-operation.md) before handling any authorised data.
 
+## Area layers and receipt history
+
+1. In a disposable Cloud Field exercise, sign in with an assigned planner and open **Training areas**. Import [the eight synthetic profiles](../fixtures/profiles/cloud-field.v1.json) once using **Import authored profiles**. An assigned viewer can inspect them without upload access.
+2. Select the report ending in **UNMATCHED-1**. Its association remains unresolved. Select **OFFLINE-LATE-1** and check the three linked POST-01 reports. Hide and restore all six layers with Space. The original selection and source order should survive a temporary loss of connectivity. Open the original report again after reconnecting.
+3. For a second client, read `GET /api/v1/dt/exercises/{xid}/areas` with the same authorised session. Use the Cloud Field area ID in `GET /api/v1/dt/exercises/{xid}/areas/{aid}/layers`. The legend counts reports across all pages, including unmatched reports and status entries without a position. Each item includes its profile, units, source, association, observed and received times, original values and age. A null reporting gap means the associated interval is unknown.
+4. Replay with `?as_of_xt=2026-12-25T13:58:00Z`. The seven known receipts exclude the correction received at 13:59. The cutoff cannot advance past the exercise clock. A correction is a separate receipt. The same historic request after restarting must return the same report IDs and values.
+5. Use `limit` from 1 to 200. Follow `next_cursor` with the same user, exercise, generation, area and time filter. On a rejected cursor, refresh the first page. Geography continues to use the compatible filtered reports request, which shares the same receipt and area checks. No database conversion or external service is required.
+
+Run the [documented operation check](../backend/tests/acceptance/test_documented_operations.py), [access matrix](../backend/tests/access/test_route_matrix.py), [profile and replay tests](../backend/tests/information/test_synthetic_profiles.py) and [Chrome register tests](../frontend/e2e/register.spec.ts) with the [locked repository checks](../tools/check.py). The profile and browser checks create disposable exercises. Keep existing operator records separate.
+
 ## Follow an exercise through the digital twin
 
 1. In **Exercises**, choose **Open digital twin** on an open assignment. The workspace follows that exercise and its current package generation. **View feed controls** opens Site picture with the controls expanded. Starting the feed requires a separate action by an authorised user.

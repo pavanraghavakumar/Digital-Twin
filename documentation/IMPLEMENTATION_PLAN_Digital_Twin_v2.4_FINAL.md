@@ -910,6 +910,8 @@ The rows above specify minimum placements. Use a separate ID for each placed ins
 | `POST /case-sets/sample` | `dt.option.edit` | Validate synthetic ranges and freeze a reproducible case set for the existing batch API |
 | `GET /batches/{id}/analysis` | `dt.exercise.read` | Per-activity ranges, workload, counts, failed attempts, contributing cases and option differences |
 
+For historical layers pass `as_of_xt` with a UTC offset. Use the receipt cutoff for the legend and the list. Resolve reporting gaps against the exercise record type and show an unknown interval for unmatched reports. The [Cloud Field check](../docs/expanded-workflows.md#area-layers-and-receipt-history) compares the area endpoint with the existing Geography view.
+
 Use the existing import, evidence, batch and comparison pages. Section 15.5 identifies the limits of each comparison with the public product description.
 
 ### 5.16 Playback from saved runs

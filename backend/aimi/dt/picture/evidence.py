@@ -7,11 +7,11 @@ from aimi.core.db import Conflict
 
 from .common import FIELDS, invalid, iso, missing, receipt
 from .ingest import validate_value
-from .profiles import unpack
+from .profiles import PREFIX, unpack
 from .records import _point
 
 
-def reports(db, generation, *, association=None, report_id=None, area_id=None):
+def reports(db, generation, *, association=None, report_id=None, area_id=None, profile_cutoff=None):
     rows = db.execute(
         """SELECT r.id,r.entity_id,x.domain,r.external_ref,r.shared_ref,r.association,r.association_reason,
         r.observed_xt,r.received_xt,r.summary,r.receipt_seq,r.source_event_key,r.payload_digest,r.withdraws_id,
@@ -22,8 +22,17 @@ def reports(db, generation, *, association=None, report_id=None, area_id=None):
         LEFT JOIN dt_position p ON p.report_id=r.id AND p.exercise_id=r.exercise_id
         WHERE r.exercise_id=:generation AND (:association IS NULL OR r.association=:association)
           AND (:id IS NULL OR r.id=:id) AND (:area IS NULL OR coalesce(p.area_id,'unspecified')=:area)
+          AND (:cutoff IS NULL OR (r.received_xt<=:cutoff
+               AND r.source_event_key=:prefix || s.code || '/' || r.external_ref))
         ORDER BY r.receipt_seq DESC""",
-        {"generation": generation, "association": association, "id": report_id, "area": area_id},
+        dict(
+            generation=generation,
+            association=association,
+            id=report_id,
+            area=area_id,
+            cutoff=profile_cutoff,
+            prefix=PREFIX,
+        ),
     )
     result = []
     for row in rows:

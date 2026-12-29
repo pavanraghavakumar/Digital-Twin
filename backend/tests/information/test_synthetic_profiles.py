@@ -15,6 +15,44 @@ from tests import test_wave3
 from tests.test_wave3 import demo as demo
 
 
+def check_area_layers(d, cloud, early, complete):
+    """The area view includes non-positional reports and uses receipt time on replay."""
+    aid = next(a["id"] for a in d.call("/areas", exercise=cloud)["items"] if a["code"] == "CLOUD")
+    path = f"/areas/{aid}/layers"
+    view = d.client("viewer")
+
+    def layers(query="", code=200):
+        return d.call(path + query, exercise=cloud, client=view, code=code)
+
+    snapshot = layers("?as_of_xt=2026-12-25T13:58:00Z")
+    assert snapshot["total"] == 7 and snapshot["area_id"] == aid
+    assert instant(snapshot["as_of_xt"]) == instant("2026-12-25T13:58:00Z")
+    assert [r["id"] for r in snapshot["items"]] == [r["id"] for r in early["items"]]
+    assert all(r["external_ref"] != "OFFLINE-LATE-1" for r in snapshot["items"])
+    first = layers("?limit=3")
+    assert first["total"] == 8 and len(first["items"]) == 3
+    assert {k["layer"] for k in first["legend"]} == {r["profile"]["layer"] for r in complete["items"]}
+    assert sum(k["reports"] for k in first["legend"]) == 8
+    rest = layers("?cursor=" + first["next_cursor"])
+    assert rest["next_cursor"] is None and rest["legend"] == first["legend"]
+    for row, original in zip(first["items"] + rest["items"], complete["items"], strict=True):
+        assert {k: row[k] for k in original} == original
+        assert row["age_ms"] == instant(first["as_of_xt"]) - instant(row["observed_xt"])
+        interval = row["reporting_interval_min"]
+        if row["entity_id"] is None:
+            assert interval is None and row["reporting_gap"] is None
+        else:
+            assert interval > 0 and row["reporting_gap"] is (row["age_ms"] > interval * 60_000)
+    assert layers("?as_of_xt=2099-12-25T13:58:00Z")["as_of_xt"] == first["exercise_xt"]
+    empty = layers("?as_of_xt=2020-01-01T00:00:00Z")
+    assert not empty["items"] and all(k["reports"] == 0 for k in empty["legend"])
+    layers("?as_of_xt=broken", 422)
+    layers("?as_of_xt=2026-12-25T13:58:00Z&cursor=" + first["next_cursor"], 422)
+    d.call(path, code=404)
+    d.call(path, exercise=cloud | {"generation": d.north["generation"]}, code=409)
+    assert d.call("/areas/unspecified/layers", exercise=cloud)["total"] == 0
+
+
 def test_dr19_profiles_round_trip_conflict_receipt_and_legacy(monkeypatch, tmp_path):
     scopes = []
 
@@ -122,6 +160,7 @@ def test_dr19_profiles_round_trip_conflict_receipt_and_legacy(monkeypatch, tmp_p
             assert item["values"].get("status_note") == original.get("annotation")
             assert item["values"].get("availability") == original.get("availability")
         assert d.call("/summary", exercise=cloud)["total"] == before
+        check_area_layers(d, cloud, early, complete)
         assert not check_projections(d.db, cloud["generation"])
         d.app = create_app(d.path, feed_token=d.token, now=lambda: d.stamp)
         d.http = d.client("demo-planner")
@@ -132,6 +171,7 @@ def test_dr19_profiles_round_trip_conflict_receipt_and_legacy(monkeypatch, tmp_p
             == early["items"]
         )
         assert d.call("/reports")["items"] == legacy["items"]
+        check_area_layers(d, cloud, early, complete)
 
 
 def install_register(d):

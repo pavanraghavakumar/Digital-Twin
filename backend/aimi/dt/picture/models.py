@@ -6,7 +6,7 @@ from pydantic import Field, StringConstraints
 
 from aimi.core.http import Strict, Synthetic
 
-from .profiles import ProfileMetadata
+from .profiles import Layer, ProfileMetadata
 
 Availability = Literal["known_available", "known_limited", "known_unavailable", "unknown"]
 Freshness = Literal["current", "stale", "unreported"]
@@ -145,6 +145,25 @@ class OriginalReport(Synthetic):
 
 class ReportDetail(OriginalReport, PictureMeta):
     pass
+
+
+class LayerReport(OriginalReport):
+    profile: ProfileMetadata
+    age_ms: int
+    reporting_interval_min: int | None
+    reporting_gap: bool | None
+
+
+class LayerLegend(Strict):
+    layer: Layer
+    label: str
+    reports: int
+
+
+class AreaLayers(PicturePage[LayerReport]):
+    area_id: str
+    as_of_xt: str
+    legend: list[LayerLegend]
 
 
 class EvidenceItem(Strict):

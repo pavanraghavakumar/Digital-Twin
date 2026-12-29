@@ -983,6 +983,56 @@ export type AreaEntry = {
 };
 
 /**
+ * AreaLayers
+ */
+export type AreaLayers = {
+    /**
+     * Area Id
+     */
+    area_id: string;
+    /**
+     * As Of Xt
+     */
+    as_of_xt: string;
+    /**
+     * Committed Seq
+     */
+    committed_seq: number;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Exercise Xt
+     */
+    exercise_xt: string;
+    /**
+     * Generation
+     */
+    generation: string;
+    /**
+     * Items
+     */
+    items: Array<LayerReport>;
+    /**
+     * Legend
+     */
+    legend: Array<LayerLegend>;
+    /**
+     * Next Cursor
+     */
+    next_cursor: string | null;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
  * AreaRef
  */
 export type AreaRef = {
@@ -4722,6 +4772,126 @@ export type LanternTeamPose = {
      * Y M
      */
     y_m: number;
+};
+
+/**
+ * LayerLegend
+ */
+export type LayerLegend = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Layer
+     */
+    layer: 'land' | 'air' | 'sea' | 'imagery' | 'coverage' | 'communications';
+    /**
+     * Reports
+     */
+    reports: number;
+};
+
+/**
+ * LayerReport
+ */
+export type LayerReport = {
+    /**
+     * Age Ms
+     */
+    age_ms: number;
+    /**
+     * Area Id
+     */
+    area_id: string | null;
+    /**
+     * Association
+     */
+    association: 'resolved' | 'unresolved';
+    /**
+     * Association Reason
+     */
+    association_reason: string | null;
+    /**
+     * Basis
+     */
+    basis: 'recorded';
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Domain
+     */
+    domain?: 'land' | 'maritime' | 'air' | null;
+    /**
+     * Entity Id
+     */
+    entity_id: string | null;
+    /**
+     * External Ref
+     */
+    external_ref: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Location Id
+     */
+    location_id: string | null;
+    /**
+     * Observed Xt
+     */
+    observed_xt: string;
+    /**
+     * Payload Digest
+     */
+    payload_digest: string;
+    position: Point | null;
+    profile: ProfileMetadata;
+    /**
+     * Receipt Seq
+     */
+    receipt_seq: number;
+    /**
+     * Received Xt
+     */
+    received_xt: string;
+    /**
+     * Reporting Gap
+     */
+    reporting_gap: boolean | null;
+    /**
+     * Reporting Interval Min
+     */
+    reporting_interval_min: number | null;
+    /**
+     * Shared Ref
+     */
+    shared_ref: string | null;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Source Event Key
+     */
+    source_event_key: string;
+    /**
+     * Summary
+     */
+    summary: string | null;
+    /**
+     * Values
+     */
+    values: {
+        [key: string]: string;
+    };
+    /**
+     * Withdraws Id
+     */
+    withdraws_id: string | null;
 };
 
 /**
@@ -13539,6 +13709,107 @@ export type GetAreaContextResponses = {
 };
 
 export type GetAreaContextResponse = GetAreaContextResponses[keyof GetAreaContextResponses];
+
+export type GetAreaLayersData = {
+    body?: never;
+    headers?: {
+        /**
+         * Active generation. Required on scoped writes and on package replacement.
+         */
+        'X-Generation'?: string;
+    };
+    path: {
+        /**
+         * Xid
+         */
+        xid: string;
+        /**
+         * Aid
+         */
+        aid: string;
+    };
+    query?: {
+        /**
+         * As Of Xt
+         */
+        as_of_xt?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+    };
+    url: '/api/v1/dt/exercises/{xid}/areas/{aid}/layers';
+};
+
+export type GetAreaLayersErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type GetAreaLayersError = GetAreaLayersErrors[keyof GetAreaLayersErrors];
+
+export type GetAreaLayersResponses = {
+    /**
+     * Successful Response
+     */
+    200: AreaLayers;
+};
+
+export type GetAreaLayersResponse = GetAreaLayersResponses[keyof GetAreaLayersResponses];
 
 export type GetAreaSceneData = {
     body?: never;

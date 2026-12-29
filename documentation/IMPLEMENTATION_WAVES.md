@@ -1,5 +1,7 @@
 # Digital Twin v2.4 implementation waves
 
+**Area layers · #91, #103, #105.** Wave 6 shares the existing authorised profile history between Geography and the documented area read. Regenerate the API types together with the backend contract. Wave 7 verifies [six layers, late receipts, paging, keyboard controls and reconnection](../docs/expanded-workflows.md#area-layers-and-receipt-history). Keep the independent walkthrough and screen review open.
+
 **Wave 6 planning changes and Wave 7 checks.** Keep the comparison retry available during incoming changes. When the run catalogue refreshes, recheck the selected version and frozen simulation inputs before submitting once. Cancel pending intent on edits or lost authority. Exercise these cases before the next handover and retain the separate [intake, latency and recovery results](../docs/test-rounds/intake-and-recovery-29.md) for #77, #105, #106, #115 and #116.
 
 **Wave 7 retest for #122.** Verify the exercise header before its brief, long saved plan names at 320 pixels, Escape within the 3D selector and a single generation-bound reset after revising a plan. Retain the [measured release limits](../docs/measurements/december-29.md) even when the workflow passes.

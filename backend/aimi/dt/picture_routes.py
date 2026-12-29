@@ -1,6 +1,7 @@
 """Read one authenticated snapshot per request and publish through the exercise transaction."""
 
 import json
+from collections import Counter
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
@@ -233,6 +234,24 @@ def evidence_panel(request: Request, xid: str, rid: str, paging: Paging) -> m.Re
     return _read(request, xid, lookup)
 
 
+def _receipt_cutoff(clock, as_of_xt):
+    try:
+        return min(clock, instant(as_of_xt)) if as_of_xt is not None else clock
+    except ValueError:
+        raise invalid("as_of_xt", "Use a valid exercise timestamp with UTC offset.") from None
+
+
+def _profile_history(db, g, cutoff, aid, association=None):
+    # Non-positional status reports and unmatched entries still have an authored
+    # area. Never substitute the entity's current area for that recorded value.
+    code = area(db, g, aid)["code"] if aid else None
+    return [
+        row
+        for row in reports(db, g, association=association, profile_cutoff=cutoff)
+        if row.get("profile") and (code is None or row["profile"]["area"] == code)
+    ]
+
+
 @router.get("/reports", operation_id="listReports")
 def list_reports(
     request: Request,
@@ -244,20 +263,13 @@ def list_reports(
     as_of_xt: str | None = None,
 ) -> m.PicturePage[m.OriginalReport]:
     def lookup(db, g, t):
-        try:
-            cutoff = min(t, instant(as_of_xt)) if as_of_xt else t
-        except ValueError:
-            raise invalid("as_of_xt", "Use a valid exercise timestamp with UTC offset.") from None
-        rows = reports(db, g, association=association, area_id=None if profiles_only else area_id)
+        cutoff = _receipt_cutoff(t, as_of_xt)
         if profiles_only:
-            area_code = None
-            if area_id:
-                area_code = area(db, g, area_id)["code"]
-            rows = [
-                r for r in rows if r.get("profile") and (not area_code or r["profile"]["area"] == area_code)
-            ]
-        if as_of_xt or profiles_only:
-            rows = [r for r in rows if instant(r["received_xt"]) <= cutoff]
+            rows = _profile_history(db, g, cutoff, area_id, association)
+        else:
+            rows = reports(db, g, association=association, area_id=area_id)
+            if as_of_xt:
+                rows = [r for r in rows if instant(r["received_xt"]) <= cutoff]
         return _page(request, db, g, rows, paging)
 
     return _read(request, xid, lookup)
@@ -440,6 +452,52 @@ def area_context(
             "reports": originals[:200],
             "report_total": len(originals),
         }
+
+    return _read(request, xid, lookup)
+
+
+@router.get("/areas/{aid}/layers", operation_id="getAreaLayers")
+def area_layers(
+    request: Request, xid: str, aid: str, paging: Paging, as_of_xt: str | None = None
+) -> m.AreaLayers:
+    """Return authored layers, with receipt-bounded history and a whole-area legend."""
+
+    def lookup(db, g, t):
+        cutoff = _receipt_cutoff(t, as_of_xt)
+        rows = _profile_history(db, g, cutoff, aid)
+        page = _page(request, db, g, rows, paging)
+        counts = Counter(r["profile"]["layer"] for r in rows)
+        labels = {
+            "land": "Land",
+            "air": "Air",
+            "sea": "Sea",
+            "imagery": "Imagery",
+            "coverage": "Observation coverage",
+            "communications": "Communications availability",
+        }
+        ids = [r["entity_id"] for r in page["items"] if r["entity_id"]]
+        intervals = dict(
+            db.execute(
+                """SELECT x.id,t.reporting_interval_min FROM dt_entity x
+               JOIN dt_record_type t ON t.exercise_id=x.exercise_id AND t.id=x.record_type_id
+               WHERE x.exercise_id=? AND x.id IN (SELECT value FROM json_each(?))""",
+                (g, json.dumps(ids)),
+            )
+        )
+        for row in page["items"]:
+            interval = intervals.get(row["entity_id"])
+            age = max(0, cutoff - instant(row["observed_xt"]))
+            row.update(
+                age_ms=age,
+                reporting_interval_min=interval,
+                reporting_gap=None if interval is None else age > interval * 60_000,
+            )
+        return dict(
+            **page,
+            area_id=aid,
+            as_of_xt=iso(cutoff),
+            legend=[dict(layer=k, label=label, reports=counts[k]) for k, label in labels.items()],
+        )
 
     return _read(request, xid, lookup)
 

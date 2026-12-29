@@ -1660,6 +1660,84 @@
         "title": "AreaEntry",
         "type": "object"
       },
+      "AreaLayers": {
+        "additionalProperties": false,
+        "properties": {
+          "area_id": {
+            "title": "Area Id",
+            "type": "string"
+          },
+          "as_of_xt": {
+            "title": "As Of Xt",
+            "type": "string"
+          },
+          "committed_seq": {
+            "title": "Committed Seq",
+            "type": "integer"
+          },
+          "data_origin": {
+            "const": "synthetic",
+            "default": "synthetic",
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "exercise_xt": {
+            "title": "Exercise Xt",
+            "type": "string"
+          },
+          "generation": {
+            "title": "Generation",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LayerReport"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "legend": {
+            "items": {
+              "$ref": "#/components/schemas/LayerLegend"
+            },
+            "title": "Legend",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "generation",
+          "exercise_xt",
+          "committed_seq",
+          "seq",
+          "items",
+          "total",
+          "next_cursor",
+          "area_id",
+          "as_of_xt",
+          "legend"
+        ],
+        "title": "AreaLayers",
+        "type": "object"
+      },
       "AreaRef": {
         "additionalProperties": false,
         "properties": {
@@ -8313,6 +8391,260 @@
           "label"
         ],
         "title": "LanternTeamPose",
+        "type": "object"
+      },
+      "LayerLegend": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "layer": {
+            "enum": [
+              "land",
+              "air",
+              "sea",
+              "imagery",
+              "coverage",
+              "communications"
+            ],
+            "title": "Layer",
+            "type": "string"
+          },
+          "reports": {
+            "title": "Reports",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "layer",
+          "label",
+          "reports"
+        ],
+        "title": "LayerLegend",
+        "type": "object"
+      },
+      "LayerReport": {
+        "additionalProperties": false,
+        "properties": {
+          "age_ms": {
+            "title": "Age Ms",
+            "type": "integer"
+          },
+          "area_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Id"
+          },
+          "association": {
+            "enum": [
+              "resolved",
+              "unresolved"
+            ],
+            "title": "Association",
+            "type": "string"
+          },
+          "association_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Association Reason"
+          },
+          "basis": {
+            "const": "recorded",
+            "title": "Basis",
+            "type": "string"
+          },
+          "data_origin": {
+            "const": "synthetic",
+            "default": "synthetic",
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "enum": [
+                  "land",
+                  "maritime",
+                  "air"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "entity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Id"
+          },
+          "external_ref": {
+            "title": "External Ref",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "observed_xt": {
+            "title": "Observed Xt",
+            "type": "string"
+          },
+          "payload_digest": {
+            "title": "Payload Digest",
+            "type": "string"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Point"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileMetadata"
+          },
+          "receipt_seq": {
+            "title": "Receipt Seq",
+            "type": "integer"
+          },
+          "received_xt": {
+            "title": "Received Xt",
+            "type": "string"
+          },
+          "reporting_gap": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reporting Gap"
+          },
+          "reporting_interval_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reporting Interval Min"
+          },
+          "shared_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared Ref"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "source_event_key": {
+            "title": "Source Event Key",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Values",
+            "type": "object"
+          },
+          "withdraws_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdraws Id"
+          }
+        },
+        "required": [
+          "profile",
+          "id",
+          "entity_id",
+          "source",
+          "external_ref",
+          "shared_ref",
+          "association",
+          "association_reason",
+          "summary",
+          "receipt_seq",
+          "source_event_key",
+          "payload_digest",
+          "withdraws_id",
+          "observed_xt",
+          "received_xt",
+          "values",
+          "area_id",
+          "location_id",
+          "position",
+          "basis",
+          "age_ms",
+          "reporting_interval_min",
+          "reporting_gap"
+        ],
+        "title": "LayerReport",
         "type": "object"
       },
       "LeaseProof": {
@@ -25342,6 +25674,239 @@
           }
         ],
         "summary": "Area Context",
+        "tags": [
+          "Operating picture"
+        ]
+      }
+    },
+    "/api/v1/dt/exercises/{xid}/areas/{aid}/layers": {
+      "get": {
+        "description": "Return authored layers, with receipt-bounded history and a whole-area legend.",
+        "operationId": "getAreaLayers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "xid",
+            "required": true,
+            "schema": {
+              "title": "Xid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "aid",
+            "required": true,
+            "schema": {
+              "title": "Aid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of_xt",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of Xt"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "Active generation. Required on scoped writes and on package replacement.",
+            "in": "header",
+            "name": "X-Generation",
+            "required": false,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AreaLayers"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "VALIDATION_FAILED"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "SESSION_EXPIRED"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "PERMISSION_DENIED"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "NOT_FOUND"
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "METHOD_NOT_ALLOWED"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "VERSION_CONFLICT"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "FILE_TOO_LARGE"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "FILE_TYPE_REJECTED"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "VALIDATION_FAILED"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "TOO_MANY_ATTEMPTS"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "INTERNAL_ERROR"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "DATABASE_BUSY"
+          },
+          "507": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            },
+            "description": "INSUFFICIENT_STORAGE"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "summary": "Area Layers",
         "tags": [
           "Operating picture"
         ]

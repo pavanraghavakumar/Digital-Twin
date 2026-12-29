@@ -87,6 +87,7 @@ OPERATIONS = {
             "/conflicts",
             "/areas",
             "/areas/{aid}/context",
+            "/areas/{aid}/layers",
             "/areas/{aid}/scene",
             "/areas/{aid}/terrain",
             "/scenes",
