@@ -15,6 +15,12 @@ export function replayTags(tags:readonly Tag[],rows:readonly Projection[],focus:
   for(const tag of [...tags].sort((a,b)=>Number(b.id===focus)-Number(a.id===focus))){
     const row=rows[tag.id];
     if(!row)continue;
+    // The projected box can still touch the frame when the model has left it.
+    // Keep the route and task in the blueprint without a floating canvas label.
+    if(tag.bounds){
+      const center=(tag.bounds.top+tag.bounds.bottom)/2;
+      if(center<0 || center>100)continue;
+    }
     const x=tag.x*width/100;
     const span=Math.min(166,68+row.activity.activity_code.length*8,2*(Math.min(x,width-x)-4));
     if(!Number.isFinite(x) || span<76)continue;

@@ -1,9 +1,10 @@
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import type { MapMarker } from './scene';
 
 @Component({
   selector:'app-activity-map',
   template:`
+    <div class="drawing">
     <svg role="img" [attr.aria-label]="paths().length?'Illustrative activity map':'Locations from the saved baseline'" viewBox="0 0 320 156">
       @for(path of paths();track $index){
         <polyline [attr.points]="path" [class.selected]="focus()===$index"/>
@@ -27,9 +28,21 @@ import type { MapMarker } from './scene';
         }
       }
     </svg>
+    @if(taskNames();as tasks){
+      @for(m of markers();track m.id){
+        <button type="button" class="pin" [style.left.%]="m.cx/320*100" [style.top.%]="m.cy/156*100"
+          [attr.aria-label]="'Follow '+(m.id+1)+' · '+tasks[m.id]" [attr.aria-pressed]="m.selected"
+          [title]="'Follow '+tasks[m.id]" (click)="picked.emit(m.id)"></button>
+      }
+    }
+    </div>
     <span>{{paths().length?'Illustrative routes':'Saved locations · North up'}}</span>`,
   styles:`
     :host {display:block;min-width:0;text-align:center}
+    .drawing {position:relative}
+    .drawing button.pin {position:absolute;transform:translate(-50%,-50%);min-width:24px;min-height:24px;
+      width:6.5%;height:auto;aspect-ratio:1;padding:0;background:transparent;border:0;border-radius:50%}
+    .drawing button.pin:is(:hover,:focus-visible) {outline:2px solid var(--ice);outline-offset:1px}
     span {font-size:.8rem;color:var(--muted)}
     svg {display:block;width:100%;height:auto;aspect-ratio:320/156;background-color:#041d31;border:1px solid var(--line);border-radius:8px;
       background-image:linear-gradient(#16354b 1px,transparent 1px),linear-gradient(90deg,#16354b 1px,transparent 1px);
@@ -50,4 +63,6 @@ export class ActivityMapComponent {
   readonly markers=input.required<MapMarker[]>();
   readonly paths=input<string[]>([]);
   readonly focus=input<number>();
+  readonly taskNames=input<string[]>();
+  readonly picked=output<number>();
 }

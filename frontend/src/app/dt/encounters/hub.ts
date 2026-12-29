@@ -118,7 +118,7 @@ import { BattlePlayerComponent } from './player';
           @else if(selected();as r){
             <div class="projection">
               <p><strong>Projected · {{r.activities.length}} activities · {{r.baseline_xt|xt}}–{{r.horizon_xt|xt}}</strong>
-              These vehicles show saved task progress. Choose practice for battles and the blueprint.</p>
+              The 3D scene and blueprint show saved task progress. Choose practice for fictional battles.</p>
               <a [routerLink]="ws.link('runs',r.id)" [queryParams]="ws.query">Open simulation result</a>
             </div>
           } @else if(waiting() && !practising()){

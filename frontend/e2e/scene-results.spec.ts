@@ -34,12 +34,47 @@ test('saved simulation drives the scene, clock and model states across land, sea
   await expect(choose.locator('optgroup option')).toHaveCount(24);
   await expect(box.locator('.legend')).toContainText('INSPECT');
   await expect(box.locator('.legend')).toContainText('REPORT');
+  const camera=box.getByRole('combobox',{name:'Camera',exact:true});
+  const blueprint=box.getByRole('complementary',{name:'Activity blueprint'});
+  const map=blueprint.getByRole('img',{name:'Illustrative activity map'});
+  await page.setViewportSize({width:1536,height:710});
+  await expect.poll(()=>box.evaluate(el=>{
+    const rect=(selector:string)=>el.querySelector(selector)!.getBoundingClientRect();
+    const stage=rect('.landscape'),aside=rect('.model-map'),footer=rect('mat-dialog-actions');
+    return stage.height>=390 && aside.left>=stage.right && Math.abs(aside.top-stage.top)<2 &&
+      rect('.transport').bottom<=stage.top && rect('.tools').bottom<=footer.top && aside.bottom<=footer.top;
+  })).toBe(true);
+  const initialTime=await box.getByLabel('Replay time').inputValue();
+  await press(blueprint.getByRole('button',{name:/^Follow 2 ·/}));
+  await expect(camera).toHaveValue('1');
+  await expect(blueprint.locator('.legend button').nth(1)).toHaveAttribute('aria-pressed','true');
+  const mapWidth=()=>map.evaluate(el=>el.getBoundingClientRect().width);
+  const initialWidth=await mapWidth();
+  await press(button(blueprint,'Enlarge'));
+  await expect.poll(mapWidth).toBeGreaterThan(initialWidth);
+  await press(blueprint.locator('.legend button').first());
+  await expect(camera).toHaveValue('0');
+  await press(button(blueprint,'Shrink'));
+  await expect.poll(mapWidth).toBe(initialWidth);
+  await press(button(box,'Activity details'));
+  await expect(box.getByRole('heading',{name:'Projected activities'})).toBeFocused();
+  await press(button(box,'Back to scene'));
+  await expect(choose).toBeFocused();
+  await expect(box.getByLabel('Replay time')).toHaveValue(initialTime);
+  await camera.selectOption('auto');
+  await page.setViewportSize({width:768,height:900});
+  await expect.poll(()=>box.locator('.transport .bar-labels').evaluate(el=>
+    [el.firstElementChild!,el.lastElementChild!].every(time=>{
+      const range=document.createRange();
+      range.selectNodeContents(time);
+      return range.getClientRects().length===1;
+    }) && el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await page.setViewportSize({width:1440,height:900});
   await box.getByLabel('Replay time').evaluate((input:HTMLInputElement)=>{
     input.value='20';input.dispatchEvent(new Event('input',{bubbles:true}));
   });
   await expect(box.locator('.legend button').filter({hasText:'REPORT'})).toContainText('Complete');
   await expect(box.locator('.count')).toContainText('09:50');
-  const camera=box.getByRole('combobox',{name:'Camera',exact:true});
   await press(button(box,'Show all tasks'));
   await expect(camera).toHaveValue('overhead');
   await expect(landscape.locator('.tag').first()).toContainText('100%');
@@ -73,6 +108,12 @@ test('saved simulation drives the scene, clock and model states across land, sea
   await captureScreen(page,'scene-results-air');
   await page.setViewportSize({width:360,height:800});
   await fits(page);
+  await expect.poll(()=>box.evaluate(el=>{
+    const map=el.querySelector('.model-map')!.getBoundingClientRect();
+    return map.top>=el.querySelector('.tools')!.getBoundingClientRect().bottom &&
+      map.left>=0 && map.right<=innerWidth;
+  })).toBe(true);
+  await expect(button(blueprint,'Enlarge')).toHaveCount(0);
   await choose.selectOption('stations');
   await expect(box.getByRole('group',{name:'Station minimap'})).toBeVisible();
   const station=box.locator('.screen canvas');

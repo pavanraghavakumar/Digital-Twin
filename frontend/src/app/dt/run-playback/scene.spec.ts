@@ -88,6 +88,11 @@ describe('saved scene motion',()=>{
     ]);
     expect(replayTags([...pair,hull(2,58)],rows,1,480,300).map(t=>t.id)).toEqual([0,2]);
   });
+  it('leaves vertically clipped models in the blueprint when their centres are off screen',()=>{
+    const rows=['A','B','C'].map(code=>sample(task(code),10));
+    const boxes=[-10,40,94].map((top,id)=>({id,x:50,y:top,bounds:{left:45,right:55,top,bottom:top+16}}));
+    expect(replayTags(boxes,rows,0,480,300).map(t=>t.id)).toEqual([1]);
+  });
   it('keeps projected labels in bounds, prioritizes focus and preserves the displayed frame',()=>{
     const rows=['EQUIP','INSPECT','REPORT'].map(code=>sample(task(code),10));
     const tags=[{id:0,x:40,y:40},{id:1,x:50,y:45},{id:2,x:80,y:80}];

@@ -2,7 +2,7 @@
   <h2 mat-dialog-title>Projected replay</h2>
   <app-synthetic-banner [fictional]="true"/>
 </div>
-<mat-dialog-content class="playback-body">
+<mat-dialog-content class="playback-body" #body (scroll)="updateSection()">
   @if(options.state()!=='ready'){<app-query-status [view]="options" label="replay"/>}
   @if(run();as r){
     <header class="intro">
@@ -62,11 +62,13 @@
         (input)="seek($any($event.target).valueAsNumber)"/>
       <div class="bar-labels"><span>{{w.start|xt}}</span><span>1× = one exercise minute per second</span><span>{{w.start+c.duration*60000|xt}}</span></div>
       </section>
-      @if(now()<parse(r.baseline_xt)){<p class="warning">Before this run begins.</p>}
-      @if(now()>=parse(r.horizon_xt)){<p class="warning">Horizon reached. Showing the last saved state.</p>}
-        <div class="viewer">
+      <div class="time-messages">
+        @if(now()<parse(r.baseline_xt)){<p class="warning">Before this run begins.</p>}
+        @if(now()>=parse(r.horizon_xt)){<p class="warning">Horizon reached. Showing the last saved state.</p>}
+        @if(!r.artwork_available){<p class="soft">No pinned artwork. Local illustrations are available.</p>}
+      </div>
+        <div class="viewer" #viewer [class.with-blueprint]="!!scene()">
           <div>
-            @if(!r.artwork_available){<p class="soft">No pinned artwork. Local illustrations are available.</p>}
             @if(areaView();as activeArea){
               <app-exercise-replay [area]="activeArea" [run]="r" [rows]="rows()" (suspended)="pause()"/>
             }@else if(scene();as battle){
@@ -107,7 +109,7 @@
             }
           </div>
           <div class="activity-panel">
-            <h3>Projected activities</h3>
+            <h3 #activities tabindex="-1">Projected activities</h3>
             <p class="goal"><strong>{{r.objective_name}}</strong> · Deadline {{r.deadline_xt|xt}} EX</p>
             @let counts=stats();
             @if(counts.total){
@@ -124,6 +126,7 @@
             @if(areaView() && savedMap().length){
               <app-activity-map [markers]="savedMap()"/>
             }
+            <div class="phases">
             @for(row of rows();track row.activity.activity_code){
               @let a=row.activity;
               <article class="phase" [class.done]="row.finished" [class.active]="row.state==='In progress'">
@@ -142,6 +145,7 @@
                 }
               </article>
             }@empty{<p>No saved activity intervals. There is no movement to replay.</p>}
+            </div>
           </div>
         </div>
         @if(r.activities.length){
@@ -202,5 +206,10 @@
 <mat-dialog-actions align="end">
   @if(screenNotice()){<span role="status">{{screenNotice()}}</span>}
   <button type="button" class="quiet" (click)="toggleScreen()">{{fullscreen()?'Exit full screen':'Full screen'}}</button>
+  @if(scene() && run()?.status==='succeeded'){
+    <button type="button" class="details-link" (click)="switchSection()">
+      {{showingDetails()?'Back to scene':'Activity details'}} <span aria-hidden="true">{{showingDetails()?'↑':'↓'}}</span>
+    </button>
+  }
   <button type="button" mat-dialog-close>Return to results</button>
 </mat-dialog-actions>

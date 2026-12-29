@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, ElementRef, computed, effect, inject, linkedSignal, signal, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { EMPTY, catchError, from, map, mergeMap, throwError, toArray } from 'rxjs';
 import { BasisLabelComponent, EffortPipe, SyntheticBannerComponent } from '../../shared/primitives';
@@ -58,6 +58,10 @@ export class RunPlaybackComponent {
   private data=inject<RunSelection>(MAT_DIALOG_DATA);
   private destroy=inject(DestroyRef);
   private host=inject<ElementRef<HTMLElement>>(ElementRef);
+  private body=viewChild('body',{read:ElementRef<HTMLElement>});
+  private viewer=viewChild<ElementRef<HTMLElement>>('viewer');
+  private activities=viewChild<ElementRef<HTMLElement>>('activities');
+  private sceneChoice=viewChild<ElementRef<HTMLSelectElement>>('settingChoice');
   private canvas=viewChild<ElementRef<HTMLCanvasElement>>('stage');
   private combat=viewChild(CombatReplayComponent);
   private exercise=viewChild(ExerciseReplay);
@@ -67,6 +71,7 @@ export class RunPlaybackComponent {
   private low=false;
   private resume?:ReplayCursor;
   readonly fullscreen=signal(false);
+  readonly showingDetails=signal(false);
   readonly screenNotice=signal('');
   readonly sample=this.data.sample;
   readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -134,6 +139,26 @@ export class RunPlaybackComponent {
   readonly conditions=replayConditions;
   readonly parse=Date.parse;
   constructor(){
+    // The title, selectors and timeline can wrap independently at browser zoom.
+    // Measure their actual space without tying canvas height to the scroll position.
+    afterRenderEffect(cleanup=>{
+      const body=this.body()?.nativeElement,viewer=this.viewer()?.nativeElement;
+      if(!body || !viewer || !this.combat() || typeof ResizeObserver==='undefined')return;
+      const fit=()=>{
+        const offset=viewer.getBoundingClientRect().top-body.getBoundingClientRect().top+body.scrollTop;
+        const room=Math.max(344,Math.floor(body.clientHeight-offset-10));
+        viewer.style.setProperty('--scene-room',room+'px');
+        this.updateSection();
+      };
+      const resize=new ResizeObserver(fit);
+      resize.observe(body);
+      for(const child of body.children){
+        if(child===viewer)break;
+        resize.observe(child);
+      }
+      fit();
+      cleanup(()=>resize.disconnect());
+    });
     effect(onCleanup=>{
       const canvas=this.canvas()?.nativeElement;
       const run=this.run();
@@ -163,6 +188,22 @@ export class RunPlaybackComponent {
   }
   zoom(scale:number){this.stationZoom.update(z=>Math.max(.75,Math.min(2.5,z*scale)));}
   syncFullscreen(){this.fullscreen.set(document.fullscreenElement===this.host.nativeElement);}
+  updateSection(){
+    const body=this.body()?.nativeElement,heading=this.activities()?.nativeElement;
+    if(!body || !heading || !this.combat())return;
+    this.showingDetails.set(heading.getBoundingClientRect().top<body.getBoundingClientRect().bottom-40);
+  }
+  switchSection(){
+    const body=this.body()?.nativeElement,heading=this.activities()?.nativeElement;
+    if(!body || !heading)return;
+    if(this.showingDetails()){
+      body.scrollTop=0;
+      this.sceneChoice()?.nativeElement.focus({preventScroll:true});
+    }else{
+      heading.scrollIntoView({block:'start',behavior:'instant'});
+      heading.focus({preventScroll:true});
+    }
+  }
   async toggleScreen(){
     this.screenNotice.set('');
     try{

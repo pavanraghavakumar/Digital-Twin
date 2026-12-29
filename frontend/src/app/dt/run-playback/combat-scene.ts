@@ -5,12 +5,15 @@ import type { Run } from '../runs/service';
 import type { Projection } from './projection';
 import { activityScene, followActivity, groupSize, laneOrder, mapMarkers, mapPaths, replayTags, sceneMotion } from './scene';
 import { ActivityMapComponent } from './activity-map';
+import { IconComponent } from '../../shared/icon';
+import { XtPipe } from '../api';
 
 @Component({
   selector:'app-combat-replay',
-  imports:[ActivityMapComponent],
+  imports:[ActivityMapComponent,IconComponent,XtPipe],
+  host:{'[class.wide-map]':'wideMap()'},
   template:`
-    <div class="tools">
+    <div class="tools" role="group" aria-label="Scene camera">
       <label>Camera
         <select #camera aria-label="Camera" [value]="view()" (change)="view.set(camera.value)">
           <option value="auto">Follow active task</option>
@@ -31,9 +34,11 @@ import { ActivityMapComponent } from './activity-map';
       <button type="button" class="quiet" (click)="view.set(view()==='overhead'?'auto':'overhead')">
         {{view()==='overhead'?'Follow active task':'Show all tasks'}}
       </button>
-      <button type="button" class="quiet" (click)="resetCamera()">Reset view</button>
-      <button type="button" class="quiet" [disabled]="!ready()" (click)="adjust(.8)">Zoom in</button>
-      <button type="button" class="quiet" [disabled]="!ready()" (click)="adjust(1.25)">Zoom out</button>
+      <button type="button" class="quiet" (click)="resetCamera()"><app-icon name="rotate"/>Reset view</button>
+      <div class="zoom">
+        <button type="button" aria-label="Zoom out" title="Zoom out" [disabled]="!ready()" (click)="adjust(1.25)">−</button>
+        <button type="button" aria-label="Zoom in" title="Zoom in" [disabled]="!ready()" (click)="adjust(.8)">+</button>
+      </div>
     </div>
     <div class="landscape" [attr.data-scene]="battle().id" [attr.data-run]="run().id" [attr.data-renderer]="state()">
       @for(surface of [surfaceKey()];track surface){
@@ -47,51 +52,41 @@ import { ActivityMapComponent } from './activity-map';
           <span>{{tag.row.activity.activity_code}}</span> {{tag.row.percent}}%
         </span>
       }
+      @if(state()==='software' || state()==='failed'){
+        <button type="button" class="retry" (click)="restart(false)">
+          @if(state()==='software'){Reduced graphics · }Retry 3D
+        </button>
+      }
     </div>
-    @if(state()==='software' || state()==='failed'){
-      <div class="actions">
-        @if(state()==='software'){<span>Reduced graphics</span>}
-        <button type="button" class="quiet" (click)="restart(false)">Retry 3D</button>
+    <aside class="model-map" aria-label="Activity blueprint">
+      <div class="map-heading">
+        <h3><app-icon name="layers"/>Blueprint</h3>
+        <button type="button" class="resize" [attr.aria-pressed]="wideMap()" (click)="wideMap.set(!wideMap())">
+          <app-icon name="bounds"/>{{wideMap()?'Shrink':'Enlarge'}}
+        </button>
       </div>
-    }
-    <div class="model-map">
-      <app-activity-map [markers]="markers()" [paths]="paths()" [focus]="focusIndex()"/>
-      <div>
-        <p class="hint">Choose a numbered task to follow it. Drag to rotate, or use the zoom controls.</p>
-        <div class="legend" role="group" aria-label="Activity models">
-          @for(unit of sim().units;track unit.name){
-            <button type="button" class="quiet" [attr.aria-pressed]="view()===unit.id.toString()" (click)="view.set(unit.id.toString())">
-              <b>{{unit.id+1}}</b>{{unit.name}} · {{names[unit.kind]}} · {{visible()[unit.id]?.state}}
-            </button>
-          }
-        </div>
+      <app-activity-map [markers]="markers()" [paths]="paths()" [focus]="focusIndex()"
+        [taskNames]="taskNames()" (picked)="follow($event)"/>
+      <p class="hint">Select a number or a task to follow it in 3D.</p>
+      <div class="legend" role="group" aria-label="Activity models">
+        @for(unit of sim().units;track unit.name){
+          @let row=visible()[unit.id]!;
+          <button type="button" [class.current]="focusIndex()===unit.id" [class.done]="row.finished"
+            [attr.aria-pressed]="view()===unit.id.toString()" (click)="follow(unit.id)">
+            <b>{{unit.id+1}}</b>
+            <span class="model"><strong>{{unit.name}}</strong> · {{names[unit.kind]}}</span>
+            <span class="state">{{row.state}}</span>
+            <span class="percent">{{row.percent}}%</span>
+            <span class="timing">
+              {{row.activity.start_xt?(row.activity.start_xt|xt):'No start'}} → {{row.activity.end_xt?(row.activity.end_xt|xt):'No finish'}}
+              · {{row.activity.staff}} staff
+            </span>
+            <span class="meter" aria-hidden="true"><i [style.width.%]="row.percent"></i></span>
+          </button>
+        }
       </div>
-    </div>`,
-  styles:`
-    :host{display:flex;flex-direction:column;min-width:0}
-    .tools,.legend{display:flex;gap:6px 12px;align-items:end;flex-wrap:wrap}
-    .tools{margin:10px 0 0}
-    label{min-width:0;max-width:100%;font-size:.9rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    select{max-width:100%;margin-bottom:0}
-    .hint{font-size:.85rem;color:var(--muted);line-height:1.45;margin:8px 0}
-    .landscape{order:-1;position:relative;border-radius:12px;overflow:hidden;background:#091828;color:white}
-    canvas{width:100%;height:clamp(240px,calc(98dvh - 420px),640px);display:block;touch-action:none}
-    .landscape p{position:absolute;top:45%;margin:0;width:100%;text-align:center;color:white}
-    .tag{pointer-events:none;position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;
-      padding:3px 7px;gap:7px;font:600 12px/16px var(--font);font-variant-numeric:tabular-nums;box-sizing:border-box;
-      white-space:nowrap;border-radius:6px;background:#061d35ed;color:#8be9ff;box-shadow:0 1px 4px #061d3566}
-    .tag span{min-width:0;overflow:hidden;text-overflow:ellipsis;color:white}
-    .tag::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);
-      border:4px solid transparent;border-top-color:#061d35ed}
-    .tag.below::after{top:auto;bottom:100%;border-color:transparent transparent #061d35ed}
-    .tag.done{color:#91f3cb}
-    .legend{gap:5px}
-    .legend button{font-size:.8rem;white-space:normal;overflow-wrap:anywhere;min-height:40px;padding:6px 9px;max-width:100%;border:1px solid var(--line)}
-    .legend button[aria-pressed=true]{background:var(--selected);border-color:var(--selected-line)}
-    .model-map {display:grid;grid-template-columns:minmax(170px,32%) minmax(0,1fr);gap:14px;align-items:center;margin-top:10px}
-    .legend b {border-radius:50%;background:var(--blue);color:#031b33;min-width:20px}
-    @media(max-width:620px){.model-map {grid-template-columns:1fr;gap:4px}app-activity-map{width:min(100%,320px);margin:auto}}
-  `,
+    </aside>`,
+  styleUrl:'./combat-scene.css',
 })
 export class CombatReplayComponent {
   readonly run=input.required<Run>();
@@ -100,6 +95,7 @@ export class CombatReplayComponent {
   readonly battle=input.required<Battle>();
   readonly suspended=output<void>();
   readonly names=names;
+  readonly wideMap=signal(false);
   readonly pages=computed(()=>{
     const n=this.run().activities.length;
     return Array.from({length:Math.ceil(n/groupSize)},(_,i)=>
@@ -111,6 +107,7 @@ export class CombatReplayComponent {
   readonly visible=computed(()=>this.lanes().map(i=>this.rows()[i]!));
   private readonly active=computed(()=>followActivity(this.visible()));
   readonly sim=computed(()=>activityScene(this.battle(),this.lanes().map(i=>this.run().activities[i]!)));
+  readonly taskNames=computed(()=>this.sim().units.map(unit=>unit.name));
   private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   readonly view=linkedSignal<string>(()=>{this.sim();return this.reduced?'overview':'auto';});
   readonly focusIndex=computed(()=>this.view()==='auto'?this.active():Number(this.view()));
@@ -127,13 +124,16 @@ export class CombatReplayComponent {
   private wake?:()=>void;
   resetCamera(){this.reset.update(n=>n+1);}
   adjust(scale:number){this.viewer?.adjust(0,scale);}
+  follow(id:number){
+    this.view.set(String(id));
+    this.resetCamera();
+  }
   focus(code:string){
     const order=laneOrder(this.run().activities);
     const index=order.findIndex(i=>this.run().activities[i]?.activity_code===code);
     if(index<0)return;
     this.page.set(Math.floor(index/groupSize));
-    this.view.set(String(index%groupSize));
-    this.resetCamera();
+    this.follow(index%groupSize);
   }
   restart(cpu:boolean){
     this.suspended.emit();
