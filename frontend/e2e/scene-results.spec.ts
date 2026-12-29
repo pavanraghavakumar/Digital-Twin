@@ -23,6 +23,8 @@ test('saved simulation drives the scene, clock and model states across land, sea
   if(customPicker){
     const original=page.viewportSize()!;
     await page.setViewportSize({width:320,height:700});
+    await expect(source).not.toHaveCSS('background-image','none');
+    await expect(source).toHaveCSS('padding-inline-end','32px');
     await source.click();
     await expect(page.locator('select:open')).toHaveCount(1);
     await expect.poll(()=>source.evaluate(el=>{
