@@ -80,7 +80,7 @@
         @if(frame();as scene){
           <div class="theatre" [attr.role]="opening?'region':null" [attr.aria-label]="opening?'Opening preview':null">
             <div class="view">
-              <app-story-stage #stage [frame]="scene" (lost)="pause()"/>
+              <app-story-stage #stage [frame]="scene" [playing]="playing()" (lost)="pause()"/>
               @if(opening){
                 <div class="preview-caption">
                   <strong><app-icon name="clock"/> Minute 0 · Scripted opening</strong>

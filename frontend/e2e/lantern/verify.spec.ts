@@ -159,6 +159,9 @@ for(const origin of ['Geography','Review'] as const)for(const order of ['AB','BA
       // saved run IDs or screenshots are needed to diagnose a dropped frame.
       const probe=await player.evaluateHandle(root=>{
         let hidden=0,losses=0,frames=0,stalls=0,peak=0,prior=performance.now();
+        const canvas=root.querySelector<HTMLCanvasElement>('app-story-stage canvas')!;
+        const originalWidth=canvas.width;
+        let minimumWidth=originalWidth;
         const events=new AbortController();
         document.addEventListener('visibilitychange',()=>{if(document.hidden)hidden++;},{signal:events.signal});
         root.addEventListener('webglcontextlost',()=>losses++,{capture:true,signal:events.signal});
@@ -166,12 +169,14 @@ for(const origin of ['Geography','Review'] as const)for(const order of ['AB','BA
           const now=performance.now(),elapsed=now-prior;
           if(elapsed>1200)stalls++;
           peak=Math.max(peak,elapsed);prior=now;frames++;
+          minimumWidth=Math.min(minimumWidth,canvas.width);
           id=requestAnimationFrame(frame);
         };
         let id=requestAnimationFrame(frame);
         return ()=>{
           events.abort();cancelAnimationFrame(id);
           return {hidden,losses,frames,stalls,peakMs:Math.round(peak),
+            originalWidth,minimumWidth,finalWidth:canvas.width,
             ready:root.querySelector('app-story-stage canvas')?.getAttribute('data-ready')==='true',
             time:root.querySelector<HTMLInputElement>('input[type=range]')?.value,
             playing:root.querySelector('button.primary')?.textContent?.trim()==='Pause',
@@ -179,6 +184,7 @@ for(const origin of ['Geography','Review'] as const)for(const order of ['AB','BA
         };
       });
       responses.length=0;
+      let fullDetail=false;
       const start=performance.now();await btn(player,'Play').click();
       try{
         await expect(btn(player,'Story '+key)).toContainText('Viewed',{timeout:65000});
@@ -189,7 +195,9 @@ for(const origin of ['Geography','Review'] as const)for(const order of ['AB','BA
         const state=await probe.evaluate(stop=>stop());
         await probe.dispose();
         console.log('Presentation',JSON.stringify({origin,order,key,ms:Math.round(performance.now()-start),responses,...state}));
+        fullDetail=state.originalWidth>0&&state.finalWidth===state.originalWidth;
       }
+      expect(fullDetail,'Playback must finish at the original drawing resolution').toBe(true);
       await capture(player,origin+'-'+order+'-'+key+'-1x');
     }
     await btn(player,'Compare endings').click();

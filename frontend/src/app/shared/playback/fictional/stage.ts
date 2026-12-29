@@ -103,6 +103,7 @@ export class StoryMap {
 })
 export class StoryStage {
   readonly frame=input.required<Frame>();
+  readonly playing=input(false);
   readonly lost=output<void>();
   readonly failed=signal(false);
   readonly ready=signal(false);
@@ -176,11 +177,14 @@ export class StoryStage {
       }).catch(()=>{if(live)this.failure();});
       onCleanup(()=>{live=false;resize.disconnect();this.renderer?.dispose();this.renderer=undefined;});
     });
-    effect(()=>{const frame=this.frame();untracked(()=>this.draw(frame));});
+    effect(()=>{
+      const frame=this.frame(),playing=this.playing();
+      untracked(()=>this.draw(frame,playing));
+    });
   }
-  private draw(frame=this.frame()){
+  private draw(frame=this.frame(),playing=this.playing()){
     if(!this.renderer||this.destroy.destroyed||this.failed())return;
-    try{this.names.set(this.renderer.render(frame,this.view));this.ready.set(true);}
+    try{this.names.set(this.renderer.render(frame,this.view,playing));this.ready.set(true);}
     catch{this.failure();}
   }
   private failure(){

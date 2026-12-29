@@ -6,6 +6,7 @@ import {camp, cargo, guardPost, hangar} from '../../../dt/exercise-scene/grounds
 import {vehicle} from '../../../dt/exercise-scene/transport';
 import {footprintGeometry,footprintMaterial} from '../../../dt/geography/contact-shadow';
 import type { Frame, Instance, Piece } from './story';
+import {StoryResolution} from './resolution';
 
 export interface ScreenName {label:string;x:number;y:number;kind:string}
 export interface BasinView {angle:number;pitch:number;zoom:number;focus?:[number,number]}
@@ -267,11 +268,11 @@ export class BasinRenderer {
   private readonly matrix=new T.Matrix4();
   private readonly listeners=new AbortController();
   private disposed=false;
+  private readonly resolution=new StoryResolution();
   private width=0;
   private height=0;
   constructor(private readonly surface:HTMLCanvasElement,onLoss:()=>void) {
     const gl=this.gl=new T.WebGLRenderer({canvas:surface,powerPreference:'low-power',antialias:true});
-    gl.setPixelRatio(Math.min(1.5,devicePixelRatio||1));
     this.stage.background=new T.Color('#b9d7e6');
     this.stage.fog=this.mist;
     const sun=new T.DirectionalLight('#ffebce',2.66);
@@ -499,11 +500,13 @@ export class BasinRenderer {
     return;
   }
 
-  render(frame:Frame,view:BasinView) {
+  render(frame:Frame,view:BasinView,playing:boolean) {
     if(this.disposed)return [];
     const width=Math.max(1,this.surface.clientWidth),height=Math.max(1,this.surface.clientHeight);
-    if(this.width!==width||this.height!==height){
-      this.width=width;this.height=height;this.gl.setSize(width,height,false);
+    const ratio=this.resolution.sample(performance.now(),playing,width,height,devicePixelRatio);
+    if(this.width!==width||this.height!==height||this.gl.getPixelRatio()!==ratio){
+      this.width=width;this.height=height;
+      this.gl.setDrawingBufferSize(width,height,ratio);
       canvasViewport(this.gl);
     }
     const [x,y,span]=frame.camera,wide=span>50;
