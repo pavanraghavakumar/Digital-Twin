@@ -10,6 +10,7 @@ import { PlayerClock, speeds } from '../../../dt/geography/playback';
 import { formatScore, isReviewed, label, sameOpening, type Story } from '../story-scorecard/score';
 import { StoryScorecard } from '../story-scorecard/scorecard';
 import type { EntryScope } from './entry';
+import { recheckCatalogue } from './recheck';
 import { type Board, frameAt, nextStep, verifyBoard, Viewed } from './story';
 import { StoryStage, StoryMap } from './stage';
 
@@ -94,7 +95,7 @@ export class FictionalPlayerComponent {
   private revalidate(){
     const pair=this.stories();
     if(!pair||this.closing||this.check&&!this.check.closed)return;
-    this.check=this.catalogue().subscribe({next:r=>{
+    this.check=recheckCatalogue(this.catalogue()).subscribe({next:r=>{
       if(!sameOpening(r,pair.runs)||r.story_a!==pair.runs.story_a||r.story_b!==pair.runs.story_b||
         r.changed_a!==pair.runs.changed_a)this.fail();
       else this.disconnected.set(false);

@@ -229,3 +229,37 @@ test('DR-14.T2 · temporary local outage pauses at a verified time until the ori
   await expect(player.getByRole('slider')).toHaveValue('22');
   await exit(page,'Back');verify();
 });
+
+test('DR-14.T2 · a silent verification read can be replaced within the same deadline',async({page})=>{
+  const verify=await start(page,'Geography');
+  const player=await launch(page);
+  await btn(player,'Story A').click();
+  await expect(player.locator('app-story-stage canvas')).toHaveAttribute('data-ready','true');
+  const path='**/lantern-basin/stories';
+  let release!:()=>void;
+  const held=new Promise<void>(resolve=>{release=resolve;});
+  let intercepted=0;
+  // Leave one read unanswered. Every subsequent check must use the real
+  // authorised server and the player must still enforce its normal timeout.
+  await page.route(path,async route=>{
+    intercepted++;
+    await held;
+    await route.abort().catch(()=>undefined);
+  },{times:1});
+  try{
+    await btn(player,'Play').click();
+    await expect.poll(()=>intercepted).toBe(1);
+    const response=await page.waitForResponse(r=>r.url().endsWith('/lantern-basin/stories'),{timeout:6900});
+    expect(response.status()).toBe(200);
+    await expect(btn(player,'Pause')).toBeEnabled();
+    const slider=player.getByRole('slider');
+    const position=Number(await slider.inputValue());
+    await expect.poll(async()=>Number(await slider.inputValue())).toBeGreaterThan(position);
+    await expect(player.getByRole('alert')).toHaveCount(0);
+    await expect(btn(player,'Compare endings')).toBeDisabled();
+    await btn(player,'Pause').click();
+  }finally{
+    release();
+  }
+  await exit(page,'Back');verify();
+});
