@@ -8,6 +8,24 @@ import uvicorn
 from aimi.app import create_app
 
 
+def loopback_config(app, port: int) -> uvicorn.Config:
+    """Use the same local transport in the shipped server and browser trials."""
+    return uvicorn.Config(
+        app,
+        host="127.0.0.1",
+        port=port,
+        access_log=False,
+        log_level="warning",
+        proxy_headers=False,
+        server_header=False,
+        # Story access is rechecked every five seconds. The default 5 s
+        # idle expiry can race the next GET. Leave room for two intervals
+        # and scheduling jitter without changing session or request expiry.
+        timeout_keep_alive=12,
+        timeout_graceful_shutdown=5,
+    )
+
+
 async def serve():
     parser = argparse.ArgumentParser()
     parser.add_argument("--db", type=Path, required=True)
@@ -23,17 +41,7 @@ async def serve():
         feed_token=os.environ.pop("AIMI_FEED_TOKEN"),
         log_dir=args.db.parent / "logs",
     )
-    config = uvicorn.Config(
-        app,
-        host="127.0.0.1",
-        port=args.port,
-        access_log=False,
-        log_level="warning",
-        proxy_headers=False,
-        server_header=False,
-        timeout_graceful_shutdown=5,
-    )
-    server = uvicorn.Server(config)
+    server = uvicorn.Server(loopback_config(app, args.port))
 
     async def watch():
         while not args.stop_file.exists():

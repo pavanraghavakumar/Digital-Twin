@@ -123,6 +123,7 @@ def feed_loop(port: int, token: str, secret: str, stop: Event) -> None:
 
 def main():
     from aimi.app import create_app
+    from aimi.cli.server import loopback_config
     from aimi.core.db import initialize
     from aimi.dt.fixture.repository import seed
     from aimi.dt.packages import seed_examples
@@ -190,7 +191,7 @@ def main():
                 env={k: v for k, v in os.environ.items() if k != "AIMI_E2E_SECRET"},
             )
         try:
-            uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
+            uvicorn.Server(loopback_config(app, port)).run()
         finally:
             stop.set()
             if worker:
