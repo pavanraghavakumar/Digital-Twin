@@ -1,5 +1,7 @@
 # AIMI Labs Digital Twin · Implementation plan
 
+For #122 keep the active generation through the confirmation dialog and repeat the directory and version checks before reset. Distinguish an online refresh from a lost connection. A foreground picker takes the first Escape key in a replay dialog. Preserve native controls and high-contrast fallbacks. [Performance and recovery evidence](../docs/measurements/december-29.md) is evaluated separately from the operator journey.
+
 Use the [connected exercise checks](../docs/test-rounds/connected-checks.md) to verify mapped availability, revision and recovery, scoped comparison, creator validation and the full exercise journey. Keep the route heading before exercise details. In the top header the visible step must also begin the accessible name. Compare database work, durable report throughput and five-session visibility as separate measurements.
 
 ### Exercise-specific fictional battles · #125

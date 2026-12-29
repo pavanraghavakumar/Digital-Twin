@@ -1,0 +1,91 @@
+/* Keep native forms, validation, mobile pickers and keyboard behaviour. */
+select:not([multiple]):not([size]) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  text-overflow: ellipsis;
+}
+select:enabled { cursor: pointer; }
+select:disabled { cursor: default; }
+select option, select optgroup {
+  background-color: var(--surface);
+  color: var(--ink);
+  font: 450 var(--body-size)/1.45 var(--font), sans-serif;
+}
+select optgroup { font-weight: 650; }
+select option:disabled { color: var(--muted); }
+
+/* The system picker stays in charge in older browsers and high contrast. */
+@supports (appearance: base-select) and selector(select::picker(select)) and
+          (overflow-clip-margin: content-box) and (-webkit-line-clamp: 1) {
+  @media (forced-colors: none) {
+    select:not([multiple]):not([size]),
+    select:not([multiple]):not([size])::picker(select) {
+      appearance: base-select;
+    }
+    /* The native selected label is anonymous. Clamp that label inside the
+       content box so long names cannot paint over the arrow or adjacent actions. */
+    :is(.shell .page, .cdk-overlay-container, dialog) select:not([multiple]):not([size]) {
+      display: -webkit-inline-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 1;
+      align-content: center;
+      overflow: clip;
+      overflow-clip-margin: content-box;
+      padding-inline-end: 2rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: start;
+      background-image: linear-gradient(45deg, transparent 42%, currentColor 42% 66%, transparent 66%),
+                        linear-gradient(-45deg, transparent 42%, currentColor 42% 66%, transparent 66%);
+      background-size: 6px 6px;
+      background-position: right 17px center, right 12px center;
+      background-repeat: no-repeat;
+    }
+    :is(.shell .page, .cdk-overlay-container, dialog) select:not([multiple]):not([size])::picker-icon {
+      display: none;
+    }
+    select::picker(select) {
+      box-sizing: border-box;
+      inline-size: max-content;
+      min-inline-size: min(anchor-size(width), 100dvw - 1.5rem);
+      max-inline-size: min(max(34rem, anchor-size(width)), 100dvw - 1.5rem);
+      max-block-size: min(24rem, 46dvh);
+      margin-block: .3rem;
+      padding: .35rem;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-color: var(--control) var(--surface);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      box-shadow: 0 8px 28px #00183126, 0 1px 4px #00183114;
+    }
+    select:not([multiple]):not([size]) :is(option,optgroup) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: start;
+    }
+    select:not([multiple]):not([size]) optgroup {
+      margin-block-start: .25rem;
+      padding-block-start: .4rem;
+      border-block-start: 1px solid var(--line);
+      color: var(--aqua);
+      font-size: var(--caption-size);
+    }
+    select:not([multiple]):not([size]) optgroup:first-child { margin: 0; padding: 0; border: none; }
+    select:not([multiple]):not([size]) option {
+      display: flex;
+      align-items: center;
+      min-height: 2.6rem;
+      gap: .65rem;
+      padding: .55rem .7rem;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    select option::checkmark { order: 1; margin-inline-start: auto; color: var(--blue); }
+    select option:checked { color: var(--blue); background: var(--selected); font-weight: 620; }
+    select option:enabled:hover:not(:checked) { background: var(--hover); }
+    select option:focus-visible { outline: 2px solid var(--field-active); outline-offset: -2px; }
+    select option:disabled { color: var(--muted); background: var(--bg); cursor: default; }
+  }
+}

@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SERVER = ("ingestion", "processing", "persistence")
 STAGES = (*SERVER, "delivery", "application", "frames", "visible", "total")
+COMMIT_STAGES = ("admission", "guard", "sessionCommit")
 
 
 def check(condition, message):
@@ -24,7 +25,9 @@ def close(actual, expected):
     return math.isclose(actual, expected, rel_tol=1e-10, abs_tol=1e-6)
 
 
-def browser(data):
+def browser(data, *, detailed=False):
+    server = SERVER + COMMIT_STAGES if detailed else SERVER
+    stages = STAGES + COMMIT_STAGES if detailed else STAGES
     rows = data["samples"]
     check(data["writes"] == 250 and data["sessions"] == 5, "wrong workload")
     check(data.get("completed", True) and data.get("unobserved", 0) == 0, "interrupted capture")
@@ -34,11 +37,11 @@ def browser(data):
     check(data["hidden"] == data["missing"] == data["duplicates"] == 0, "invalid delivery")
     for r in rows:
         check(r["events"] == 1 and not r["hidden"], "missing, duplicate or background delivery")
-        check(all(math.isfinite(r[k]) for k in STAGES), "non-finite measurement")
+        check(all(math.isfinite(r[k]) for k in stages), "non-finite measurement")
         check(r["total"] >= 0 and close(r["application"] + r["frames"], r["visible"]), "invalid timing")
-        check(all(r[k] == by_key[r["trial"], 0][k] for k in SERVER), "inconsistent shared request")
-    for key in STAGES:
-        values = sorted(r[key] for r in rows if key not in SERVER or r["session"] == 0)
+        check(all(r[k] == by_key[r["trial"], 0][k] for k in server), "inconsistent shared request")
+    for key in stages:
+        values = sorted(r[key] for r in rows if key not in server or r["session"] == 0)
         stats = data["summary"][key]
         check(stats["count"] == len(values) and close(stats["median"], statistics.median(values)), key)
         for label, p in (("p95", 0.95), ("p99", 0.99), ("maximum", 1)):
@@ -128,12 +131,14 @@ def main():
     parser.add_argument("--enforce", action="store_true", help="Also fail for any missed performance target.")
     args = parser.parse_args()
     simulation(read("simulation-381"))
+    simulation(read("f2f4f8d-simulation"))
+    recovery(read("f2f4f8d-restore"), "ca4fe10ebcf98d542d697fc93901f53ce7953d39a731fdb0296d0e113682a2a7")
     passed = True
-    for stem in ("c5", "651", "aa6", "repeat", "workspace"):
+    for stem in ("c5", "651", "aa6", "repeat", "workspace", "1df3080"):
         chrome, edge, rate = [read(f"{stem}-{name}") for name in ("chrome", "msedge", "rate")]
         check(chrome["channel"] == "chrome" and edge["channel"] == "msedge", "browser channels")
         check(chrome["indexSha256"] == edge["indexSha256"], "different builds")
-        fails = [browser(d) for d in (chrome, edge)]
+        fails = [browser(d, detailed=stem == "1df3080") for d in (chrome, edge)]
         hit = capacity(rate)
         passed &= hit and not any(fails)
         print(
@@ -143,7 +148,7 @@ def main():
             "durable/s",
             round(rate["burst"]["durable_per_second"], 2),
         )
-        if stem in ("651", "aa6"):
+        if stem in ("651", "aa6", "1df3080"):
             sustained(read(stem + "-endurance"))
         if stem != "c5":
             recovery(read(stem + "-restore"), chrome["indexSha256"])

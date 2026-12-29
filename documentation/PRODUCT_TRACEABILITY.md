@@ -1,5 +1,7 @@
 # Digital Twin v2.4 · capability and acceptance record
 
+The [December 29 measurements](../docs/measurements/december-29.md) include the raw Chrome and Edge observations and a reproducible checker. #115 and #116 remain open. All 90,000 endurance receipts reconciled, but 40 cycles were late, durable intake was 749.45/s in the separate pressure test and 38 of 2,500 visible observations reached or exceeded 100 ms. Signed installation and recovery are developer evidence for #114. The independent review remains open.
+
 The [December 29 engineering record](../docs/test-rounds/connected-checks.md) covers #120–#122 and #124. It separates the two Chrome rehearsals from the database measurements for #115–#116 and the independent release gates.
 
 ### Connected MVP

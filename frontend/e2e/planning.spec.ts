@@ -34,9 +34,22 @@ async function inspect(page:Page,role:Role){
 }
 async function reset(page:Page){
   if(!await page.locator('app-picture').count()) await openExercisePage(page,'Site picture');
+  const requested:string[]=[];
+  const generation=new URL(page.url()).searchParams.get('generation');
+  const observe=(req:import('@playwright/test').Request)=>{
+    if(req.method()==='POST' && new URL(req.url()).pathname.endsWith('/feed/reset')){
+      requested.push(req.headers()['x-generation']??'');
+    }
+  };
   await button(page,'Reset this exercise').click();
-  await button(dialog(page),'Reset this exercise').click();
-  await expect(page).toHaveURL(/\/dt\/exercises$/);
+  page.on('request',observe);
+  try{
+    await button(dialog(page),'Reset this exercise').click();
+    await expect(page).toHaveURL(/\/dt\/exercises$/);
+    expect(requested).toEqual([generation]);
+  }finally{
+    page.off('request',observe);
+  }
   await link(page,'Open picture').click();
   await time(page,'09:00');
 }

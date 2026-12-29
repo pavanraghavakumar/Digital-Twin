@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, effect, inject, signal, viewChild, ElementRef } from '@angular/core';
+import { Component, DestroyRef, DOCUMENT, computed, effect, inject, signal, viewChild, ElementRef } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { NavigationEnd, NavigationError, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -152,6 +152,19 @@ export class AppComponent {
   constructor() {
     const dialogs = inject(MatDialog);
     const title=inject(Title);
+    // A native base-select picker dispatches Escape from its focused option.
+    // Leave the browser's close action intact, but keep that first Escape
+    // away from enclosing dialogs and document-level playback shortcuts.
+    const doc=inject(DOCUMENT);
+    if(doc.defaultView?.CSS?.supports('selector(select:open)')){
+      const dismissPicker=(event:KeyboardEvent)=>{
+        if(event.key==='Escape' && event.target instanceof Element && event.target.closest('select:open')){
+          event.stopPropagation();
+        }
+      };
+      doc.addEventListener('keydown',dismissPicker,true);
+      this.destroy.onDestroy(()=>doc.removeEventListener('keydown',dismissPicker,true));
+    }
     effect(()=>{
       // Keep account names, exercise IDs and query parameters out of tab history.
       const label=this.pageLabel();

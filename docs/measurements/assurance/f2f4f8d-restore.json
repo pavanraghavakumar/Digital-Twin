@@ -1,0 +1,52 @@
+{
+  "started_utc": "2026-12-29T13:01:19.013905+00:00",
+  "finished_utc": "2026-12-29T13:04:07.064165+00:00",
+  "release_manifest_sha256": "1ef4b9ddf4ac3094e22740193c3da93d9600d4ec96a3522d2a573878912e6c2c",
+  "signed_files": 1858,
+  "schema": "v24_analysis",
+  "verified_stores": 2,
+  "served": {
+    "schema": "v24_analysis",
+    "worker": "running",
+    "feed": "paused",
+    "routes": 129,
+    "assets": 162,
+    "entry_sha256": "ca4fe10ebcf98d542d697fc93901f53ce7953d39a731fdb0296d0e113682a2a7",
+    "assets_sha256": "e52bcc97fdb3f56f6eb9889885febecd6c3894d87a21a7975ba66864b591006d"
+  },
+  "records": 12,
+  "duplicate_receipts_after_restore": 12,
+  "sequence": 13,
+  "counts": {
+    "available": 4,
+    "limited": 4,
+    "unavailable": 4,
+    "unknown": 0
+  },
+  "verified": [
+    "empty client package caches",
+    "Python loopback checks on client, installer, recovery, launchers, API, worker and feed",
+    "installation",
+    "installed evaluator and model source match the reviewed checkout",
+    "login and password rotation",
+    "worker and feed",
+    "encrypted backup rehearsal",
+    "empty scratch after rehearsal",
+    "original unchanged",
+    "both logical database contents",
+    "only outstanding sessions revoked at recovery, prior cookie rejected",
+    "restored login and projection",
+    "planner denied administration before and after recovery",
+    "duplicate submission retained every original receipt and sequence",
+    "installed release after restart"
+  ],
+  "empty_client_caches_before_and_after": [
+    "UV_CACHE_DIR",
+    "PIP_CACHE_DIR",
+    "NPM_CONFIG_CACHE",
+    "XDG_CACHE_HOME"
+  ],
+  "guarded_python_processes": 17,
+  "unexpected_socket_denials": 0,
+  "limits": "One host, local build cache, temporary keys and synthetic records. Python socket checks do not attest native code, OS network isolation, hardware, key custody or independent review."
+}

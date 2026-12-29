@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { MatDialog } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Problem, ProblemHandler, Snapshot } from '../core/api';
@@ -23,6 +24,7 @@ export class FeedControlComponent {
   readonly snapshot = input<ExerciseStatus['feed'] | null>(null);
   readonly management = input(false);
   readonly available = input(true);
+  readonly refreshingOnline = input(false);
   readonly updated = output<void>();
   private readonly api = inject(DtExerciseService);
   private readonly auth = inject(AuthService);
@@ -103,19 +105,30 @@ export class FeedControlComponent {
   reset() {
     if (this.disabled() || !this.canReset()) return;
     const target = this.target();
+    const management = this.management();
     const current = computed(() => {
       const next = this.target();
-      return !this.disabled() && this.canReset() && next.generation===target.generation &&
-        next.id===target.id && next.name===target.name && next.version===target.version;
+      // A new SSE event may start a background read while the confirmation
+      // closes. Only an existing online snapshot can proceed to the directory
+      // recheck. Feed commands and new dialogs still require a ready status.
+      const checking = !management && this.refreshingOnline() && !this.busy();
+      return (!this.disabled() || checking) && !!this.feed() && this.canReset() &&
+        this.management()===management && next.generation===target.generation &&
+        next.id===target.id && next.name===target.name && next.version===target.version &&
+        next.status===target.status;
     });
     confirmTarget(this.dialogs,{title:'Reset ' + target.name + '?', action:'Reset this exercise', current,
       detail:'Archive and verify generation ' + target.generation + '. Activate the starting package with its feed paused. Other exercises continue.'})
       .pipe(takeUntilDestroyed(this.destroy)).subscribe(confirmed => {
-        if (!confirmed || !current()) return;
+        if (!confirmed) return;
+        if (!current()) {
+          this.error.set(this.errors.explain(new HttpErrorResponse({status:409,error:{code:'TARGET_CHANGED'}})));
+          return;
+        }
         this.busy.set(true);
         this.error.set(null);
-        this.api.reset(target,this.management()).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-          next: () => window.location.replace(this.management() ? '/admin/settings/demo' : '/dt/exercises'),
+        this.api.reset(target,management).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+          next: () => window.location.replace(management ? '/admin/settings/demo' : '/dt/exercises'),
           error: (err:unknown) => {this.busy.set(false); this.error.set(this.errors.explain(err)); this.updated.emit();},
         });
       });

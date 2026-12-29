@@ -33,6 +33,7 @@ import { JourneyBarComponent } from '../journey/bar';
             <span>Generation {{x.generation}}</span>
           </div>
           <app-feed-control [target]="x" [snapshot]="x.feed" [available]="stream.status.state()==='ready' && stream.connection()==='online'"
+            [refreshingOnline]="stream.connection()==='online' && stream.status.state()==='refreshing'"
             (updated)="stream.refresh()"/>
           <app-update-queue/>
         </div>

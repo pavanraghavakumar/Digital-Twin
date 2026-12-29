@@ -17,6 +17,26 @@ test('saved simulation drives the scene, clock and model states across land, sea
   const source=page.getByLabel('Scene source');
   await expect(source).toHaveValue(fast.id);
   await expect(page.locator('app-combat')).toHaveCount(0);
+  // Customisable native pickers still need to work in the narrow gallery.
+  // Browsers using the OS menu exercise selection via selectOption below.
+  const customPicker=await source.evaluate(el=>getComputedStyle(el).appearance==='base-select');
+  if(customPicker){
+    const original=page.viewportSize()!;
+    await page.setViewportSize({width:320,height:700});
+    await source.click();
+    await expect(page.locator('select:open')).toHaveCount(1);
+    await expect.poll(()=>source.evaluate(el=>{
+      const doc=el.ownerDocument.documentElement;
+      const options=Array.from(el.querySelectorAll('option'));
+      return doc.scrollWidth<=doc.clientWidth+1 && options.length>1 && options.every(option=>{
+        const rect=option.getBoundingClientRect();
+        return rect.width>0 && rect.left>=0 && rect.right<=window.innerWidth && option.scrollWidth<=option.clientWidth+1;
+      });
+    })).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(source).toHaveValue(fast.id);
+    await page.setViewportSize(original);
+  }
   await expect(page.locator('nav.areas a[aria-current="page"]')).toHaveText('3D Combat');
   await captureScreen(page,'scene-results-gallery');
   const card=button(page,'Replay Fast in Dust ridge');
@@ -32,6 +52,16 @@ test('saved simulation drives the scene, clock and model states across land, sea
   await rendered(fast.id,'ridge');
   await expect(landscape).toBeInViewport({ratio:0.85});
   await expect(choose.locator('optgroup option')).toHaveCount(24);
+  if(customPicker){
+    await choose.click();
+    await expect(box.locator('select:open')).toHaveCount(1);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    await expect(box).toBeVisible();
+    await expect(box.locator('select:open')).toHaveCount(0);
+    await expect(choose).toBeFocused();
+    await rendered(fast.id,'ridge');
+  }
   await expect(box.locator('.legend')).toContainText('INSPECT');
   await expect(box.locator('.legend')).toContainText('REPORT');
   const camera=box.getByRole('combobox',{name:'Camera',exact:true});
