@@ -89,7 +89,12 @@ for(const [index,[slug,domain]] of scenarios.entries()){
     await captureScreen(page,'terrain-'+slug);
     await button(scene,'Overhead').click();
     await button(scene,'Fit area').click();
-    const position=await scene.locator('.position').innerText();
+    // The fallback relief has a separate horizontal coordinate readout.
+    // Keep checking the same selected site and altitude across context loss.
+    const caption=scene.locator(':scope > .caption > .position');
+    await expect(caption).toBeVisible();
+    const position=await caption.innerText();
+    expect(position).toMatch(/^E .+ · N .+ · Z .+ m$/);
     if(!index){
       await scene.locator('canvas').evaluate((canvas:HTMLCanvasElement)=>{
         const loss=canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context');
@@ -97,10 +102,14 @@ for(const [index,[slug,domain]] of scenarios.entries()){
         else canvas.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
       });
       await expect(scene).toHaveAttribute('data-state','fallback');
-      await expect(scene.locator('.position')).toHaveText(position);
+      await expect(caption).toHaveText(position);
+      const fallback=scene.locator('app-area-relief .record-summary .position strong');
+      await expect(fallback).toBeVisible();
+      await expect(fallback).toHaveText(position.replace(/ · Z .+ m$/, ' m'));
       await button(scene,'Retry 3D').click();
       await expect(scene).toHaveAttribute('data-state','ready',{timeout:30_000});
-      await expect(scene.locator('.position')).toHaveText(position);
+      await expect(fallback).toHaveCount(0);
+      await expect(caption).toHaveText(position);
     }
 
     const current=new URL(page.url());
@@ -120,7 +129,8 @@ for(const [index,[slug,domain]] of scenarios.entries()){
     await api('/feed/speed',{speed:4},(await api('/feed')).version);
     await api('/feed/start',{},(await api('/feed')).version);
     await expect.poll(async()=>(await api('/feed')).state,{timeout:45_000}).toBe('paused');
-    await expect(scene.locator('.position')).not.toHaveText(position);
+    await expect(caption).toBeVisible();
+    await expect(caption).not.toHaveText(position);
     await expect(scene.locator('[data-key="'+slug+'-06"]')).toHaveAttribute('data-tone','warning');
     const snapshot=await api('/baselines',{name:slug+' checkpoint',assumption_ids:[],
       committed_seq:(await api('/baselines/preview')).committed_seq});
