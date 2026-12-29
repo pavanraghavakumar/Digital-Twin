@@ -40,7 +40,6 @@
         }
       }
     }
-    <div class="skyline" aria-hidden="true"></div>
     </div>
     <div class="session-actions">
     @if (mobile()) {
@@ -98,6 +97,7 @@
             <span class="workspace-title" [title]="workspaceTitle()">{{ workspaceTitle() }}</span>
           </div>
           @if (!user.forced) {
+            <ng-container [ngTemplateOutlet]="workflow.content()" [ngTemplateOutletContext]="{$implicit: workspaceExercise()?.name}"/>
             <app-workspace-tools [areas]="areas()"/>
           }
           <button type="button" class="profile-trigger" [cdkMenuTriggerFor]="accountMenu" [cdkMenuPosition]="profilePosition">

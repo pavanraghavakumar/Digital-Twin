@@ -10,7 +10,9 @@ Engineering record for the Wave 6 additions #119–#123. The Wave 7 release requ
 | Read the live register separately from the simulation | Map authorised availability updates, inspect their provenance and opt in at baseline capture. Subsequent changes require a revised baseline and a new run. |
 | Select plans and start two additional analyses manually | Run compatible plans. The server reuses their shared inputs and queues the paired Monte Carlo and local scheduling study. Manual settings and reruns remain available. |
 | Watch a generic scene and check results elsewhere | Open a saved projection or select a specific saved case. Follow the activity clock, map, staff, comparison and events in one replay. The separate battle library remains fictional. |
-| Find the exercise again when changing steps | The workflow bar carries the selected exercise generation and relevant baseline, option, runs and comparison. An assigned decision owner retains responsibility for a decision. |
+| Find the exercise again when changing steps | Open the numbered step in the top header to see the exercise, relevant baseline, option, run and all eight destinations. An assigned decision owner retains responsibility for a decision. |
+
+The header shows the current step, for example **5/8 Simulation**. At narrower widths select the number alone. The menu contains **Previous**, the next applicable action and links to all stages. A saved comparison uses its reference run until a decision identifies a primary run. Opening the menu leaves the page in place. Select a link to navigate, click outside to close it or press **Escape** to return focus to the step button. The exercise brief and instructions remain on the Digital Twin workspace. The dashboard and exercise library have no workflow menu.
 
 ## Choose a generator
 

@@ -38,6 +38,22 @@ describe('management view boundaries',()=>{
     expect(rows.rows.length).toBe(4);
   });
 
+  it('groups each account once per role after filtering and preserves the original grant objects',()=>{
+    const a=account('a',{grants:[grant('1','one'),grant('2','two'),grant('3',null,'PLATFORM_ADMIN')]});
+    const b=account('b',{grants:[grant('4','one')]});
+    const rows=assignments([a,b]);
+    const [viewer,admin]=groupByRole(rows,'','');
+    expect(viewer!.members).toHaveLength(3);
+    expect(viewer!.accounts).toHaveLength(2);
+    expect(viewer!.accounts[0]!.user).toBe(a);
+    expect(viewer!.accounts[0]!.grants[1]).toBe(a.grants[1]);
+    expect(viewer!.accounts[0]!.exercises).toBe(true);
+    expect(admin!.accounts[0]).toMatchObject({user:a,grants:[a.grants[2]],exercises:false});
+    expect(groupByRole(rows,'DT_VIEWER','exercise/two')[0]!.accounts)
+      .toEqual([{user:a,grants:[a.grants[1]],exercises:true}]);
+    expect(rows.rows).toHaveLength(4);
+  });
+
   it('distinguishes disabled and service accounts, retaining both checks for a user who needs a role and password change',()=>{
     const checks=readiness([account('ready'),account('service',{service_account:true,must_change_password:true}),
       account('disabled',{status:'disabled',must_change_password:true,grants:[]}),

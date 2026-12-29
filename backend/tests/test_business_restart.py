@@ -3,6 +3,7 @@
 from contextlib import ExitStack, closing
 from types import SimpleNamespace
 
+from information.test_information import call as read_journal
 from test_business_bridge import capture, info, link, publish
 from test_decision_path import approve, compare, setup, simulate
 from test_wave3 import Demo
@@ -11,9 +12,18 @@ from aimi.app import create_app
 from aimi.core.db import connect
 
 
-def journal(d):
-    d.http.headers.update({"X-Generation": d.north["generation"], "If-Match": '"1"'})
-    return SimpleNamespace(base="dt/exercises/" + d.north["id"], client=d.http, request=d.call)
+def journal(d, client=None):
+    client = client or d.http
+    client.headers.update({"X-Generation": d.north["generation"], "If-Match": '"1"'})
+    return SimpleNamespace(base="dt/exercises/" + d.north["id"], client=client, request=d.call)
+
+
+def replay(d, reader, after, receipt):
+    route = f"/stream?once=true&generation={d.north['generation']}&after="
+    events = read_journal(d, route + str(after), client=reader.client)
+    assert [e["predecessor"] for e in events] == [after] + [e["seq"] for e in events[:-1]]
+    assert events[-1]["seq"] == receipt["seq"]
+    assert read_journal(d, route + str(receipt["seq"]), client=reader.client) == []
 
 
 def source(x, code):
@@ -66,13 +76,24 @@ def test_reopen_after_revision_keeps_reviewed_runs_approval_and_conflict(tmp_pat
         audit = approval_rows(d.db, decision["id"])
         assert len(audit) == 1
 
+        reader = journal(d, d.owner)
+        before_change = info(reader, "/snapshot")["seq"]
         d.stamp += 1000
         changed = publish(x, roster, "second", "unavailable", observed=d.stamp)
         revised = d.call("/baselines", capture(x, "Revised roster"))
         later = simulate(d, dict(inputs, baseline_id=revised["id"]))
         assert not later["completion_xt"] and revised["id"] != frozen["id"]
-        publish(x, source(x, "OTHER"), "third", observed=d.stamp)
-        assert "conflict" in info(x)["items"][0]["blocked"]
+        replay(d, reader, before_change, changed)
+        for session in (x, reader):
+            assert info(session, "/mappings?baseline_id=" + frozen["id"])["items"][0]["changed"]
+            assert not info(session, "/mappings?baseline_id=" + revised["id"])["items"][0]["changed"]
+            saved = d.call("/runs/" + later["id"], client=session.client)
+            assert saved["result_sha256"] == later["result_sha256"]
+        before_dispute = info(reader, "/snapshot")["seq"]
+        dispute = publish(x, source(x, "OTHER"), "third", observed=d.stamp)
+        for session in (x, reader):
+            replay(d, session, before_dispute, dispute)
+            assert "conflict" in info(session)["items"][0]["blocked"]
         d.call("/baselines", capture(x, "Disputed roster"), code=409)
         # Only the two live workspace cursors can advance after the revision.
         latest = d.call(decision_path, client=d.owner)
@@ -89,7 +110,9 @@ def test_reopen_after_revision_keeps_reviewed_runs_approval_and_conflict(tmp_pat
         d.http = d.client("demo-planner")
         owner = d.client("demo-owner")
         x = journal(d)
-        assert "conflict" in info(x)["items"][0]["blocked"]
+        for session in (x, journal(d, owner)):
+            replay(d, session, before_dispute, dispute)
+            assert "conflict" in info(session)["items"][0]["blocked"]
         repeated = publish(x, roster, "second", "unavailable", observed=d.stamp)
         assert repeated["result"] == "duplicate" and repeated["seq"] == changed["seq"]
         assert d.call(decision_path, client=owner) == latest

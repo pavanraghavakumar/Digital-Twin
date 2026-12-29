@@ -158,8 +158,20 @@ test('A committed Yard feed supplies time-bounded track replay for two movers',a
   await expect(button(picture,'Pause')).toBeVisible();
   await page.bringToFront();
   await expect(page.locator('.detail')).toContainText(/GY-LOC · observed 09:(?:1[0257]|[2-4][0257]):/, {timeout:35000});
-  await button(picture,'Pause').click();
+  // The two tabs refresh independently. Each committed batch advances both
+  // the picture clock and the feed version required for Pause.
+  await picture.bringToFront();
+  const clock=picture.locator('.status-strip .clock');
+  const previous=await clock.innerText();
+  await expect(clock).not.toHaveText(previous);
+  const [paused]=await Promise.all([
+    picture.waitForResponse(r=>r.request().method()==='POST' && r.url().endsWith('/feed/pause')),
+    button(picture,'Pause').click(),
+  ]);
+  expect(paused.status()).toBe(200);
   await expect(button(picture,'Start')).toBeVisible();
+  await page.bringToFront();
+  await expect(page.locator('.scene-guide summary')).toContainText('Live feed paused.');
   await button(page,'Track replay · Recorded').click();
   const slider=page.getByRole('slider',{name:'Playback time in seconds'});
   await expect(slider).toHaveValue('0');

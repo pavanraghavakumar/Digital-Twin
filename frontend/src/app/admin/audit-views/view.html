@@ -121,7 +121,9 @@
                     <app-depth-bar [value]="group.events.length" [max]="rows().length" [axis]="true"/>
                   }
                   @case ('exercises') { <span>Generation · {{ group.generation || 'Not recorded' }}</span> }
-                  @case ('actors') { <span>Roles · {{ group.roles.join(', ') || 'No recorded role' }}</span> }
+                  @case ('actors') {
+                    <span>Roles · {{ group.roles.length>3 ? group.roles.length+' recorded' : (group.roles.join(', ') || 'No recorded role') }}</span>
+                  }
                   @case ('operations') { <span>{{ group.correlations.length }} correlation {{ group.correlations.length===1 ? 'ID' : 'IDs' }}</span> }
                 }
               </span>
@@ -131,6 +133,9 @@
                 }
               </span>
             </summary>
+            @if (view==='actors' && group.roles.length>3) {
+              <div class="drill">Roles · {{group.roles.join(', ')}}</div>
+            }
             @if (group.key && (view==='actors' || view==='operations')) {
               <div class="section-line drill">
                 <span>{{ group.actions.length }} distinct {{ group.actions.length===1 ? 'action' : 'actions' }} on this page</span>
@@ -175,7 +180,7 @@
         <strong>Affected user · {{ subject.id || 'Not recorded' }}</strong>
         @if (subject.label) { <span>{{ event.object_type==='role_assignment' ? 'Role' : 'Name' }} · {{ subject.label }}</span> }
         @if (subject.context) { <span>{{ event.object_type==='role_assignment' ? 'Scope' : 'Status' }} · {{ subject.context }}</span> }
-        <span>Reason · {{ event.reason || 'No reason recorded' }}</span>
+        <span class="reason">Reason · {{ event.reason || 'No reason recorded' }}</span>
       } @else if (view==='operations') {
         <strong>Correlation ID</strong><span>{{ event.correlation_id }}</span>
       } @else {

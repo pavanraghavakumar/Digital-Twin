@@ -40,7 +40,16 @@
         <p>{{d.decided_by}} · {{d.decided_xt|xt:true}} EX · {{d.decided_at}} wall time</p></div>
         <a [routerLink]="ws.link('decisions',d.id)" [queryParams]="ws.query">Approval and revisions</a></header>
       <p class="narrative">{{d.rationale}}</p>
-      @for(a of d.outstanding_assumptions;track $index){<p><app-basis-label basis="assumed"/> {{a}}</p>}
+      @if(d.outstanding_assumptions.length>3){
+        <details class="assumption-list">
+          <summary>{{d.outstanding_assumptions.length}} outstanding assumptions</summary>
+          <ol tabindex="0" aria-label="Outstanding assumptions">
+            @for(a of d.outstanding_assumptions;track $index){<li><app-basis-label basis="assumed"/> {{a}}</li>}
+          </ol>
+        </details>
+      } @else {
+        @for(a of d.outstanding_assumptions;track $index){<p><app-basis-label basis="assumed"/> {{a}}</p>}
+      }
       <p><strong>Reconsideration condition</strong> · {{d.reconsider_condition}}</p>
       <div class="actions">
         <button type="button" class="quiet" (click)="at.set(parse(d.decided_xt)); evidenceHeading.focus()">Show evidence at approval</button>
@@ -205,6 +214,8 @@
   </header>
   <app-query-status [view]="notes" label="notes"/>
   @if(visibleNotes();as entries){
+    <div [class.note-list]="entries.length>3" [attr.tabindex]="entries.length>3?0:null"
+      role="group" [attr.aria-label]="entries.length+' review notes'">
     @for(n of entries;track n.id){
       <article class="note"><strong>{{n.kind|label}} · {{n.current?'Current':'Superseded'}}</strong>
         <p class="narrative">{{n.body}}</p><p>{{n.created_by}} · {{n.created_xt|xt}} EX · {{n.created_at}}</p>
@@ -220,6 +231,7 @@
         @else{Reviewers can attach lessons and follow-ups to an exercise event or a decision. They will appear here.}
       </p>
     }
+    </div>
   }
 </section>
 @if(!skipped()){

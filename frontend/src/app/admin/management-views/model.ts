@@ -1,4 +1,4 @@
-import type { User } from '../api';
+import type { Grant, User } from '../api';
 import type { Management } from '../../dt/api';
 import { activity } from '../../dt/exercises/activity';
 import { domains, profile, searchTerms } from '../../dt/exercises/catalogue';
@@ -31,12 +31,29 @@ export function assignments(users:User[]) {
   return {rows,codes,scopes,global,assigned:users.filter(user => user.grants.length).length};
 }
 
+export interface RoleHolder {
+  user:User;
+  grants:Grant[];
+  exercises:boolean;
+}
+
 export function groupByRole(index:ReturnType<typeof assignments>, role:string, scope:string) {
-  return index.codes.filter(code => !role || code===role).map(code => ({
-    code,
-    members:index.rows.filter(({grant}) => grant.role_code===code &&
-      (!scope || (scope==='global' ? grant.scope_id===null : scope==='exercise/'+grant.scope_id))),
-  })).filter(group => group.members.length);
+  return index.codes.filter(code => !role || code===role).map(code => {
+    const members=index.rows.filter(({grant}) => grant.role_code===code &&
+      (!scope || (scope==='global' ? grant.scope_id===null : scope==='exercise/'+grant.scope_id)));
+    // Group after filtering so a scope selection only exposes its matching grants.
+    const accounts=new Map<string,RoleHolder>();
+    for (const {user,grant} of members) {
+      let holder=accounts.get(user.id);
+      if (!holder) {
+        holder={user,grants:[],exercises:true};
+        accounts.set(user.id,holder);
+      }
+      holder.grants.push(grant);
+      if (grant.scope_id===null) holder.exercises=false;
+    }
+    return {code,members,accounts:[...accounts.values()]};
+  }).filter(group => group.members.length);
 }
 
 export function readiness(users:User[]) {

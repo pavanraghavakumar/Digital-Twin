@@ -4,6 +4,8 @@
 
 ## Present the saved exercise
 
+The recorded walkthrough shows the earlier navigation. In the current build, use the numbered button in the top header to see all eight steps and the saved selection. On the combat page it shows **5/8 Simulation**. Close the menu with **Escape** before starting playback.
+
 Open the local sign-in page on port 8765. Use an assigned planner account. Select **Exercises**, search for **Snowy Valley**, open **How to run** and choose **Open digital twin**. On the presentation computer the existing exercise is **Snowy Valley · Army Winter Handover**. Its saved game is **Snowy Valley Dusk**. The same game may be labelled with a different exercise code on a different installation.
 
 1. Select **3D combat practice** and **Play exercise battle**. The game starts automatically. Pause it to review the teams and scoring. Use **Sound** to enable the local effects. Check that the venue's speakers are connected before the presentation.

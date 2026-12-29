@@ -59,7 +59,16 @@
         <tbody>
           @for (row of rows(); track row.user.id) {
             @let user = row.user;
-            <tr>
+            @let access = expanded();
+            <ng-template #revoke let-grant let-scope="scope">
+              @if (auth.allowed('core.role.manage')) {
+                <button class="icon-button revoke" type="button" [disabled]="records.state() !== 'ready'"
+                  [matTooltip]="'Revoke ' + (labels[grant.role_code] ?? grant.role_code) + ' for ' + scope"
+                  [attr.aria-label]="'Revoke ' + grant.role_code + ' for ' + user.username + ' in ' + scope"
+                  (click)="open('revoke', user, grant)"><app-icon name="close"/></button>
+              }
+            </ng-template>
+            <tr class="account-row" [class.showing]="access?.userId===user.id">
               <th scope="row">
                 <details>
                   <summary>
@@ -83,20 +92,23 @@
                 @for (role of row.roles; track role.code) {
                   <div class="role-line">
                     <span class="role" [attr.data-role]="role.code" [title]="role.code">{{ role.name }}</span>
-                    <div class="scopes">
-                      @for (grant of role.grants; track grant.id) {
-                        @let scope = scopeName(grant.scope_id, page.scopes);
-                        <div class="scope">
-                          <span>{{ scope }}</span>
-                          @if (auth.allowed('core.role.manage')) {
-                            <button class="icon-button revoke" type="button" [disabled]="records.state() !== 'ready'"
-                              [matTooltip]="'Revoke ' + role.name + ' for ' + scope"
-                              [attr.aria-label]="'Revoke ' + role.code + ' for ' + user.username + ' in ' + scope"
-                              (click)="open('revoke', user, grant)"><app-icon name="close"/></button>
-                          }
-                        </div>
-                      }
-                    </div>
+                    @if (role.grants.length > 1) {
+                      @let active = access?.userId===user.id && access?.role?.code===role.code;
+                      <button #toggle type="button" class="access-toggle"
+                        [attr.aria-expanded]="active" [attr.aria-controls]="active?'user-assignments':null"
+                        (click)="showAccess(user.id,role,toggle)" (keydown.escape)="active && closeAccess()">
+                        <app-icon name="layers"/>
+                        {{role.grants.length}} {{role.exercises?'exercises':'assignments'}}
+                        <span class="sr-only"> for {{user.username}} · {{role.name}}</span>
+                        <app-icon name="up"/>
+                      </button>
+                    } @else if (role.grants[0]; as grant) {
+                      @let scope = scopeName(grant.scope_id, page.scopes);
+                      <div class="scope">
+                        <span>{{ scope }}</span>
+                        <ng-container [ngTemplateOutlet]="revoke" [ngTemplateOutletContext]="{$implicit:grant,scope}"/>
+                      </div>
+                    }
                   </div>
                 } @empty { <span class="muted">No active roles</span> }
               </td>
@@ -118,6 +130,41 @@
                 </div>
               </td>
             </tr>
+            @if (access && access.userId===user.id) {
+              <tr class="assignment-row">
+                <td colspan="4">
+                  <section id="user-assignments" [attr.aria-label]="'Assignments for '+user.username"
+                    (keydown.escape)="closeAccess()">
+                    <div class="access-toolbar">
+                      <div class="access-title"><strong>{{access.role.name}} · {{'@'+user.username}}</strong>
+                        <span role="status">{{matches().length}} of {{assignments().length}} assignments</span>
+                      </div>
+                      <label class="access-lookup">
+                        <app-icon name="search"/>
+                        <input #query type="search" aria-label="Find assignment by name or code" placeholder="Find by name or code"
+                          autocomplete="off" [value]="scopeFilter()" (input)="scopeFilter.set(query.value)">
+                      </label>
+                      <button type="button" class="icon-button close-access" aria-label="Close assignments"
+                        matTooltip="Close assignments" (click)="closeAccess()"><app-icon name="close"/></button>
+                    </div>
+                    @if (matches().length) {
+                      <ul class="assignment-list" aria-label="Assigned scopes" tabindex="0">
+                        @for (item of matches(); track item.grant.id) {
+                          <li class="scope">
+                            <span>{{item.name}}@if (item.code) {<small>{{item.code}}</small>}</span>
+                            <ng-container [ngTemplateOutlet]="revoke" [ngTemplateOutletContext]="{$implicit:item.grant,scope:item.label}"/>
+                          </li>
+                        }
+                      </ul>
+                    } @else {
+                      <div class="no-scopes">No matching assignments.
+                        <button type="button" class="quiet" (click)="scopeFilter.set('');query.focus()">Clear filter</button>
+                      </div>
+                    }
+                  </section>
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>

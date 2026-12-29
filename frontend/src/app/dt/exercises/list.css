@@ -83,7 +83,6 @@
   display:grid; margin:0; gap:18px;
   grid-template-columns:repeat(auto-fit,minmax(min(100%,314px),1fr));
 }
-.records.exercise-list.directory-cards.list-view { grid-template-columns:minmax(0,1fr); gap:12px; }
 .directory-cards > .panel:not(.exercise-row) { grid-column:1/-1; display:block; text-align:center; padding:32px 20px; }
 .directory-cards > .panel .empty { font-size:18px; font-weight:600; color:var(--ink); margin-bottom:5px; }
 .records.exercise-list.directory-cards > .exercise-row {
@@ -96,7 +95,7 @@
   box-shadow:0 1px 3px #18223109,0 4px 16px #18223107;
 }
 @media (hover:hover) {
-  .records.exercise-list.directory-cards > .exercise-row:hover {
+  .records.exercise-list.directory-cards:not(.list-view) > .exercise-row:hover {
     box-shadow:0 5px 18px #18223114;
   }
 }
@@ -233,43 +232,32 @@
   .exercise-facts .status { justify-self:start; }
   .exercise-facts .directory-time { justify-self:end; }
 }
-/* A single search result and List share the same side-by-side details and controls. */
-.records.exercise-list.directory-cards:not(.cover-view) > .exercise-row {
+/* Keep a single result in Cards mode large enough to show its full scene. */
+.records.exercise-list.directory-cards:not(.cover-view,.list-view) > .exercise-row {
   grid-template-columns:clamp(164px,24%,300px) minmax(0,1fr);
   grid-template-areas:"photo title" "photo brief" "photo flags" "photo facts" "photo actions";
 }
-.directory-cards:not(.cover-view) .exercise-identity { min-height:148px; }
-.directory-cards:not(.cover-view) .card-heading {
+.directory-cards:not(.cover-view,.list-view) .exercise-identity { min-height:148px; }
+.directory-cards:not(.cover-view,.list-view) .card-heading {
   grid-area:title; padding:14px var(--inset) 0; flex-wrap:wrap; align-items:center;
 }
-.directory-cards:not(.cover-view) .card-heading h3 { width:100%; order:1; }
-.directory-cards:not(.cover-view) .exercise-row .brief { padding-top:4px; }
-.directory-cards:not(.cover-view) .exercise-facts app-exercise-guide { margin-left:3px; }
-@container catalogue (min-width:1000px) {
-  .records.exercise-list.directory-cards.list-view > .exercise-row {
-    grid-template-columns:clamp(178px,18%,240px) minmax(0,1fr) clamp(340px,34%,400px);
-    grid-template-rows:auto 1fr auto auto;
-    grid-template-areas:"photo title actions" "photo brief actions" "photo flags actions" "photo facts actions";
-  }
-  .list-view .card-heading h3 { font-size:20px; }
-  .list-view .brief p { font-size:14px; }
-  .list-view .exercise-facts { padding-block:3px 6px; }
-  .list-view .card-controls .actions:not(:empty) { border-top:0; padding-left:0; }
-}
+.directory-cards:not(.cover-view,.list-view) .card-heading h3 { width:100%; order:1; }
+.directory-cards:not(.cover-view,.list-view) .exercise-row .brief { padding-top:4px; }
+.directory-cards:not(.cover-view,.list-view) .exercise-facts app-exercise-guide { margin-left:3px; }
 @container catalogue (max-width:669px) {
-  .records.exercise-list.directory-cards:not(.cover-view) > .exercise-row {
+  .records.exercise-list.directory-cards:not(.cover-view,.list-view) > .exercise-row {
     --inset:12px;
     grid-template-columns:clamp(88px,26%,145px) minmax(0,1fr);
     grid-template-areas:"photo title" "photo brief" "flags flags" "facts facts" "actions actions";
   }
-  .directory-cards:not(.cover-view) .exercise-identity { min-height:98px; margin:12px 0 0 12px; border-radius:9px; }
-  .directory-cards:not(.cover-view) .card-heading { padding-top:12px; gap:3px 9px; }
-  .directory-cards:not(.cover-view) .card-heading h3 { font-size:18px; }
-  .directory-cards:not(.cover-view) .brief p { font-size:13px; }
-  .directory-cards:not(.cover-view) .card-meta { font-size:11px; gap:2px 7px; }
-  .directory-cards:not(.cover-view) .selected-exercise { padding:0; border:0; }
-  .directory-cards:not(.cover-view) .preview-frame .manage { top:auto; right:6px; bottom:6px; }
-  .directory-cards:not(.cover-view) .exercise-facts app-exercise-guide { margin-left:auto; }
+  .directory-cards:not(.cover-view,.list-view) .exercise-identity { min-height:98px; margin:12px 0 0 12px; border-radius:9px; }
+  .directory-cards:not(.cover-view,.list-view) .card-heading { padding-top:12px; gap:3px 9px; }
+  .directory-cards:not(.cover-view,.list-view) .card-heading h3 { font-size:18px; }
+  .directory-cards:not(.cover-view,.list-view) .brief p { font-size:13px; }
+  .directory-cards:not(.cover-view,.list-view) .card-meta { font-size:11px; gap:2px 7px; }
+  .directory-cards:not(.cover-view,.list-view) .selected-exercise { padding:0; border:0; }
+  .directory-cards:not(.cover-view,.list-view) .preview-frame .manage { top:auto; right:6px; bottom:6px; }
+  .directory-cards:not(.cover-view,.list-view) .exercise-facts app-exercise-guide { margin-left:auto; }
 }
 @media(forced-colors:active) {
   .directory-cards .current-exercise { outline:2px solid Highlight; }
@@ -344,6 +332,68 @@
 @container exercise-actions (min-width:306px) and (max-width:420px) {
   .directory-cards .actions:has(.training) .cta app-icon { display:none; }
   .directory-cards .actions .training { padding-inline:8px; }
+}
+
+/* List keeps one reading order while the columns follow the available workspace. */
+.records.exercise-list.list-view {
+  grid-template-columns:minmax(0,1fr); gap:0;
+  border-radius:14px; background:var(--surface); box-shadow:var(--panel-shadow);
+}
+.records.exercise-list.list-view > .exercise-row {
+  grid-template-columns:66px minmax(0,1fr); grid-template-rows:auto;
+  grid-template-areas:"photo title" "brief brief" "flags flags" "facts facts" "actions actions";
+  align-items:center; column-gap:10px; padding:12px;
+  border-radius:0; border-color:var(--line); box-shadow:none;
+}
+.records.exercise-list.list-view > .exercise-row:first-child { border-start-start-radius:14px; border-start-end-radius:14px; }
+.records.exercise-list.list-view > .exercise-row:last-child { border-end-start-radius:14px; border-end-end-radius:14px; }
+.records.exercise-list.list-view > .exercise-row + .exercise-row { border-top:0; }
+.records.exercise-list.list-view > .exercise-row:is(:hover,:focus-within) { background:#f7fbff; }
+.records.exercise-list.list-view > .current-exercise {
+  background:#eff8fd; box-shadow:inset 3px 0 var(--selected-line);
+}
+.list-view .exercise-identity { height:56px; border-radius:8px; }
+.list-view .preview-frame .manage { top:auto; right:5px; bottom:5px; }
+.list-view .card-heading { grid-area:title; flex-wrap:wrap; align-items:center; gap:3px 10px; }
+.list-view .card-heading h3 { width:100%; order:-1; font-size:17px; }
+.list-view .domain-tag { font-size:12px; gap:5px; --icon-size:15px; }
+.list-view .card-meta { gap:2px 8px; }
+.list-view .exercise-row .brief { padding:6px 0 0; }
+.list-view .brief p { font-size:13px; line-height:1.4; }
+.list-view .limits { margin-top:4px; gap:3px 10px; }
+.list-view .attention { margin:5px 0 0; }
+.list-view .exercise-facts { padding:3px 0; gap:0 8px; }
+.list-view .exercise-facts app-exercise-guide { margin-right:0; justify-self:end; }
+@container card (min-width:320px) and (max-width:382px) {
+  .list-view .exercise-facts { display:flex; column-gap:5px; }
+  .list-view .exercise-facts .assignment { padding-left:5px; }
+}
+.list-view .card-controls .actions:not(:empty) {
+  display:flex; flex-wrap:wrap; align-items:stretch; gap:6px; border:0; padding:0;
+}
+.list-view .actions a { flex:1 1 auto; min-width:0; padding:7px; gap:5px; font-size:13px; }
+.list-view .actions a.practice, .list-view .exercise-admin { flex-basis:100%; }
+@container exercise-actions (max-width:304px) {
+  .list-view .actions .minor:not(.practice) app-icon { display:none; }
+}
+@container catalogue (min-width:700px) {
+  .records.exercise-list.list-view > .exercise-row {
+    grid-template-columns:78px minmax(0,1fr) clamp(300px,39%,380px);
+    grid-template-areas:"photo title facts" "photo brief actions" "photo flags actions";
+    column-gap:14px; padding:11px 14px;
+  }
+  .list-view .exercise-identity { height:64px; }
+  .list-view .exercise-row .brief { padding-top:3px; }
+  .list-view .exercise-facts { padding:0; }
+}
+@container catalogue (min-width:1060px) {
+  .records.exercise-list.list-view > .exercise-row {
+    grid-template-columns:clamp(80px,7.5%,110px) minmax(0,.95fr) minmax(0,1.2fr) 210px clamp(306px,25%,350px);
+    grid-template-areas:"photo title brief facts actions" "photo flags brief facts actions";
+  }
+  .list-view .exercise-row .brief { padding-top:0; }
+  .list-view .exercise-facts { display:grid; grid-template-columns:minmax(0,1fr) auto; justify-items:start; }
+  .list-view .directory-time { justify-self:end; }
 }
 
 /* Assignment summaries are informational. Search lives in its own toolbar. */

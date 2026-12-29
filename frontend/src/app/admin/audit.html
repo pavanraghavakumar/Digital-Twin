@@ -8,14 +8,19 @@
   <form class="inset stack" [formGroup]="search" (ngSubmit)="find()">
     <div class="filter-intro">
       <h2 class="section-heading"><app-icon name="sliders"/>Filter events</h2>
-      <p class="muted">Enter exact values. The search includes both time limits.</p>
+      <button class="quiet extra-toggle" type="button" (click)="showMore.set(!showMore())"
+        [attr.aria-expanded]="showMore()" aria-controls="audit-extra">
+        {{showMore()?'Fewer filters':'More filters'}}
+        @if(extraCount();as count){<span class="event-count">{{count}}</span>}
+        <app-icon name="up"/>
+      </button>
     </div>
     <div class="filter-grid">
-      @for (item of filters; track item[0]) {
+      @for (item of primaryFilters; track item[0]) {
         <label>{{ item[1] }}
-          <input [formControlName]="item[0]" [type]="item[0].endsWith('_at') ? 'datetime-local' : 'text'" autocomplete="off">
+          <input [formControlName]="item[0]" type="text" autocomplete="off" placeholder="Exact value">
           <app-field-error [control]="search.controls[item[0]]" [name]="item[0]" [problem]="records.problem()"
-            [hint]="item[0] === 'to_at' ? 'Choose an end time at or after the start.' : 'Use up to 180 characters.'" />
+            hint="Use up to 180 characters." />
         </label>
       }
       <label>Results per page
@@ -25,9 +30,22 @@
         </select>
       </label>
     </div>
+    <div id="audit-extra" [hidden]="!showMore()">
+      <div class="filter-grid extra-grid">
+        @for (item of extraFilters; track item[0]) {
+          <label>{{ item[1] }}
+            <input [formControlName]="item[0]" [type]="item[0].endsWith('_at') ? 'datetime-local' : 'text'"
+              autocomplete="off" [attr.placeholder]="item[0].endsWith('_at') ? null : 'Exact value'">
+            <app-field-error [control]="search.controls[item[0]]" [name]="item[0]" [problem]="records.problem()"
+              [hint]="item[0] === 'to_at' ? 'Choose an end time at or after the start.' : 'Use up to 180 characters.'" />
+          </label>
+        }
+      </div>
+      <p class="muted">Enter exact values. The search includes both time limits.</p>
+    </div>
     <div class="actions">
       <button class="primary" [disabled]="records.busy()"><app-icon name="search"/>Search history</button>
-      <button class="quiet" type="button" [disabled]="records.busy()" (click)="search.reset(); find()">Clear filters</button>
+      <button class="quiet" type="button" [disabled]="records.busy()" (click)="clear()">Clear filters</button>
     </div>
   </form>
   <div class="events-heading">

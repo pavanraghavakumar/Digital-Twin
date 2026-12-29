@@ -43,6 +43,10 @@ app-depth-bar { --bar-color:#0b6897; --bar-height:10px; }
 summary:is(:hover,:focus-visible),details[open] summary { --bar-track:#d1e2f5; }
 .record { display:grid; grid-template-columns:1fr 1.05fr 1.25fr auto; gap:12px 20px; align-items:start; }
 .record time { font-variant-numeric: tabular-nums; }
+/* The event inspector always shows the complete recorded reason. */
+@media screen {
+  .record .reason { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+}
 .record button,.drill button { align-self:center; padding-inline:10px; border-color:var(--line); --icon-size:16px; }
 .record strong.warning { color:var(--coral); }
 .paging { flex-wrap:wrap; padding-bottom:12px; border-top:1px solid var(--line); }

@@ -1,122 +1,143 @@
-@if(active();as a){
-  @let x=context();
-  <section class="journey" aria-label="Exercise workflow" (keydown.escape)="expanded.set(false)">
-    <div class="rail">
-      <button class="toggle" type="button" (click)="expanded.set(!expanded())" aria-controls="journey-steps" [attr.aria-expanded]="expanded()">
-        <span>Step {{a.index+1}} of {{steps.length}} · {{steps[a.index]!.label}} <span aria-hidden="true">{{expanded()?'▴':'▾'}}</span></span>
-        <span class="segments" aria-hidden="true">@for(step of steps;track step.path){<i [class.filled]="$index<=a.index"></i>}</span>
+<ng-template #headerTemplate let-exercise>
+  @if(active();as a){
+    @let x=context();
+    <section id="exercise-workflow" class="journey" aria-label="Exercise workflow" (keydown.escape)="collapse(toggle)">
+      <button #toggle class="step-toggle" type="button" (click)="expanded.set(!expanded())"
+        [attr.aria-controls]="expanded()?'journey-menu':null" [attr.aria-expanded]="expanded()"
+        [attr.aria-label]="'Step '+(a.index+1)+' of '+steps.length+' · '+steps[a.index]!.label+' · Workflow steps'"
+        [title]="steps[a.index]!.label+' · '+(expanded()?'Hide workflow':'Show all workflow steps')">
+        <span class="count">{{a.index+1}}<span>/</span>{{steps.length}}</span>
+        <span class="current">{{steps[a.index]!.label}}</span>
+        <span class="chevron down" aria-hidden="true"></span>
       </button>
-      <div class="context">
-        @if(x){
-          @if(x.baseline || x.option){
-            <span>{{a.pin.kind==='workspace'?'Latest':'Selected'}} · </span>
-            @if(x.baseline){<strong>{{x.baseline.name}}</strong>}
-            @if(x.option){<span>{{x.baseline?' · ':''}}{{x.option.name}}</span>}
-            @if(x.run_id){<span> · Run {{x.run_id.slice(0,8)}}</span>}
-          } @else {<span>Review the site picture before saving your first baseline.</span>}
-        } @else if(summary.busy()){<span>Checking saved work…</span>}
-        @else if(summary.problem()){<button class="retry" type="button" (click)="summary.refresh()">Retry workflow status</button>}
-        @else {<span>Selection unavailable · Choose a saved item.</span>}
-      </div>
-      <div class="moves">
-        @if(links()[a.index-1];as back){
-          <a [routerLink]="back.route" [queryParams]="back.params" [attr.aria-label]="'Previous step · '+back.label">‹ Previous</a>
-        } @else {<a routerLink="/dt/exercises" aria-label="Previous step · Assigned exercises">‹ Previous</a>}
-        @if(canReview()){
-          <button class="go" type="button" (click)="review()">Review decision ›</button>
-        } @else if(next();as index){
-          @if(links()[index];as nextLink){
-            <a class="go" [routerLink]="nextLink.route" [queryParams]="nextLink.params">
-              {{index===a.index?'View':'Next'}} · {{nextLink.label}} ›</a>
-          }
-        } @else {<a class="go" [routerLink]="links()[0]!.route" [queryParams]="links()[0]!.params">Workspace ›</a>}
-      </div>
-    </div>
-    <nav id="journey-steps" [hidden]="!expanded()" aria-label="Workflow steps">
-      @for(step of links();track step.path){
-        <a [routerLink]="step.route" [queryParams]="step.params" [attr.aria-current]="$index===a.index?'step':null" (click)="expanded.set(false)">
-          <b>{{$index+1}} · {{step.label}}</b><span>{{step.state}}</span>
-        </a>
-      }
-    </nav>
-    @if(a.index===0 && x?.brief;as brief){
-      <details class="brief" open>
-        <summary>Exercise brief · {{brief.title}}</summary>
-        <div class="brief-overview">
-          <div>
-            <p>{{brief.description}}</p>
-            <p><strong>Objective</strong> {{brief.objective}} · {{brief.deadline_minutes}} minute deadline</p>
-            <p><strong>Instructions</strong> {{brief.instructions}}</p>
+      @if(expanded()){
+        <div id="journey-menu" class="workflow-menu">
+          <div class="heading"><strong>Exercise workflow</strong><span>Step {{a.index+1}} of {{steps.length}}</span></div>
+          @if(exercise){<div class="exercise-name">{{exercise}}</div>}
+          <div class="context">
+            @if(x){
+              @if(x.baseline || x.option){
+                <span>{{a.pin.kind==='workspace'?'Latest':a.pin.kind==='comparison'?(x.decision_id?'Decision':'Comparison reference'):'Selected'}} · </span>
+                @if(x.baseline){<strong>{{x.baseline.name}}</strong>}
+                @if(x.option){<span>{{x.baseline?' · ':''}}{{x.option.name}}</span>}
+                @if(x.run_id){<span> · Run {{x.run_id.slice(0,8)}}</span>}
+              } @else {<span>Review the site picture before saving your first baseline.</span>}
+            } @else if(summary.busy()){<span>Checking saved work…</span>}
+            @else if(summary.problem()){<button class="retry" type="button" (click)="summary.refresh()">Retry workflow status</button>}
+            @else {<span>Selection unavailable · Choose a saved item.</span>}
           </div>
-          <div class="resources">
-            <p><strong>Resources</strong> {{brief.teams}} {{brief.teams===1?'team':'teams'}} ·
-              {{brief.vehicles}} {{brief.vehicles===1?'vehicle':'vehicles'}} · {{brief.supplies}} supplies · {{brief.staff_limit}} concurrent staff</p>
-            <p><strong>Conditions</strong> {{brief.weather}} · {{brief.places.join(' · ')}}</p>
+          <nav id="journey-steps" aria-label="Workflow steps">
+            @for(step of links();track step.path){
+              <a [routerLink]="step.route" [queryParams]="step.params" [attr.aria-current]="$index===a.index?'step':null" (click)="collapse(toggle)">
+                <span class="number">{{$index+1}}</span>
+                <span>{{step.label}}<small>{{step.state}}</small></span>
+              </a>
+            }
+          </nav>
+          <div class="moves">
+            @if(links()[a.index-1];as back){
+              <a [routerLink]="back.route" [queryParams]="back.params" [attr.aria-label]="'Previous step · '+back.label" [title]="'Previous · '+back.label">
+                <span class="chevron back" aria-hidden="true"></span><span>Previous</span></a>
+            } @else {<a routerLink="/dt/exercises" aria-label="Previous step · Assigned exercises" title="Assigned exercises">
+              <span class="chevron back" aria-hidden="true"></span><span>Previous</span></a>}
+            @if(canReview()){
+              <button class="go" type="button" (click)="review()" aria-label="Review decision · Go to decision form">
+                <span>Review<span class="suffix"> decision</span></span><span class="chevron forward" aria-hidden="true"></span></button>
+            } @else if(next();as index){
+              @if(links()[index];as nextLink){
+                @let action=index===a.index?'View':'Next';
+                <a class="go" [routerLink]="nextLink.route" [queryParams]="nextLink.params"
+                  [attr.aria-label]="action+' · '+nextLink.label" [title]="nextLink.label">
+                  <span>{{action}}<span class="suffix"> · {{nextLink.label}}</span></span><span class="chevron forward" aria-hidden="true"></span></a>
+              }
+            } @else {<a class="go" [routerLink]="links()[0]!.route" [queryParams]="links()[0]!.params" aria-label="Return to workspace" title="Workspace">
+              <span>Workspace</span><span class="chevron forward" aria-hidden="true"></span></a>}
           </div>
         </div>
-        <details class="instructions">
-          <summary>Step-by-step guide · {{brief.activities.length}} activities · {{brief.events.length}} scripted events</summary>
-          <div class="brief-overview">
-            <ol>
-              @for(step of links().slice(1);track step.path){
-                <li>
-                  <a [routerLink]="step.route" [queryParams]="step.params">{{step.label}}</a><span aria-hidden="true"> · </span>
-                  @switch(step.path){
-                    @case('picture'){
-                      @if(canFeed()){On a fresh exercise, start the feed with pause points on. Stop at the first pause, five exercise minutes after the start.}
-                      Check the first reports against the scripted events and confirm the available teams and vehicles.
-                    }
-                    @case('baselines'){
-                      @if(canCapture()){Keep the feed paused. Save a baseline with the reports and assumptions you used.}
-                      @else{Find the planner’s saved baseline and read its assumptions.}
-                    }
-                    @case('options'){
-                      Check Current plan and Additional staff against the same {{brief.staff_limit}}-person limit.
-                    }
-                    @case('runs'){
-                      @if(canRun()){Run both staffing plans from that baseline.}
-                      @else{Inspect the completed runs from that baseline.}
-                      When both runs finish, open Automatic analysis. Choose a saved sample and select Play in 3D.
-                      Switch plans at the same time to compare delays. The generated uncertainty study allows up to
-                      {{brief.delay_minutes}} minutes of delay.
-                    }
-                    @case('comparisons'){
-                      Compare completion against the {{brief.deadline_minutes}}-minute deadline, then compare effort.
-                    }
-                    @case('decisions'){
-                      An independent decision owner reviews the evidence and records a choice.
-                      Approval leaves the exercise paused.
-                      @if(canFeed()){
-                        @if(links()[1];as picture){
-                          To start the approved attempt, return to
-                          <a [routerLink]="picture.route" [queryParams]="picture.params">Site picture</a>
-                          and resume the feed. At the ten-minute pause, open Prepared updates and check the
-                          synthetic field completions before applying them.
-                        }
-                      } @else {
-                        The planner resumes the feed and checks the field reports before review.
+      }
+    </section>
+  }
+</ng-template>
+
+@if(active();as a){
+  @let x=context();
+  @if(a.index===0 && x?.brief;as brief){
+    <details class="brief" open>
+      <summary>Exercise brief · {{brief.title}}</summary>
+      <div class="brief-overview">
+        <div>
+          <p>{{brief.description}}</p>
+          <p><strong>Objective</strong> {{brief.objective}} · {{brief.deadline_minutes}} minute deadline</p>
+          <p><strong>Instructions</strong> {{brief.instructions}}</p>
+        </div>
+        <div class="resources">
+          <p><strong>Resources</strong> {{brief.teams}} {{brief.teams===1?'team':'teams'}} ·
+            {{brief.vehicles}} {{brief.vehicles===1?'vehicle':'vehicles'}} · {{brief.supplies}} supplies · {{brief.staff_limit}} concurrent staff</p>
+          <p><strong>Conditions</strong> {{brief.weather}} · {{brief.places.join(' · ')}}</p>
+        </div>
+      </div>
+      <details class="instructions">
+        <summary>Step-by-step guide · {{brief.activities.length}} activities · {{brief.events.length}} scripted events</summary>
+        <div class="brief-overview">
+          <ol>
+            @for(step of links().slice(1);track step.path){
+              <li>
+                <a [routerLink]="step.route" [queryParams]="step.params">{{step.label}}</a><span aria-hidden="true"> · </span>
+                @switch(step.path){
+                  @case('picture'){
+                    @if(canFeed()){On a fresh exercise, start the feed with pause points on. Stop at the first pause, five exercise minutes after the start.}
+                    Check the first reports against the scripted events and confirm the available teams and vehicles.
+                  }
+                  @case('baselines'){
+                    @if(canCapture()){Keep the feed paused. Save a baseline with the reports and assumptions you used.}
+                    @else{Find the planner’s saved baseline and read its assumptions.}
+                  }
+                  @case('options'){
+                    Check Current plan and Additional staff against the same {{brief.staff_limit}}-person limit.
+                  }
+                  @case('runs'){
+                    @if(canRun()){Run both staffing plans from that baseline.}
+                    @else{Inspect the completed runs from that baseline.}
+                    When both runs finish, open Automatic analysis. Choose a saved sample and select Play in 3D.
+                    Switch plans at the same time to compare delays. The generated uncertainty study allows up to
+                    {{brief.delay_minutes}} minutes of delay.
+                  }
+                  @case('comparisons'){
+                    Compare completion against the {{brief.deadline_minutes}}-minute deadline, then compare effort.
+                  }
+                  @case('decisions'){
+                    An independent decision owner reviews the evidence and records a choice.
+                    Approval leaves the exercise paused.
+                    @if(canFeed()){
+                      @if(links()[1];as picture){
+                        To start the approved attempt, return to
+                        <a [routerLink]="picture.route" [queryParams]="picture.params">Site picture</a>
+                        and resume the feed. At the ten-minute pause, open Prepared updates and check the
+                        synthetic field completions before applying them.
                       }
-                    }
-                    @case('review'){
-                      Compare the approved projection with the recorded exercise observations. Open the source reports
-                      to explain any difference. A 3D replay cannot confirm completion.
+                    } @else {
+                      The planner resumes the feed and checks the field reports before review.
                     }
                   }
-                </li>
-              }
-            </ol>
-            <div class="resources">
-              <strong>Activities</strong>
-              <ol>@for(activity of brief.activities; track $index){<li>{{activity}}</li>}</ol>
-              <strong>Scripted events</strong>
-              <ul>@for(event of brief.events; track $index){<li>{{event}}</li>}</ul>
-              <p>These are part of the saved brief. Check the exercise feed for recorded progress.</p>
-            </div>
+                  @case('review'){
+                    Compare the approved projection with the recorded exercise observations. Open the source reports
+                    to explain any difference. A 3D replay cannot confirm completion.
+                  }
+                }
+              </li>
+            }
+          </ol>
+          <div class="resources">
+            <strong>Activities</strong>
+            <ol>@for(activity of brief.activities; track $index){<li>{{activity}}</li>}</ol>
+            <strong>Scripted events</strong>
+            <ul>@for(event of brief.events; track $index){<li>{{event}}</li>}</ul>
+            <p>These are part of the saved brief. Check the exercise feed for recorded progress.</p>
           </div>
-        </details>
+        </div>
       </details>
-    } @else if(a.index===0 && x?.brief_unavailable){
-      <p role="status">The saved exercise brief could not be verified. Check the installed exercise content.</p>
-    }
-  </section>
+    </details>
+  } @else if(a.index===0 && x?.brief_unavailable){
+    <p role="status">The saved exercise brief could not be verified. Check the installed exercise content.</p>
+  }
 }

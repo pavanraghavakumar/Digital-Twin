@@ -116,7 +116,17 @@ export class DecisionListPageComponent {
       <a [routerLink]="ws.link('review')" [queryParams]="{generation:ws.scope.generation,decision:d.id}">Review decision</a></header>
       <div class="plan-grid">
         <section class="panel paper"><h2>Rationale</h2><p class="narrative">{{d.rationale}}</p>
-          <h3>Outstanding assumptions</h3>@for(item of d.outstanding_assumptions;track $index){<p>{{item}}</p>}@empty{<p>None recorded</p>}
+          <h3>Outstanding assumptions</h3>
+          @if(d.outstanding_assumptions.length>3){
+            <details class="assumption-list">
+              <summary>{{d.outstanding_assumptions.length}} outstanding assumptions</summary>
+              <ol tabindex="0" aria-label="Outstanding assumptions">
+                @for(item of d.outstanding_assumptions;track $index){<li>{{item}}</li>}
+              </ol>
+            </details>
+          } @else {
+            @for(item of d.outstanding_assumptions;track $index){<p>{{item}}</p>}@empty{<p>None recorded</p>}
+          }
           <h3>Reconsider if</h3><p>{{d.reconsider_condition}}</p>
           @if(d.supersedes_decision_id){<p>{{d.revision_reason}}</p>
             <a [routerLink]="ws.link('decisions',d.supersedes_decision_id)" [queryParams]="ws.query">Previous decision</a>}

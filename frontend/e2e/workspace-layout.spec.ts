@@ -133,6 +133,9 @@ async function inspect(page:Page, name:string) {
     await expect(page.locator('.topbar app-workspace-tools')).toBeVisible();
     await expect(page.locator('.page > header')).toHaveCSS('background-color','rgb(255, 255, 255)');
     await expect(page.locator('aside.side')).toHaveCSS('background-color','rgb(0, 24, 49)');
+    await expect(page.locator('aside.side .skyline')).toHaveCount(0);
+    await expect(page.locator('aside.side .brand img')).toBeVisible();
+    await expect(page.locator('aside.side .navigation-list a app-icon').first()).toBeVisible();
     await expect(page.locator('nav.areas a[href="/account/password"]')).toHaveCount(0);
   }
   for (const [width,height] of viewports) {

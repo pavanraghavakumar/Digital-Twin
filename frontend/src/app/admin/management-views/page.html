@@ -99,26 +99,71 @@
       @if(view==='role-assignments') {
         @for (group of grouped(); track group.code) {
           <section class="role-group">
-            <h3><app-icon name="grant"/>{{roleLabels[group.code] ?? group.code}}
+            @let roleName = roleLabels[group.code] ?? group.code;
+            <h3><app-icon name="grant"/>{{roleName}}
               <span>{{group.members.length}} {{group.members.length===1 ? 'assignment' : 'assignments'}}</span>
             </h3>
-            @for(person of group.members; track person.grant.id) {
+            @for(person of group.accounts; track person.user.id) {
               @let user = person.user;
-              @let grant = person.grant;
-              @let place = scopeName(grant.scope_id,page.scopes);
-              <div class="row">
+              @let active = access()?.holder===person;
+              <ng-template #assignment let-grant>
+                @let place = scopeName(grant.scope_id,page.scopes);
+                <div><strong>{{place}}</strong><small>Granted {{grant.granted_at | date:'dd MMM y, HH:mm':'UTC'}} UTC</small></div>
+                @if(canGrant()) {
+                  <button type="button" class="quiet revoke" [disabled]="snapshot.state()!=='ready'" (click)="open('revoke',user,grant)"
+                    [attr.aria-label]="'Revoke '+group.code+' for '+user.username+' in '+place">Revoke</button>
+                }
+              </ng-template>
+              <div class="row" [class.showing]="active">
                 <div class="identity">
                   <span aria-hidden="true" class="initials">{{initials(user.display_name)}}</span>
                   <div><strong>{{user.display_name}}</strong><small>{{user.username}} · {{user.status==='active' ? 'Active' : 'Disabled'}}</small></div>
                 </div>
-                <div><strong>{{place}}</strong><small>Granted {{grant.granted_at | date:'dd MMM y, HH:mm':'UTC'}} UTC</small></div>
-                @if(canGrant()) {
-                  <div class="actions">
-                    <button type="button" class="quiet" [disabled]="snapshot.state()!=='ready'" (click)="open('revoke',user,grant)"
-                      [attr.aria-label]="'Revoke '+group.code+' for '+user.username+' in '+place">Revoke</button>
+                @if(person.grants.length>1) {
+                  <button #toggle type="button" class="access-toggle" [attr.aria-expanded]="active"
+                    [attr.aria-controls]="active ? 'role-assignments' : null"
+                    (click)="showAccess(person,toggle)" (keydown.escape)="active && closeAccess()">
+                    <app-icon name="layers"/>
+                    {{person.grants.length}} {{person.exercises ? 'exercises' : 'assignments'}}
+                    <span class="sr-only"> for {{user.username}} · {{roleName}}</span>
+                    <app-icon name="up"/>
+                  </button>
+                } @else if(person.grants[0]; as grant) {
+                  <div class="scope">
+                    <ng-container [ngTemplateOutlet]="assignment" [ngTemplateOutletContext]="{$implicit:grant}"/>
                   </div>
                 }
               </div>
+              @if(active) {
+                <section id="role-assignments" [attr.aria-label]="roleName+' assignments for '+user.username"
+                  (keydown.escape)="closeAccess()">
+                  <div class="access-toolbar directory-fields">
+                    <div><strong>{{roleName}} · {{'@'+user.username}}</strong>
+                      <small role="status">{{matches().length}} of {{person.grants.length}} assignments</small>
+                    </div>
+                    <label class="access-lookup">
+                      <app-icon name="search"/>
+                      <input #filter type="search" aria-label="Find assignment by name or code" placeholder="Find by name or code"
+                        autocomplete="off" [value]="assignmentQuery()" (input)="assignmentQuery.set(filter.value)">
+                    </label>
+                    <button type="button" class="icon-button" aria-label="Close assignments" title="Close assignments"
+                      (click)="closeAccess()"><app-icon name="close"/></button>
+                  </div>
+                  @if(matches().length) {
+                    <ul class="assignment-list" aria-label="Assigned scopes" tabindex="0">
+                      @for(grant of matches(); track grant.id) {
+                        <li class="scope">
+                          <ng-container [ngTemplateOutlet]="assignment" [ngTemplateOutletContext]="{$implicit:grant}"/>
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="no-scopes">No matching assignments.
+                      <button type="button" class="quiet" (click)="assignmentQuery.set('');filter.focus()">Clear filter</button>
+                    </p>
+                  }
+                </section>
+              }
             }
           </section>
         } @empty {
@@ -138,7 +183,7 @@
               @if(item.service){<span class="badge">Service account</span>}
               @if(item.ready){<span class="badge good">Ready</span>}
               @if(item.missing){<span class="badge attention">No grants</span>}
-              @if(item.due){<span class="badge attention">Password due</span><small>The user must change their password at sign-in.</small>}
+              @if(item.due){<span class="badge attention">Password due at sign-in</span>}
             </div>
             <div class="actions">
               @if(item.disabled) {

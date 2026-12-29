@@ -60,7 +60,14 @@
         @if (latest(); as item) {
           <div class="warning">
             Current version {{ item.version }} · {{ item.display_name }} ({{ item.username }}) · {{ item.status }}
-            @for (role of item.grants; track role.id) { <div>{{ role.role_code }} · {{ scopeName(role.scope_id,data.scopes) }}</div> }
+            @if (item.grants.length) {
+              <details class="current-grants" [open]="item.grants.length<=3">
+                <summary>{{item.grants.length}} current {{item.grants.length===1?'assignment':'assignments'}}</summary>
+                <ul tabindex="0" aria-label="Current role assignments">
+                  @for (role of item.grants; track role.id) { <li>{{ role.role_code }} · {{ scopeName(role.scope_id,data.scopes) }}</li> }
+                </ul>
+              </details>
+            }
             @if (canReconcile()) {
               <button type="button" class="quiet" (click)="reconcile()">Keep my entry against version {{ item.version }}</button>
             } @else { <p>Access or account status changed. Cancel and refresh the directory.</p> }

@@ -143,7 +143,8 @@ test('six turns, review, restart and reduced motion keep the current result inta
     if(index===0)await expect(scene.locator('.earned')).toHaveText('No points this turn.');
     if(index===1)await expect(scene.locator('.limits')).toContainText('No energy left');
   }
-  await expect(scene.getByRole('status')).toContainText('All six turns are complete');
+  const turns=scene.getByRole('region',{name:'Turn controls'});
+  await expect(turns.getByRole('status')).toContainText('All six turns are complete');
   await expect(scene.locator('.choice')).toHaveCount(0);
   const result=scene.locator('.command h2,.teams,.score');
   const final=await result.allTextContents();

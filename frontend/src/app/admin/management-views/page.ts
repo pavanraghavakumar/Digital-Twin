@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
@@ -12,11 +12,11 @@ import { IconComponent, initials } from '../../shared/icon';
 import { AdminApi, Grant, User } from '../api';
 import { LoadStatusComponent, PagerComponent, Results } from '../results';
 import { RoleAssignmentDialogComponent, UserActionData, roleLabels, scopeName } from '../user-dialog';
-import { assignments, groupByRole, operations, readiness, resolveView, selectOperations, views } from './model';
+import { assignments, groupByRole, operations, readiness, resolveView, type RoleHolder, selectOperations, views } from './model';
 
 @Component({
   selector:'app-management-view',
-  imports:[DatePipe, RouterLink, XtPipe, ExercisePreview, FeedControlComponent, IconComponent,
+  imports:[DatePipe, NgTemplateOutlet, RouterLink, XtPipe, ExercisePreview, FeedControlComponent, IconComponent,
     LoadStatusComponent, PagerComponent],
   templateUrl:'./page.html',
   styleUrls:['../page-heading.css','./page.css'],
@@ -57,6 +57,19 @@ export class ManagementViewComponent {
   readonly scope = linkedSignal(() => {this.page();return '';});
   readonly status = linkedSignal(() => {this.page();return '';});
   readonly grouped = computed(() => groupByRole(this.roster(),this.role(),this.scope()));
+  // Only the current set of visible accounts may hold an open assignment panel.
+  readonly access = linkedSignal<{holder:RoleHolder; trigger:HTMLButtonElement}|null>(() => {
+    this.grouped();
+    return null;
+  });
+  readonly assignmentQuery = linkedSignal(() => {this.access();return '';});
+  readonly matches = computed(() => {
+    const grants=this.access()?.holder.grants ?? [];
+    const term=this.assignmentQuery().trim().toLowerCase();
+    if (!term) return grants;
+    const scopes=this.directory.snapshot.value()?.scopes ?? [];
+    return grants.filter(grant => scopeName(grant.scope_id,scopes).toLowerCase().includes(term));
+  });
   readonly accounts = computed(() => this.checks().rows.filter(r => {
     switch(this.status()) {
       case 'due': return r.due;
@@ -93,6 +106,16 @@ export class ManagementViewComponent {
     this.status.set('');
     this.query.set('');
     if (this.directory.filters()['q']) this.find();
+  }
+
+  showAccess(holder:RoleHolder, trigger:HTMLButtonElement) {
+    this.access.set(this.access()?.holder===holder ? null : {holder,trigger});
+  }
+
+  closeAccess() {
+    const trigger=this.access()?.trigger;
+    this.access.set(null);
+    trigger?.focus();
   }
 
   inspect(key:string) {

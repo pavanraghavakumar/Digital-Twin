@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { MatTooltip } from '@angular/material/tooltip';
 import { IconComponent, initials } from '../shared/icon';
 import { MatDialog } from '@angular/material/dialog';
@@ -25,12 +25,21 @@ function groupGrants(user: User) {
     grants.push(grant);
     roles.set(grant.role_code, grants);
   }
-  return [...roles].map(([code, grants]) => ({code, name:roleLabels[code] ?? code, grants}));
+  return [...roles].map(([code, grants]) => ({
+    code, name:roleLabels[code] ?? code, grants,
+    exercises:grants.every(grant=>grant.scope_id!==null),
+  }));
 }
+
+type AccessList = {
+  userId:string;
+  role:ReturnType<typeof groupGrants>[number];
+  trigger:HTMLButtonElement;
+};
 
 @Component({
   selector: 'app-users',
-  imports: [ReactiveFormsModule, DatePipe, IconComponent, MatTooltip, ProblemPanelComponent, PagerComponent],
+  imports: [ReactiveFormsModule, DatePipe, NgTemplateOutlet, IconComponent, MatTooltip, ProblemPanelComponent, PagerComponent],
   templateUrl: './users.html',
   styleUrls: ['./page-heading.css', './users.css'],
 })
@@ -44,6 +53,7 @@ export class UserAdminPageComponent {
   readonly search = new FormControl('', {nonNullable:true, validators:[Validators.maxLength(120)]});
   readonly form = new FormGroup({search:this.search});
   readonly message = signal('');
+  readonly labels = roleLabels;
   readonly scopeName = scopeName;
   readonly initials = initials;
   readonly segments = segments;
@@ -59,6 +69,40 @@ export class UserAdminPageComponent {
   });
   readonly rows = computed(() => this.records.value()?.items.filter(this.segment().matches)
     .map(user => ({user, roles:groupGrants(user)})) ?? []);
+
+  // Grant buttons must always refer to the currently displayed page and user version.
+  readonly expanded = linkedSignal<AccessList|null>(() => {
+    this.rows();
+    return null;
+  });
+  readonly scopeFilter = signal('');
+  readonly assignments = computed(() => {
+    const role=this.expanded()?.role;
+    if (!role) return [];
+    const scopes=new Map(this.records.value()?.scopes.map(scope=>[scope.id,scope]));
+    return role.grants.map(grant=>{
+      const scope=grant.scope_id ? scopes.get(grant.scope_id) : undefined;
+      const name=scope?.name ?? grant.scope_id ?? 'Global';
+      const code=scope?.code;
+      return {grant,name,code,label:code ? code+' · '+name : name};
+    });
+  });
+  readonly matches = computed(() => {
+    const term=this.scopeFilter().trim().toLowerCase();
+    return this.assignments().filter(item=>item.label.toLowerCase().includes(term));
+  });
+
+  showAccess(userId:string,role:AccessList['role'],trigger:HTMLButtonElement) {
+    this.scopeFilter.set('');
+    this.expanded.set(this.expanded()?.trigger===trigger ? null : {userId,role,trigger});
+  }
+
+  closeAccess() {
+    const trigger=this.expanded()?.trigger;
+    this.expanded.set(null);
+    this.scopeFilter.set('');
+    trigger?.focus();
+  }
 
   filterStatus(key:string) {
     this.segment.set(segments.find(item => item.key===key) ?? segments[0]);

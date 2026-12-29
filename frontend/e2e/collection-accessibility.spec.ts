@@ -161,6 +161,7 @@ test('Card and list layouts keep every assignment, scoped link, filter and guide
       });
       const metrics=await cards.evaluateAll(nodes=>({
         columns:new Set(nodes.map(el=>el.getBoundingClientRect().left)).size,
+        tallest:Math.max(...nodes.map(el=>el.getBoundingClientRect().height)),
         overflow:document.documentElement.scrollWidth-innerWidth,
         clipped:nodes.filter(node=>[node,...node.querySelectorAll('.card-heading,.card-meta,.brief,.attention,.exercise-facts,.actions,a,button')]
           .some(el=>el.clientWidth && el.scrollWidth>el.clientWidth+1)).map(node=>node.getAttribute('data-exercise')),
@@ -175,6 +176,8 @@ test('Card and list layouts keep every assignment, scoped link, filter and guide
       expect(metrics.clipped).toEqual([]);
       expect(metrics.overlaps,`${mode} at ${width} × ${height}`).toEqual([]);
       if(mode==='List'||width<=480)expect(metrics.columns).toBe(1);
+      if(mode==='List' && width===1536)expect(metrics.tallest).toBeLessThan(145);
+      if(mode==='List' && width===390)expect(metrics.tallest).toBeLessThan(275);
       if(mode==='Cards' && width>=1366)expect(metrics.columns).toBeGreaterThanOrEqual(3);
       if(width===1536||width===390)await captureScreen(page,'library-'+mode.toLowerCase());
     }

@@ -176,6 +176,12 @@
 .planning details[open] > summary {border-bottom:1px solid var(--line);margin-bottom:10px;}
 .planning summary::marker {color:var(--selected-line);}
 .planning details:has(> summary:hover) {border-color:var(--selected-line);}
+.planning .assumption-list ol { margin:0; padding-inline:24px 6px; }
+.planning .assumption-list li + li { margin-top:10px; }
+@media screen {
+  .planning .assumption-list ol,.planning .note-list { overflow:auto; max-height:min(26rem,52dvh); scroll-padding-block:12px; }
+  .planning .note-list { padding-inline:4px 10px; }
+}
 .planning .plan-empty {grid-column:1/-1;text-align:center;padding:24px 20px;}
 .planning .plan-empty h2 {justify-content:center;}
 .planning .plan-empty p {color:var(--muted);}

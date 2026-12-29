@@ -37,6 +37,9 @@ export function scopeName(id: string | null, scopes: Scope[]) {
     .hint { background:var(--selected); color:#154b77; }
     .stack > .warning { background:var(--warning-bg); }
     .warning button { margin-top:8px; }
+    .current-grants summary { padding-block:10px; cursor:pointer; font-weight:600; }
+    .current-grants ul { margin:0; padding:0 4px 0 20px; overflow:auto; max-height:min(25dvh,180px); }
+    .current-grants li { padding-block:4px; overflow-wrap:anywhere; }
     .stack > label { font-weight:550; }
   `,
 })

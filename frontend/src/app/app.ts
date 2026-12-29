@@ -12,6 +12,7 @@ import { AuthService } from './core/session';
 import { accountPages, auditPages, managementPages } from './core/pages';
 import { ExerciseMenu } from './core/exercise-menu';
 import { WorkspaceTools } from './core/workspace-tools';
+import { WorkflowHeader } from './core/workflow-header';
 import { DtExerciseService } from './dt/api';
 import { ProblemHandler } from './core/api';
 
@@ -24,6 +25,7 @@ import { ProblemHandler } from './core/api';
 export class AppComponent {
   readonly auth = inject(AuthService);
   readonly menu = inject(ExerciseMenu);
+  readonly workflow = inject(WorkflowHeader);
   private readonly exercises = inject(DtExerciseService);
   private directoryRequest?: Subscription;
   readonly operator = computed(() => this.auth.allowed('dt.exercise.read'));

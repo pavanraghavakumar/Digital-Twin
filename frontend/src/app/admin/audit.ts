@@ -1,5 +1,5 @@
 import { IconComponent } from '../shared/icon';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { DatePipe, JsonPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -58,11 +58,15 @@ export class AuditPageComponent {
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly events = new Results(filters => this.api.audit(filters));
   readonly records = this.events.snapshot;
-  readonly filters = [
-    ['actor_user_id','Actor ID'], ['action','Action'], ['scope_id','Scope ID'], ['operation_id','Operation ID'],
+  readonly primaryFilters = [
+    ['actor_user_id','Actor ID'], ['action','Action'], ['scope_id','Scope ID'],
+  ] as const;
+  readonly extraFilters = [
+    ['operation_id','Operation ID'],
     ['object_type','Object type'], ['object_id','Object ID'], ['exercise_id','Generation ID'],
     ['from_at','From (local time)'], ['to_at','To (local time)'],
   ] as const;
+  readonly showMore = signal(false);
   private field() { return this.fb.control('',Validators.maxLength(180)); }
   readonly search = this.fb.group({
     actor_user_id:this.field(), action:this.field(), scope_id:this.field(), operation_id:this.field(),
@@ -72,15 +76,29 @@ export class AuditPageComponent {
 
   constructor() { this.events.refresh(); }
 
+  extraCount() {
+    return this.extraFilters.filter(([key])=>this.search.controls[key].value.trim()).length;
+  }
+
+  clear() {
+    this.search.reset();
+    this.showMore.set(false);
+    this.find();
+  }
+
   find() {
     this.search.markAllAsTouched();
     const {from_at, to_at} = this.search.getRawValue();
     if (from_at && to_at && Date.parse(from_at) > Date.parse(to_at)) {
       this.search.controls.to_at.setErrors({range:true});
+      this.showMore.set(true);
       return;
     }
     this.search.controls.to_at.updateValueAndValidity();
-    if (this.search.invalid) return;
+    if (this.search.invalid) {
+      if (this.extraFilters.some(([key])=>this.search.controls[key].invalid)) this.showMore.set(true);
+      return;
+    }
     const filters: Filters = {};
     for (const [key, raw] of Object.entries(this.search.getRawValue())) {
       const value = raw.trim();

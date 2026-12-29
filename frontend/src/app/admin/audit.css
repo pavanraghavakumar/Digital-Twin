@@ -2,7 +2,12 @@
 .filter-intro,.events-heading { display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; justify-content:space-between; }
 .filter-intro .muted,.events-heading .muted { font-size:13px; }
 .section-heading app-icon { width:32px; height:32px; border-radius:9px; color:#075d9d; background:#e3f1ff; }
-.filter-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
+.filter-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.filter-grid.extra-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.extra-toggle { font-size:13px; --icon-size:15px; padding-inline:6px; }
+.extra-toggle[aria-expanded=false] app-icon { transform:rotate(180deg); }
+#audit-extra[hidden] { display:none; }
+#audit-extra .muted { margin-top:10px; font-size:13px; }
 .filter-grid label { font-size:13px; font-weight:550; }
 .filter-grid :is(input,select) { min-height:42px; padding:8px 10px; }
 .events-heading { padding:18px 22px 10px; border-top:1px solid var(--line); }
@@ -10,16 +15,22 @@
 .event-count { padding:3px 9px; color:var(--blue); background:var(--selected); border-radius:7px; font-size:14px; }
 .audit strong { font-weight:600; }
 .actor { display:inline-block; background:#edf4fc; color:#145480; font-size:12px; font-weight:600; border-radius:6px; padding:4px 7px; }
-.audit td button { border-color:var(--line); --icon-size:16px; padding-inline:10px; gap:4px; }
+.audit td button { border-color:var(--line); --icon-size:16px; padding-inline:10px; gap:4px; white-space:nowrap; }
+.audit thead th:last-child { width:140px; }
 .secondary.code { user-select:all; }
-@container (max-width:1160px) {
-  .filter-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
-}
-@container (max-width:780px) {
-  .filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+@container (max-width:815px) {
+  .filter-grid,.filter-grid.extra-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .events-heading { padding:16px 16px 8px; }
+  .audit thead th:last-child { width:116px; }
 }
 @container (max-width:500px) {
+  .filter-grid.extra-grid { grid-template-columns:minmax(0,1fr); }
+  .filter-grid { gap:10px; }
+  .filter-grid label,.filter-grid :is(input,select) { min-width:0; }
+  .filter-grid :is(input,select) { padding-inline:6px; font-size:13px; }
+  .actions button { flex:1 0 auto; padding-inline:9px; }
+  .filter-intro { gap:4px; }
+}
+@container (max-width:302px) {
   .filter-grid { grid-template-columns:minmax(0,1fr); }
-  .actions button { flex:1 0 100%; }
 }
