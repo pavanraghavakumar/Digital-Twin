@@ -107,6 +107,9 @@ app-exercise-status-bar { margin-bottom:16px; }
   }
   #exercise-controls:not(.revealed):not(:has([role=alert],.warning)) { display:none; }
 }
+app-availability-totals { display:block; }
+app-availability-totals + app-business-bridge:not(:empty) { margin-block-start:16px; }
+app-business-bridge:not(:empty) + .picture-meta { padding-block-start:14px; }
 .totals { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
 .totals .metric { display:grid; grid-template-columns:auto 1fr; gap:0 13px; padding:12px 18px;
   border:1px solid var(--line); border-radius:13px; align-items:center; box-shadow:var(--panel-shadow);

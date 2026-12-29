@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Accepted, Run, Source } from '../src/app/core/openapi';
-import { button, dialog, field, fits, link, login, prepare } from './planning-driver';
+import { button, dialog, field, fits, link, login, prepare, reset } from './planning-driver';
 import { captureScreen } from './screen-capture';
 
 test.skip(!!process.env['AIMI_BASE_URL'],'Uses only the disposable planning exercise and local journal.');
@@ -26,13 +26,38 @@ test('an explicit live status affects a sealed projection, then offers a separat
   const office=await register('OFFICE','Schedule desk');
   const record=await report(office,'INITIAL','available');
   expect(record).toBeTruthy();
-  await page.goto(url('/information'));
+  const live=page.getByRole('region',{name:'Live availability'});
+  const totals=page.getByRole('group',{name:'Availability totals'});
+  const checkPicture=async(count:number)=>{
+    await page.goto(url('/picture'));
+    await expect(live.locator('header')).toContainText(count+' linked · Live');
+    await expect(totals).toBeVisible();
+    const cards=await totals.boundingBox(),panel=await live.boundingBox();
+    expect(panel!.y-(cards!.y+cards!.height)).toBeGreaterThanOrEqual(12);
+    await fits(page);
+  };
+  await checkPicture(0);
+  await expect(live).toContainText('Link a live status');
+  await link(live,'Review live records').click();
+  await expect(page).toHaveURL(url('/information'));
   await page.locator('.record-row[data-key="STAFF-TEAM"]').click();
   const mapping=page.locator('app-availability-mapping');
   await mapping.getByRole('combobox',{name:'Exercise record'}).selectOption('TF-02');
   await button(mapping,'Map availability').click();
   await expect(mapping).toContainText('Mapped to TF-02');
   await captureScreen(page,'business-mapping',mapping);
+  await checkPicture(1);
+  await expect(live).not.toContainText('Link a live status');
+  await live.locator('summary').press('Enter');
+  await expect(live.locator('article')).toContainText('Live Available');
+  await expect(live.locator('article')).toContainText('Quality 80/100');
+  const observed=live.locator('article time');
+  const timestamp=await observed.getAttribute('datetime');
+  expect(timestamp).toBeTruthy();
+  await expect(observed).toHaveText(new Date(timestamp!).toISOString().replace('T',' ').replace('Z',' UTC'));
+  await captureScreen(page,'picture-live-status',live);
+  await link(live,'Inspect STAFF-TEAM history').click();
+  await expect(mapping).toContainText('Mapped to TF-02');
   await link(mapping,'Continue to baselines').click();
   await button(page,'Capture baseline').click();
   await field(dialog(page),'name').fill('Live input');
@@ -149,4 +174,7 @@ test('an explicit live status affects a sealed projection, then offers a separat
     }
   } finally {await other.close();}
   expect(errors).toEqual([]);
+  // The planning and North Hall accounts share the same disposable exercise.
+  // Leave it at the opening snapshot after all frozen-evidence checks have passed.
+  await reset(page);
 });
