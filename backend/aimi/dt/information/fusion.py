@@ -271,6 +271,40 @@ class _Batch:
                     _observe(projections[row["record_id"]][0], _claim(row))
         return records, projections, indexed, covered
 
+    def _write_winners(self, current, existing, covered):
+        """Maintain only changed field pointers. Every receipt still gets its own history."""
+        j = self.j
+        previous = defaultdict(dict)
+        # A complete, strictly newer refresh replaces every pointer. For all
+        # other updates compare the final projection to the actual index, so
+        # late reports and unchanged fields need no writes or expiry reindexing.
+        for group in batched(existing - covered, 900):
+            marks = ",".join("?" * len(group))
+            for rid, field, report_id, expiry in j.db.execute(
+                f"""SELECT record_id,field,report_id,stale_at FROM info_winner
+                    WHERE generation=? AND record_id IN ({marks})""",
+                (j.g, *group),
+            ):
+                previous[rid][field] = (report_id, expiry)
+
+        winners = []
+        obsolete = []
+        for rid, (_, fields) in current.items():
+            before = previous.get(rid)
+            if not before:
+                winners.extend((j.g, rid, *winner) for winner in fields)
+                continue
+            for field, report_id, expiry in fields:
+                if before.pop(field, None) != (report_id, expiry):
+                    winners.append((j.g, rid, field, report_id, expiry))
+            # Corrections can withdraw fields. A new area can detach a point.
+            obsolete.extend((j.g, rid, field) for field in before)
+        if obsolete:
+            j.db.executemany(
+                "DELETE FROM info_winner WHERE generation=? AND record_id=? AND field=?", obsolete
+            )
+        _insert(j.db, "info_winner", winners, refresh_winners=bool(existing))
+
     def flush(self, source):
         """Preserve each intermediate state. Only the final state needs current indexes."""
         if not self.reports:
@@ -367,8 +401,7 @@ class _Batch:
         plain_updates = []
         expiry_updates = []
         transfers = []
-        winners = []
-        for rid, (state, fields) in current.items():
+        for rid, (state, _) in current.items():
             _, _, _, _, area, status, _, _, _, expiry, conflict, _ = state
             if rid in self.fresh:
                 initial.append(state)
@@ -383,18 +416,12 @@ class _Batch:
                     expiry_updates.append((state[3], *state[6:10], state[11], j.g, rid))
                 else:
                     plain_updates.append((state[3], *state[6:9], state[11], j.g, rid))
-            winners.extend((j.g, rid, *winner) for winner in fields)
         _insert(j.db, "info_record", initial)
         _insert(j.db, "info_alias", self.aliases)
         _insert(j.db, "info_report", self.reports)
         _insert(j.db, "info_claim", self.fields)
         _insert(j.db, "info_state_log", history)
-        for group in batched(ids - self.fresh.keys() - covered, 900):
-            marks = ",".join("?" * len(group))
-            j.db.execute(
-                f"DELETE FROM info_winner WHERE generation=? AND record_id IN ({marks})", (j.g, *group)
-            )
-        _insert(j.db, "info_winner", winners, refresh_winners=bool(covered))
+        self._write_winners(current, indexed.keys(), covered)
         if increments:
             j.db.executemany(
                 """INSERT INTO info_bucket(generation,area,status,has_conflict,minute,n)
@@ -580,6 +607,11 @@ def submit(j, body):
     results = []
     timestamps = {}
     scalar = lru_cache(maxsize=128, typed=True)(encoded)
+
+    @lru_cache(maxsize=128)
+    def encode_claims(items):
+        return encoded(dict(items))
+
     # HTTP writes already serialised this validated batch for the retry ledger.
     # Use exactly those same fields for each native receipt and its evidence.
     payloads = (
@@ -624,7 +656,9 @@ def submit(j, body):
                 )
         report_id = str(uuid7())
         values = payload["values"]
-        claims_json = encoded(values)
+        # Status/area combinations often repeat across a transfer. Coordinates
+        # are always paired and may contain signed zeros that compare equal.
+        claims_json = encoded(values) if "x_m" in values else encode_claims(tuple(values.items()))
         seq = j.advance(rid)
         batch.reports.append(
             (

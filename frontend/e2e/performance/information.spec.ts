@@ -11,6 +11,7 @@ test.use({trace:'off',screenshot:'off',video:'off'});
 
 type Times={delivered?:number;applied?:number;paint?:number;received:number;hidden?:boolean};
 type Sample={trial:number;session:number;ingestion:number;processing:number;persistence:number;
+  admission:number|null;guard:number|null;sessionCommit:number|null;
   delivery:number|null;application:number|null;frames:number|null;visible:number|null;total:number|null;
   events:number;hidden:boolean};
 declare global {
@@ -121,10 +122,18 @@ test('profile actual information intake through visible list and map on five ses
       for(const stage of ['intake','processing','persistence']){
         expect(Number.isFinite(Number(reply.cuts[stage]))).toBe(true);
       }
+      const duration=(key:string)=>{
+        const raw=reply.cuts[key];
+        if(raw==null)return null;
+        const value=Number(raw);
+        expect(Number.isFinite(value)&&value>=0).toBe(true);
+        return value;
+      };
+      const breakdown={admission:duration('admission'),guard:duration('guard'),sessionCommit:duration('session')};
       await Promise.all(pages.map(async(page,session)=>{
         await page.waitForFunction(id=>window.timings[id]?.paint!=null,op,{timeout:7000}).catch(()=>undefined);
         const measured=await page.evaluate(id=>window.timings[id],op);
-        samples.push({trial,session,ingestion:Number(reply.cuts['intake']),processing:Number(reply.cuts['processing']),
+        samples.push({trial,session,...breakdown,ingestion:Number(reply.cuts['intake']),processing:Number(reply.cuts['processing']),
           persistence:Number(reply.cuts['persistence']),delivery:measured?.delivered==null?null:measured.delivered-reply.commit,
           application:measured?.applied==null||measured.delivered==null?null:measured.applied-measured.delivered,
           frames:measured?.paint==null||measured.applied==null?null:measured.paint-measured.applied,
@@ -143,9 +152,10 @@ test('profile actual information intake through visible list and map on five ses
     }));
     completed=true;
   } finally {
-    const stages=['ingestion','processing','persistence','delivery','application','frames','visible','total'] as const;
+    const server=['ingestion','processing','persistence','admission','guard','sessionCommit'] as const;
+    const stages=[...server,'delivery','application','frames','visible','total'] as const;
     const summary=Object.fromEntries(stages.map(k=>[k,stats(samples.filter(s=>s[k]!=null&&
-      (!['ingestion','processing','persistence'].includes(k)||s.session===0)).map(s=>s[k]!))]));
+      (!server.some(stage=>stage===k)||s.session===0)).map(s=>s[k]!))]));
     mkdirSync(directory,{recursive:true});
     const expected=iterations*users.length;
     const withinBudget=samples.filter(s=>s.total!=null && s.total>=0 && s.total<100 && s.events===1 && !s.hidden);
@@ -154,6 +164,7 @@ test('profile actual information intake through visible list and map on five ses
       logicalCpus:cpus().length,memoryBytes:totalmem(),system:[platform(),release()].join(' '),
       roles:['planner','planner','viewer','reviewer','decision owner'],viewport:[1440,900],
       writes:iterations,hidden:samples.filter(s=>s.hidden).length,
+      breakdown:'Admission and guard overlap ingestion and processing. Session commit follows journal commit. Server metrics count each write once.',
       completed,unobserved:expected-samples.length,
       metLatencyTarget:completed && withinBudget.length===expected && samples.length===expected,
       clock:'Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.',

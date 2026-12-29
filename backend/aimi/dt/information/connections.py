@@ -13,6 +13,12 @@ from aimi.core.db import StorageError, connect
 
 LOG = logging.getLogger(__name__)
 
+# Leave half the writer's 4,000-frame automatic checkpoint budget for
+# arrivals between maintenance checks. A frame is one database page.
+INTERACTIVE_CHECKPOINT_FRAMES = 2000
+CHECKPOINT_CHANGES = 16
+QUIET_SECONDS = 0.15
+
 
 def path_for(main_path):
     return Path(main_path).with_suffix(".information.sqlite3")
@@ -93,37 +99,58 @@ class JournalConnections(StoreConnections):
             if changes >= 100:
                 self.bulk = True
                 self.changed.notify()
-            self.work = min(16, self.work + max(1, changes))
-            if self.work < 16 or (self.pending is not None and not self.pending.done()):
+            self.work = min(CHECKPOINT_CHANGES, self.work + max(1, changes))
+            if self.work < CHECKPOINT_CHANGES or (self.pending is not None and not self.pending.done()):
                 return
             try:
                 self.pending = self.executor.submit(self._checkpoint)
-            except (RuntimeError, OSError):
-                LOG.warning("Information checkpoint worker unavailable. SQLite automatic checkpoints remain active.")
+            except RuntimeError, OSError:
+                LOG.warning(
+                    "Information checkpoint worker unavailable. SQLite automatic checkpoints remain active."
+                )
             else:
                 self.work = 0
 
+    def _active_small_writes(self):
+        # Call with the scheduling lock held, including after disk access.
+        return not self.stopping and not self.bulk and self.last_commit + QUIET_SECONDS > time.monotonic()
+
     def _checkpoint(self):
         # Small interactive writes tend to arrive in bursts. Give them 150 ms
-        # to settle, but cap the delay at one second even under continuous
+        # to settle. Check WAL pressure after at most one second of continuous
         # traffic. Bulk uploads, shutdown and SQLite's own fallback do not wait.
         with self.changed:
             deadline = time.monotonic() + 1
             while not self.stopping and not self.bulk:
-                delay = min(self.last_commit + 0.15, deadline) - time.monotonic()
+                delay = min(self.last_commit + QUIET_SECONDS, deadline) - time.monotonic()
                 if delay <= 0:
                     break
                 self.changed.wait(delay)
+            active = self._active_small_writes()
             self.bulk = False
             self.work = 0
         try:
             # Never take the only warm writer handle out of circulation while
             # copying WAL pages. This lease also rechecks the file identity.
             with self.maintenance.borrow() as db:
+                if active:
+                    # Ask SQLite for the live frame count. File size includes
+                    # space retained for reuse after a completed checkpoint.
+                    # A short, hot log can wait for another cycle, avoiding an
+                    # extra database sync while writers are still arriving.
+                    status = db.execute("PRAGMA wal_checkpoint(NOOP)").fetchone()
+                    if status is not None and 0 <= status[1] < INTERACTIVE_CHECKPOINT_FRAMES:
+                        # Opening the maintenance handle can race a bulk upload
+                        # or shutdown. Honour either before deciding to defer.
+                        with self.lock:
+                            if self._active_small_writes():
+                                # Recheck on the next write, even a lone one.
+                                self.work = CHECKPOINT_CHANGES
+                                return status
                 # PASSIVE never waits for a reader to release its snapshot.
                 # Any pages still pinned can be copied during a later pass.
                 return db.execute("PRAGMA wal_checkpoint(PASSIVE)").fetchone()
-        except (OSError, StorageError, sqlite3.Error):
+        except OSError, StorageError, sqlite3.Error:
             LOG.warning("Information checkpoint deferred. SQLite automatic checkpoints remain active.")
             return None
 
