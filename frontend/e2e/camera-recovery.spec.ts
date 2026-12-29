@@ -39,6 +39,23 @@ test('Cloud Field retains the optional return, actor, playback rate and environm
   const pose=page.locator('app-geography .detail').getByText(/Scripted pose/);
   await expect(pose).toBeVisible();
   const frozen=await pose.innerText();
+  const weather=select('Weather');
+  if(await weather.evaluate(el=>getComputedStyle(el).appearance==='base-select')){
+    await weather.press('End');
+    await expect(weather).toHaveValue('Mist');
+    await weather.press('ArrowDown');
+    await expect(weather).toHaveValue('Mist');
+    await weather.press('ArrowUp');
+    await expect(weather).toHaveValue('Light rain');
+    await weather.press('Space');
+    await expect(page.locator('select:open')).toHaveCount(1);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('select:open')).toHaveCount(0);
+    await expect(weather).toHaveValue('Light rain');
+    await expect(time).toHaveValue(cursor);
+    await expect(pose).toHaveText(frozen);
+  }
   for(const day of ['Daylight','Dusk','Night']){
     if(day!=='Daylight')await select('Lighting').press('ArrowDown');
     await select('Weather').press('Home');

@@ -465,6 +465,26 @@ export class Geography {
     if(!daylights.includes(daylight)||!conditions.includes(weather))return;
     this.daylight.set(daylight);this.weather.set(weather);this.redraw=true;
   }
+  // A closed base-select opens on an arrow instead of stepping the scene.
+  // Keep single-key previews here. An open picker owns navigation and Escape.
+  stepEnvironment(event:KeyboardEvent,field:'daylight'|'weather'){
+    const select=event.target;
+    if(!(select instanceof HTMLSelectElement)||event.defaultPrevented||event.isComposing||
+       event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||
+       getComputedStyle(select).appearance!=='base-select'||select.matches(':open'))return;
+    let index=select.selectedIndex;
+    switch(event.key){
+      case 'Home':index=0;break;
+      case 'End':index=select.options.length-1;break;
+      case 'ArrowUp':index--;break;
+      case 'ArrowDown':index++;break;
+      default:return;
+    }
+    event.preventDefault();
+    if(index<0||index>=select.options.length||index===select.selectedIndex)return;
+    if(field==='daylight')this.environment(daylights[index]!,this.weather());
+    else this.environment(this.daylight(),conditions[index]!);
+  }
   returnTrack(){
     const idx=this.index();
     if(!idx||this.mode()!=='scripted'||!idx.scene.return_track)return;

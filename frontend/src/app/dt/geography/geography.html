@@ -204,12 +204,12 @@
         @if(scene();as s){
           <div class="actions weather" role="group" aria-label="Local presentation">
             <label>Lighting
-              <select aria-label="Lighting" [value]="daylight()" (change)="environment($any($event.target).value,weather())">
+              <select aria-label="Lighting" [value]="daylight()" (keydown)="stepEnvironment($event,'daylight')" (change)="environment($any($event.target).value,weather())">
                 @for(day of daylights;track day){<option [value]="day">{{day}}</option>}
               </select>
             </label>
             <label>Weather
-              <select aria-label="Weather" [value]="weather()" (change)="environment(daylight(),$any($event.target).value)">
+              <select aria-label="Weather" [value]="weather()" (keydown)="stepEnvironment($event,'weather')" (change)="environment(daylight(),$any($event.target).value)">
                 @for(condition of conditions;track condition){<option [value]="condition">{{condition}}</option>}
               </select>
             </label>

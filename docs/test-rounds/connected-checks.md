@@ -38,6 +38,14 @@ The [confirmation tests](../../frontend/src/app/shared/feed-reset.spec.ts) repro
 
 The page heading precedes the brief in both expanded and collapsed states. Chrome showed the order at 1440 and 390 pixels. The [scene test](../../frontend/e2e/scene-results.spec.ts) passed with the native picker at 320 pixels and across land, sea and air playback. The closed field shortens long values, the menu wraps full names, and Escape dismisses the selector before closing the replay. System pickers remain available in forced colours and on browsers without native picker styling.
 
+### Browser follow-up
+
+The [82d4f44 regression](https://github.com/pavanraghavakumar/Digital-Twin/actions/runs/52531761166) passed Lean, the three responsive workspace checks and 123 primary browser cases in total. Cloud Field failed. Arrow Down in the closed Weather field opened the enhanced picker and left Clear selected. The lighting and weather fields now preview one step per arrow when closed. Space opens the menu, and Escape cancels a pending choice. Standard system pickers keep their native handling.
+
+On dd72e90 with the fix, [both camera cases](../../frontend/e2e/camera-recovery.spec.ts) passed in headed Chrome 159 and headless Edge 159. The test covers the twelve lighting and weather combinations, boundaries, cancellation, frozen model pose, context loss and restoration at the same time with the optional return and 2× playback. Blue Quay changed the submerged view without altering the timeline or evidence.
+
+Separate tests on b39d995 passed seven Edge cases for automatic analysis, business records and revision, option layout, scene results and the planner, manager and auditor layouts. The Firefox ESR 153.9.0 harness used the equivalent disposable manager, auditor and training planner accounts. Native 125%, 150% and 200% checks passed, including keyboard access at 200% to role administration, audit, planning, Yard playback and 3D Combat. Firefox reported software graphics and browser teardown warnings. These are functional checks on one Windows host. Keep the hardware, independent review and release gates open.
+
 See the [measured stage timings, retained samples and recovery evidence](../measurements/december-29.md) for the separate load and installation checks.
 
 ## Reproduction and boundaries
