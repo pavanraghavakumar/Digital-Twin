@@ -227,10 +227,25 @@ canvas:focus-visible { outline-offset: -4px; }
 .shortcuts button { flex: 1 1 auto; padding-inline: .7rem; }
 .station-links { border-top: 1px solid var(--line); gap: .25rem .9rem; }
 .station-links a { min-height: 44px; font-size: .9rem; }
-.detail { border-top: 3px solid var(--selected-line); }
+.detail .open-history {width:100%;background:var(--navy);color:white;border-color:var(--navy);margin:6px 0 0}
+.detail .open-history:enabled:hover {background:#204662}
+.open-history app-icon {color:#8feeff}
+.open-history app-icon:last-child {margin-inline-start:auto}
+.evidence {scroll-margin-block-start:6rem;outline:none}
+.evidence:focus-visible {outline:2px solid var(--aqua);outline-offset:3px;border-radius:14px}
 .detail h2 { scroll-margin-top: 8rem; font-size: 1.2rem; }
 .detail p:not(.eyebrow),.brief p { margin-block: .65rem; font-size: .93rem; line-height: 1.55; }
 .detail button { margin-block: .3rem; }
+.record-state,.work-report>div,.coordinate {display:flex;align-items:center;gap:5px 8px;flex-wrap:wrap}
+.record-state,.work-report>div {justify-content:space-between}
+.record-state strong {font-size:.78rem;font-weight:600;color:var(--amber);background:var(--warning-bg);padding:2px 8px;border-radius:6px}
+.record-state strong.current {color:#076756;background:#e2f6ef}
+.detail p.record-state,.detail p.coordinate,.work-report {font-size:.86rem;line-height:1.5}
+.work-report {border:1px solid var(--line);border-radius:9px;background:var(--field);padding:10px 12px}
+.work-report>div {margin-bottom:5px}
+.work-report span,.record-times dt {font-size:.77rem;color:var(--muted)}
+.record-times {display:flex;flex-wrap:wrap;justify-content:space-between;gap:7px 12px;margin:12px 0 6px}
+.record-times dd {font-size:.86rem;font-weight:600;margin:3px 0 0}
 .problem { border-color: var(--amber); line-height: 1.7; }
 .problem .actions { margin-top: .65rem; }
 .problem a,.problem>button { margin: .4rem; }

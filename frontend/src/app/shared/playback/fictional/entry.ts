@@ -19,7 +19,12 @@ export interface EntryScope {exercise:string;generation:string;origin:string;ori
   @if(error()){ <p role="alert">The optional chapter is unavailable. Your current view is unchanged.</p> }
   `,
   styles:`.entry{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem;margin:.65rem 0}
-   span{font-size:.87rem;color:var(--amber)}button{min-height:42px}p{color:var(--amber)}`
+   span{font-size:.87rem;color:var(--amber)}button{min-height:42px}p{color:var(--amber)}
+   :host(.map-story) .entry {margin:16px 0 0;padding:12px 16px;gap:10px 16px;
+     background:var(--surface);border:1px solid var(--line);border-radius:12px}
+   :host(.map-story) button {color:var(--blue);background:var(--field);border-color:var(--line)}
+   :host(.map-story) button:hover {background:var(--hover);border-color:var(--control)}
+   :host(.map-story) span {color:var(--muted);font-size:.84rem;flex:1 1 18rem}`
 })
 export class FictionalEntryComponent {
   readonly opened=output<void>();

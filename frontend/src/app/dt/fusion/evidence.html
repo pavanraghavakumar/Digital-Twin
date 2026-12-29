@@ -1,9 +1,47 @@
 @if (details.problem(); as problem) {
   <app-problem-panel [problem]="problem" [stale]="details.state()==='stale'"/>
   <button class="quiet" type="button" (click)="load()">Retry evidence</button>
+  @if(mapView() && !details.value()){
+    <button class="quiet" type="button" (click)="back.emit()">Back to map</button>
+  }
 }
 @if (details.value(); as view) {
   <div class="evidence-stack">
+    @if(mapView()){
+      @let record=view.record;
+      <div class="overview">
+        <header class="identity">
+          <div>
+            <div class="kicker"><app-icon name="history"/>Report history <span>{{record.exercise_ref}}</span></div>
+            <h2>{{record.name}}</h2>
+            <div class="context">
+              <span><app-icon name="location"/>{{record.area_name || 'Unspecified'}} · {{record.record_type|label}}</span>
+              <app-basis-label basis="recorded"/>
+              @if(details.checked();as checked){<span>Verified {{checked|date:'HH:mm:ss'}} local</span>}
+            </div>
+          </div>
+          <button class="return" type="button" (click)="back.emit()"><app-icon name="up"/>Back to map</button>
+        </header>
+        <dl class="readings">
+          <div [class.ok]="record.availability==='known_available'" [class.caution]="record.availability!=='known_available'">
+            <dt><app-icon [name]="record.availability==='known_available'?'checkCircle':'alertCircle'"/>Recorded availability</dt>
+            <dd>{{record.availability | label}}</dd>
+          </div>
+          <div [class.caution]="record.freshness!=='current'">
+            <dt><app-icon name="pulse"/>Freshness</dt>
+            <dd>{{record.freshness|label}} <small>· {{record.age_ms|elapsed}}</small></dd>
+          </div>
+          <div>
+            <dt><app-icon name="clock"/>Observed / received</dt>
+            <dd>{{record.observed_xt|xt}} <small>/</small> {{record.received_xt|xt}}</dd>
+          </div>
+          <div class="decision">
+            <dt><app-icon name="layers"/>For decisions</dt>
+            <dd>{{record.decision_availability|label}}</dd>
+          </div>
+        </dl>
+      </div>
+    }@else{
     <div>
       <span class="eyebrow">{{view.record.exercise_ref}}</span>
       <h2>{{view.record.name}}</h2>
@@ -16,6 +54,7 @@
       <span>Observed {{view.record.observed_xt | xt}} · Age {{view.record.age_ms | elapsed}}</span>
       <div class="muted">For decisions · {{view.record.decision_availability | label}}</div>
     </div>
+    }
     @for (conflict of view.evidence.conflicts;track conflict.id) {
       <app-conflict-panel [conflict]="conflict"/>
     }
@@ -23,52 +62,93 @@
     @for (assumption of view.evidence.assumptions;track assumption.id) {
       <section class="assumption">
         <app-basis-label basis="assumed"/>
-        <h3>{{assumption.field_code | label}} · {{assumption.value | label}}</h3>
+        <h3>{{assumption.field_code | label}} · {{display(assumption.field_code,assumption.value)}}</h3>
         <p>{{assumption.reason}}</p>
         <span class="secondary">{{assumption.adopted_by}} · {{assumption.actor_role_code}} · {{assumption.adopted_xt | xt}} exercise time</span>
         <span class="secondary">{{assumption.adopted_at | date:'medium'}} local · {{latest(view.evidence.assumptions,assumption.field_code)?.id === assumption.id ? 'Active' : 'Superseded'}}</span>
       </section>
     }
+    @if(mapView()){
+      <div class="field-heading">
+        <h3>Field evidence <span>{{view.record.fields.length}}</span></h3>
+        <span>Report times follow the exercise clock</span>
+      </div>
+    }
+    <div class="field-grid">
     @for (field of view.record.fields;track field.field_code) {
-      <section class="field">
-        <h3>{{field.field_code | label}} · {{field.value | label}} {{field.unit}}</h3>
-        <span class="secondary">{{field.freshness | label}} · {{field.age_ms | elapsed}}</span>
-        @for (row of view.evidence.items;track row.report_id + row.field_code) {
-          @if (row.field_code===field.field_code) {
-            <div class="source-row">
-              <div><strong>{{row.source}}</strong> · {{row.value | label}} {{row.unit}}</div>
-              <span>Observed {{row.observed_xt | xt}} · Received {{row.received_xt | xt}}</span>
-              <div class="actions">
-                <span [class.status]="row.winner">{{row.winner ? 'Displayed' : 'Historical only'}}</span>
-                <button type="button" class="quiet" (click)="report(row.report_id)">Original {{row.external_ref}}</button>
-              </div>
+      <section class="field" [attr.aria-label]="field.field_code | label">
+        <ng-template #draft>
+          @if (api.allows('dt.assumption.record') && field.allowed_values?.length) {
+            <button type="button" [class.draft]="mapView()" [class.primary]="!mapView()" [disabled]="!canDraft()" (click)="assume(field)">
+              @if(mapView()){<app-icon name="edit"/>}
+              {{latest(view.evidence.assumptions,field.field_code) ? 'Revise' : 'Record'}} {{field.field_code | label}} assumption
+            </button>
+          }
+        </ng-template>
+        <div class="field-head">
+          <div>
+            <h3>
+              @if(mapView()){
+                <app-icon [name]="field.field_code==='availability'?'pulse':field.field_code==='area'?'layers':
+                  field.field_code==='location'?'location':'book'"/>
+              }
+              {{field.field_code | label}}
+              @if(!mapView()){ · {{display(field.field_code,field.value,field.unit)}}}
+            </h3>
+          </div>
+          <span class="secondary freshness" [class.caution]="field.freshness!=='current'">
+            {{field.freshness | label}} · {{field.age_ms | elapsed}}
+          </span>
+        </div>
+        @if(mapView()){
+          <div class="value-line">
+            <strong>{{display(field.field_code,field.value,field.unit)}}</strong>
+            <ng-container [ngTemplateOutlet]="draft"/>
+          </div>
+        }
+        @for (row of fieldSources().get(field.field_code)??[];track row.report_id) {
+          <div class="source-row">
+            <div class="source-detail">
+              <strong>{{row.source}}</strong>
+              @if(!mapView() || !row.winner || row.value!==field.value){ · {{display(row.field_code,row.value,row.unit)}}}
+              <span class="source-state" [class.status]="row.winner">{{row.winner ? 'Displayed' : 'Historical only'}}</span>
+              @if(row.withdrawn_by){<span class="caution">Withdrawn</span>}
             </div>
+            <span class="stamps">Observed {{row.observed_xt | xt}} · Received {{row.received_xt | xt}}</span>
+            <button type="button" class="quiet original" (click)="report(row.report_id)">
+              @if(mapView()){<app-icon name="book"/>}Original {{row.external_ref}}
+            </button>
+          </div>
+        } @empty {
+          @if(mapView()){
+            <p class="muted">{{page().sources || view.evidence.next_cursor ? 'No source for this field on this page.' : 'No source reported.'}}</p>
           }
         }
-        @if (api.allows('dt.assumption.record') && field.allowed_values?.length) {
-          <button type="button" class="primary" [disabled]="!canDraft()" (click)="assume(field)">
-            {{latest(view.evidence.assumptions,field.field_code) ? 'Revise' : 'Record'}} {{field.field_code | label}} assumption
-          </button>
-        }
+        @if(!mapView()){<ng-container [ngTemplateOutlet]="draft"/>}
       </section>
     } @empty { <p class="muted">No observations have been received.</p> }
+    </div>
+    @if(page().sources || view.evidence.next_cursor){
     <div class="actions">
       @if (page().sources) {<button type="button" class="quiet" (click)="sources()">First sources</button>}
       @if (view.evidence.next_cursor;as cursor) {<button type="button" class="quiet" (click)="sources(cursor)">More sources</button>}
     </div>
+    }
     <details class="history">
-      <summary>Field history · {{view.history.total}}</summary>
+      <summary>@if(mapView()){<app-icon name="history"/>}Field history · {{view.history.total}}</summary>
       @for (row of view.history.items;track row.id) {
         <div class="source-row">
           <strong>{{row.field_code | label}} · {{row.applied_to_current ? 'Applied' : 'Historical only'}}</strong>
-          <span>{{row.old_value | label}} → {{row.new_value | label}}</span>
-          @if(row.position_action){
-            <span>{{row.source}} · Position {{row.position_action}}
-              @if(row.previous_point_m){ · Previous {{row.previous_point_m.join(', ')}} m}
-              @if(row.replacement_point_m){ · Replacement {{row.replacement_point_m.join(', ')}} m}
-            </span>
-          }
-          <span>Observed {{row.observed_xt | xt}} · Received {{row.received_xt | xt}}</span>
+          <div class="change">
+            <span>{{display(row.field_code,row.old_value)}} → {{display(row.field_code,row.new_value)}}</span>
+            @if(row.position_action){
+              <span class="secondary">{{row.source}} · Position {{row.position_action}}
+                @if(row.previous_point_m){ · Previous {{row.previous_point_m.join(', ')}} m}
+                @if(row.replacement_point_m){ · Replacement {{row.replacement_point_m.join(', ')}} m}
+              </span>
+            }
+          </div>
+          <span class="stamps">Observed {{row.observed_xt | xt}} · Received {{row.received_xt | xt}}</span>
           <button type="button" class="quiet" (click)="report(row.cause_report_id)">Open source report</button>
         </div>
       } @empty { <p class="muted">No history for this record.</p> }

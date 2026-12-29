@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { AxeBuilder } from '@axe-core/playwright';
 import { openAssignedExercises, exerciseLink } from './landing';
 import { captureScreen } from './screen-capture';
 
@@ -23,6 +24,40 @@ async function seek(page:Page,time:number) {
     input.dispatchEvent(new Event('input',{bubbles:true}));
   },time);
 }
+
+test('map report history keeps sources, selection and keyboard focus together for a viewer',async({page})=>{
+  test.setTimeout(120_000);
+  const writes:string[]=[];
+  await yard(page);
+  page.on('request',r=>{if(r.method()!=='GET' && r.url().includes('/dt/exercises/'))writes.push(r.url());});
+  const trigger=button(page,'Open report history');
+  const report=page.getByRole('region',{name:'Report history',exact:true});
+  const title=report.getByRole('heading',{name:'Portable generator 01'});
+  await trigger.press('Enter');
+  await expect(report).toBeFocused();
+  await expect(title).toBeInViewport({ratio:1});
+  await expect(report.locator('.readings')).toContainText('For decisions');
+  await expect(report.getByRole('button',{name:/assumption/i})).toHaveCount(0);
+  const original=report.getByRole('button',{name:/Original GY-GEN-01-/}).first();
+  await original.press('Enter');
+  const dialog=page.getByRole('dialog',{name:'Original report'});
+  await expect(dialog).toContainText('GY-GEN-01-');
+  await dialog.getByRole('button',{name:'Close',exact:true}).click();
+  await expect(original).toBeFocused();
+  await report.locator('.history summary').press('Enter');
+  await expect(report.getByRole('button',{name:'Open source report'}).first()).toBeVisible();
+  const audit=await new AxeBuilder({page}).include('#map-evidence')
+    .withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+  expect(audit.violations).toEqual([]);
+  await page.setViewportSize({width:360,height:740});
+  await expect.poll(()=>report.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  await report.getByRole('button',{name:'Back to map'}).press('Enter');
+  await expect(report).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toBeInViewport();
+  await expect(page.locator('#geo-selection')).toContainText('Portable generator 01');
+  expect(writes).toEqual([]);
+});
 
 test('Glass Yard uses checked local resources, linked evidence and a read-only deterministic tour',async({page})=>{
   const outside:string[]=[],changes:string[]=[];

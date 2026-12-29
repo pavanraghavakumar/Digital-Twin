@@ -353,7 +353,7 @@
                 <figcaption>Satellite illustration · synthetic annotation received {{history()[0]!.received_xt|xt:true}} EX. Cosmetic only.</figcaption>
               </figure>
               @if(mode()==='live'){
-                <button type="button" (click)="showEvidence()">Original imagery annotation</button>
+                <button #imagery type="button" (click)="showEvidence(imagery)">Original imagery annotation</button>
               }
             }@else{<p>Illustrative survey · open Live after receipt to inspect the dated annotation.</p>}
           }
@@ -378,19 +378,31 @@
           }
           @if(row.record;as r) {
             @if(mode()==='live'){
-              <p>Recorded · {{r.availability|label}} · {{r.freshness|label}}</p>
+              <p class="record-state"><span>Recorded · {{r.availability|label}}</span>
+                <strong [class.current]="r.freshness==='current'">{{r.freshness|label}}</strong>
+              </p>
               @if(!scene()){
                 @if(coordinate(row,0)!==null && coordinate(row,1)!==null){
-                  <p>Local position · E {{coordinate(row,0)|number:'1.0-2'}} m · N {{coordinate(row,1)|number:'1.0-2'}} m</p>
+                  <p class="coordinate"><app-icon name="bounds"/>Local position · E {{coordinate(row,0)|number:'1.0-2'}} m · N {{coordinate(row,1)|number:'1.0-2'}} m</p>
                 }@else{<p>No reported position. The map cannot locate this record.</p>}
               }
               @for (field of r.fields; track field.field_code) {
                 @if (field.field_code==='status_note' && field.report_id) {
-                  <p>Work report · {{field.value}} · {{field.freshness|label}} · {{field.observed_xt|xt:true}}</p>
+                  <div class="work-report">
+                    <div><strong>Work report</strong><span>{{field.freshness|label}} · {{field.observed_xt|xt:true}}</span></div>
+                    {{field.value}}
+                  </div>
                 }
               }
-              <p>Observed {{r.observed_xt|xt:true}} · received {{r.received_xt|xt:true}} · age {{r.age_ms===null?'unknown':((r.age_ms/60000|number:'1.0-1')+' min')}}</p>
-              <button #opener type="button" (click)="showEvidence()" [attr.aria-expanded]="evidence()">{{evidence()?'Close evidence':'Open report history'}}</button>
+              <dl class="record-times">
+                <div><dt>Observed</dt><dd>{{r.observed_xt|xt:true}}</dd></div>
+                <div><dt>Received</dt><dd>{{r.received_xt|xt:true}}</dd></div>
+                <div><dt>Age</dt><dd>{{r.age_ms===null?'Unknown':((r.age_ms/60000|number:'1.0-1')+' min')}}</dd></div>
+              </dl>
+              <button #opener type="button" class="open-history" (click)="showEvidence(opener)" [attr.aria-expanded]="evidence()"
+                [attr.aria-controls]="evidence()?'map-evidence':null">
+                <app-icon name="history"/>{{evidence()?'Close evidence':'Open report history'}}<app-icon [name]="evidence()?'close':'right'"/>
+              </button>
             }
             @if(history().length && mode()!=='scripted'){
               <details><summary>Position receipts ({{history().length}})</summary>
@@ -414,10 +426,12 @@
       }
     </aside>
   </div>
-  <app-fictional-entry (opened)="pause()"/>
   @if(evidence() && mode()==='live' && selected()?.record;as record){
-    <section class="evidence"><app-evidence-panel [recordId]="record.id"/></section>
+    <section #evidenceRegion id="map-evidence" class="evidence" tabindex="-1" aria-label="Report history">
+      <app-evidence-panel [recordId]="record.id" [mapView]="true" (back)="showEvidence()"/>
+    </section>
   }
+  <app-fictional-entry class="map-story" (opened)="pause()"/>
 </section>
 
 <app-synthetic-layers [areaId]="selectedArea()" [instant]="instant()" [historical]="mode()!=='live'"/>

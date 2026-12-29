@@ -1,29 +1,54 @@
-import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { tap } from 'rxjs';
 import { ProblemHandler, Snapshot } from '../../core/api';
 import { DtStreamService } from '../../core/stream';
 import { BasisLabelComponent, ElapsedPipe, ProblemPanelComponent } from '../../shared/primitives';
+import { IconComponent } from '../../shared/icon';
 import { LabelPipe, ScopedApi, XtPipe } from '../api';
 import { AssumptionDialogComponent, AssumptionReview, ConflictPanelComponent } from './assumption';
-import { DtFusionService, Evidence, Field, latest } from './service';
+import { DtFusionService, Evidence, EvidenceItem, Field, latest } from './service';
 import { OriginalReportDialogComponent } from './report';
+
+const labels=new LabelPipe();
+// Location values are references to named sites. Only their coordinates have a length unit.
+export function evidenceValue(field:string,value:string|null,unit?:string|null){
+  if(value===null || value==='')return 'Unknown';
+  if(field==='availability')return labels.transform(value);
+  if(field==='location' || !unit || unit==='code' || unit==='text')return value;
+  return value+' '+unit;
+}
 
 @Component({
   selector:'app-evidence-panel',
-  imports:[DatePipe, LabelPipe, XtPipe, ElapsedPipe, BasisLabelComponent, ProblemPanelComponent, ConflictPanelComponent],
+  imports:[DatePipe, NgTemplateOutlet, LabelPipe, XtPipe, ElapsedPipe, BasisLabelComponent, ProblemPanelComponent,
+    ConflictPanelComponent,IconComponent],
   templateUrl:'./evidence.html',
+  styleUrl:'./evidence.css',
+  host:{'[class.map-report]':'mapView()'},
 })
 export class EvidencePanelComponent {
   readonly recordId=input.required<string>();
+  readonly mapView=input(false);
+  readonly back=output<void>();
+  readonly display=evidenceValue;
   readonly api=inject(ScopedApi);
   private readonly service=inject(DtFusionService);
   private readonly stream=inject(DtStreamService);
   private readonly dialogs=inject(MatDialog);
   private readonly destroy=inject(DestroyRef);
   readonly details=new Snapshot<Evidence>(inject(ProblemHandler));
+  readonly fieldSources=computed(()=>{
+    const byField=new Map<string,EvidenceItem[]>();
+    for(const item of this.details.value()?.evidence.items??[]){
+      const group=byField.get(item.field_code);
+      if(group)group.push(item);
+      else byField.set(item.field_code,[item]);
+    }
+    return byField;
+  });
   readonly ready=computed(()=>this.details.state()==='ready' && this.details.value()?.record.id===this.recordId());
   // A live refresh can begin between pointer down and click. Keep the editor available
   // for this record, while the dialog still requires ready() and reviewed evidence to save.

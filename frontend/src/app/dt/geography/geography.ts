@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, forkJoin } from 'rxjs';
@@ -48,6 +48,8 @@ export class Geography {
   readonly surfaces=signal([0]);
   readonly canvas=viewChild.required<ElementRef<HTMLCanvasElement>>('viewport');
   readonly opener=viewChild<ElementRef<HTMLButtonElement>>('opener');
+  private readonly evidenceRegion=viewChild<ElementRef<HTMLElement>>('evidenceRegion');
+  private evidenceTrigger?:HTMLButtonElement;
   readonly title=viewChild<ElementRef<HTMLElement>>('detailTitle');
   readonly motion=signal(matchMedia('(prefers-reduced-motion: reduce)').matches);
   readonly exercises=signal<Exercise[]>([]);
@@ -201,6 +203,13 @@ export class Geography {
   private fresh=new Map<string,boolean>();
   private work=new Map<string,string>();
   constructor(){
+    // Move focus on opening only. Live refreshes and pagination must leave the reader in place.
+    afterRenderEffect(()=>{
+      const region=this.evidenceRegion()?.nativeElement;
+      if(!region)return;
+      region.focus({preventScroll:true});
+      region.scrollIntoView({block:'start',behavior:'instant'});
+    });
     effect(clear=>{
       const snapshot=this.snapshot();
       this.verifiedReceipt.set(null);
@@ -520,7 +529,18 @@ export class Geography {
   quality(level:Preset){
     if(this.viewport?.preset(level)){this.preset.set(level);this.redraw=true;}
   }
-  showEvidence(){this.evidence.update(v=>!v);if(!this.evidence())this.opener()?.nativeElement.focus();}
+  showEvidence(trigger?:HTMLButtonElement){
+    if(!this.evidence()){
+      this.evidenceTrigger=trigger;
+      this.evidence.set(true);
+      return;
+    }
+    this.evidence.set(false);
+    const origin=this.evidenceTrigger?.isConnected ? this.evidenceTrigger : this.opener()?.nativeElement;
+    this.evidenceTrigger=undefined;
+    origin?.focus({preventScroll:true});
+    origin?.scrollIntoView({block:'center',behavior:'instant'});
+  }
   brief(){
     const epoch=this.epoch,actor=this.selection();
     this.briefing?.unsubscribe();
