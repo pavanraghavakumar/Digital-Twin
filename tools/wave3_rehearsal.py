@@ -69,15 +69,39 @@ def observe(url, cookies, xid, generation, after):
     raise RuntimeError("No feed confirmation observed.")
 
 
+def paused_fixtures(db, fixtures, active):
+    """Keep the exact generation, clock and receipt cursor of each unrelated exercise."""
+    expected = {item["generation"]: item["code"] for item in fixtures}
+    participants = {item["generation"] for item in active}
+    assert len(expected) == len(fixtures) and len(participants) == 2 and not participants.intersection(expected)
+    rows = db.execute(
+        """SELECT f.exercise_id,f.scenario_code,f.state,f.batch_no,e.clock_xt,e.committed_seq
+           FROM core_feed f JOIN dt_exercise e ON e.id=f.exercise_id"""
+    ).fetchall()
+    assert {r[0] for r in rows} == expected.keys() | participants
+    untouched = {}
+    for generation, code, state, batch, clock, cursor in rows:
+        if generation in participants:
+            continue
+        assert expected[generation] == code and state == "paused" and batch == 0, (code, state, batch)
+        untouched[generation] = (clock, cursor)
+    return untouched
+
+
 def run(home, seconds, speed):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
     path = home / "aimi.sqlite"
-    north, _ = seed_examples(path)
+    # Startup extends previously provisioned demos with the collection. Seed the
+    # complete catalogue up front so the controls are explicit and reproducible.
+    fixtures = seed_examples(path, include_lantern=True, include_training=True, include_collection=True)
+    north = fixtures[0]
+    assert len(fixtures) == 15 and north["code"] == "EX-NORTH-01"
     active = [continuous(path, home, "CONT-" + label, speed, seconds // 3 + 10) for label in ("A", "B")]
     seed(home)
     with closing(connect(path)) as db:
+        controls = paused_fixtures(db, fixtures, active)
         db.execute("UPDATE core_user SET must_change_password=0 WHERE username='demo-planner'")
     password = json.loads((home / "credentials.json").read_bytes())["demo-planner"]
     url = start(home, DEFAULT_WEB, port, 150) + "/api/v1/"
@@ -113,7 +137,7 @@ def run(home, seconds, speed):
         begin = time.monotonic()
         start_at = utc_ms()
         end = start_at + seconds * 1000
-        print(f"Running {seconds}s trial at {speed}x. Two active assignments, two paused.", flush=True)
+        print(f"Running {seconds}s trial at {speed}x. Two active, {len(controls)} paused.", flush=True)
         while (remaining := seconds - (time.monotonic() - begin)) > 0:
             time.sleep(min(remaining, 10))
             assert (
@@ -183,13 +207,9 @@ def run(home, seconds, speed):
                         "gaps": 0,
                     }
                 )
-            assert (
-                db.execute(
-                    """SELECT count(*) FROM core_feed WHERE state='paused' AND batch_no=0"""
-                ).fetchone()[0]
-                == 2
-            )
-            result["untouched_exercises"] = 2
+            assert paused_fixtures(db, fixtures, active) == controls
+            result["untouched_exercises"] = len(controls)
+            result["paused_codes"] = sorted(item["code"] for item in fixtures)
             return result
 
 

@@ -71,7 +71,12 @@ export async function seek(player:Locator,t:number){
   await expect(control).toHaveValue(String(t));
 }
 export async function step(player:Locator,story:Branch){
-  await btn(player,'Story '+story).press('Enter');
+  // A paused access check disables the entire fieldset. Keyboard presses do
+  // not wait for an enabled target. Verify the switch before using its clock.
+  const choice=btn(player,'Story '+story);
+  await expect(choice).toBeEnabled();
+  await choice.press('Enter');
+  await expect(choice).toHaveAttribute('aria-pressed','true');
   const next=btn(player,'Next event');
   const time=player.getByRole('slider');
   await expect(time).toHaveValue('0');

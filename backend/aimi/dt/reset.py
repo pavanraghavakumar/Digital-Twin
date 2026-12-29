@@ -10,7 +10,7 @@ from uuid import NAMESPACE_URL, uuid5
 from fastapi import APIRouter, Request
 from pydantic import Field
 
-from aimi.core.archives.files import ArchiveError
+from aimi.core.archives.files import ArchiveError, InsufficientStorage
 from aimi.core.archives.service import ArchiveStore, active, journal
 from aimi.core.db import audit, connect, immediate
 from aimi.core.http import Problem, Strict, Synthetic, principal
@@ -231,6 +231,10 @@ def reset(request, xid, body):
 def guarded(request, xid, body):
     try:
         return reset(request, xid, body)
+    except InsufficientStorage as exc:
+        raise Problem(
+            exc.status, exc.code, str(exc), errors=[{"field": "Storage", "message": str(exc)}]
+        ) from None
     except ArchiveError as exc:
         raise Problem(
             exc.status, exc.code, "Could not verify the rollback archive. Check storage and retry."

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import tempfile
 import time
 from collections.abc import Callable
@@ -16,12 +17,13 @@ from sqlalchemy.pool import NullPool
 from aimi import __version__
 from aimi.core.db import REVISION, audit, connect, immediate
 from aimi.core.db.connection import PREVIOUS, StorageError, _verify_schema
-from aimi.core.recovery import release_retention, verified_rollback
+from aimi.core.recovery import collect_retired, release_retention, verified_rollback
 from aimi.core.recovery.generations import replay
 
 from .files import (
     ArchiveError,
     BlobStore,
+    InsufficientStorage,
     check_space,
     digest,
     fingerprint,
@@ -29,8 +31,8 @@ from .files import (
     inventory,
     local_file,
     online_backup,
-    package_files,
     readonly,
+    storage_full,
 )
 
 DB_KEY = "snapshot.sqlite3"
@@ -365,9 +367,8 @@ class ArchiveStore:
 
             return immediate(db, mark)
 
-    def snapshot(self, db, scope, generations, operation):
-        """Hold only a durable scope guard across the online backup and streamed I/O."""
-        archive = str(uuid4())
+    def snapshot_space(self, db, generations, *, restore_bytes=0):
+        """Budget for the capture peak and for the safety copy retained through restore."""
         _, pinned = inventory(db, generations)
         package_bytes = 0
         for key in pinned:
@@ -375,8 +376,24 @@ class ArchiveStore:
             if not source.is_file():
                 raise ArchiveError(f"Original content missing for {key}.", 503, "ARCHIVE_UNAVAILABLE")
             package_bytes += source.stat().st_size
-        pages = db.execute("PRAGMA page_count").fetchone()[0] * db.execute("PRAGMA page_size").fetchone()[0]
-        check_space(self.blobs.root, 3 * pages + 2 * package_bytes)
+        db_bytes = (
+            db.execute("PRAGMA page_count").fetchone()[0] * db.execute("PRAGMA page_size").fetchone()[0]
+        )
+        return max(3 * db_bytes + 2 * package_bytes, db_bytes + package_bytes + restore_bytes)
+
+    def snapshot(self, db, scope, generations, operation):
+        """Hold only a durable scope guard across the online backup and streamed I/O."""
+        required = self.snapshot_space(db, generations)
+        check_space(self.blobs.root, required)
+        try:
+            return self._capture(db, scope, generations, operation)
+        except (OSError, sqlite3.Error) as exc:
+            if storage_full(exc):
+                raise InsufficientStorage(required) from exc
+            raise
+
+    def _capture(self, db, scope, generations, operation):
+        archive = str(uuid4())
         self.checkpoint("capturing")
         with tempfile.TemporaryDirectory(dir=self.blobs.root) as stage:
             path = Path(stage) / DB_KEY
@@ -446,25 +463,9 @@ class ArchiveStore:
         retired = immediate(db, finalize)
         if not retired:
             return
-        # Reclaim only retired digests, excluding every retained archive and every
-        # installed package (including those reachable only by historical runs).
+        # Use the same protected sweep at startup and after a successful rotation.
         try:
-            keep = set()
-            for pkg in db.execute("SELECT * FROM dt_package"):
-                keep.update(package_files(db, pkg).values())
-            unused = db.execute(
-                """SELECT content_digest FROM core_archive_content
-                WHERE archive_id IN (SELECT value FROM json_each(?))
-                EXCEPT SELECT c.content_digest FROM core_archive_content c
-                JOIN core_archive a ON a.id=c.archive_id WHERE a.retired_at IS NULL""",
-                (json.dumps(retired),),
-            )
-            for (sha,) in unused:
-                if sha not in keep:
-                    self.blobs.blob(sha).unlink(missing_ok=True)
-        except OSError, ArchiveError:
-            # Keep the verified content on uncertain reclamation.
-            pass
+            collect_retired(db, self.path)
         finally:
             immediate(db, lambda conn: journal(conn, operation, "complete", result))
 

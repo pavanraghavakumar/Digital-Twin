@@ -78,6 +78,10 @@ def poll(request, xid, generation, after, deadline=None):
                 or after > current
                 or (
                     after
+                    # A fresh status snapshot can legitimately point to an idle
+                    # exercise's older head. Nothing needs replay at the exact
+                    # current sequence. Expired predecessors still require resync.
+                    and after < current
                     and not db.execute(
                         "SELECT 1 FROM core_change_event WHERE exercise_id=? AND seq=? AND occurred_at>?",
                         (g, after, now - RETENTION),

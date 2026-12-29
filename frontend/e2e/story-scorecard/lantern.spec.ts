@@ -124,3 +124,40 @@ test('A conflicting deadline is withheld and a revoked session immediately remov
   await expect(player).toHaveCount(0);
   await expect(page.locator('app-story-scorecard')).toHaveCount(0);verify();
 });
+
+for(const field of ['scripted_verdict','scripted_damage'] as const) {
+  test('Comparing rejects '+field+' from a different script even when run IDs and points match',async({page})=>{
+    await disableGraphics(page);
+    const verify=await start(page,'Review');
+    const player=await launch(page);
+    await step(player,'A');await step(player,'B');
+    await page.route('**/lantern-basin/endings?*',async route=>{
+      const response=await route.fetch(),pair=await response.json();
+      expect(pair.left[field]).not.toEqual(pair.right[field]);
+      pair.left[field]=pair.right[field];
+      await route.fulfill({response,json:pair});
+    },{times:1});
+    await btn(player,'Compare endings').press('Enter');
+    await expect(player.getByRole('alert')).toContainText('could not be verified');
+    await expect(player.locator('app-story-scorecard,.paired,.deadline')).toHaveCount(0);
+    await exit(page,'Skip');verify();
+  });
+}
+
+test('A failed asset integrity check clears a previously displayed score and both viewing records',async({page})=>{
+  await disableGraphics(page);
+  const verify=await start(page,'Geography');
+  const player=await launch(page);
+  await step(player,'A');await step(player,'B');
+  await btn(player,'Compare endings').press('Enter');
+  await expect(player.locator('app-story-scorecard')).toContainText('Story A · 2/2 · Met');
+  await page.route('**/lantern-basin/stories',route=>route.fulfill({
+    status:503,json:{code:'ASSET_UNAVAILABLE',message:'The pinned asset is unavailable.'}
+  }),{times:1});
+  await expect(player.getByRole('alert')).toContainText('could not be verified');
+  await expect(player.locator('app-story-scorecard,.paired,.deadline')).toHaveCount(0);
+  await btn(player,'Retry').press('Enter');
+  for(const key of ['A','B'])await expect(btn(player,'Story '+key)).toContainText('0 / 45 s');
+  await expect(btn(player,'Compare endings')).toBeDisabled();
+  await exit(page,'Skip');verify();
+});

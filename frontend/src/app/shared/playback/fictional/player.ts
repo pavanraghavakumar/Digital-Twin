@@ -99,7 +99,11 @@ export class FictionalPlayerComponent {
         r.changed_a!==pair.runs.changed_a)this.fail();
       else this.disconnected.set(false);
     },error:(e:unknown)=>{
-      if(e instanceof HttpErrorResponse&&e.status>0&&e.status<500){this.fail();return;}
+      // A missing or corrupt pinned file also returns 503. Its score must
+      // disappear, while a transient transport outage can keep a paused frame.
+      if(e instanceof HttpErrorResponse&&(e.error?.code==='ASSET_UNAVAILABLE'||(e.status>0&&e.status<500))){
+        this.fail();return;
+      }
       this.pause();this.disconnected.set(true);
     }});
   }
@@ -191,9 +195,13 @@ export class FictionalPlayerComponent {
       params:{left:pair.A.saved.run_id,right:pair.B.saved.run_id}}).pipe(timeout(10000)).subscribe({next:value=>{
       if(!formatScore(value,this.progress())||!sameOpening(value,pair.runs)||
         [value.left,value.right].some(s=>{
-          const saved=pair[s.story].saved;
+          // The result digest covers the schedule. Separately bind all displayed
+          // story text to the local script that verifyBoard already checked.
+          const {saved,script}=pair[s.story];
+          const damage=script.branch.cues.filter(c=>c.action==='impact').map(c=>c.target);
           return s.run_id!==saved.run_id||s.option_version_id!==saved.option_version_id||
             s.input_sha256!==saved.input_sha256||s.result_sha256!==saved.result_sha256||
+            s.scripted_verdict!==script.branch.verdict||JSON.stringify(s.scripted_damage)!==JSON.stringify(damage)||
             JSON.stringify(s.milestones)!==JSON.stringify(saved.milestones);
         })){this.fail();return;}
       this.active.set(null);this.comparison.set(value);this.comparing.set(false);

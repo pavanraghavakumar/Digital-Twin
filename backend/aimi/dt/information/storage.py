@@ -167,6 +167,8 @@ def opened(main_path, pool=None, *, bulk=False):
 
 def request_journal(request, *, bulk=False):
     pool = request.scope.get("state", {}).get("information_journal")
+    if bulk and isinstance(pool, JournalConnections):
+        pool = pool.uploads
     return opened(request.app.state.db_path, pool, bulk=bulk)
 
 

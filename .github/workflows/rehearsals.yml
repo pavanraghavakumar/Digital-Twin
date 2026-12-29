@@ -1,0 +1,103 @@
+name: Exercise rehearsals
+on:
+  workflow_dispatch:
+    inputs:
+      continuous:
+        description: Include a separate uninterrupted 30-minute clock trial at 4x
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  rehearse:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        path: ${{ fromJSON(inputs.continuous && '["handover","playback","simulation","continuous"]' || '["handover","playback","simulation"]') }}
+    env:
+      PYTHONUTF8: "1"
+      NG_CLI_ANALYTICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.7"
+      - uses: actions/setup-node@v4
+        if: matrix.path != 'simulation'
+        with:
+          node-version: "24.24.0"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Set up disposable evidence and locked Python
+        shell: pwsh
+        run: |
+          uv sync --directory backend --locked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path artifacts -Force | Out-Null
+          Set-Content artifacts/revision.txt $env:GITHUB_SHA
+          "PYTHONPATH=$PWD\backend;$PWD\tools" >> $env:GITHUB_ENV
+          "PY=$PWD\backend\.venv\Scripts\python.exe" >> $env:GITHUB_ENV
+      - name: Build the production client
+        if: matrix.path != 'simulation'
+        shell: pwsh
+        run: |
+          npm install --global npm@11.21.3
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm ci --prefix frontend --no-audit --no-fund
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm run build --prefix frontend
+      - name: Recover an interrupted feed from six process boundaries
+        if: matrix.path == 'handover'
+        run: '& $env:PY tools/interrupt_rehearsal.py'
+      - name: Exercise the normal speed clock
+        if: "!cancelled() && matrix.path == 'handover'"
+        run: '& $env:PY tools/wave3_rehearsal.py'
+      - name: Rehearse Fast twice and Lean with two resets and a restart
+        if: "!cancelled() && matrix.path == 'handover'"
+        run: '& $env:PY tools/essential_rehearsal.py'
+      - name: Inspect receipt changes across decision revisions in Chrome
+        if: "!cancelled() && matrix.path == 'handover'"
+        run: '& $env:PY frontend/e2e/r3_review.py'
+      - name: Run both story orders in Chrome at normal speed
+        if: matrix.path == 'playback'
+        working-directory: frontend
+        env:
+          AIMI_BROWSER: chrome
+          AIMI_LANTERN_REALTIME: "1"
+        run: node tools/e2e.mjs e2e/lantern/verify.spec.ts e2e/story-scorecard/lantern.spec.ts
+      - name: Measure repeated schedules, paired trials and cancellation
+        if: matrix.path == 'simulation'
+        shell: pwsh
+        run: |
+          & $env:PY tools/measure_simulation.py --output artifacts
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $result = Get-Content artifacts/simulation.json -Raw | ConvertFrom-Json
+          if ($result.samples.Count -ne 9 -or !$result.cancellation.late_publication_denied) {
+            throw 'Incomplete workloads or cancellation'
+          }
+          foreach ($trial in $result.samples) {
+            if ($trial.failures -or $trial.duplicates -or $trial.missing) { throw 'Unreconciled tasks' }
+            if ($trial.represented_s -and !$trial.met_gate) { throw 'Schedule exceeded wall budget' }
+          }
+      - name: Exercise two independent continuous clocks at 4x
+        if: matrix.path == 'continuous'
+        run: '& $env:PY tools/wave3_rehearsal.py --soak'
+      - uses: actions/upload-artifact@v4
+        if: "!cancelled()"
+        with:
+          name: rehearsal-${{ matrix.path }}
+          path: |
+            artifacts/revision.txt
+            artifacts/interrupt-rehearsal.json
+            artifacts/wave3-continuous.json
+            artifacts/wave3-soak.json
+            artifacts/essential-rehearsal.json
+            artifacts/simulation.json
+            artifacts/simulation.csv
+          if-no-files-found: error
+          retention-days: 14

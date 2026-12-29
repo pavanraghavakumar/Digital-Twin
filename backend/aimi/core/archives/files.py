@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import os
@@ -26,11 +27,23 @@ def digest(file: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def check_space(root: Path, required: int) -> None:
-    if shutil.disk_usage(root).free < required:
-        raise ArchiveError(
+class InsufficientStorage(ArchiveError):
+    def __init__(self, required: int):
+        super().__init__(
             f"Free at least {required} bytes for staging and rollback.", 507, "INSUFFICIENT_STORAGE"
         )
+
+
+def storage_full(exc: OSError | sqlite3.Error) -> bool:
+    return (
+        getattr(exc, "errno", None) == errno.ENOSPC
+        or getattr(exc, "sqlite_errorcode", 0) & 255 == sqlite3.SQLITE_FULL
+    )
+
+
+def check_space(root: Path, required: int) -> None:
+    if shutil.disk_usage(root).free < required:
+        raise InsufficientStorage(required)
 
 
 def readonly(path: Path) -> sqlite3.Connection:

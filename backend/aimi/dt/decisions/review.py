@@ -201,12 +201,16 @@ def review(db, g, did, execution_id, at):
     if finish is not None and charged is not None:
         limit = conditions.get("max_staff_min")
         met = finish <= deadline and (limit is None or charged <= limit)
-    # Quarantine is global. Never reveal another exercise's count or raw source payload.
+    # A quarantined outcome has no trustworthy attempt. Its source still needs a
+    # matching, already received report in this generation before we disclose even a count.
     unlinked = db.execute(
-        """SELECT count(*) FROM dt_migration_issue WHERE source_key LIKE 'outcome/%'
-        AND json_extract(raw_json,'$.exercise_id')=? AND json_extract(raw_json,'$.decision_id')=?
-        AND coalesce(json_extract(raw_json,'$.completed_xt'),?)<=?""",
-        (g, did, at, at),
+        """SELECT count(*) FROM dt_migration_issue m JOIN dt_report r
+        ON r.id=json_extract(m.raw_json,'$.source_report_id')
+        AND r.receipt_seq=json_extract(m.raw_json,'$.receipt_seq')
+        AND r.exercise_id=json_extract(m.raw_json,'$.exercise_id')
+        WHERE m.source_key LIKE 'outcome/%' AND r.exercise_id=?
+        AND json_extract(m.raw_json,'$.decision_id')=? AND r.received_xt<=?""",
+        (g, did, at),
     ).fetchone()[0]
     return dict(
         **variance(run["completion_xt"], finish, run["staff_min"], charged),

@@ -79,6 +79,10 @@ class JournalConnections(StoreConnections):
 
     def __init__(self, path):
         super().__init__(path)
+        # Intake is already serialised. Reserve one idle handle for large
+        # batches so a polling reader cannot shrink its index cache from
+        # 16 MiB to 2 MiB or keep it pinned in a read transaction.
+        self.uploads = StoreConnections(path, idle_limit=1)
         self.maintenance = StoreConnections(path)
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="information-checkpoint")
         self.work = 0
@@ -160,6 +164,7 @@ class JournalConnections(StoreConnections):
             self.changed.notify()
         self.executor.shutdown(wait=True, cancel_futures=True)
         self.maintenance.close()
+        self.uploads.close()
         super().close()
 
 

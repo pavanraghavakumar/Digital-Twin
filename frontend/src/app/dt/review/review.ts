@@ -17,6 +17,7 @@ import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
 import { DtReviewService } from './service';
 import { NoteTarget, ReviewNoteDialogComponent } from './note';
 import { OutcomeReportComponent } from './outcome-report';
+import { ReceiptVarianceComponent } from './receipt-variance';
 import { manualPackage } from './observation';
 import { TrainingObservationsComponent } from './training-observations';
 import { DeadlineAxisComponent } from '../comparisons/deadline-axis';
@@ -57,7 +58,7 @@ export function minutesRemaining(value:number|null) {
 
 @Component({
   selector:'app-review-page',host:{class:'planning'},
-  imports:[JsonPipe,RouterLink,LabelPipe,ObjectiveOutcomePipe,XtPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,FictionalEntryComponent,DeadlineAxisComponent,PlanTotalsComponent,OutcomeReportComponent,TrainingObservationsComponent],
+  imports:[JsonPipe,RouterLink,LabelPipe,ObjectiveOutcomePipe,XtPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,FictionalEntryComponent,DeadlineAxisComponent,PlanTotalsComponent,OutcomeReportComponent,TrainingObservationsComponent,ReceiptVarianceComponent],
   templateUrl:'./review.html',
   styles:`
     .review-rows {max-height:27rem;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:4px 8px 4px 4px}

@@ -16,6 +16,21 @@ const invalid=(field:string)=>new HttpErrorResponse({
 });
 
 describe('Review history during observation handover',()=>{
+  it('pins the selected execution and exact time, including the millisecond before a correction',async()=>{
+    const {get,service}=setup();
+    const at='2026-12-25T10:23:59.999Z';
+    const execution={id:'first',decision_id:'d',run_id:'fast',option_version_id:'fast-version'};
+    const decision={id:'d',primary_run_id:'fast',option_version_id:'fast-version'};
+    const row={at,decision,execution};
+    get.mockReturnValueOnce(of(row));
+    await expect(firstValueFrom(service.review('d','first',at))).resolves.toEqual(row);
+    expect(get).toHaveBeenCalledWith('/decisions/d/review',{execution_id:'first',at});
+    for(const change of [{at:'2026-12-25T10:24:00Z'},{execution:{...execution,id:'other'}},
+        {execution:{...execution,run_id:'lean'}},{execution:null}]){
+      get.mockReturnValueOnce(of({...row,...change}));
+      await expect(firstValueFrom(service.review('d','first',at))).rejects.toThrow();
+    }
+  });
   it('continues the original signed snapshot and reads new receipts on the next refresh',async()=>{
     const {get,service}=setup();
     get.mockReturnValueOnce(of({items:['before'],next_cursor:'snapshot-page'}))

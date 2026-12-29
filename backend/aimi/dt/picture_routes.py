@@ -575,8 +575,22 @@ def apply_update(
             ).fetchone()
         ):
             raise Problem(409, "EXECUTION_ACTIVE", "Resume the feed before applying a later update.")
-        # Late application must not backdate knowledge into a previously reviewed picture.
-        for row in payload["reports"]:
+        # Check the original file bindings before moving late receipts. Otherwise an
+        # invalid outcome that happens to name the current clock could become valid.
+        if payload.get("outcomes"):
+            from .picture_import import _validate_outcomes
+
+            try:
+                _validate_outcomes(payload)
+            except KeyError, TypeError, ValueError:
+                raise invalid(
+                    "outcomes", "Invalid completion or source metadata.", "INVALID_OUTCOME"
+                ) from None
+        # Move a late report and its matching outcome together. Keep the original
+        # observation, completion and package payload unchanged.
+        for row in (*payload["reports"], *payload.get("outcomes", [])):
+            if "received_xt" not in row:
+                continue
             if instant(row["received_xt"]) < at:
                 row["received_xt"] = iso(at)
         ingest(

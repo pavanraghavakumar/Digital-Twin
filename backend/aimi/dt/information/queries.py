@@ -180,6 +180,10 @@ def snapshot(j, paging, filters, as_of_seq=None):
     params = {"g": j.g, "limit": paging[0] + 1, "when": when, "seq": seq}
     if as_of_seq is not None:
         table = "info_state_log r"
+        # Bound both the summary and keyset page by the requested receipt.
+        # The correlated lookup alone can walk every later state, even for
+        # a replay of the first receipt in a long-running exercise.
+        conditions.append("r.seq<=:seq")
         conditions.append("""seq=(SELECT max(t.seq) FROM info_state_log t
           WHERE t.generation=r.generation AND t.id=r.id AND t.seq<=:seq)""")
     else:

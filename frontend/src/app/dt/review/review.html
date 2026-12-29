@@ -130,6 +130,11 @@
     <button class="quiet" type="button" [disabled]="event(-1)==null" (click)="step(-1)">Previous event</button>
     <button class="quiet" type="button" [disabled]="event(1)==null" (click)="step(1)">Next event</button>
   </div>
+  @if(review.value();as current){
+    @if(current.decision.id===id() && (!execution() || current.execution?.id===execution())){
+      <app-receipt-variance [latest]="current" [at]="instant()" (source)="report($event)"/>
+    }
+  }
   <div class="historical-filters" role="group" aria-label="Filter timeline entries">
     <label>Event type<select [value]="kind()" (change)="kind.set($any($event.target).value)">
       <option value="">All events</option>@for(k of filterKinds;track k){<option [value]="k">{{k|label}}</option>}</select></label>
@@ -199,7 +204,12 @@
           }
           @for(a of snap.assumptions;track $index){<p><app-basis-label basis="assumed"/> {{a['value']}} · {{a['reason']}} · {{a['current']?'Current':'Superseded'}}</p>}
           @for(d of snap.decisions;track d.id){<p>{{d.plan_name}} · {{d.rationale}}</p>}
-          @for(o of snap.outcomes;track $index){<p>{{o['activity_code']}} · {{o['staff_min']}} staff-minutes · {{string(o['completed_xt'])|xt}}</p>}
+          @for(o of snap.outcomes;track $index){
+            <p>{{o['activity_code']}} · {{o['staff_min']}} staff-minutes · {{string(o['completed_xt'])|xt}}
+              · Execution {{string(o['execution_id']).slice(0,8)}}
+              @if(o['execution_id']===review.value()?.execution?.id){<strong> · Selected</strong>}
+            </p>
+          }
           @for(n of snap.notes;track n.id){<p>{{n.created_by}} · {{n.body}}</p>}
         </details>
       }

@@ -19,7 +19,7 @@ from aimi.core.http import (
 from aimi.core.http.operations import utc_iso
 from aimi.core.recovery.activation import preview, restore
 
-from .files import ArchiveError
+from .files import ArchiveError, InsufficientStorage
 from .service import ArchiveStore
 
 router = APIRouter(prefix="/admin/archives", tags=["archives"])
@@ -80,6 +80,10 @@ def _store(request: Request, person: Annotated[Principal, Depends(require_archiv
             reauthorize=check,
             correlation_id=getattr(request.state, "correlation_id", None),
         )
+    except InsufficientStorage as exc:
+        raise Problem(
+            exc.status, exc.code, str(exc), errors=[{"field": "Storage", "message": str(exc)}]
+        ) from exc
     except ArchiveError as exc:
         raise Problem(exc.status, exc.code, str(exc)) from exc
     except OSError as exc:

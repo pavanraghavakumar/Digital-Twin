@@ -249,8 +249,18 @@ def test_revocation_stale_generation_and_changed_files(runtime):
         file = path.parent / "content" / data["package_id"] / item
         original = file.read_bytes()
         file.write_bytes(original.replace(b"synthetic", b"different", 1))
-        fetch(client, lantern, "endings", status=503, left=data["story_a"], right=data["story_b"])
-        file.write_bytes(original)
+        try:
+            # Both the periodic access check and a new comparison must signal
+            # lost integrity, so the player cannot retain a stale score.
+            for failure in (
+                fetch(client, lantern, "stories", status=503),
+                fetch(client, lantern, "endings", status=503, left=data["story_a"], right=data["story_b"]),
+            ):
+                assert failure["code"] == "ASSET_UNAVAILABLE"
+                assert not {"story_a", "story_b", "left", "right"} & failure.keys()
+        finally:
+            file.write_bytes(original)
+        assert fetch(client, lantern, "stories") == data
     client.cookies.set("aimi_session", "visitor")
     error = fetch(client, lantern, "stories", status=404)
     assert "story_a" not in error and "package_id" not in error

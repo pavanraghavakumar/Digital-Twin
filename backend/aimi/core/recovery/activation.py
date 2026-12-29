@@ -6,7 +6,15 @@ import json
 import sqlite3
 from contextlib import closing
 
-from aimi.core.archives.files import ArchiveError, check_space, digest, local_file, readonly
+from aimi.core.archives.files import (
+    ArchiveError,
+    InsufficientStorage,
+    check_space,
+    digest,
+    local_file,
+    readonly,
+    storage_full,
+)
 from aimi.core.archives.service import (
     DB_KEY,
     ArchiveStore,
@@ -21,13 +29,17 @@ from . import discard_operation
 from .generations import Candidate
 
 
+def _staging_bytes(manifest):
+    return 2 * sum(item["bytes"] for item in manifest["files"].values())
+
+
 def preview(store: ArchiveStore, archive_id: str):
     with closing(connect(store.path)) as db:
         row, manifest, _ = store.inspect(db, archive_id)
         current = active(db, row["scope_id"], members=manifest["generations"])
         return public(row) | {
             "current_generations": current,
-            "required_bytes": sum(v["bytes"] for v in manifest["files"].values()) * 2,
+            "required_bytes": store.snapshot_space(db, current, restore_bytes=_staging_bytes(manifest)),
             "verified": True,
             "confirmed": False,
         }
@@ -82,12 +94,18 @@ def restore(store: ArchiveStore, archive_id: str, operation: str, expected: dict
         scope = row["scope_id"]
         if not expected or set(manifest["generations"]) != set(expected):
             raise ArchiveError("Confirm the exact set of affected exercises.")
-        check_space(store.blobs.root, 2 * sum(x["bytes"] for x in manifest["files"].values()))
+        current = active(db, scope, members=expected)
+        if current != expected:
+            raise ArchiveError("Active generation changed. Preview again.", 409, "VERSION_CONFLICT")
+        staging = _staging_bytes(manifest)
+        required = store.snapshot_space(db, current, restore_bytes=staging)
+        check_space(store.blobs.root, required)
         generations = immediate(
             db, lambda conn: store.reserve(conn, operation, scope, archive=archive_id, expected=expected)
         )
         try:
             rollback = store.snapshot(db, scope, generations, operation)
+            check_space(store.blobs.root, staging)
             rollback_row, rollback_manifest = store.pinned(db, rollback["id"])
             path = store.blobs.verify(DB_KEY, manifest["files"][DB_KEY])
             with closing(readonly(path)) as frozen:
@@ -173,6 +191,8 @@ def restore(store: ArchiveStore, archive_id: str, operation: str, expected: dict
             immediate(db, activate)
         except Exception as exc:
             discard_operation(db, store.path, operation)
+            if isinstance(exc, (OSError, sqlite3.Error)) and storage_full(exc):
+                raise InsufficientStorage(required) from exc
             if isinstance(exc, sqlite3.IntegrityError):
                 raise ArchiveError("Candidate generation failed evidence checks.") from exc
             raise

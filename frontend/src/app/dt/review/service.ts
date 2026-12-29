@@ -32,10 +32,13 @@ export class DtReviewService {
       return value;
     }));
   }
-  review(id:string,execution:string){
-    return this.api.get<ReviewDecisionResponse>('/decisions/'+part(id)+'/review',execution?{execution_id:execution}:{}).pipe(map(value=>{
+  review(id:string,execution:string,at?:string){
+    const query:Query={};
+    if(execution)query['execution_id']=execution;
+    if(at)query['at']=at;
+    return this.api.get<ReviewDecisionResponse>('/decisions/'+part(id)+'/review',query).pipe(map(value=>{
       const attempt=value.execution;
-      if(value.decision.id!==id || (execution && attempt?.id!==execution) ||
+      if((at && Date.parse(value.at)!==Date.parse(at)) || value.decision.id!==id || (execution && attempt?.id!==execution) ||
         (attempt && (attempt.decision_id!==id || attempt.run_id!==value.decision.primary_run_id ||
         attempt.option_version_id!==value.decision.option_version_id)))throw new InvalidPayload();
       return value;

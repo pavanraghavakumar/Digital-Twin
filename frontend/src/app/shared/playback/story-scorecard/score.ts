@@ -23,7 +23,9 @@ export function reviewedInventory(version:string){
 export const label='Fictional demonstration · 100% synthetic data';
 const hash=/^[0-9a-f]{64}$/;
 const baseline=Date.parse('2026-01-01T09:00:00Z');
-const at=(minutes:number)=>baseline+minutes*60000;
+// The wire format is UTC with millisecond precision. Date.parse and RegExp.test
+// coerce arrays or objects, so never use implicit coercion to verify evidence.
+const at=(minutes:number)=>new Date(baseline+minutes*60000).toISOString();
 const validText=(s:unknown):s is string=>typeof s==='string'&&s.trim().length>0;
 
 export function isReviewed(value:Identity) {
@@ -31,9 +33,9 @@ export function isReviewed(value:Identity) {
   return !!pins&&value?.data_origin==='synthetic'&&value.exercise==='EX-LANTERN-01'&&
     value.content_review==='original-local-inventory-v1'&&value.manifest_sha256===pins.manifest&&
     value.scene_sha256===pins.scene&&value.scene_revision===value.package_version&&
-    value.scene_id==='lantern-basin'&&/^p-[0-9a-f]{64}$/.test(value.package_id)&&
+    value.scene_id==='lantern-basin'&&typeof value.package_id==='string'&&/^p-[0-9a-f]{64}$/.test(value.package_id)&&
     [value.baseline_id,value.objective_id,value.generation].every(validText)&&
-    Date.parse(value.baseline_xt)===baseline&&Date.parse(value.deadline_xt)===at(40)&&Date.parse(value.horizon_xt)===at(45);
+    value.baseline_xt===at(0)&&value.deadline_xt===at(40)&&value.horizon_xt===at(45);
 }
 export function sameOpening(a:Identity,b:Identity) {
   return isReviewed(a)&&isReviewed(b)&&a.package_version===b.package_version&&
@@ -43,16 +45,17 @@ export function sameOpening(a:Identity,b:Identity) {
 export function validMilestones(items:LanternMilestone[]) {
   return Array.isArray(items)&&items.length===2&&items.every(m=>{
     if(!m||!(m.team==='Luma'||m.team==='Vale')||m.activity_code!==m.team.toUpperCase()||
-      m.started_min!==30||Date.parse(m.start_xt)!==at(30))return false;
+      m.started_min!==30||m.start_xt!==at(30))return false;
     if(m.status==='incomplete')return m.completed_min===null&&m.end_xt===null&&m.staff_min===15;
     return m.status==='completed'&&m.completed_min!==null&&Number.isInteger(m.completed_min)&&
-      m.completed_min>30&&m.completed_min<=45&&!!m.end_xt&&Date.parse(m.end_xt)===at(m.completed_min)&&
+      m.completed_min>30&&m.completed_min<=45&&m.end_xt===at(m.completed_min)&&
       m.staff_min===m.completed_min-30;
   })&&new Set(items.map(m=>m.team)).size===2;
 }
 export function validEvidence(value:LanternStoryboard|LanternEnding,story:Story) {
   return isReviewed(value)&&value.story===story&&value.status==='succeeded'&&value.engine_version==='readiness-1'&&
-    validText(value.run_id)&&validText(value.option_version_id)&&hash.test(value.input_sha256)&&hash.test(value.result_sha256)&&
+    validText(value.run_id)&&validText(value.option_version_id)&&
+    [value.input_sha256,value.result_sha256].every(digest=>typeof digest==='string'&&hash.test(digest))&&
     validMilestones(value.milestones);
 }
 
@@ -67,7 +70,7 @@ export function positionAt(m:LanternMilestone,time:number) {
 }
 
 function points(frame:LanternEnding,story:Story) {
-  if(!validEvidence(frame,story)||Date.parse(frame.instant_xt)!==at(40)||
+  if(!validEvidence(frame,story)||frame.instant_xt!==at(40)||
       !Array.isArray(frame.scripted_damage)||!frame.scripted_damage.every(validText)||!validText(frame.scripted_verdict)||
       !Array.isArray(frame.projected)||frame.projected.length!==2)return null;
   for(const m of frame.milestones){

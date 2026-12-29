@@ -71,8 +71,8 @@ def discard_operation(db, path, operation):
     immediate(db, discard)
 
 
-def _resume_collection(db, path):
-    """Only the startup hook runs here and the journal still excludes new captures."""
+def collect_retired(db, path):
+    """Retry incomplete retirement while the collecting journal still excludes new captures."""
     from aimi.core.archives.service import ArchiveStore
 
     try:
@@ -80,12 +80,19 @@ def _resume_collection(db, path):
         retained = set()
         for package in db.execute("SELECT * FROM dt_package"):
             retained.update(package_files(db, package).values())
+        # Past rotation attempts may have hit a temporary sharing violation. Only
+        # touch retired file pins still on disk, never unidentified local files.
+        installed = {p.name for p in store.blobs.root.iterdir()}
         for (sha,) in db.execute("""SELECT c.content_digest FROM core_archive_content c
             JOIN core_archive a ON a.id=c.archive_id WHERE a.retired_at IS NOT NULL
             EXCEPT SELECT c.content_digest FROM core_archive_content c
             JOIN core_archive a ON a.id=c.archive_id WHERE a.retired_at IS NULL"""):
-            if sha not in retained:
-                store.blobs.blob(sha).unlink(missing_ok=True)
+            if sha in installed and sha not in retained:
+                try:
+                    store.blobs.blob(sha).unlink(missing_ok=True)
+                except ArchiveError, OSError:
+                    # A locked file must not block unrelated retirements.
+                    continue
     except ArchiveError, OSError:
         # Reclamation is optional. A missing dependency must not cause deletion.
         return
@@ -130,7 +137,7 @@ def recover_pending(path):
         ) in db.execute("""SELECT operation_id,stage FROM core_recovery WHERE action IN ('restore','reset')
                           AND stage IN ('capturing','restoring','committed','collecting')"""):
             if row["stage"] == "collecting":
-                _resume_collection(db, path)
+                collect_retired(db, path)
                 continue
             if row["stage"] == "capturing":
                 discard_pending_files(db, path, row[0])
