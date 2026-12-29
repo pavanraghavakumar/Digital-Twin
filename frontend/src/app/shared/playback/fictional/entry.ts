@@ -65,7 +65,10 @@ export class FictionalEntryComponent {
       this.opened.emit();
       const ref=this.dialog.open(FictionalPlayerComponent,{
         data:target,width:'min(1400px,98vw)',maxWidth:'100vw',height:'96dvh',maxHeight:'100dvh',
-        autoFocus:'first-heading',restoreFocus:true,closeOnNavigation:true,ariaLabel:'Lantern Basin fictional demonstration'
+        // Focus the heading on mount. Waiting for the opening animation can
+        // pull focus back from a story button the user has already reached.
+        autoFocus:'first-heading',delayFocusTrap:false,restoreFocus:true,
+        closeOnNavigation:true,ariaLabel:'Lantern Basin fictional demonstration'
       });
       ref.afterClosed().pipe(takeUntilDestroyed(this.destroy)).subscribe(()=>this.opening.set(false));
       this.opening.set(false);
