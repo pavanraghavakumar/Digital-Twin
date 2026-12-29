@@ -2,6 +2,10 @@ name: Exercise rehearsals
 on:
   workflow_dispatch:
     inputs:
+      features_only:
+        description: Capture all 20 engineering criteria on a fresh installation instead of running timed rehearsals
+        type: boolean
+        default: false
       continuous:
         description: Include a separate uninterrupted 30-minute clock trial at 4x
         type: boolean
@@ -16,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        path: ${{ fromJSON(inputs.continuous && '["handover","playback","simulation","continuous"]' || '["handover","playback","simulation"]') }}
+        path: ${{ fromJSON(inputs.features_only && '["features"]' || (inputs.continuous && '["handover","playback","simulation","continuous"]' || '["handover","playback","simulation"]')) }}
     env:
       PYTHONUTF8: "1"
       NG_CLI_ANALYTICS: "false"
@@ -51,6 +55,28 @@ jobs:
           npm ci --prefix frontend --no-audit --no-fund
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           npm run build --prefix frontend
+      - name: Capture and recheck all 20 feature assertions
+        if: matrix.path == 'features'
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected revision' }
+          $path = Join-Path $PWD 'artifacts/engineering-reviews/features'
+          & $env:PY tools/capture_review.py --all-features --output $path
+          if ($LASTEXITCODE) {
+            if (Test-Path "$path/pytest.log") {
+              Select-String -Path "$path/pytest.log" -Pattern '^(FAILED|ERROR) tests/' |
+                ForEach-Object { ($_.Line -split ' - ')[0] }
+            }
+            throw 'Incomplete feature measurements'
+          }
+          $result = Get-Content "$path/engineering.json" -Raw | ConvertFrom-Json
+          if ($result.status -ne 'engineering_only' -or $result.measured.Count -ne 20 -or !$result.blockers.Count) {
+            throw 'Incomplete measurements or missing review holds'
+          }
+          $env:AIMI_ACCEPTANCE_RUN = Join-Path $path 'round.json'
+          & $env:PY -m pytest backend/tests/acceptance/criteria.py -q --tb=short
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          '20 measured criteria. Independent checks and release approval remain open.' >> $env:GITHUB_STEP_SUMMARY
       - name: Recover an interrupted feed from six process boundaries
         if: matrix.path == 'handover'
         run: '& $env:PY tools/interrupt_rehearsal.py'
@@ -99,5 +125,7 @@ jobs:
             artifacts/essential-rehearsal.json
             artifacts/simulation.json
             artifacts/simulation.csv
+            artifacts/engineering-reviews/features/*.json
+            artifacts/engineering-reviews/features/*.observation
           if-no-files-found: error
           retention-days: 14

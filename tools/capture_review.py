@@ -1,4 +1,4 @@
-"""Measure one wave on disposable fixtures. An engineering capture never authorizes a handoff."""
+"""Measure one wave or all features on disposable fixtures. No engineering capture authorizes a handoff."""
 
 import argparse
 import hashlib
@@ -13,17 +13,20 @@ import wave_handoff
 
 from aimi.core.verification import (
     CRITERIA,
+    DEPENDENCIES,
     Observation,
     Round,
     _json,
     blockers,
     pins,
     product,
+    registry,
     verify_observation,
 )
 
 ROOT = wave_handoff.ROOT
 SUITES = {4: "test_planning_captures.py", 5: "test_execution_captures.py", 6: "test_analysis_captures.py"}
+FEATURE_SUITES = ("test_picture_captures.py", *SUITES.values())
 REVIEWER = "Automated engineering check"
 
 
@@ -75,8 +78,9 @@ def _fixtures():
     return hashes, spec["version"], hashlib.sha256(manifest).hexdigest(), inventory
 
 
-def _run(wave, directory, build, package, started):
-    command = ["-m", "pytest", "tests/" + SUITES[wave], "-q", "--tb=short", "-p", "no:cacheprovider"]
+def _run(suites, directory, build, package, started):
+    paths = ["tests/" + name for name in suites]
+    command = ["-m", "pytest", *paths, "-q", "--tb=short", "-p", "no:cacheprovider"]
     env = {k: v for k, v in os.environ.items() if not k.startswith(("AIMI_", "PYTEST_"))}
     env.update(
         PYTHONPATH=str(ROOT / "backend"),
@@ -133,9 +137,26 @@ def _observation(directory, identifier, start, end):
 def capture(wave, output):
     if wave not in SUITES:
         raise ValueError("Choose Wave 4, 5 or 6.")
-    directory = _destination(output)
     phase = wave - 1
-    required = product.PHASES[phase]
+    return _collect(output, wave, phase, product.PHASES[phase], (SUITES[wave],))
+
+
+def capture_features(output):
+    """Re-run every feature in one process against one fresh candidate, including F01–F03."""
+    spec = registry()
+    required = (
+        CRITERIA
+        | product.PHASES[6]
+        | set(DEPENDENCIES)
+        | set(spec["demo_and_regression"])
+        | set(spec["screens"])
+        | {"offline-laptop", "restart", "walkthrough-and-reset", "full-clean-repeat"}
+    )
+    return _collect(output, None, 6, required, FEATURE_SUITES)
+
+
+def _collect(output, wave, phase, required, suites):
+    directory = _destination(output)
     measured = sorted(CRITERIA & required)
     if not measured or not required - set(measured):
         raise ValueError("Expected both measured criteria and outstanding review checks.")
@@ -144,7 +165,7 @@ def capture(wave, output):
     hashes, version, package, inventory = inputs
     directory.mkdir(parents=True, exist_ok=False)
     started = _millis()
-    command = _run(wave, directory, build, package, started)
+    command = _run(suites, directory, build, package, started)
     finished = _millis()
     expected = {"pytest.log"} | {k + ext for k in measured for ext in (".json", ".observation")}
     if {item.name for item in directory.iterdir()} != expected:
@@ -197,13 +218,15 @@ def capture(wave, output):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--wave", type=int, choices=tuple(SUITES), required=True)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--wave", type=int, choices=tuple(SUITES))
+    group.add_argument("--all-features", action="store_true", help="Measure all 20 criteria, retaining review holds")
     parser.add_argument(
         "--output", type=Path, required=True, help="New engineering folder outside handoff inputs"
     )
     args = parser.parse_args(argv)
     try:
-        result = capture(args.wave, args.output)
+        result = capture_features(args.output) if args.all_features else capture(args.wave, args.output)
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
         parser.error(str(exc))
     print(

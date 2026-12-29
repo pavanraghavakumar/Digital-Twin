@@ -229,3 +229,30 @@ def test_no_watch_queue_candidates_or_approval_mode(runner, monkeypatch, tmp_pat
     with pytest.raises(ValueError):
         runner.capture(7, tmp_path / "new")
     assert not root.exists()
+
+
+def test_complete_capture_runs_four_suites_and_refuses_partial_success(runner, monkeypatch, tmp_path):
+    out = tmp_path / "all-features"
+    calls = []
+
+    def empty_success(args, **options):
+        calls.append(args)
+        assert args[3:7] == [
+            "tests/test_picture_captures.py",
+            "tests/test_planning_captures.py",
+            "tests/test_execution_captures.py",
+            "tests/test_analysis_captures.py",
+        ]
+        assert "AIMI_ACCEPTANCE_RUN" not in options["env"]
+        return runner.subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setenv("AIMI_ACCEPTANCE_RUN", "preexisting-round.json")
+    monkeypatch.setattr(runner.subprocess, "run", empty_success)
+    with pytest.raises(SystemExit):
+        runner.main(["--wave", "4", "--all-features", "--output", str(out)])
+    assert not out.exists()
+    with pytest.raises(ValueError, match="Missing or unexpected capture files"):
+        runner.capture_features(out)
+    assert len(calls) == 1
+    assert not (out / "round.json").exists()
+    assert not (out / "engineering.json").exists()

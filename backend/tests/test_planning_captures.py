@@ -57,7 +57,9 @@ def capture(tmp_path):
         )
         report = Round(
             build=build,
-            phase=next(p for p, checks in product.PHASES.items() if identifier in checks),
+            # The first six picture criteria belong to the complete feature
+            # round, outside the narrower phase 3–5 planning suites.
+            phase=next((p for p, checks in product.PHASES.items() if identifier in checks), 6),
             started_at=started,
             package_version=inputs["version"],
             package_sha256=package_digest,
