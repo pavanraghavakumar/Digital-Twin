@@ -16,7 +16,7 @@ from aimi.core.db import initialize
 
 def test_idle_transport_survives_story_refresh_but_does_not_grant_access(tmp_path):
     path = tmp_path / "test.sqlite"
-    initialize(path)
+    initialize(path).close()
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         config = loopback_config(create_app(path), listener.getsockname()[1])
