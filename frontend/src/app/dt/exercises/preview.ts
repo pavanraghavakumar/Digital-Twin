@@ -26,9 +26,13 @@ import type { Illustration } from './catalogue';
 export class ExercisePreview {
   readonly scene = input.required<Illustration>();
   readonly name = input.required<string>();
+  readonly setting = input<string>();
   readonly landscape = '/exercise-photos/reference.jpg';
-  readonly photo = linkedSignal<string|null>(() =>
-    this.scene()==='other' ? this.landscape : '/exercise-photos/'+this.scene()+'.jpg');
+  readonly photo = linkedSignal<string|null>(() =>{
+    const setting=this.setting();
+    if(setting&&/^[a-z]{3,16}$/.test(setting))return '/battles/'+setting+'.webp';
+    return this.scene()==='other' ? this.landscape : '/exercise-photos/'+this.scene()+'.jpg';
+  });
   recover() {
     // Stop after one generic fallback. The inline graphic works even if the asset folder is missing.
     this.photo.update(src => src && src!==this.landscape ? this.landscape : null);

@@ -8,11 +8,12 @@ import re
 import secrets
 import subprocess
 import tempfile
+import time
 from functools import lru_cache
 from pathlib import Path
 from threading import BoundedSemaphore
 
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from . import vault
 from .schema import Draft, defence_text
@@ -22,6 +23,7 @@ DIGEST = "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
 LOCAL = "Qwen2.5 0.5B Instruct · offline CPU"
 REMOTE = "DeepSeek Flash · external API"
 _LOCK = BoundedSemaphore(1)
+_INFERENCE_SECONDS = 178
 _FIELDS = {
     "title": "Short, memorable exercise title, under 9 words",
     "domain": "one of land, air, maritime, logistics, equipment, multi",
@@ -150,7 +152,24 @@ def _literal(value):
     return json.dumps(json.dumps(value, ensure_ascii=False), ensure_ascii=False)
 
 
-def _grammar(fields, limits):
+# A vocabulary for fictional site call signs on the small offline model. The
+# model chooses a word for each site, never a stored exercise or real address.
+_CALL_SIGNS = (
+    "Amber Aspen Birch Bronze Cedar Copper Coral Cypress Dawn Eagle Elm Falcon Fern Fir Flint Frost "
+    "Granite Hazel Heron Horizon Indigo Iron Ivory Jade Juniper Kestrel Larch Laurel Linden Maple "
+    "Marble Meadow Mist Moss Oak Olive Onyx Opal Orchid Pine Quartz Raven Reed Ridge River Rowan "
+    "Sable Sage Silver Slate Spruce Stone Summit Swift Timber Topaz Willow Winter Wolf Wren Yew Zinc"
+).split()
+
+
+def _site_type(description):
+    types = {
+        s.lower().removesuffix("s") for s in re.findall(rf"\b(?:{_COUNTS['places'][0]})\b", description, re.I)
+    }
+    return types.pop().capitalize() if len(types) == 1 else ""
+
+
+def _grammar(fields, limits, *, site_type=""):
     text = "name"
     separator = ' "," space '
     rules = {
@@ -167,6 +186,16 @@ def _grammar(fields, limits):
     for name, count in (("places", limits.get("places")), ("events", 3), ("activities", 3)):
         content = separator.join([text] * count) if count else 'name ("," space name){0,3}'
         rules[name] = '"[" space ' + content + ' space "]"'
+    # Prefer distinct invented names to copied counts ("two teams" as a depot).
+    # Non-overlapping vocabulary prevents repeated names even on a greedy decode.
+    place_rules = ""
+    if "places" in fields and (count := limits.get("places")):
+        names = [f"place-name-{i}" for i in range(count)]
+        rules["places"] = '"[" space ' + separator.join(names) + ' space "]"'
+        for i, rule in enumerate(names):
+            suffix = " " + site_type if site_type else ""
+            allowed = (_literal(label + suffix) for label in _CALL_SIGNS[i::count])
+            place_rules += f"{rule} ::= " + " | ".join(allowed) + "\n"
     # Constrain the semantic category of each short entry, leaving the actual
     # action, resources, schedule and events to the model. Separate categories
     # avoid three copies of the same sentence on the small CPU model.
@@ -176,9 +205,8 @@ def _grammar(fields, limits):
     for name, value in limits.items():
         if name != "places":
             rules[name] = _literal(value)
-    rules.update(
-        title="heading", weather="heading", objective="update", description="brief", instructions="story"
-    )
+    rules.update(title="heading", objective="update", description="brief", instructions="story")
+    rules.setdefault("weather", "heading")
     pairs = [_literal(k) + ' space ":" space ' + rules.get(k, text) + " space" for k in fields]
     return (
         'root ::= "{" space ' + separator.join(pairs) + ' "}"\n'
@@ -194,6 +222,7 @@ def _grammar(fields, limits):
         'story ::= "\\"" ("Check " | "Review " | "Verify " | "Assess " | "Confirm " | "Inspect ") '
         'sentence " Compare " sentence "\\""\n'
         f'update ::= "\\"" [a-zA-Z] [^"\\\\\\x00-\\x1F<>()]{{10,{_OBJECTIVE_LIMIT - 1}}} "\\""\n'
+        + place_rules
     )
 
 
@@ -310,55 +339,178 @@ def _incomplete(text):
     return text.count("(") != text.count(")") or _UNFINISHED.search(text) is not None
 
 
+def _check_field(key, value, limits):
+    if key in limits and (len(value) if key == "places" else value) != limits[key]:
+        raise ValueError
+    prose = key in {"description", "objective", "events", "instructions"}
+    for text in value if isinstance(value, list) else (value,):
+        # Reject a resource tally copied into a place name. Numbered base
+        # names such as "Pier 2" remain valid, including on regeneration.
+        if key == "places" and _RESOURCE_COUNT.fullmatch(text):
+            raise ValueError
+        if key == "instructions" and re.search(r"\b(?:with|for)\s+(?:the|an?)\s*\d+\.(?:\s|$)", text, re.I):
+            raise ValueError
+        if key == "events" and re.search(
+            r"\b(?:supplies|stock|spares|equipment)\s+(?:(?:are|were|have been|has been|is|was)\s+)?"
+            r"(?:reduced|increased|depleted|cut)\s+by\s+\d+\s+(?:minutes?|hours?)\b",
+            text,
+            re.I,
+        ):
+            raise ValueError
+        if isinstance(text, str) and (_PROMPT_ECHO.search(text) or prose and _incomplete(text)):
+            raise ValueError
+
+
 def _check_generated(draft, fields, limits):
     """Validate new output without reinterpreting edits to other fields."""
     for key in fields:
-        value = getattr(draft, key)
-        if key in limits and (len(value) if key == "places" else value) != limits[key]:
-            raise ValueError
-        prose = key in {"description", "objective", "events", "instructions"}
-        for text in value if isinstance(value, list) else (value,):
-            # Reject a resource tally copied into a place name. Numbered base
-            # names such as "Pier 2" remain valid, including on regeneration.
-            if key == "places" and _RESOURCE_COUNT.fullmatch(text):
-                raise ValueError
-            if key == "instructions" and re.search(r"\bwith the \d+\.(?:\s|$)", text, re.I):
-                raise ValueError
-            if isinstance(text, str) and (_PROMPT_ECHO.search(text) or prose and _incomplete(text)):
-                raise ValueError
+        _check_field(key, getattr(draft, key), limits)
 
 
-def _local(system, user, fields, limits):
-    exe, model = _files()
-    info = model.stat()
-    if not _check_model(model, info.st_size, info.st_mtime_ns):
-        raise ValueError("The local model failed its integrity check. Reinstall the verified weights.")
-    expanded = {"activities": _ACTIVITIES, "events": _UPDATES}
-    structure = [part for field in fields for part in expanded.get(field, (field,))]
+_EXPANDED = {"activities": _ACTIVITIES, "events": _UPDATES}
+
+
+@lru_cache(maxsize=len(_FIELDS))
+def _field_adapter(key):
+    return TypeAdapter(Draft.model_fields[key].rebuild_annotation())
+
+
+def _local_parts(data, fields, limits):
+    """Keep only complete sections from the current request. Never trust a partial draft."""
+    if not isinstance(data, dict):
+        raise ValueError
+    parts = dict(data)
+    expanded = set()
+    for key, names in _EXPANDED.items():
+        if key in fields and all(name in parts for name in names):
+            if key in parts:
+                raise ValueError
+            parts[key] = [parts.pop(name) for name in names]
+            expanded.add(key)
+    if not parts.keys() <= set(fields):
+        # Missing sections can be requested again. Reject all collateral edits,
+        # unexpected keys and partially expanded groups.
+        raise ValueError
+    accepted = {}
+    for key, value in parts.items():
+        try:
+            if value == _FIELDS[key]:
+                raise ValueError
+            if key == "activities" and key in expanded:
+                value = [_task_label(item) for item in value]
+            elif key == "events" and key in expanded:
+                # Preserve the first wording of repeated updates. The schema
+                # still requires at least two distinct, complete changes.
+                unique = {}
+                for item in value:
+                    update = _event_sentence(item)
+                    unique.setdefault(update.casefold(), update)
+                value = list(unique.values())
+            elif key == "title":
+                value = re.sub(
+                    r"^(?:create|design|generate)\s+(?:a |an )?(?:fictional |synthetic )?",
+                    "",
+                    defence_text(value),
+                    flags=re.I,
+                )
+                value = value[:1].upper() + value[1:]
+            elif key == "objective":
+                value = _objective_sentence(value)
+            elif key == "instructions":
+                value = re.sub(r"\s+to (?:ensure|assess)(?=\.(?:\s|$))", "", defence_text(value), flags=re.I)
+            value = _field_adapter(key).validate_python(value, strict=True)
+            if isinstance(value, list):
+                Draft.distinct(value)
+            for text in value if isinstance(value, list) else (value,):
+                if isinstance(text, str):
+                    defence_text(text, context=key == "description")
+            _check_field(key, value, limits)
+            accepted[key] = value
+        except ValueError, TypeError:
+            # Retry this section, without putting rejected text in the prompt.
+            continue
+    return accepted
+
+
+def _explicit_weather(brief):
+    """Keep a stated cause of delay. Do not infer weather from the game's scenery."""
+    matches = re.findall(
+        r"(?:^|[.!?]\s+)((?:(?:heavy|light|dense|strong)\s+)?(?:rain|snow|fog|wind|heat|ice))"
+        r"\s+(?:delays?|slows?|holds? up)\b",
+        brief.strip(),
+        re.I,
+    )
+    return matches[0].capitalize() if len(matches) == 1 else None
+
+
+def _local(retry, user, fields, limits):
+    structure = [part for field in fields for part in _EXPANDED.get(field, (field,))]
     # The grammar already supplies the keys. Repeating the field dictionary in
     # the text prompt can cause smaller models to copy its prose into the draft.
     system = (
         "Write the fictional military readiness drill itself in plain English JSON. "
         "Use a short noun phrase for the title. In places write one invented base name per item. "
         "Never list resources as place names. "
-        "State one short, measurable objective for the military handover. Name the item in each action. "
+        "The drill has not started. Describe the situation in the present tense. "
+        "State one measurable objective with its deadline. Name the item in each action. "
         "Describe changes in weather, resources and access. "
         "Keep all quantities exact. Exclude real locations, operational tactics and simulation results. "
         "Address participants directly. Specify what to check and which criteria to compare."
-        + (" Revise only the requested part of the existing drill." if len(fields) == 1 else "")
-        + (
-            " Give each location and action a different name."
-            if "distinct names in each list" in system
-            else ""
-        )
+        + (" Write only the requested parts of the drill." if len(fields) < len(_FIELDS) else "")
     )
+    if retry:
+        system += " Use different names. Finish each sentence in fewer than ten words."
+        if "places" in fields:
+            system += " Each place is a single invented proper noun. No counts, equipment or team names."
+        if "events" in fields:
+            system += " Give three distinct updates about weather, supplies and access."
+        if "activities" in fields:
+            system += " Give three different short actions, each with a verb and an object."
+    kind = _site_type(json.loads(user)["situation"]) if "places" in fields else ""
+    return _constrained_json(
+        system, user, _grammar(structure, limits, site_type=kind), 720 if len(fields) > 1 else 320
+    )
+
+
+def _repair_fields(fields, accepted, attempt, elapsed):
+    pending = [key for key in fields if key not in accepted]
+    # A second short repair fits only if the first two passes together
+    # used less than one full inference timeout. Keep the original budget
+    # of two full calls, and exactly two attempts for manual field edits.
+    if attempt >= 2 and (not accepted or len(pending) > 3 or elapsed >= _INFERENCE_SECONDS):
+        return []
+    return pending
+
+
+def _local_readiness(user, fields, limits):
+    """Repair invalid sections without rerolling valid names, resources or timings."""
+    started = time.monotonic()
+    accepted = {}
+    for attempt in range(3):
+        pending = _repair_fields(fields, accepted, attempt, time.monotonic() - started)
+        if not pending:
+            break
+        raw = _local(attempt > 0, user, pending, limits)
+        try:
+            accepted.update(_local_parts(json.loads(raw), pending, limits))
+        except ValueError, TypeError:
+            continue
+    return accepted
+
+
+def _constrained_json(system, user, grammar, tokens):
+    """Shared, integrity-checked local inference for readiness and optional game briefs."""
+    exe, model = _files()
+    info = model.stat()
+    if not _check_model(model, info.st_size, info.st_mtime_ns):
+        raise ValueError("The local model failed its integrity check. Reinstall the verified weights.")
     prompt = (
         f"<|im_start|>system\n{system}<|im_end|>\n<|im_start|>user\n{user}<|im_end|>\n<|im_start|>assistant\n"
     )
     with tempfile.TemporaryDirectory(prefix="aimi-draft-") as tmp:
         prompt_path, grammar_path = Path(tmp) / "request.txt", Path(tmp) / "rules.gbnf"
         prompt_path.write_text(prompt, encoding="utf-8", newline="\n")
-        grammar_path.write_text(_grammar(structure, limits), encoding="utf-8", newline="\n")
+        grammar_path.write_text(grammar, encoding="utf-8", newline="\n")
         command = [
             str(exe.resolve()),
             "--offline",
@@ -375,12 +527,11 @@ def _local(system, user, fields, limits):
             "-ub",
             "128",
             "-n",
-            "720" if len(fields) > 1 else "320",
+            str(tokens),
             "--no-warmup",
             "--no-repack",
             "--no-display-prompt",
             "--no-conversation",
-            "--log-disable",
             "--no-escape",
             "--temp",
             "0.45",
@@ -391,13 +542,26 @@ def _local(system, user, fields, limits):
             "-f",
             str(prompt_path),
         ]
+        return _complete(command, tmp)
+
+
+def _complete(command, tmp):
+    # The pinned Windows binary can silence its *answer* with --log-disable.
+    # Discard diagnostics at the pipe instead. With an exactly full prompt
+    # batch it can also exit after only the end marker. Retry that case once
+    # with different batch boundaries, sharing the original timeout and seed.
+    end = time.monotonic() + _INFERENCE_SECONDS
+    for batch in ("128", "120"):
+        args = command.copy()
+        for flag in ("-b", "-ub"):
+            args[args.index(flag) + 1] = batch
         proc = subprocess.run(
-            command,
+            args,
             cwd=tmp,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
-            timeout=178,
+            timeout=max(0, end - time.monotonic()),
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             env={
                 k: v
@@ -405,14 +569,15 @@ def _local(system, user, fields, limits):
                 if k.upper() in {"SYSTEMROOT", "WINDIR", "TEMP", "TMP", "HOME", "USERPROFILE", "LANG"}
             },
         )
-    if proc.returncode:
-        raise ValueError("The offline model stopped. Check available memory and the installed CPU runtime.")
-    return (
-        re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout.decode("utf-8"))
-        .strip()
-        .removesuffix("[end of text]")
-        .strip()
-    )
+        if proc.returncode:
+            raise ValueError(
+                "The offline model stopped. Check available memory and the installed CPU runtime."
+            )
+        answer = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout.decode("utf-8"))
+        answer = answer.strip().removesuffix("[end of text]").strip()
+        if answer:
+            return answer
+    raise ValueError("The local model returned no text. Try generating the draft again.")
 
 
 def _deepseek(system, user):
@@ -444,10 +609,20 @@ def _deepseek(system, user):
 
 
 def generate(
-    description: str, current: Draft | None = None, section: str = "all", *, external_consent: bool = False
+    description: str,
+    current: Draft | None = None,
+    section: str = "all",
+    *,
+    external_consent: bool = False,
+    include_combat: bool = False,
 ) -> Draft:
-    description = defence_text(description, context=True)
-    if not 5 <= len(description) <= 4000 or section != "all" and (section not in _FIELDS or current is None):
+    from . import combat_author
+
+    requested = combat_author.wants_game(description)
+    description = defence_text(description, context=not requested)
+    if not 5 <= len(description) <= 4000 or (
+        section != "all" and (section not in (*_FIELDS, "combat") or current is None)
+    ):
         raise ValueError("Check the exercise description and the selected section.")
     ready, provider = availability()
     if external_consent:
@@ -456,61 +631,40 @@ def generate(
         raise ValueError("Set up the configured language model before generating a draft.")
     if provider == REMOTE and external_consent is not True:
         raise ValueError("Confirm external processing before sending this description to DeepSeek.")
+    practice = section == "combat" or (
+        section == "all" and combat_author.wants_game(description, include_combat)
+    )
+    rules = combat_author.constraints(description) if practice or current and current.combat else None
+    brief = combat_author.supporting_brief(description, rules[0]) if rules else description
     fields = list(_FIELDS) if section == "all" else [section]
-    limits = _constraints(description)
-    system, user = _messages(description, current, section, fields, limits)
+    limits = _constraints(brief)
+    if provider == LOCAL and "weather" in fields and (condition := _explicit_weather(brief)):
+        limits["weather"] = condition
     if not _LOCK.acquire(blocking=False):
         raise ValueError("Another draft is generating. Wait for it to finish before trying again.")
     try:
-        for attempt in range(2):
-            raw = _local(system, user, fields, limits) if provider == LOCAL else _deepseek(system, user)
-            try:
-                data = json.loads(raw)
-                if (
-                    provider == LOCAL
-                    and "activities" in fields
-                    and isinstance(data, dict)
-                    and all(k in data for k in _ACTIVITIES)
-                ):
-                    data["activities"] = [_task_label(data.pop(k)) for k in _ACTIVITIES]
-                if (
-                    provider == LOCAL
-                    and "events" in fields
-                    and isinstance(data, dict)
-                    and all(k in data for k in _UPDATES)
-                ):
-                    updates = [_event_sentence(data.pop(k)) for k in _UPDATES]
-                    # A small language model can repeat an update. Keep the first
-                    # wording and let the schema require two genuine changes.
-                    seen = set()
-                    data["events"] = []
-                    for update in updates:
-                        if update.casefold() not in seen:
-                            data["events"].append(update)
-                            seen.add(update.casefold())
-                if not isinstance(data, dict) or set(data) != set(fields):
-                    raise ValueError
-                if any(data[field] == _FIELDS[field] for field in fields):
-                    raise ValueError
-                if provider == LOCAL and "objective" in data:
-                    data["objective"] = _objective_sentence(data["objective"])
-                if provider == LOCAL and "instructions" in data:
-                    data["instructions"] = re.sub(
-                        r"\s+to (?:ensure|assess)(?=\.(?:\s|$))",
-                        "",
-                        defence_text(data["instructions"]),
-                        flags=re.I,
-                    )
-                merged = current.model_dump() | data if section != "all" else data
-                draft = Draft.model_validate(merged)
-                _check_generated(draft, fields, limits)
-                return draft
-            except ValidationError, ValueError, TypeError:
-                if provider == REMOTE or attempt:
-                    raise ValueError(
-                        "The model returned an incomplete or invalid draft. Try a shorter description or regenerate."
-                    ) from None
-                system += "\nKeep the strings brief. Use distinct names in each list and valid quantities."
+        if section == "combat":
+            game = combat_author.create(description, rules, current.combat, provider == LOCAL)
+            return Draft.model_validate(current.model_dump() | {"combat": game})
+        system, user = _messages(brief, current, section, fields, limits)
+        result = _local_readiness(user, fields, limits) if provider == LOCAL else _deepseek(system, user)
+        try:
+            data = result if provider == LOCAL else json.loads(result)
+            if not isinstance(data, dict) or set(data) != set(fields):
+                raise ValueError
+            if any(data[field] == _FIELDS[field] for field in fields):
+                raise ValueError
+            merged = current.model_dump() | data if section != "all" else data
+            draft = Draft.model_validate(merged)
+            _check_generated(draft, fields, limits)
+        except ValidationError, ValueError, TypeError:
+            raise ValueError(
+                "The model returned an incomplete or invalid draft. Try a shorter description or regenerate."
+            ) from None
+        if practice:
+            game = combat_author.create(description, rules, None, provider == LOCAL)
+            return Draft.model_validate(draft.model_dump() | {"combat": game})
+        return draft
     except subprocess.TimeoutExpired:
         raise ValueError(
             "Local generation timed out. Close other intensive tasks or shorten the description and retry."

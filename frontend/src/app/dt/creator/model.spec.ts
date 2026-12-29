@@ -1,9 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import type { Draft } from '../../core/openapi';
-import { exerciseDraft as draft } from './draft.fixture';
-import { fields, normalizeDraft, replaceSection, validDraft } from './model';
+import { exerciseDraft as draft, practiceDraft as game } from './draft.fixture';
+import { fields, normalizeDraft, replaceSection, suggestsCombat, validDraft } from './model';
 
 describe('AI draft editor',()=>{
+  it('detects a game request and respects negation',()=>{
+    for(const prompt of ['Army combat game','Navy battle','Air Force skirmish','Skirmishes','TANK BATTLE',
+      'Two battles','Wargame','War game','War-games','Fictional dogfight','Two dogfights','A dog fight'])
+      expect(suggestsCombat(prompt)).toBe(true);
+    for(const prompt of ['Navy handover','Army non-combat','No 3D combat game','Air Force without a battle',
+      'Army handover, no combat','Army inspection without combat','Not a battle','Avoid a skirmish',
+      'Do not generate combat','Don’t add a dogfight','Navy handover. Skip war games.'])
+      expect(suggestsCombat(prompt)).toBe(false);
+  });
+
+  it('validates generated practice fields without changing approved exercises or older drafts',()=>{
+    expect(validDraft({...draft,combat:null})).toBe(true);
+    expect(validDraft({...draft,combat:game})).toBe(true);
+    const normalized=normalizeDraft({...draft,combat:{...game,name:'  Winter  trials ',chapters:[' Depot   gate ','Ridge run','Snowfall','At the finish']}});
+    expect(normalized.combat).toEqual(game);
+    for(const change of [
+      {name:'Tourist festival'},{key:'fighter'},{seconds:97},{bonus:0},{setting:'reef'},
+      {chapters:['First','Second',' first ','Finish']},{chapters:['Setup','Market','Civilian tour','Finish']},
+      {blue:['tank','helicopter','helicopter']},{red:['transport','helicopter']},
+      {blue:['tank']},{red:['tank','rover','rover','tank','tank','tank']},
+    ])expect(validDraft({...draft,combat:{...game,...change}} as Draft)).toBe(false);
+  });
   it('covers every field once and allows valid resource and scheduling limits',()=>{
     expect(fields.map(f=>f.key).sort()).toEqual(Object.keys(draft).sort());
     expect(validDraft({...draft,teams:1,vehicles:0,deadline_minutes:20,staff_limit:2,delay_minutes:1})).toBe(true);

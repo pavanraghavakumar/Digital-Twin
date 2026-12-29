@@ -4162,6 +4162,132 @@
         "title": "ClockResult",
         "type": "object"
       },
+      "CombatBrief": {
+        "additionalProperties": false,
+        "description": "Optional fictional game setup. Only built-in settings and model types can be selected.",
+        "properties": {
+          "blue": {
+            "items": {
+              "$ref": "#/components/schemas/CombatKind"
+            },
+            "maxItems": 5,
+            "minItems": 2,
+            "title": "Blue",
+            "type": "array"
+          },
+          "bonus": {
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Bonus",
+            "type": "integer"
+          },
+          "chapters": {
+            "items": {
+              "maxLength": 42,
+              "minLength": 2,
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Chapters",
+            "type": "array"
+          },
+          "key": {
+            "$ref": "#/components/schemas/CombatKind"
+          },
+          "light": {
+            "enum": [
+              "Day",
+              "Dusk",
+              "Night"
+            ],
+            "title": "Light",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 3,
+            "title": "Name",
+            "type": "string"
+          },
+          "red": {
+            "items": {
+              "$ref": "#/components/schemas/CombatKind"
+            },
+            "maxItems": 5,
+            "minItems": 2,
+            "title": "Red",
+            "type": "array"
+          },
+          "seconds": {
+            "maximum": 96.0,
+            "minimum": 60.0,
+            "title": "Seconds",
+            "type": "integer"
+          },
+          "setting": {
+            "$ref": "#/components/schemas/CombatSetting"
+          }
+        },
+        "required": [
+          "name",
+          "setting",
+          "light",
+          "seconds",
+          "chapters",
+          "blue",
+          "red",
+          "key",
+          "bonus"
+        ],
+        "title": "CombatBrief",
+        "type": "object"
+      },
+      "CombatKind": {
+        "enum": [
+          "tank",
+          "rover",
+          "patrol",
+          "transport",
+          "helicopter",
+          "frigate",
+          "cutter",
+          "carrier",
+          "fighter",
+          "interceptor",
+          "bomber"
+        ],
+        "type": "string"
+      },
+      "CombatSetting": {
+        "enum": [
+          "ridge",
+          "town",
+          "pass",
+          "orchard",
+          "station",
+          "mesa",
+          "snow",
+          "outpost",
+          "strait",
+          "isles",
+          "storm",
+          "harbour",
+          "reef",
+          "fog",
+          "narrows",
+          "flagship",
+          "canyon",
+          "escort",
+          "sunset",
+          "glacier",
+          "runway",
+          "moon",
+          "coast",
+          "breakaway"
+        ],
+        "type": "string"
+      },
       "Compare": {
         "additionalProperties": false,
         "properties": {
@@ -5275,6 +5401,16 @@
             "minItems": 3,
             "title": "Activities",
             "type": "array"
+          },
+          "combat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CombatBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "deadline_minutes": {
             "maximum": 180.0,
@@ -6570,6 +6706,11 @@
           "external_consent": {
             "default": false,
             "title": "External Consent",
+            "type": "boolean"
+          },
+          "include_combat": {
+            "default": false,
+            "title": "Include Combat",
             "type": "boolean"
           },
           "section": {
@@ -16704,6 +16845,16 @@
             "minItems": 3,
             "title": "Activities",
             "type": "array"
+          },
+          "combat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CombatBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "deadline_minutes": {
             "maximum": 180.0,

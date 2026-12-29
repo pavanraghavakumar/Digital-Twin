@@ -10,7 +10,7 @@ import { IconComponent } from '../../shared/icon';
       <div class="copy">
         <span class="mark"><app-icon name="layers"/></span>
         <div><strong>Design a defence readiness exercise</strong>
-          <p>Describe the situation, review the AI draft and decide who can use it.</p>
+          <p>Describe a readiness drill or a fictional battle. Battle descriptions automatically include 3D combat.</p>
         </div>
       </div>
       <button class="primary" type="button" [disabled]="disabled() || opening()" (click)="open()">

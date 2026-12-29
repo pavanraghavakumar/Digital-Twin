@@ -1,5 +1,9 @@
 # AIMI Labs Digital Twin · Implementation plan
 
+### Exercise-specific fictional battles · #125
+
+An explicit request in the description adds an editable game alongside the readiness brief. The existing creator endpoint detects the request even without the UI hint. Bound model output to the installed terrain and piece vocabulary. Publish both parts with the same reviewed assignments, exercise generation and package receipt. Absence of a game must preserve the original package representation. Keep the local game worker, visual and audio events independent of the planning worker and decision records. The [operator guide and test record](../docs/test-rounds/combat-practice.md) includes the prompt, replay keys, approval boundaries and failure handling.
+
 ### Connected exercise and after-action workflow
 
 Use the current signed training generation for the exercise directory and scene. Retain archived records with their original provenance. Pin explicit stores levels, review generated site names and distinguish illustrative movements from calculated times. Include approval time in the review range even when observations start later. Follow the [defence catalogue verification](../docs/test-rounds/defence-catalogue.md).

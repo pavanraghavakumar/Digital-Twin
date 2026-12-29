@@ -2,6 +2,11 @@
 
 ### Connected MVP
 
+| Capability | Issues and waves | Evidence from [Snowy Valley](../docs/test-rounds/combat-practice.md) | Boundary |
+|---|---|---|---|
+| Prompt-driven 3D practice | #124, #125 · 6 and 7 | Offline Qwen generation, edited assignments, 1,000 scored trials, numbered replay at 1× and 4×, camera and sound in Chrome | Fictional game rules. No real-world validation or readiness scores. |
+| Connected readiness review | #119, #121, #122, #125 · 6 and 7 | 2,000 paired draws per plan, 48 saved replay cases overall, separate decision-owner and reviewer accounts, recorded finish 15 minutes after projection | Isolated synthetic rehearsal. Independent approvals and target hardware checks remain open. |
+
 The [defence catalogue test record](../docs/test-rounds/defence-catalogue.md) covers all 15 supplied packages and one saved AI exercise, a second offline Navy prompt and the Case 20 replay. Keep the external provider and independent release checks open.
 
 The [Winter Stores Chrome walkthrough](../docs/test-rounds/winter-stores.md) traces #119–#124 from a locally generated brief to an after-action report. It records the distinct trial and replay counts, the plan trade-off, approval by a separate demo account and the observed variance. The business-record restart check is documented separately from the exercise feed.

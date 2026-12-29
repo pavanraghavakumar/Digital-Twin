@@ -28,10 +28,10 @@
                       [attr.aria-invalid]="!!error" [attr.aria-describedby]="error?id+'-error':null"
                       (input)="item(f,i,eventText.value)"></textarea>
                   }@else{
-                  <input #itemInput type="text" required [id]="id+'-'+i" [value]="entry"
+                  <textarea #itemInput rows="1" class="short" required [id]="id+'-'+i" [value]="entry"
                     [attr.aria-label]="f.item+' '+(i+1)" [attr.maxlength]="f.limit"
                     [attr.aria-invalid]="!!error" [attr.aria-describedby]="error?id+'-error':null"
-                    (input)="item(f,i,itemInput.value)"/>
+                    (input)="item(f,i,itemInput.value)"></textarea>
                   }
                   @if (f.min!==f.max) {
                     <button type="button" class="icon-button" [disabled]="entries.length<=f.min!"
@@ -67,9 +67,9 @@
                 (input)="update(f,longInput.value)"></textarea>
             }
             @default {
-              <input #textInput [id]="id" type="text" required [value]="value" [attr.maxlength]="f.limit"
+              <textarea #textInput [id]="id" rows="1" class="short" required [value]="value" [attr.maxlength]="f.limit"
                 [attr.aria-invalid]="!!error" [attr.aria-describedby]="error?id+'-error':null"
-                (input)="update(f,textInput.value)"/>
+                (input)="update(f,textInput.value)"></textarea>
             }
           }
           @if (error) { <p class="error" [id]="id+'-error'">{{error}}</p> }

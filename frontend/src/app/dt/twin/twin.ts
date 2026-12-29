@@ -5,6 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { auditTime, forkJoin, of, skip } from 'rxjs';
 import { LoadStatusComponent } from '../../admin/results';
 import { DtStreamService } from '../../core/stream';
+import { ExerciseMenu } from '../../core/exercise-menu';
 import { IconComponent } from '../../shared/icon';
 import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
 import { LabelPipe, XtPipe } from '../api';
@@ -26,6 +27,12 @@ import { BusinessBridgeComponent } from '../information/business-bridge';
   templateUrl:'./twin.html', styleUrl:'./twin.css',
 })
 export class DigitalTwinPageComponent {
+  private readonly menu=inject(ExerciseMenu);
+  readonly practice=computed(()=>{
+    const current=this.menu.current();
+    return current && current.id===this.ws.scope.exercise && current.generation===this.ws.scope.generation
+      ? current.combat : undefined;
+  });
   readonly ws=new Workspace();
   readonly stream=inject(DtStreamService);
   private readonly picture=inject(DtPictureService);

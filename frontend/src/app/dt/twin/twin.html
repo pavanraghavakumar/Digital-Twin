@@ -12,6 +12,19 @@
     </button>
   </header>
 
+  @if(practice();as game){
+    <section class="game-strip" aria-label="Exercise practice">
+      <img [src]="'/battles/'+game.setting+'.webp'" alt="" width="124" height="68">
+      <div>
+        <div class="eyebrow">Fictional practice · {{game.light}} · {{game.seconds}}s</div>
+        <h2>{{game.name}}</h2>
+        <p>{{game.blue.length}} Blue and {{game.red.length}} Red. Game scores stay separate from readiness projections and approvals.</p>
+      </div>
+      <a class="cta" [routerLink]="ws.link('combat')" [queryParams]="{generation:x.generation,mode:'practice'}">
+        <app-icon name="package"/>3D combat practice<app-icon name="arrow"/>
+      </a>
+    </section>
+  }
   <div class="steps">
     <section class="panel paper data" aria-labelledby="sources">
       @let feed=x.feed;

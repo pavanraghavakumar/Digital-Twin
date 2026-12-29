@@ -50,6 +50,7 @@ class GenerateDraft(Strict):
     current: Draft | None = None
     section: Identifier = "all"
     external_consent: bool = False
+    include_combat: bool = Field(default=False, exclude_if=lambda value: not value)
 
 
 class GeneratedDraft(Synthetic):
@@ -193,6 +194,7 @@ def _check_replay(db, action, result):
 
 
 def _generate(body):
+    from .combat_author import wants_game
     from .language import REMOTE, availability, generate
 
     if body.section != "all" and (not body.current or body.section not in Draft.model_fields):
@@ -209,9 +211,13 @@ def _generate(body):
             "EXTERNAL_CONSENT_REQUIRED",
         )
     try:
+        include = wants_game(body.description, body.include_combat)
+        options = {"include_combat": True} if include and body.section in ("all", "combat") else {}
         generated = generate(
-            body.description, body.current, body.section, external_consent=body.external_consent
+            body.description, body.current, body.section, external_consent=body.external_consent, **options
         )
+        if (body.section == "combat" or (body.section == "all" and include)) and not generated.combat:
+            raise ValueError("The model did not return a complete practice game. Retry generation.")
         if body.section != "all":
             # Reject collateral edits, even if an adapter returned a complete new exercise.
             generated = Draft.model_validate(

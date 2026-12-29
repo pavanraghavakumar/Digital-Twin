@@ -38,6 +38,11 @@ export function settlementLots(b:Battle){
       add(side*76,side*11,'checkpoint',true);
       add(side*76,side*21,b.id==='ridge'||b.id==='snow'?'stores':'workshop',true);
       add(side*76,side*31,'tower',true);
+      if(b.id==='snow'){
+        add(side*12,side*59,'tower');
+        add(side*23,side*60,'workshop');
+        add(side*32,side*60,'stores');
+      }
     }
   }
   return lots;

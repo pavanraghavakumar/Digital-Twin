@@ -1,8 +1,11 @@
 import { battles, plans, randomSource, seedOf, simulate, snapshot, type Battle } from './battles';
+import { practiceBattle, type Practice } from './custom';
 
 export type Outcome='Blue'|'Draw'|'Red';
 export interface SampleRequest {
   battleId:Battle['id'];
+  /** Validated game definition for an exercise. Omitted for library scenes. */
+  practice?:Practice;
   run:number;
   orders:number[];
   /** Stream IDs for the chapters that must replay exactly. */
@@ -58,8 +61,9 @@ const uint32=(value:number)=>Number.isInteger(value)&&value>=0&&value<=0xfffffff
 /** Evaluate only the local fictional game's score rules. Jobs retain a margin per
  * trial, never thousands of event histories or any exercise data. */
 export function createSampler(request:SampleRequest){
-  const battle=battles.find(b=>b.id===request?.battleId);
-  if(!battle)throw new RangeError('Choose a listed practice scenario.');
+  const battle=request?.practice===undefined ?
+    battles.find(b=>b.id===request?.battleId) : practiceBattle(request.practice);
+  if(!battle||battle.id!==request.battleId)throw new RangeError('Choose a listed practice scenario.');
   const {run,trials}=request;
   if(!uint32(run)||run===0)throw new RangeError('Invalid practice variation.');
   if(!Number.isInteger(trials)||trials<1||trials>10000)throw new RangeError('Choose 1 to 10,000 trials.');

@@ -1,5 +1,5 @@
 <header [inert]="expanded()">
-  <div class="title"><strong>{{battle().name}}</strong><small><b>Practice</b> · {{battle().domain}} · {{battle().light}} · Simulation {{run()}}</small></div>
+  <div class="title"><strong>{{battle().name}}</strong><small><b>{{authored()?'Exercise practice':'Practice'}}</b> · {{battle().domain}} · {{battle().light}} · Simulation {{run()}}</small></div>
   <div class="tools">
     @if(canExpandScreen){
       <button type="button" class="fullscreen" (click)="toggleScreen()" [attr.aria-pressed]="fullscreen()"
@@ -10,7 +10,9 @@
       </button>
     }
     <button (click)="variation.emit()">New variation</button>
-    <button (click)="next.emit()">Next battle</button>
+    @if(authored()){
+      <button (click)="replay()" [disabled]="blocked()||!scene()">Restart replay</button>
+    } @else {<button (click)="next.emit()">Next battle</button>}
     <button type="button" class="exit" (click)="leave.emit()" title="Return to the battle library">Close battle</button>
   </div>
   @if(screenError()){<span role="status">Full screen unavailable. Use Cinema to expand the scene.</span>}
@@ -38,16 +40,20 @@
       <ol>
         <li><b>Follow the objective.</b> {{battle().objective}} The caption names the current phase. The map and model share one clock.</li>
         <li><b>Watch an exchange.</b> Next exchange pauses during the next shot. Press Play to see the result. Director frames the action. The gold track on the blueprint follows the same shot.</li>
+        <li><b>Adjust the camera.</b> Drag to orbit or scroll to zoom. Press Home with the scene focused or select a camera again to restore its framing. Follow keeps the selected unit in view.</li>
         <li><b>Watch the aircraft.</b> Helicopters fly individual circuits, hover briefly and resume while vehicles and ships hold. Planes keep flying at different heights. Choose Overhead to see the routes or select a flight on the blueprint to follow it.</li>
         <li><b>Inspect the scene.</b> Pause, drag the slider or select a chapter. Enlarge the blueprint to see both teams. Select a map marker or an active unit in the team list to follow it in 3D. Choose Overview for the whole scene. Cinema hides the side panel. Press Escape to bring it back.</li>
-        <li><b>Read the odds.</b> Monte Carlo plays many games locally and picks a real trial for the animation. Expand the results below the map to see trial counts, uncertainty and the seed.</li>
+        <li><b>Read the odds.</b> Monte Carlo plays many games locally and picks one trial for the animation. Expand the results below the map to inspect the seed or replay any trial by number.</li>
         <li><b>Try another choice.</b> In Next phase, select an option, then press Play. Monte Carlo resamples the remaining phases and keeps earlier events. Single run uses the original game rules once.</li>
         <li><b>Review the result.</b> After phase four, Replay repeats your choices. New variation starts over. Close returns to the library. Choices stay in this session and never update exercise records.</li>
       </ol>
     </details>
     <div class="controls cameras" role="group" aria-label="Camera controls">
       @for(mode of views;track mode){
-        <button (click)="setCamera(mode)" [attr.aria-pressed]="mode===camera()">{{mode}}</button>
+        <button (click)="setCamera(mode)" [attr.aria-pressed]="mode===camera()&&!adjusted()">{{mode}}</button>
+      }
+      @if(adjusted()){
+        <button type="button" (click)="setCamera(camera())" title="Restore the current camera (Home)">Reset view</button>
       }
       <button class="cinema-toggle" type="button" (click)="toggleCinema()" [attr.aria-pressed]="cinema()" title="Expand the scene or restore the analysis panel">
         <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M2 8V3h5m6 0h5v5m0 4v5h-5m-6 0H2v-5"/></svg>
@@ -63,7 +69,7 @@
     </div>
     <div class="view">
       @for(key of [surface()];track key){
-        <canvas #surface3d tabindex="0" aria-label="3D combat scene. Drag to orbit, scroll to zoom, or use arrow keys and plus or minus. Space toggles playback." (keydown)="keys($event)"></canvas>
+        <canvas #surface3d tabindex="0" aria-label="3D combat scene. Drag to orbit, scroll to zoom, or use arrow keys and plus or minus. Home restores the view. Space toggles playback." (keydown)="keys($event)"></canvas>
       }
       @if(labels()){
         @for(tag of tags();track tag.id){
@@ -124,11 +130,13 @@
       <button class="jump" (click)="showExchange()" [disabled]="!ready()||blocked()||upcoming()===null"
         title="Pause during the next exchange in Director view">Next exchange</button>
       <time>{{clock(time())}}</time>
-      <input #playhead aria-label="Simulation time" type="range" min="0" [disabled]="blocked()" [max]="battle().seconds" step=".1" [value]="time()" (input)="seek(+$any($event.target).value)">
+      <input #playhead aria-label="Simulation time" type="range" min="0" [disabled]="blocked()" [max]="battle().seconds" [step]="step()" [value]="time()" (input)="seek(+$any($event.target).value)">
       <time>{{clock(battle().seconds)}}</time>
       <select aria-label="Playback speed" [value]="rate()" (change)="rate.set(+$any($event.target).value)">
         @for(speed of [.5,1,2,4];track speed){<option [value]="speed" [selected]="speed===rate()">{{speed}}×</option>}
       </select>
+      <app-battle-sound [session]="soundSession()" [scene]="scene()" [time]="time()"
+        [playing]="playing() && ready() && !blocked()" [rate]="rate()"/>
     </div>
     <div class="chapters">
       @for(p of sim().phases;track p.at;let i=$index){
@@ -228,7 +236,7 @@
       @if(expanded()){
         <div class="map-playback">
           <button (click)="toggle()" [disabled]="!ready()||blocked()">{{end()?'Replay':playing()?'Pause':'Play'}}</button>
-          <input #mapPlayhead aria-label="Blueprint time" type="range" min="0" step=".1" [disabled]="blocked()"
+          <input #mapPlayhead aria-label="Blueprint time" type="range" min="0" [step]="step()" [disabled]="blocked()"
             [max]="battle().seconds" [value]="time()" (input)="seek(+$any($event.target).value)">
           <button (click)="showExchange()" [disabled]="!ready()||blocked()||upcoming()===null">Next exchange</button>
         </div>
@@ -262,6 +270,15 @@
       @if(result){
         <div class="distribution">
           <p>Playing trial <b>{{result.chosen}}</b> · Seed {{result.seed}}</p>
+          <div class="trial-picker">
+            <label>Trial number
+              <input type="number" #trialNumber inputmode="numeric" [value]="trial()||''" min="1"
+                [max]="trials()" step="1" [attr.aria-invalid]="!validTrial()"
+                (input)="trial.set(trialNumber.valueAsNumber)" (keydown.enter)="replayTrial()">
+            </label>
+            <button type="button" [disabled]="!validTrial()" (click)="replayTrial()">Replay trial</button>
+          </div>
+          @if(!validTrial()){<small role="alert">Enter a whole trial number from 1 to {{trials()}}.</small>}
           <p>Blue won {{result.counts.Blue}} games, Red won {{result.counts.Red}} and {{result.counts.Draw}} ended in a draw.</p>
           <dl>
             <dt>Mean score · Blue / Red</dt><dd>{{result.meanBlue.toFixed(1)}} / {{result.meanRed.toFixed(1)}}</dd>
@@ -269,7 +286,10 @@
             <dt>Blue wins · 95% interval</dt><dd>{{percent(result.blue95[0])}}–{{percent(result.blue95[1])}}</dd>
           </dl>
           @if(locked()){<p>{{locked()===1?'Phase 1 is fixed.':'Phases 1–'+locked()+' are fixed.'}} Only later phases vary.</p>}
-          <p>These odds apply only to this fictional game. The player draws an outcome using its frequency, then replays a trial with a typical score margin for that outcome. The interval describes sampling uncertainty.</p>
+          <p>These odds apply only to this fictional game.
+            @if(manual()){You selected this trial. Replaying it leaves the distribution unchanged.}
+            @else{The player draws an outcome using its frequency, then replays a trial with a typical score margin for that outcome.}
+            The interval describes sampling uncertainty.</p>
           <label>Trials per variation
             <select #sampleCount [value]="trials()" (change)="resample(+sampleCount.value)">
               @for(n of [1000,5000,10000];track n){<option [value]="n" [selected]="trials()===n">{{n.toLocaleString('en-US')}}</option>}

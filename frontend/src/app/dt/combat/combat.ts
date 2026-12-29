@@ -3,9 +3,10 @@ import { IconComponent } from '../../shared/icon';
 import { actions, cues, duration, exchange, heightField, moves, opening, position, rounds, scoreLabel, suggestions, turnSummary, units, type Exchange, type Move } from './scenario';
 import { AreaReliefComponent, type PlacedObject } from '../geography/relief';
 import type { CombatScene, Viewpoint } from './scene';
+import { BattleSoundComponent } from '../combat-audio/battle-sound';
 
 @Component({
-  selector:'app-combat', imports:[IconComponent,AreaReliefComponent], templateUrl:'./combat.html',
+  selector:'app-combat', imports:[IconComponent,AreaReliefComponent,BattleSoundComponent], templateUrl:'./combat.html',
   styleUrls:['./combat.css','./valley.css'],
 })
 export class CombatComponent {

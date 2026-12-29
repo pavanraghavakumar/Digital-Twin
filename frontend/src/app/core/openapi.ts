@@ -2344,6 +2344,53 @@ export type ClockResult = {
 };
 
 /**
+ * CombatBrief
+ *
+ * Optional fictional game setup. Only built-in settings and model types can be selected.
+ */
+export type CombatBrief = {
+    /**
+     * Blue
+     */
+    blue: Array<CombatKind>;
+    /**
+     * Bonus
+     */
+    bonus: number;
+    /**
+     * Chapters
+     */
+    chapters: [
+        string,
+        string,
+        string,
+        string
+    ];
+    key: CombatKind;
+    /**
+     * Light
+     */
+    light: 'Day' | 'Dusk' | 'Night';
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Red
+     */
+    red: Array<CombatKind>;
+    /**
+     * Seconds
+     */
+    seconds: number;
+    setting: CombatSetting;
+};
+
+export type CombatKind = 'tank' | 'rover' | 'patrol' | 'transport' | 'helicopter' | 'frigate' | 'cutter' | 'carrier' | 'fighter' | 'interceptor' | 'bomber';
+
+export type CombatSetting = 'ridge' | 'town' | 'pass' | 'orchard' | 'station' | 'mesa' | 'snow' | 'outpost' | 'strait' | 'isles' | 'storm' | 'harbour' | 'reef' | 'fog' | 'narrows' | 'flagship' | 'canyon' | 'escort' | 'sunset' | 'glacier' | 'runway' | 'moon' | 'coast' | 'breakaway';
+
+/**
  * Compare
  */
 export type Compare = {
@@ -2967,6 +3014,7 @@ export type Draft = {
         string,
         string
     ];
+    combat?: CombatBrief | null;
     /**
      * Deadline Minutes
      */
@@ -3702,6 +3750,10 @@ export type GenerateDraft = {
      * External Consent
      */
     external_consent?: boolean;
+    /**
+     * Include Combat
+     */
+    include_combat?: boolean;
     /**
      * Section
      */
@@ -9433,6 +9485,7 @@ export type StoredBrief = {
         string,
         string
     ];
+    combat?: CombatBrief | null;
     /**
      * Deadline Minutes
      */

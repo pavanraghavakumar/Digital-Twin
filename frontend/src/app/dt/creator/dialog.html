@@ -92,22 +92,37 @@
     <div class="columns start">
       <div class="prompt">
         <h3 tabindex="-1" id="stage"><label for="brief">Describe your exercise</label></h3>
-        <p id="brief-help">Name a fictional military unit and its readiness objective. Include training sites, service teams, equipment, time limits and a possible disruption.</p>
+        <p id="brief-help">Describe a fictional military readiness drill or a battle. Include the setting, teams, equipment, time limit and a possible disruption.</p>
         <textarea id="brief" #brief [value]="description()" [disabled]="!!busy()" maxlength="4000" minlength="5"
-          rows="7" required aria-describedby="brief-help privacy" (input)="describe(brief.value)"
+          rows="6" required aria-describedby="brief-help privacy" (input)="describe(brief.value)"
           placeholder="Three naval teams have 90 minutes to check safety kits at two training piers. A storm delays one of four boats."></textarea>
         <div class="count"><span id="privacy">Use fictional details only. Leave out personal and sensitive data.</span>
           <span>{{description().length}} / 4000</span></div>
         @if (description() && description().trim().length<5) { <p>Enter at least five characters.</p> }
         @else if(description() && scopeIssue()){ <p role="status" class="warning">{{scopeIssue()}}</p> }
+        @else if(includeCombat()){
+          <p class="practice-info" role="status"><app-icon name="package"/>
+            <span><strong>3D combat included</strong> · Your description adds a fictional game with Monte Carlo scoring.</span>
+          </p>
+        }
         @if (draftValue) {
           <p class="warning">Generating a new draft will replace your edits. You can return to your existing draft instead.</p>
         }
       </div>
       <aside class="guide">
-        <h4><app-icon name="layers"/>What happens next</h4>
-        <p>Review the AI draft, adjust the plan and choose a team from an existing exercise.</p>
-        <p>Validation checks the exercise and shows who will have access. You decide whether to save it.</p>
+        @if(!description().trim() || (includeCombat() && !scopeIssue())){
+          <img class="example-art" src="/battles/snow.webp" alt="" width="280" height="115"/>
+          <h4><app-icon name="mountains"/>3D combat practice</h4>
+          <p>Ask for a land, sea or air battle. Describe the terrain, time of day and models for each team.</p>
+          @if(!description().trim()){
+            <button type="button" class="outline" [disabled]="!!busy()" (click)="example()">Use Army example</button>
+          }
+          <p>Review the game and readiness plan, then choose who can use them.</p>
+        }@else{
+          <h4><app-icon name="layers"/>What happens next</h4>
+          <p>Review the AI draft, adjust the plan and choose a team from an existing exercise.</p>
+          <p>Validation checks the exercise and shows who will have access. You decide whether to save it.</p>
+        }
       </aside>
     </div>
   }
@@ -115,7 +130,13 @@
     <section class="sharing">
       <h4>External generation with DeepSeek</h4>
       <p>DeepSeek receives only your exercise description{{stage==='edit'?' and the current draft':''}}.
-        Team assignments and account details stay here. Consent applies to one request.</p>
+        Team assignments and account details stay here.
+        @if(stage==='describe' && includeCombat()){
+          This generation sends two requests, one for readiness and one for the game.
+        }@else{
+          Consent applies to one request.
+        }
+      </p>
       <label class="check"><input #share id="share" type="checkbox" [checked]="consent()" [disabled]="!!busy()"
         (change)="consent.set(share.checked)"/>I agree to send this fictional content to DeepSeek</label>
     </section>
@@ -123,7 +144,11 @@
   @if (stage==='edit' && draftValue) {
     <div class="lead">
       <h3 tabindex="-1" id="stage">Preview and edit</h3>
-      <p>Review the details before validating. Use <app-icon name="refresh"/> to regenerate one field.</p>
+      @if(draftValue.combat){
+        <p>Review both sections and choose a team. Regenerating the game preserves the readiness plan.</p>
+      }@else{
+        <p>Review the details before validating. Use <app-icon name="refresh"/> to regenerate one field.</p>
+      }
     </div>
     <fieldset class="columns preview" [disabled]="!!busy()">
       <aside>
@@ -159,8 +184,25 @@
           <button class="quiet" type="button" (click)="load()"><app-icon name="refresh"/>Refresh teams</button>
         </section>
       </aside>
-      <app-draft-editor [draft]="draftValue" [canGenerate]="canGenerate() && valid()"
-        (changed)="edit($event)" (regenerate)="generate($event)"/>
+      <div>
+        @if(draftValue.combat){
+          <div class="sections" role="group" aria-label="Edit section">
+            <button type="button" [attr.aria-pressed]="practiceOpen()" (click)="practiceOpen.set(true)">
+              <app-icon name="package"/>3D combat
+            </button>
+            <button type="button" [attr.aria-pressed]="!practiceOpen()" (click)="practiceOpen.set(false)">
+              <app-icon name="listRows"/>Readiness
+            </button>
+          </div>
+        }
+        @if(draftValue.combat && practiceOpen()){
+          <app-practice-editor [game]="draftValue.combat" [canGenerate]="canGenerate() && valid()"
+            (changed)="editCombat($event)" (regenerate)="generate(combatSection)"/>
+        }@else{
+          <app-draft-editor [draft]="draftValue" [canGenerate]="canGenerate() && valid()"
+            (changed)="edit($event)" (regenerate)="generate($event)"/>
+        }
+      </div>
     </fieldset>
   }
   @if (stage==='confirm' && checked) {
@@ -170,6 +212,19 @@
     </div>
     <div class="columns review">
       <section class="paper">
+        @if(checked.draft.combat; as practice){
+          <h4><app-icon name="package"/>3D combat practice</h4>
+          <dl>
+            <dt>Battle name</dt><dd>{{practice.name}}</dd>
+            <dt>Setting</dt><dd>{{reviewSetting()?.domain}} · {{reviewSetting()?.name}} · {{practice.light}}</dd>
+            <dt>Duration</dt><dd>{{practice.seconds}} seconds</dd>
+            <dt>Blue team</dt><dd>{{unitLabels(practice.blue)}}</dd>
+            <dt>Red team</dt><dd>{{unitLabels(practice.red)}}</dd>
+            <dt>Bonus</dt><dd>+{{practice.bonus}} per active Blue {{names[practice.key].toLowerCase()}} at the finish</dd>
+            <dt>Phases</dt><dd>{{practice.chapters.join(' → ')}}</dd>
+          </dl>
+          <p class="game-note">Game scores do not affect readiness results, approvals or reports.</p>
+        }
         @for (group of groups; track group.title) {
           <h4>{{group.title}}</h4>
           <dl>
@@ -195,6 +250,7 @@
         </section>
         <div class="warning">
           <p>Confirm that this is a fictional military readiness drill. Check the objective, resources and every task before saving.</p>
+          @if(checked.draft.combat){ <p>Review the fictional game, teams and scoring rule as well.</p> }
           <p>Saving creates a new exercise and copies only the listed active assignments, including the feed service.
             The original exercise stays unchanged. Credentials stay with their accounts.</p>
           <p><strong>Everyone listed must sign in again</strong> to use their new access.</p>
@@ -220,6 +276,9 @@
           <p>Ask an assigned planner to sign in again and find {{result.code}} under Exercises.</p>
           <p><strong>Assigned planners</strong> · {{planners()}}</p>
         }
+        @if(checked.draft.combat; as practice){
+          <p>In this exercise, open <strong>3D Combat</strong>. Find <strong>{{practice.name}}</strong> and select <strong>Play exercise battle</strong>.</p>
+        }
       </section>
       <aside class="guide"><h4>Participant instructions</h4><p>{{checked.draft.instructions}}</p></aside>
     </div>
@@ -232,7 +291,10 @@
       @switch (action) {
         @case ('status') { Checking the provider and available teams… }
         @case ('configure') { Updating local provider settings… }
-        @case ('generate') { Generating with {{activeProvider()}}. This may take several minutes… }
+        @case ('generate') {
+          @if(stage==='describe' && includeCombat()){ Creating the readiness plan and 3D game with {{activeProvider()}}. This may take several minutes… }
+          @else { Generating with {{activeProvider()}}. This may take several minutes… }
+        }
         @case ('validate') { Checking the exercise and assignments… }
         @case ('save') { Saving the exercise and assignments… }
       }
@@ -255,7 +317,7 @@
       @case ('edit') {
         <button class="quiet" type="button" (click)="back()">Edit description</button>
         @if(!valid()){
-          <button type="button" class="quiet" (click)="focus('[aria-invalid=true]')">Review field errors</button>
+          <button type="button" class="quiet" (click)="reviewErrors()">Review field errors</button>
         } @else if (!team()) {
           <button type="button" class="quiet" (click)="focus('#team')">Choose team</button>
         }

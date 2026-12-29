@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { battles, snapshot } from './battles';
 import { createSampler, type SampleRequest } from './sampling';
 import { replaySample, sampleScene } from './sampling-job';
+import { practiceBattle, scenario } from './custom';
 
 const battle=battles[0]!;
 const input:SampleRequest={battleId:battle.id,run:3,orders:[0,1,0,2],locked:[],trials:125};
@@ -45,6 +46,33 @@ describe('practice calculation lifecycle',()=>{
     vi.runAllTimers();
     expect(worker.terminate).toHaveBeenCalledOnce();
     expect(events.done).not.toHaveBeenCalled();
+    expect(events.failed).not.toHaveBeenCalled();
+  });
+  it('samples the exercise definition in the worker and reproduces it through a local restart',()=>{
+    vi.useFakeTimers();
+    vi.stubGlobal('Worker',ControlledWorker);
+    const custom=practiceBattle({
+      name:'Lantern guard',setting:'harbour',light:'Dusk',seconds:84,bonus:2,key:'frigate',
+      blue:['frigate','cutter','frigate'],red:['frigate','cutter'],chapters:['Start','Sail','Fog','Finish'],
+    });
+    const practice=scenario(custom)!;
+    const request={...input,practice,battleId:custom.id};
+    const events={progress:vi.fn(),done:vi.fn(),failed:vi.fn()};
+    sampleScene(custom,request,events);
+    const worker=ControlledWorker.instance;
+    const posted=worker.postMessage.mock.calls[0]![0] as SampleRequest;
+    expect(posted.practice).toEqual(practice);
+    const sampling=createSampler(posted);
+    sampling.step(request.trials);
+    const result=sampling.finish();
+    worker.onmessage!({data:{completed:request.trials,result}});
+    expect(events.done).toHaveBeenCalledWith(result,replaySample(custom,posted,result));
+    sampleScene(custom,request,events);
+    practice.blue.pop();
+    ControlledWorker.instance.onmessageerror!();
+    vi.runAllTimers();
+    expect(events.done).toHaveBeenCalledTimes(2);
+    expect(events.done.mock.calls[1]).toEqual(events.done.mock.calls[0]);
     expect(events.failed).not.toHaveBeenCalled();
   });
   it('restarts the same job locally if a worker stops responding, once only',()=>{

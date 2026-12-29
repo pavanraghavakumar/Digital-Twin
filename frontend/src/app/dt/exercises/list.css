@@ -193,6 +193,7 @@
 }
 .directory-cards .cta app-icon { color:#98e6ff; }
 .directory-cards .actions .minor { color:#124b75; border-color:#d5dee6; background:var(--surface); }
+.directory-cards .actions a.practice {grid-column:1/-1; background:#e7f7fa;color:#07566b;border-color:#b5e0e8}
 .directory-cards .actions .minor:hover { background:#e9f4ff; border-color:#98badc; }
 .directory-cards .exercise-admin {
   display:flex; grid-column:1/-1; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;

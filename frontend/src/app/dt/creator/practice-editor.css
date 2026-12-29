@@ -1,0 +1,15 @@
+.setting {display:flex;align-items:center;gap:14px}
+.setting img {border-radius:9px;max-width:32%;object-fit:cover}
+.setting>div {flex:1;min-width:0}
+.title {margin-bottom:4px}
+.title h4 {margin:0}
+label {display:block;margin-bottom:4px}
+.roster {margin:0;min-inline-size:0;border:1px solid #c6dced;border-radius:10px;background:#f2f8fe;padding:9px 11px}
+.roster legend {padding-inline:4px;color:#125282;font-weight:650;font-size:.91rem}
+.roster.red {background:#fff6f4;border-color:#ead2cd}
+.roster.red legend {color:#973a2c}
+.roster .item {gap:4px}
+.item button {flex:none;width:36px;min-height:40px;padding:4px;--icon-size:17px}
+.reward {background:#eaf7f5;padding:8px 12px;color:#075d5d;border-radius:8px;margin:0}
+.fields {margin-top:12px}
+@container(max-width:25rem){.setting img{display:none}.regen span{display:none}}

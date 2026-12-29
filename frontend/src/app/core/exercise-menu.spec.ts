@@ -16,6 +16,21 @@ function setup() {
 }
 
 describe('exercise sidebar',()=>{
+  it('keeps a verified game through status updates and clears it on a changed or unverified directory',()=>{
+    const {menu}=setup();
+    const item={...row('a'),package_version:'1.2.0',code:'EX-AI-12345678'};
+    const scoped={...item,brief:{title:'a',combat:{name:'Snow valley'}}} as Exercise;
+    menu.directory([scoped]);
+    expect(menu.current()?.combat?.name).toBe('Snow valley');
+    menu.status({...item,stale:1});
+    expect(menu.current()?.combat?.name).toBe('Snow valley');
+    menu.directory([{...scoped,brief_unavailable:true}]);
+    expect(menu.current()?.combat).toBeUndefined();
+    menu.directory([{...scoped,name:'Changed'}]);
+    expect(menu.current()?.combat).toBeUndefined();
+    menu.directory([{...scoped,generation:'different'}]);
+    expect(menu.current()).toBeUndefined();
+  });
   it('updates review notices only for the assigned generation and drops details on access loss',()=>{
     const {menu,store}=setup();
     const exercise={...row('a'),stale:2,unreported:1,feed:{

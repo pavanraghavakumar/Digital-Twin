@@ -13,6 +13,7 @@ import { DtSimulationService } from '../runs/service';
 import { matchingPlans, newestFirst, selectedRun } from '../runs/selection';
 import { XtPipe } from '../api';
 import { battles, type Battle, type Domain } from './battles';
+import { practiceBattle, practiceIssue } from './custom';
 import { BattlePlayerComponent } from './player';
 
 @Component({
@@ -23,7 +24,7 @@ import { BattlePlayerComponent } from './player';
     <section class="library" aria-labelledby="lib-heading">
       <header>
         <div>
-          <small>3D COMBAT &nbsp; / &nbsp; {{battles.length}} SCENARIOS</small>
+          <small>3D COMBAT &nbsp; / &nbsp; {{battles.length}} SCENARIOS @if(generated()){ + 1 EXERCISE BATTLE}</small>
           <h1 id="lib-heading">Battle library</h1>
           <span class="mode">{{selected()?'Saved projection':practising()?'Fictional practice':'Select a source'}} · {{visible().length}} {{domain().toLowerCase()}} scenes</span>
         </div>
@@ -131,6 +132,22 @@ import { BattlePlayerComponent } from './player';
         }
         @if(player.failed()){<p role="alert">The saved replay could not open. Try again or open the simulation result.</p>}
       </div>
+      @if(generated();as game){
+        <section class="exercise-game" aria-label="Exercise combat practice">
+          <img [src]="'/battles/'+game.id+'.webp'" alt="" width="840" height="420">
+          <div>
+            <small>EXERCISE PRACTICE &nbsp; / &nbsp; {{game.domain}} · {{environmentName()}} · {{game.light}} · {{game.seconds}}s</small>
+            <h2>{{game.name}}</h2>
+            <p><b>{{game.blue.length}} Blue · {{game.red.length}} Red</b> &nbsp; {{game.objective}}</p>
+            <p>Play the four phases from your exercise brief. Fictional scores stay separate from decisions and reports.</p>
+          </div>
+          <button #startGame type="button" (click)="open(game,startGame)">
+            <app-icon name="package"/>Play exercise battle
+          </button>
+        </section>
+      } @else if(authored()){
+        <p role="alert">The exercise battle could not be verified. Review the saved exercise brief.</p>
+      }
       <div class="cards">
         @for (b of visible(); track b.id) {
           <button #card type="button" class="scene" [disabled]="(!practising() && !selected()) || player.opening()"
@@ -163,7 +180,8 @@ import { BattlePlayerComponent } from './player';
     <dialog #theater aria-label="3D battle simulation" (cancel)="$event.preventDefault(); close()">
       <div class="stage">
         @for (s of sessions(); track s) {
-          <app-battle-player [battle]="s.battle" [run]="s.run" (leave)="close()" (variation)="open(s.battle)" (next)="advance(s.battle)"/>
+          <app-battle-player [battle]="s.battle" [run]="s.run" [soundSession]="s.sound"
+            (leave)="close()" (variation)="open(s.battle)" (next)="advance(s.battle)"/>
         }
       </div>
     </dialog>
@@ -190,6 +208,17 @@ export class BattleHubComponent {
   // must never turn the battle cards into a task replay.
   readonly selected=computed(()=>this.requested().length===1 && this.verified() && !this.practising()
     ? selectedRun(this.available(),this.requested()) : undefined);
+  // Never infer an exercise from the first directory row on the global practice route.
+  readonly authored=computed(()=>{
+    const row=this.current();
+    return this.practising() && row && this.ws?.can('dt.exercise.read') &&
+      row.id===this.ws.scope.exercise && row.generation===this.ws.scope.generation ? row.combat : null;
+  });
+  readonly generated=computed(()=>{
+    const spec=this.authored();
+    return spec && !practiceIssue(spec)?practiceBattle(spec):null;
+  });
+  readonly environmentName=computed(()=>battles.find(b=>b.id===this.generated()?.id)?.name);
   readonly waiting=computed(()=>this.requested().length===1 && this.history?.value()?.some(r=>
     r.id===this.requested()[0] && (r.status==='queued'||r.status==='running')));
   readonly player=new PlaybackDialog();
@@ -202,13 +231,13 @@ export class BattleHubComponent {
   readonly domains:Domain[]=['Land','Sea','Air'];
   // A directory refresh replaces every row object. Only a different source
   // should reset the operator's environment filter.
-  private readonly sceneSource=computed(()=>this.selected()?.id);
+  private readonly sceneSource=computed(()=>this.selected()?.id??this.generated()?.practiceSeed);
   readonly domain=linkedSignal<Domain>(()=>{
     this.sceneSource();
-    return defaultScene(untracked(()=>this.selected()?.scene_id??null)).domain;
+    return untracked(()=>this.generated()?.domain??defaultScene(this.selected()?.scene_id??null).domain);
   });
   readonly visible=computed(()=>battles.filter(b=>b.domain===this.domain()));
-  readonly sessions=signal<{battle:Battle;run:number}[]>([]);
+  readonly sessions=signal<{battle:Battle;run:number;sound:{enabled:boolean;volume:number}}[]>([]);
   private readonly runs=new Map<string,number>();
   private readonly theater=viewChild.required<ElementRef<HTMLDialogElement>>('theater');
   private readonly practice=viewChild(CombatComponent);
@@ -219,6 +248,11 @@ export class BattleHubComponent {
     effect(()=>{
       this.query();
       untracked(()=>{if(this.sessions().length)this.close();});
+    });
+    effect(()=>{
+      const game=this.sessions()[0]?.battle;
+      if(game?.practiceSeed!==undefined && this.generated()?.practiceSeed!==game.practiceSeed)
+        untracked(()=>this.close());
     });
     const stream=this.stream,history=this.history;
     if(!stream || !history)return;
@@ -268,10 +302,17 @@ export class BattleHubComponent {
     } else if(this.practising())this.open(battle,card);
   }
   open(battle:Battle,card?:HTMLButtonElement){
+    const authored=battle.practiceSeed!==undefined;
+    if(authored && this.generated()?.practiceSeed!==battle.practiceSeed)return;
     this.practice()?.playing.set(false);
-    const run=(this.runs.get(battle.id)??0)+1;
-    this.runs.set(battle.id,run);
-    this.sessions.set([{battle,run}]);
+    // Reopening a saved exercise starts its original seed. Only New variation
+    // advances that game. Library variations are independent of this session.
+    const run=authored ? (card?1:(this.sessions()[0]?.run??0)+1) : (this.runs.get(battle.id)??0)+1;
+    if(!authored)this.runs.set(battle.id,run);
+    // Replacing the player retires its audio graph. Retain only the user's
+    // preferences while the dialog stays open; close() clears the owner.
+    const sound=this.sessions()[0]?.sound??{enabled:false,volume:55};
+    this.sessions.set([{battle,run,sound}]);
     const dialog=this.theater().nativeElement;
     if(!dialog.open){
       this.opener=card;

@@ -31,6 +31,15 @@ p,.count {margin-top:6px;font-size:.9rem;color:var(--muted)}
   background:#f3f8fc;border:1px solid var(--line);border-radius:13px;padding:16px;min-width:0;
 }
 .guide p + p,.warning p + p {margin-top:12px}
+.example-art {display:block;width:100%;height:clamp(80px,13vh,115px);object-fit:cover;border-radius:8px;margin-bottom:12px}
+.guide button {margin:12px 0 4px;min-height:40px;color:var(--teal);border-color:#89adba}
+.practice-info {display:flex;align-items:flex-start;gap:9px;color:var(--teal);margin-top:12px;font-size:.86rem;
+  border:1px solid #a8d8d2;background:#eaf7f5;border-radius:10px;padding:10px 12px}
+.practice-info app-icon {flex:none;--icon-size:18px;margin-top:1px}
+.sections {display:flex;gap:4px;padding:4px;border-radius:10px;background:#edf3f8;margin-bottom:12px}
+.sections button {flex:1;min-height:40px;line-height:1.2;color:var(--muted);font-size:.9rem;--icon-size:17px}
+.sections button[aria-pressed=true] {background:white;box-shadow:var(--panel-shadow);color:var(--teal)}
+.game-note {border-bottom:1px solid var(--line);margin:12px 0 16px;padding-bottom:12px;color:var(--teal)}
 .provider {display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-bottom:16px;
   border-bottom:1px solid var(--line);padding-bottom:14px;font-size:.87rem;color:var(--teal)}
 .provider label {font-weight:650}
@@ -51,6 +60,7 @@ p,.count {margin-top:6px;font-size:.9rem;color:var(--muted)}
 textarea,select {display:block;font:inherit;border:1px solid var(--control);background:var(--field);border-radius:9px;
   color:var(--ink);min-width:0;width:100%;padding:10px}
 textarea {font-size:1rem;resize:vertical;margin-top:14px;min-height:126px;padding:14px}
+#brief {field-sizing:content;min-height:11rem;max-height:40dvh;overflow-wrap:anywhere}
 textarea::placeholder {color:#596c80}
 .count {justify-content:space-between;align-items:start;font-size:.8rem}
 .count span:last-child {white-space:nowrap}
@@ -94,8 +104,20 @@ footer .primary:enabled:hover,footer a.cta:hover {background:#084a4a}
 footer .message,.progress {flex:1;min-width:min(270px,100%);font-size:.86rem;color:var(--teal)}
 .progress progress {accent-color:var(--teal);display:block;width:100%;height:5px;margin-bottom:5px}
 .message button {padding:2px 4px}
-@media(min-width:820px) and (min-height:830px){
-  .preview aside {position:sticky;top:0}
+@media(min-width:820px) and (min-height:650px){
+  .preview aside {position:sticky;top:0;max-height:calc(96dvh - 232px);overflow:auto;overscroll-behavior:contain}
+  .preview aside .summary,.preview aside .team {padding:12px 14px}
+  .summary h4 {margin-block:6px 10px}
+  .metrics {gap:4px}
+}
+@media(min-width:820px) and (max-height:760px){
+  header {padding-block:10px}
+  footer {padding-block:8px}
+  .body {padding-block:14px}
+  .provider {padding-bottom:10px;margin-bottom:12px}
+  .preview aside {max-height:calc(96dvh - 200px);gap:10px}
+  .preview aside .team p {font-size:.8rem}
+  .preview aside button {min-height:32px}
 }
 @media(max-width:819px) {
   .columns {grid-template-columns:minmax(0,1fr);gap:16px}
@@ -106,6 +128,8 @@ footer .message,.progress {flex:1;min-width:min(270px,100%);font-size:.86rem;col
   .steps li {flex:auto}
 }
 @media(max-width:580px) {
+  .sections button {padding:6px 4px}
+  .example-art {display:none}
   :host {--pad:14px}
   header {gap:9px;padding-block:11px}
   header img {width:30px;height:30px}

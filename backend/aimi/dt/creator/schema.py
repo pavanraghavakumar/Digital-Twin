@@ -1,7 +1,7 @@
 """Plain, editable exercise intent. Coordinates, package links and permissions are never model input."""
 
 import re
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 from unicodedata import category, normalize
 
 from pydantic import BeforeValidator, Field, field_validator, model_validator
@@ -57,6 +57,61 @@ def defence_text(value, *, context=False):
     return text
 
 
+_LandSetting = Literal["ridge", "town", "pass", "orchard", "station", "mesa", "snow", "outpost"]
+_SeaSetting = Literal["strait", "isles", "storm", "harbour", "reef", "fog", "narrows", "flagship"]
+_AirSetting = Literal["canyon", "escort", "sunset", "glacier", "runway", "moon", "coast", "breakaway"]
+_LandKind = Literal["tank", "rover", "patrol", "transport", "helicopter"]
+_SeaKind = Literal["frigate", "cutter", "helicopter", "carrier"]
+_AirKind = Literal["fighter", "interceptor", "helicopter", "bomber"]
+type CombatSetting = Literal[_LandSetting, _SeaSetting, _AirSetting]
+type CombatKind = Literal[_LandKind, _SeaKind, _AirKind]
+COMBAT_SCENES = {
+    **dict.fromkeys(get_args(_LandSetting), "Land"),
+    **dict.fromkeys(get_args(_SeaSetting), "Sea"),
+    **dict.fromkeys(get_args(_AirSetting), "Air"),
+}
+COMBAT_KINDS = {
+    "Land": get_args(_LandKind),
+    "Sea": get_args(_SeaKind),
+    "Air": get_args(_AirKind),
+}
+_SPECIAL = frozenset({"transport", "carrier", "bomber"})
+
+
+class CombatBrief(Strict):
+    """Optional fictional game setup. Only built-in settings and model types can be selected."""
+
+    name: Annotated[str, BeforeValidator(defence_text), Field(min_length=3, max_length=60)]
+    setting: CombatSetting
+    light: Literal["Day", "Dusk", "Night"]
+    seconds: int = Field(ge=60, le=96)
+    chapters: list[Annotated[str, BeforeValidator(defence_text), Field(min_length=2, max_length=42)]] = Field(
+        min_length=4, max_length=4
+    )
+    blue: list[CombatKind] = Field(min_length=2, max_length=5)
+    red: list[CombatKind] = Field(min_length=2, max_length=5)
+    key: CombatKind
+    bonus: int = Field(ge=1, le=6)
+
+    @model_validator(mode="after")
+    def valid_game(self):
+        if len({chapter.casefold() for chapter in self.chapters}) != len(self.chapters):
+            raise ValueError("Give each of the four game phases a different name.")
+        allowed = COMBAT_KINDS[COMBAT_SCENES[self.setting]]
+        for side in (self.blue, self.red):
+            if any(kind not in allowed for kind in side):
+                raise ValueError("Choose models that fit this game environment.")
+            if side.count("helicopter") > 1 or sum(kind in _SPECIAL for kind in side) > 1:
+                raise ValueError(
+                    "Each side allows one helicopter and one transport, carrier or heavy aircraft."
+                )
+            if not any(kind != "helicopter" and kind not in _SPECIAL for kind in side):
+                raise ValueError("Each side needs at least one regular model for this environment.")
+        if self.key not in self.blue:
+            raise ValueError("Choose a bonus model from the Blue team.")
+        return self
+
+
 class StoredBrief(Strict):
     """Read older signed packages without rewriting their content or copying them into new drafts."""
 
@@ -75,6 +130,9 @@ class StoredBrief(Strict):
     staff_limit: int = Field(ge=2, le=20)
     delay_minutes: int = Field(ge=1, le=60)
     instructions: _text(1600)
+    # Omit absent fields to preserve the existing package bytes, preview hashes
+    # and request receipts for every prior exercise.
+    combat: CombatBrief | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @field_validator("places", "activities")
     @classmethod

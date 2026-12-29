@@ -1,10 +1,13 @@
 import type { Draft, GetCreatorResponse, ValidateExerciseDraftResponse } from '../../core/openapi';
+import { practiceIssue, type Practice } from '../encounters/custom';
 
 export type Team = GetCreatorResponse['scopes'][number];
 export type Section = keyof Draft;
+export const combatSection={key:'combat',label:'3D combat'} as const;
+export type Regeneration = Field | typeof combatSection;
 export type Checked = ValidateExerciseDraftResponse & {draft:Draft; team:Team; saveKey:string};
 export interface Field {
-  key:Section;
+  key:Exclude<Section,'combat'>;
   label:string;
   kind:'text'|'long'|'number'|'choice'|'list';
   limit?:number;
@@ -51,6 +54,13 @@ export const fields=groups.flatMap(group=>group.fields);
 
 const clean=(s:string)=>s.normalize('NFC').trim().replace(/\s+/g,' ');
 
+/** Describe and generate use the same intent check as the server's authoring boundary. */
+export function suggestsCombat(prompt:string){
+  const text=clean(prompt);
+  return /\b(?:combat|battles?|war[ -]?games?|skirmish(?:es)?|dog[ -]?fights?)\b/i.test(text)
+    && !/\b(?:non[- ]?|(?:no|not|without|exclude|excluding|omit|avoid|skip|don['’]t)\s+(?:[\w-]+\s+){0,4})(?:combat|battles?|war[ -]?games?|skirmish(?:es)?|dog[ -]?fights?)\b/i.test(text);
+}
+
 export function trainingIssue(value:string,context=true):string {
   const excluded=/\b(civilian\w*|non[- ]?(military|defen[cs]e)|commercial|municipal|public[- ](?:health|transit|transport|hospitals?|schools?)|supermarkets?|shopping (?:centres?|centers?|malls?)|residential (?:areas?|blocks?|districts?)|hotels?|theme parks?|airlines?|cruise ships?|bus stations?|school bus(?:es)?|private (?:clinics?|hospitals?)|city (?:clinics?|hospitals?)|refugees?|concerts?|touris\w*|commuters?|villag\w*|community|retail|passenger\w*|festival\w*|real[- ]world operations?|live fire|target selection|strike plans?|weapon targeting)\b/i;
   const service=/\b(defen[cs]e|military|armed forces|army|navy|naval|air force|airbase|garrison|battalion|squadron|regiment|barracks|quartermaster|joint services?|service personnel)\b/i;
@@ -62,12 +72,27 @@ export function trainingIssue(value:string,context=true):string {
 /** Keep the preview and confirmation consistent with the server's normalized plain text. */
 export function normalizeDraft(draft:Draft):Draft {
   const result={...draft};
+  if(draft.combat){
+    const game=draft.combat;
+    const [a,b,c,d]=game.chapters;
+    result.combat={...game,name:clean(game.name),chapters:[clean(a),clean(b),clean(c),clean(d)]};
+  }
   for(const {key} of fields){
     const value=draft[key];
     if(typeof value==='string')Object.assign(result,{[key]:clean(value)});
     else if(Array.isArray(value))Object.assign(result,{[key]:value.map(clean)});
   }
   return result;
+}
+
+export function combatIssue(game:Practice){
+  const problem=practiceIssue(game);
+  if(problem)return problem;
+  for(const label of [game.name,...game.chapters]){
+    const scope=trainingIssue(label,false);
+    if(scope)return scope;
+  }
+  return '';
 }
 
 export function issue(draft:Draft,field:Field):string {
@@ -94,7 +119,7 @@ export function issue(draft:Draft,field:Field):string {
 }
 
 export function validDraft(draft:Draft):boolean {
-  return fields.every(field=>!issue(draft,field));
+  return fields.every(field=>!issue(draft,field)) && (draft.combat==null || !combatIssue(draft.combat));
 }
 
 export function replaceSection(current:Draft,generated:Draft,section:Section):Draft {

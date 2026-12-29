@@ -4,11 +4,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { Observable, Subscription } from 'rxjs';
 import { Problem, ProblemHandler } from '../../core/api';
-import type { Draft, GetCreatorResponse, SaveExerciseDraftResponse } from '../../core/openapi';
+import type { CombatBrief, Draft, GetCreatorResponse, SaveExerciseDraftResponse } from '../../core/openapi';
 import { AuthService } from '../../core/session';
 import { IconComponent } from '../../shared/icon';
 import { DraftEditorComponent } from './editor';
-import { Checked, Field, Section, displayValue, fields, groups, normalizeDraft, replaceSection, roleName, trainingIssue, validDraft } from './model';
+import { Checked, Regeneration, Section, combatIssue, combatSection, displayValue, fields, groups, normalizeDraft, replaceSection, roleName, suggestsCombat, trainingIssue, validDraft } from './model';
+import { PracticeEditorComponent } from './practice-editor';
+import { battles, names } from '../encounters/battles';
 import { CreatorService } from './service';
 
 type Step='describe'|'edit'|'confirm'|'saved';
@@ -16,7 +18,7 @@ type Action='status'|'generate'|'validate'|'save'|'configure';
 type Sources=Partial<Record<Section,string>>;
 
 @Component({
-  selector:'app-creator-dialog',imports:[MatDialogModule,IconComponent,DraftEditorComponent],
+  selector:'app-creator-dialog',imports:[MatDialogModule,IconComponent,DraftEditorComponent,PracticeEditorComponent],
   templateUrl:'./dialog.html',styleUrl:'./dialog.css',
 })
 export class CreatorDialogComponent {
@@ -40,7 +42,7 @@ export class CreatorDialogComponent {
   readonly status=signal<GetCreatorResponse|null>(null);
   readonly provider=signal('');
   readonly sectionSources=signal<Sources>({});
-  readonly regenerated=computed(()=>fields.filter(field=>this.sectionSources()[field.key]));
+  readonly regenerated=computed(()=>[...fields,combatSection].filter(field=>this.sectionSources()[field.key]));
   readonly remoteName='DeepSeek Flash · external API';
   private readonly configuredRemote=computed(()=>/deepseek|external api/i.test(this.status()?.provider??''));
   readonly remoteSelected=signal(false);
@@ -54,6 +56,11 @@ export class CreatorDialogComponent {
   readonly configNotice=signal('');
   readonly consent=signal(false);
   readonly description=signal('');
+  readonly includeCombat=computed(()=>suggestsCombat(this.description()));
+  readonly practiceOpen=signal(true);
+  readonly combatSection=combatSection;
+  readonly names=names;
+  readonly reviewSetting=computed(()=>battles.find(b=>b.id===this.review()?.draft.combat?.setting));
   readonly draft=signal<Draft|null>(null);
   readonly previous=signal<Draft|null>(null);
   readonly teamId=signal('');
@@ -69,7 +76,9 @@ export class CreatorDialogComponent {
     const draft=this.draft();
     return !!draft && validDraft(draft);
   });
-  readonly scopeIssue=computed(()=>trainingIssue(this.description()));
+  // A short game request supplies its own context. Keep the stricter service
+  // requirement for ordinary prompts and for the generated readiness brief.
+  readonly scopeIssue=computed(()=>trainingIssue(this.description(),!this.includeCombat()));
   readonly canGenerate=computed(()=>{
     const length=this.description().trim().length;
     return this.ready() && !this.busy() && length>=5 && length<=4000 && !this.scopeIssue()
@@ -141,7 +150,13 @@ export class CreatorDialogComponent {
     this.problem.set(null);
   }
 
-  generate(field?:Field){
+  example(){
+    if(this.busy() || this.description().trim())return;
+    this.describe('Create a fictional Army readiness drill at two training depots with two teams, four trucks and limited supplies. Hand over winter kits within 60 minutes. Snow delays inspection by 10 minutes. Add a 72-second 3D combat game in a snowy valley at dusk. Blue has two tanks and a rover. Red has a tank and two rovers. Award 3 points for each active Blue tank.');
+    this.focus('#brief');
+  }
+
+  generate(field?:Regeneration){
     const current=this.draft();
     if(!this.canGenerate() || this.saved() || (field && (!current || !this.valid())))return;
     if(this.step()!==(field ? 'edit' : 'describe'))return;
@@ -159,8 +174,9 @@ export class CreatorDialogComponent {
         this.previous.set(current);
         this.draft.set(replaceSection(current,result.draft,field.key));
         this.notice.set(field.label+' regenerated. All other fields are unchanged.');
-        this.focus('#draft-'+field.key+(field.kind==='list'?'-0':''));
+        this.focus('#draft-'+field.key+('kind' in field && field.kind==='list'?'-0':''));
       }else{
+        this.practiceOpen.set(!!result.draft.combat);
         this.provider.set(result.provider);
         this.sectionSources.set({});
         this.previous.set(null);
@@ -185,6 +201,21 @@ export class CreatorDialogComponent {
     this.problem.set(null);
     this.notice.set('');
     this.consent.set(false);
+  }
+
+  reviewErrors(){
+    const game=this.draft()?.combat;
+    this.practiceOpen.set(!!game && !!combatIssue(game));
+    this.focus('[aria-invalid=true]');
+  }
+
+  editCombat(combat:CombatBrief){
+    const draft=this.draft();
+    if(draft?.combat)this.edit({...draft,combat});
+  }
+
+  unitLabels(units:CombatBrief['blue']){
+    return units.map(unit=>names[unit]).join(' · ');
   }
 
   undo(){

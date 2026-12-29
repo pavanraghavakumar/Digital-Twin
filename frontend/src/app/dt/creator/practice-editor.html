@@ -1,0 +1,124 @@
+@let g=game();
+@let errorsNow=errors();
+<section aria-labelledby="practice-heading">
+  <div class="title">
+    <h4 id="practice-heading">Fictional game</h4>
+    <button type="button" class="regen" [disabled]="!canGenerate()" (click)="regenerate.emit()"
+      aria-label="Regenerate 3D combat" title="Regenerate 3D combat">
+      <app-icon name="refresh"/><span>Regenerate game</span>
+    </button>
+  </div>
+  <p class="hint">Monte Carlo trials calculate game scores. Practice leaves readiness plans and decisions unchanged.</p>
+  @if(errorsNow.message){
+    <p class="error" id="practice-error" role="alert">{{errorsNow.message}}</p>
+  }
+  <div class="fields">
+    <div class="wide field">
+      <label for="draft-combat">Battle name</label>
+      <textarea #title id="draft-combat" [value]="g.name" rows="1" class="short" required minlength="3" maxlength="60"
+        [attr.aria-invalid]="errorsNow.name" [attr.aria-describedby]="errorsNow.name?'practice-error':null"
+        (input)="update({name:title.value})"></textarea>
+    </div>
+    <div class="setting wide">
+      <img [src]="'/battles/'+g.setting+'.webp'" width="150" height="75" alt=""/>
+      <div>
+        <label for="combat-setting">{{scene().domain}} · Training environment</label>
+        <select id="combat-setting" #setting required (change)="chooseSetting(setting.value)">
+          @for(group of settings;track group.domain){
+            <optgroup [label]="group.domain">
+              @for(place of group.choices;track place.id){
+                <option [value]="place.id" [selected]="g.setting===place.id">{{place.name}}</option>
+              }
+            </optgroup>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="combat-light">Lighting</label>
+      <select id="combat-light" #lighting required (change)="light(lighting.value)">
+        @for(option of lights;track option){<option [selected]="g.light===option">{{option}}</option>}
+      </select>
+    </div>
+    <div class="field">
+      <label for="combat-seconds">Duration (seconds)</label>
+      <div class="number">
+        <input id="combat-seconds" #lengthField type="number" required min="60" max="96" step="1"
+          [attr.aria-invalid]="errorsNow.seconds" [attr.aria-describedby]="errorsNow.seconds?'practice-error':null"
+          [value]="isFinite(g.seconds)?g.seconds:''" (input)="update({seconds:lengthField.valueAsNumber})"/>
+        <span>60–96</span>
+      </div>
+    </div>
+  </div>
+</section>
+<section aria-labelledby="teams-heading">
+  <h4 id="teams-heading">Teams and scoring</h4>
+  <p class="hint">Use 2–5 models per side, with at most one helicopter and one {{scene().domain==='Land'?'transport':scene().domain==='Sea'?'aircraft carrier':'heavy aircraft'}}.</p>
+  <div class="fields">
+    @for(side of sides;track side){
+      @let roster=g[side];
+      @let label=side==='blue'?'Blue':'Red';
+      <fieldset class="roster" [class.red]="side==='red'">
+        <legend>{{label}} team · {{roster.length}}</legend>
+        @for(unitName of roster;track $index;let i=$index){
+          <div class="item">
+            <select required #picker [id]="'combat-'+side+'-'+i" [attr.aria-label]="label+' unit '+(i+1)"
+              [attr.aria-invalid]="!!errorsNow[side]"
+              [attr.aria-describedby]="errorsNow[side]?'issue-'+side:null" (change)="unit(side,i,picker.value)">
+              @if(!kinds().includes(unitName)){
+                <option selected disabled>{{names[unitName]}} · replace</option>
+              }
+              @for(kind of kinds();track kind){
+                <option [selected]="unitName===kind" [value]="kind">{{names[kind]}}</option>
+              }
+            </select>
+            <button type="button" class="icon-button" [attr.aria-label]="'Remove '+label+' unit '+(i+1)"
+              [disabled]="roster.length<=2" (click)="unit(side,i)"><app-icon name="close"/></button>
+          </div>
+        }
+        @if(roster.length<5){
+          <button type="button" class="quiet add" [attr.aria-label]="'Add '+label+' unit'"
+            (click)="unit(side,roster.length,kinds()[0])"><span aria-hidden="true">+</span> Add {{label}} unit</button>
+        }
+        @if(errorsNow[side]){<p class="error" [id]="'issue-'+side">{{errorsNow[side]}}</p>}
+      </fieldset>
+    }
+    <div class="field">
+      <label for="combat-key">Blue bonus model</label>
+      <select id="combat-key" required #bonusModel [attr.aria-invalid]="errorsNow.key"
+        [attr.aria-describedby]="errorsNow.key?'bonus-error':null" (change)="scoreFor(bonusModel.value)">
+        @if(errorsNow.key){ <option value="" disabled selected>Choose a model</option> }
+        @for(kind of eligible();track kind){
+          <option [selected]="g.key===kind" [value]="kind">{{names[kind]}}</option>
+        }
+      </select>
+      @if(errorsNow.key){<p class="error" id="bonus-error">Choose a model from the Blue team.</p>}
+    </div>
+    <div class="field">
+      <label for="combat-bonus">Bonus points</label>
+      <div class="number">
+        <input id="combat-bonus" #points required type="number" min="1" max="6" step="1"
+          [attr.aria-invalid]="errorsNow.bonus" [attr.aria-describedby]="errorsNow.bonus?'practice-error':null"
+          [value]="isFinite(g.bonus)?g.bonus:''" (input)="update({bonus:points.valueAsNumber})"/>
+        <span>1–6</span>
+      </div>
+    </div>
+    @if(!errorsNow.key && !errorsNow.bonus){
+      <p class="hint wide reward">Each active Blue {{names[g.key].toLowerCase()}} adds {{g.bonus}} {{g.bonus===1?'point':'points'}} at the finish.</p>
+    }
+  </div>
+</section>
+<section aria-labelledby="chapters-heading">
+  <h4 id="chapters-heading">Playback phases</h4>
+  <p class="hint">Give each phase a distinct title. The game calculates the result when you play.</p>
+  <div class="fields">
+    @for(chapter of g.chapters;track $index;let i=$index){
+      <div class="field">
+        <label [attr.for]="'combat-phase-'+i">Phase {{i+1}}</label>
+        <textarea #phaseTitle rows="1" class="short" required minlength="2" maxlength="42" [id]="'combat-phase-'+i"
+          [value]="chapter" [attr.aria-invalid]="errorsNow.chapters[i]"
+          [attr.aria-describedby]="errorsNow.chapters[i]?'practice-error':null" (input)="phase(i,phaseTitle.value)"></textarea>
+      </div>
+    }
+  </div>
+</section>

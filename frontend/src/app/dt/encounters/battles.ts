@@ -9,6 +9,8 @@ export type Setting='ridge'|'town'|'pass'|'strait'|'isles'|'storm'|'canyon'|'esc
 export interface Battle {
   id:Setting; name:string; domain:Domain; light:'Day'|'Dusk'|'Night'; seconds:number;
   objective:string; chapters:string[]; blue:Kind[]; red:Kind[]; key:Kind; bonus:number;
+  /** Only a game created from a saved exercise has a configuration-specific seed. */
+  practiceSeed?:number;
 }
 export const battles:Battle[]=[
   {id:'ridge',name:'Dust ridge',domain:'Land',light:'Day',seconds:72,key:'transport',bonus:4,
@@ -125,7 +127,7 @@ export function randomSource(seed:number) {
 }
 const battleIndices=new Map(battles.map((b,i)=>[b.id,i]));
 const battleIndex=(b:Battle)=>battleIndices.get(b.id)??-1;
-export const seedOf=(b:Battle,run:number)=>((battleIndex(b)+1)*39217+run*7193)>>>0;
+export const seedOf=(b:Battle,run:number)=>((battleIndex(b)+1)*39217+run*7193+(b.practiceSeed??0))>>>0;
 export type Side='Blue'|'Red';
 export interface Unit {id:number; side:Side; name:string; kind:Kind; slot:number; hull:number; lost:number; lane:number}
 export interface Event {at:number; end:number; source:number; target:number; hit:number; lost:boolean; effect:'burst'|'trail'|'spray'}

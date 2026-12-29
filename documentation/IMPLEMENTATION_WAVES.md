@@ -1,5 +1,7 @@
 # Digital Twin v2.4 implementation waves
 
+**#125 · Request a 3D game in the exercise brief.** Wave 6 starts with the creator schema, authoring and package tests. Regenerate the API types before connecting the creator, exercise directory and workspace. The encounters worker and audio controls can proceed independently against the same schema. Integrate by replaying an assigned exercise from its own workspace. Wave 7 checks camera placement, reproducible scores, sound, separate readiness calculations and review. The [Snowy Valley rehearsal](../docs/test-rounds/combat-practice.md) records these results and remaining release gates.
+
 **Training scenery and evidence review · #121, #122, #124.** Wave 6 connects the training catalogue, offline creation constraints, scene geometry and evidence clock. Wave 7 checks the installed scopes, manual plan switch, separate decision and report reload. The [Chrome rehearsal](../docs/test-rounds/defence-catalogue.md) records what passed and what still needs independent review.
 
 **Generated exercise handover · #119–#124.** In Wave 6 verify and expose the assigned brief before connecting the directory, guide and automatic analysis. Publish new creator packages at 1.2.0 with the sequential crew budget and retain older evidence. In Wave 7 repeat the [Winter Stores walkthrough](../docs/test-rounds/winter-stores.md) with separate administrator, planner, decision owner and reviewer accounts. Check receipt times, trial selection, approval isolation, report regeneration and restart integrity. All independent gates still apply.

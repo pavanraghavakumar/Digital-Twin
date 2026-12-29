@@ -1,4 +1,5 @@
 import { simulate, snapshot, seedOf, type Battle, type Simulation } from './battles';
+import { copyPractice, scenario } from './custom';
 import { createSampler, trialStreams, type SampleRequest, type SampleResult } from './sampling';
 
 export type SampleEngine='worker'|'local';
@@ -15,6 +16,7 @@ export function replaySample(battle:Battle,request:SampleRequest,result:SampleRe
   const expected=trialStreams(seed,chosen,request.locked);
   const validCounts=[counts.Blue,counts.Red,counts.Draw].every(n=>Number.isInteger(n)&&n>=0);
   if(request.battleId!==battle.id || seed!==seedOf(battle,request.run) ||
+    JSON.stringify(scenario(battle))!==JSON.stringify(request.practice===undefined?undefined:copyPractice(request.practice)) ||
     trials!==request.trials || !Number.isInteger(chosen) || chosen<1 || chosen>trials ||
     !validCounts || counts.Blue+counts.Red+counts.Draw!==trials || !counts[result.outcome] ||
     streams.length!==4 || !expected.every((s,i)=>s===streams[i]) ||
@@ -30,10 +32,21 @@ export function replaySample(battle:Battle,request:SampleRequest,result:SampleRe
   return scene;
 }
 
+/** Resolve an explicit one-based sample from the exact original stream range.
+ * A trial switch is a replay, so it must never reroll earlier locked phases. */
+export function selectTrial(battle:Battle,request:SampleRequest,result:SampleResult,chosen:number){
+  if(!Number.isInteger(chosen)||chosen<1||chosen>request.trials)throw new RangeError('Invalid trial.');
+  const streams=trialStreams(result.seed,chosen,request.locked);
+  const {blue,red}=snapshot(simulate(battle,request.run,request.orders,streams),battle.seconds);
+  const sample:SampleResult={...result,chosen,streams,blue,red,outcome:blue===red?'Draw':blue>red?'Blue':'Red'};
+  return {sample,scene:replaySample(battle,request,sample)};
+}
+
 /** One cancellable job per player. If a local worker cannot load, restart the
  * identical calculation in small, yielding batches on the browser thread. */
 export function sampleScene(battle:Battle,input:SampleRequest,callbacks:Callbacks){
-  const request={...input,orders:[...input.orders],locked:[...input.locked]};
+  const request={...input,orders:[...input.orders],locked:[...input.locked],
+    ...(input.practice!==undefined?{practice:copyPractice(input.practice)}:{})};
   let active=true,local=false;
   let worker:Worker|undefined;
   let timer:ReturnType<typeof setTimeout>|undefined;

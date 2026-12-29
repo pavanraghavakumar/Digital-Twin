@@ -14,8 +14,8 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
   let disposed=false;
   const rng=randomSource(seed);
   const scenery=new Scenery();
-  const sky=night?'#0c203b':dusk?'#536da3':'#407bc1';
-  const haze=night?'#56637c':dusk?'#f1a46b':'#bddae5';
+  const sky=night?'#0c203b':dusk?(snow?'#384e85':'#536da3'):'#407bc1';
+  const haze=night?'#56637c':dusk?(snow?'#e5af9b':'#f1a46b'):'#bddae5';
   world.background=new T.Color(haze);
   world.fog=new T.FogExp2(haze,b.id==='fog'?.014:b.id==='storm'?.009:night?.0064:.0042);
   const sun=new T.DirectionalLight(night?'#aecaff':dusk?'#ffbe7c':'#ffe8c6',night?1.6:dusk?2.6:3.26);
@@ -26,7 +26,7 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
   sun.shadow.camera.updateProjectionMatrix();
   // A cool fill separates shaded silhouettes from the terrain when the
   // camera turns into the key light, including on the lightweight renderer.
-  const fill=new T.DirectionalLight(night?'#90bbff':'#bbdbff',night?.46:dusk?.83:light?.76:.42);
+  const fill=new T.DirectionalLight(night?'#90bbff':snow?'#a1c9ff':'#bbdbff',night?.46:dusk?.83:light?.76:.42);
   fill.position.set(56,28,64);
   world.add(sun,fill,new T.HemisphereLight(night?'#a0b7de':'#e2efff',night?'#3c4762':'#998773',night?1.16:.87));
   const dome=new T.SphereGeometry(430,48,32);
@@ -49,7 +49,7 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
     if(disposed){texture.dispose();return;}
     textures.push(texture);texture.mapping=T.EquirectangularReflectionMapping;
     world.background=world.environment=texture;
-    world.backgroundIntensity=night?.018:dusk?.62:.52;
+    world.backgroundIntensity=night?.018:dusk?(snow?.39:.62):.52;
     world.environmentIntensity=night?.08:dusk?.42:.31;
     if(marine){
       // Fade the lower, much darker half of the HDR into the distant water.
@@ -129,7 +129,14 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
           land.material.onBeforeCompile=shader=>{
             // A second rotated texture scale breaks up the repeated rows
             // visible from the high camera. Both samples use the offline map.
-            const snowTint=snow?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.74,0.81,0.92),0.68);':'';
+            const snowTint=snow?[
+              // Snow settles on the floor and shelves. Expose cool rock
+              // on steep faces rather than washing the ridges out to white.
+              'float bank=smoothstep(.46,.98,abs(terrainNormal.y)+.11*(top.r-.34));',
+              'float drift=.48+.19*weight+.13*top.g;',
+              'vec3 ice=mix(vec3(.38,.50,.70),vec3(.86,.91,.98),drift);',
+              'diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.53,.70,.93),ice,.12+.62*bank);',
+            ].join('\n'):'';
             const vary='varying vec3 terrainVertex; varying vec3 terrainNormal;\n';
             shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>',
               '#include <begin_vertex>\nterrainVertex=position;terrainNormal=normal;');
@@ -221,12 +228,14 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
     if(!dry){
       // Reuse the same two geometries across the forest. Keep the seeded
       // placement, crown colours and silhouette identical for each replay.
-      const count=320,tree=new T.Object3D(),colour=new T.Color();
+      const count=snow?510:320,tree=new T.Object3D(),colour=new T.Color();
       const surface={roughness:.97,metalness:0,side:T.DoubleSide} as const;
       const trunks=new T.InstancedMesh(new T.CylinderGeometry(.18,.18,1,10),
         new T.MeshStandardMaterial({...surface,color:'#503e30'}),count);
-      const crowns=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),
-        new T.MeshStandardMaterial(surface),count*4);
+      // Layered branches and their snow caps share one draw call. The
+      // winter mesh uses fewer triangles per tree than the broadleaf crown.
+      const crowns=new T.InstancedMesh(snow?new T.ConeGeometry(1,1,8):new T.IcosahedronGeometry(1,1),
+        new T.MeshStandardMaterial(surface),count*(snow?8:4));
       trunks.count=crowns.count=0;
       for(let i=0;i<count;i++){
         const x=(rng()-.5)*290,z=(rng()-.5)*260;
@@ -235,19 +244,44 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
         }else if((Math.abs(x)<70&&Math.abs(z)<(b.id==='runway'?70:59))||
           (b.id==='runway'&&Math.abs(x)<123&&Math.abs(z)<16)||
           lots.some(site=>Math.abs(site.x-x)<8&&Math.abs(site.z-z)<8))continue;
-        const y=terrain(b,x,z),s=1.8+rng()*6;
+        const y=snow?groundHeight(x,z):terrain(b,x,z),s=snow?3+rng()*7:1.8+rng()*6;
+        if(snow&&(y>19||Math.abs(groundHeight(x+1,z)-groundHeight(x-1,z))>1.8||
+          Math.abs(groundHeight(x,z+1)-groundHeight(x,z-1))>1.8))continue;
         const cluster=scenery.cluster(x,y+s*.59,z,s*.61,s*.76,s*.61);
         tree.position.set(x,y+s*.23,z);tree.scale.set(1,s*.64,1);tree.rotation.y=0;
         tree.updateMatrix();cluster(trunks,trunks.count,tree.matrix.clone());trunks.setMatrixAt(trunks.count++,tree.matrix);
+        if(snow){
+          for(let j=0;j<4;j++)for(const cap of [false,true]){
+            const r=s*(.245-j*.036)*(cap?.91:1);
+            tree.position.set(x,y+s*(.33+j*.167+(cap?.041:0)),z);
+            tree.scale.set(r,s*(.46-j*.031)*(cap?.94:1),r);
+            tree.rotation.y=i+j*.86;
+            tree.updateMatrix();
+            cluster(crowns,crowns.count,tree.matrix.clone());
+            crowns.setMatrixAt(crowns.count,tree.matrix);
+            crowns.setColorAt(crowns.count++,colour.set(cap?(j<2?'#839bb0':'#c6d5e1'):i%2?'#153733':'#274741'));
+          }
+          continue;
+        }
         for(let j=0;j<4;j++) {
           tree.position.set(x+Math.sin(i+j*3.9)*s*.197,y+s*(.58+j*.133),z+Math.cos(i+j)*s*.145);
           tree.scale.set(s*(.34-j*.034),s*.258,s*(.3-j*.037));tree.rotation.y=j*2;
           tree.updateMatrix();cluster(crowns,crowns.count,tree.matrix.clone());crowns.setMatrixAt(crowns.count,tree.matrix);
-          crowns.setColorAt(crowns.count++,colour.set(snow&&j>1?'#d7e3e6':j%2?'#3f5131':'#34452d'));
+          crowns.setColorAt(crowns.count++,colour.set(j%2?'#3f5131':'#34452d'));
         }
       }
       trunks.castShadow=trunks.receiveShadow=crowns.castShadow=crowns.receiveShadow=true;
       world.add(trunks,crowns);
+    }
+    if(b.id==='snow'){
+      // Reflective snow poles along the training perimeter, clear of the
+      // outermost saved activity lane. Site them on the rendered triangles.
+      for(const side of [-1,1])for(let x=-54;x<=54;x+=9){
+        const z=side*48,y=groundHeight(x,z);
+        p.box('#394659',x,y+.74,z,.12,1.68,.12);
+        p.box('#fff4dc',x,y+1.33,z,.14,.22,.14);
+        p.box('#dc5026',x,y+1.74,z,.16,.6,.16);
+      }
     }
     if(b.id==='runway'){
       p.box('#4f4e4b',0,.48,0,235,.12,19);
@@ -334,7 +368,7 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
   gradient.addColorStop(0,'#ffffff');gradient.addColorStop(.4,'#ffffffa0');gradient.addColorStop(1,'#ffffff00');
   ctx.fillStyle=gradient;ctx.fillRect(0,0,96,96);
   const mist=new T.CanvasTexture(canvas);
-  const cloud=new T.SpriteMaterial({map:mist,color:night?'#788597':dusk?'#ffe1c0':'#ffffff',opacity:.44,depthWrite:false});
+  const cloud=new T.SpriteMaterial({map:mist,color:night?'#788597':dusk?'#ffe1c0':'#ffffff',opacity:snow?.28:.44,depthWrite:false});
   for(let i=0;i<85;i++){
     const s=new T.Sprite(cloud), a=rng()*Math.PI*2;
     s.position.set(Math.cos(a)*(120+rng()*70),35+rng()*38,Math.sin(a)*(120+rng()*70));

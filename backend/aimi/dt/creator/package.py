@@ -41,7 +41,8 @@ def _json(value):
 
 
 def _seed(draft):
-    return int.from_bytes(sha256(_json(draft.model_dump())).digest()[:6], "big")
+    # Game edits must not change readiness geography or the paired delay draws.
+    return int.from_bytes(sha256(_json(draft.model_dump(exclude={"combat"}))).digest()[:6], "big")
 
 
 def _stamp(minute):

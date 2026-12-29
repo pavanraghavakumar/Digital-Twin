@@ -8,6 +8,7 @@ import { directorFrame } from './action-view';
 import { eyeHeight } from './scenery';
 import { riverHalfWidth, streetCentres, streetEnd, streetHalfWidth } from './street-layout';
 import { horizon } from './world';
+import { snowTracks } from './snow-tracks';
 
 export type Camera = 'Director'|'Overview'|'Follow'|'Overhead';
 export interface Tag {
@@ -53,6 +54,7 @@ export class Viewer {
   private readonly lines:T.Mesh[]=[];
   private readonly wakes=new Map<number,T.Mesh>();
   private readonly contacts=new Map<number,T.PlaneGeometry>();
+  private tracks?:ReturnType<typeof snowTracks>;
   private readonly light=new T.PointLight('#ff8d33',0,24);
   private readonly observer:ResizeObserver;
   private readonly abort=new AbortController();
@@ -67,6 +69,7 @@ export class Viewer {
   private width=0;
   private height=0;
   get software(){ return !!this.context; }
+  get adjusted(){return this.manual;}
   get loaded(){return this.landscape?.loaded??Promise.resolve();}
 
   constructor(private readonly canvas:HTMLCanvasElement,sim:Simulation,lost:()=>void,forceCPU=false,
@@ -130,8 +133,15 @@ export class Viewer {
     this.controls.minDistance=7;
     this.controls.maxDistance=220;
     this.controls.maxPolarAngle=Math.PI*.486;
-    this.controls.addEventListener('change',this.invalidate);
-    this.controls.addEventListener('start',()=>{this.manual=true;});
+    // A click focuses the canvas for keyboard input. Only a real drag,
+    // wheel or pinch should suspend the automatic camera.
+    let gesture=false;
+    this.controls.addEventListener('start',()=>{gesture=true;});
+    this.controls.addEventListener('end',()=>{gesture=false;});
+    this.controls.addEventListener('change',()=>{
+      if(gesture&&!this.framing)this.manual=true;
+      this.invalidate();
+    });
     // Resizing a canvas clears both its WebGL and 2D backing surfaces. Apply
     // the new size and paint in the same frame, even for paused playback.
     this.observer=new ResizeObserver(()=>{this.sizeChanged=true;this.invalidate();});
@@ -164,6 +174,7 @@ export class Viewer {
       .multiplyScalar(zoom).add(this.controls.target);
     this.controls.update();this.invalidate();
   }
+  private framing=false;
   private compose(sim:Simulation,t:number,reduced:boolean,practice:boolean) {
     const air=sim.battle.domain==='Air',seaFight=sim.battle.domain==='Sea';
     const high=air?(sim.battle.id==='escort'?41:sim.battle.id==='coast'?22:27):seaFight?6:3;
@@ -189,6 +200,15 @@ export class Viewer {
       if(this.mode==='Follow'){
         this.lens.position.add(original.clone().sub(target));target.copy(original);
       }
+    }else if(this.mode==='Director'&&!reduced&&practice&&!air&&!seaFight&&sim.events.length&&
+      t>sim.events.at(-1)!.end+1.6){
+      // After the last exchange there is no shot to frame. Stay with a
+      // surviving vehicle rather than reverting to a far, empty overview.
+      const survivor=sim.units.find(u=>u.lost>t&&!airborne(u.kind))??sim.units.find(u=>u.lost>t)??subject;
+      const vehicle=this.objects[survivor.id]!.group,angle=.43*Math.cos(.1*t);
+      target.copy(vehicle.position);target.y+=1.3;
+      this.relative.set(-16,9,12).applyAxisAngle(new T.Vector3(0,1,0),vehicle.rotation.y+angle);
+      this.lens.position.copy(target).addScaledVector(this.relative,ratio);
     }else if(this.mode==='Follow' || (this.mode==='Director'&&!reduced&&chapter%3!==1)){
       const side=subject.side==='Blue'?1:-1;
       const dist=subject.kind==='carrier'?39:subject.kind==='frigate'?23:subject.kind==='bomber'?24:
@@ -247,7 +267,10 @@ export class Viewer {
       if(sim.battle.id==='harbour'&&Math.abs(x)<76&&Math.abs(Math.abs(z)-55)<10)return 15.5;
       return this.landscape?.groundHeight(x,z)??terrain(sim.battle,x,z);
     });
-    this.controls.update();this.lens.updateMatrixWorld();
+    this.framing=true;
+    this.controls.update();
+    this.framing=false;
+    this.lens.updateMatrixWorld();
     if(this.landscape){
       const subjects=this.objects.filter(o=>o.group.visible).map(o=>o.group.position);
       this.landscape.scenery.clear(eye,subjects,.9,this.mode==='Follow'?4.4:3);
@@ -286,6 +309,15 @@ export class Viewer {
     if(this.sizeChanged){this.resize();this.sizeChanged=false;}
     const b=sim.battle;
     if(this.landscape)this.landscape.clock.value=reduced?0:t;
+    if(this.landscape&&!motion&&b.id==='snow'){
+      if(this.tracks?.sim!==sim){
+        if(this.tracks){this.world.remove(this.tracks.mesh);this.tracks.dispose();}
+        this.tracks=snowTracks(sim,this.landscape.groundHeight);
+        this.world.add(this.tracks.mesh);
+      }
+      this.tracks.mesh.visible=true;
+      this.tracks.seek(t);
+    }else if(this.tracks)this.tracks.mesh.visible=false;
     this.count=this.streaks=0;this.light.intensity=0;
     for(const u of sim.units) {
       // Practice uses the game clock. A projection uses a separate saved
@@ -443,8 +475,10 @@ export class Viewer {
   private softwareFrame(sim:Simulation,t:number,reduced:boolean,practice:boolean) {
     const ctx=this.context!,w=this.canvas.width,h=this.canvas.height;
     const night=sim.battle.light==='Night',water=sea(sim.battle);
+    const winter=sim.battle.id==='snow'||sim.battle.id==='glacier',dusk=sim.battle.light==='Dusk';
     const sky=ctx.createLinearGradient(0,0,0,h);
-    sky.addColorStop(0,night?'#152744':'#8fbcd6');sky.addColorStop(1,night?'#455168':'#e0dbba');
+    sky.addColorStop(0,night?'#152744':dusk?'#5c76a7':'#8fbcd6');
+    sky.addColorStop(.48,night?'#455168':dusk?'#f3beaa':'#e0dbba');
     ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
     const project=(p:T.Vector3)=>{
       p.project(this.lens);p.x=(p.x+1)*w/2;p.y=(1-p.y)*h/2;return p;
@@ -465,8 +499,8 @@ export class Viewer {
     };
     const point=(x:number,z:number)=>project(new T.Vector3(x,terrain(sim.battle,x,z),z));
     for(let x=-180;x<180;x+=12)for(let z=-180;z<180;z+=12){
-      const shade=Math.round(36+5*Math.cos(.24*x+.16*z)+(night?-16:0));
-      polygon([point(x,z),point(x+12,z),point(x+12,z+12),point(x,z+12)],'hsl('+(water?'199 55% ':sim.battle.id==='canyon'?'26 40% ':'73 24% ')+shade+'%)');
+      const shade=Math.round((winter?78:36)+5*Math.cos(.24*x+.16*z)+(night?-16:0));
+      polygon([point(x,z),point(x+12,z),point(x+12,z+12),point(x,z+12)],'hsl('+(winter?'215 26% ':water?'199 55% ':sim.battle.id==='canyon'?'26 40% ':'73 24% ')+shade+'%)');
     }
     paint();
     if(town(sim.battle)){

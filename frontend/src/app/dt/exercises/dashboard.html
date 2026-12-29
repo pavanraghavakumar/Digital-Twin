@@ -107,7 +107,7 @@
                 @let row = item.row;
                 <li class="activity-row">
                   <div class="identity">
-                    <div class="thumb" aria-hidden="true"><app-exercise-preview [scene]="item.brief.illustration" [name]="row.name"/></div>
+                    <div class="thumb" aria-hidden="true"><app-exercise-preview [scene]="item.brief.illustration" [setting]="item.brief.training?.authored?.combat?.setting" [name]="row.name"/></div>
                     <div>
                       @if(item.open){
                         <a [routerLink]="['/dt/exercises',row.id,'twin']" [queryParams]="{generation:row.generation}">{{row.name}}</a>

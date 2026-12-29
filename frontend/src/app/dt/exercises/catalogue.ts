@@ -305,6 +305,8 @@ export function directoryEntry(row: DirectoryRow, role: string | undefined) {
     brief.objective, brief.change, row.package_version,
     training && !brief.historical ? 'fictional defence military readiness training' : '',training?.area,training?.inspect,
     authored && 'AI assisted authored',authored?.description,authored?.weather,authored?.supplies,
+    authored?.combat && '3D combat battle practice',authored?.combat?.name,authored?.combat?.setting,
+    authored?.combat?.blue.join(' '),authored?.combat?.red.join(' '),
     authored?.activities.join(' '),authored?.events.join(' '),
     training?.compare,training?.check,brief.historical?'historical':''].join(' ')).join(' ');
   return {row, role, brief, search};

@@ -3,14 +3,21 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SessionStore } from './session';
 import type { Exercise, Management } from '../dt/api';
 import { activity } from '../dt/exercises/activity';
+import type { CombatBrief } from './openapi';
 
 // Keep only navigation fields and a short review summary, never the raw feed.
-type Entry = Pick<Exercise, 'id' | 'name' | 'code' | 'generation' | 'status' | 'views' | 'package_version'> & {review:string};
+type Entry = Pick<Exercise, 'id' | 'name' | 'code' | 'generation' | 'status' | 'views' | 'package_version'> & {
+  review:string;
+  combat?:CombatBrief;
+};
 function entry(row:Exercise): Entry {
   const {id, name, code, generation, status, views, package_version} = row;
   const {alert, state, review, stale, unreported} = activity(row);
   const reason = [alert && state, stale && stale+' stale', unreported && unreported+' unreported'].filter(Boolean).join(' · ');
-  return {id, name, code, generation, status, views, package_version, review:review ? reason || 'Report counts unavailable' : ''};
+  const combat=package_version==='1.2.0' && /^EX-AI-[A-Z0-9]{8}$/.test(code) &&
+    !row.brief_unavailable && row.brief?.title===name ? row.brief?.combat : null;
+  return {id, name, code, generation, status, views, package_version, ...(combat?{combat}:{}),
+    review:review ? reason || 'Report counts unavailable' : ''};
 }
 
 export const exercisePages = ([
@@ -83,8 +90,13 @@ export class ExerciseMenu {
       const old = rows?.find(item => item.id === row.id && item.generation === row.generation);
       if (!rows || !old) return rows;
       const next=entry(row);
+      // The fast status endpoint omits the signed brief. Carry it forward
+      // only for the same immutable package, until the next directory read.
+      if (!('brief' in row) && !row.brief_unavailable && old.name===next.name &&
+          old.code===next.code && old.package_version===next.package_version && old.combat) next.combat=old.combat;
       if (old.status === row.status && old.name === row.name && old.review === next.review &&
-          old.code === row.code && old.views.join() === row.views.join()) return rows;
+          old.code === row.code && old.views.join() === row.views.join() &&
+          old.package_version===next.package_version && old.combat===next.combat) return rows;
       return rows.map(item => item === old ? next : item);
     });
   }

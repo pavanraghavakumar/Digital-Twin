@@ -7,7 +7,7 @@ import type {
   SaveExerciseDraftResponse, ValidateExerciseDraftResponse,
 } from '../../core/openapi';
 import { base, synthetic, writeOptions } from '../api';
-import { Checked, Section, Team, validDraft } from './model';
+import { Checked, Section, Team, suggestsCombat, validDraft } from './model';
 
 const url=base+'/dt/creator';
 const text=(value:unknown)=>typeof value==='string' && value.trim().length>0;
@@ -38,10 +38,16 @@ export class CreatorService {
   }
 
   generate(description:string,section:Section|'all',externalConsent:boolean,current?:Draft){
+    const includeCombat=section==='combat' || (section==='all' && suggestsCombat(description));
     return this.http.post<GenerateExerciseDraftResponse>(url+'/generate',
-      {description,section,external_consent:externalConsent,...(section==='all' ? {} : {current})},writeOptions()).pipe(
-      timeout(390_000),map(result=>{
-        if(!validDraft(synthetic(result).draft) || !text(result.provider))throw new InvalidPayload();
+      {description,section,external_consent:externalConsent,...(section==='all' ? {} : {current}),
+        ...(includeCombat ? {include_combat:true} : {})},writeOptions()).pipe(
+      // Creating both parts may take two independent offline generation passes.
+      timeout(includeCombat && section==='all' ? 780_000 : 390_000),map(result=>{
+        const draft=synthetic(result).draft;
+        if(!validDraft(draft) || !text(result.provider)
+          || (section==='all' && !!draft.combat!==includeCombat) || (section==='combat' && !draft.combat))
+          throw new InvalidPayload();
         return result;
       }));
   }

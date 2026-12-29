@@ -5,7 +5,7 @@ import { MatDialogRef } from '@angular/material/dialog';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../core/session';
 import { CreatorDialogComponent } from './dialog';
-import { exerciseDraft as draft } from './draft.fixture';
+import { exerciseDraft as draft, practiceDraft as game } from './draft.fixture';
 
 const url='/api/v1/dt/creator';
 const local='Qwen · offline CPU',remote='DeepSeek Flash · external API';
@@ -61,11 +61,147 @@ function screen(overrides:Partial<typeof status>={},admin=true){
     request.flush(preview);
     fixture.detectChanges();
   };
-  const check=()=>{field('input[type=checkbox]').click();fixture.detectChanges();};
+  const check=()=>{
+    field(component.step()==='confirm'?'.approval input[type=checkbox]':'#share').click();
+    fixture.detectChanges();
+  };
   return {auth,component,dialog,fixture,http,host,field,button,click,fill,post,generate,validate,check};
 }
 
 describe('Exercise creator',()=>{
+  it('automatically includes combat and respects a negative prompt before external consent',()=>{
+    const {fill,field,click,check,button,fixture,post,http,host}=screen({deepseek_available:true});
+    click('Use Army example');
+    expect(field('#brief').value).toContain('3D combat');
+    expect(host.textContent).toContain('3D combat included');
+    expect(host.querySelector('input[type=checkbox]')).toBeNull();
+    fill('#creator-provider','deepseek');
+    check();
+    expect(button('Generate exercise').disabled).toBe(false);
+    expect(host.textContent).toContain('two requests');
+    fill('#brief','Fictional Army handover without a battle scenario.');
+    expect(host.textContent).not.toContain('3D combat included');
+    expect(field('#share').checked).toBe(false);
+    expect(button('Generate exercise').disabled).toBe(true);
+    fill('#creator-provider','local');
+    click('Generate exercise');
+    const req=post('generate');
+    expect(req.request.body.include_combat).toBeUndefined();
+    req.flush({provider:local,draft,data_origin:'synthetic'});
+    fixture.detectChanges();
+    expect(field('#draft-title').value).toBe(draft.title);
+    expect(field('#draft-combat')).toBeNull();
+    http.verify();
+  });
+
+  it('accepts short game descriptions without a service and keeps all civilian and readiness checks',()=>{
+    const {fill,field,click,button,fixture,post,http,host}=screen();
+    fill('#brief','Prepare all supplies within 60 minutes.');
+    expect(button('Generate exercise').disabled).toBe(true);
+    fill('#brief','Create a fictional tank battle at a shopping mall.');
+    expect(button('Generate exercise').disabled).toBe(true);
+    expect(host.textContent).not.toContain('3D combat included');
+    fill('#brief','A fictional tank battle in a valley.');
+    expect(host.textContent).toContain('3D combat included');
+    expect(button('Generate exercise').disabled).toBe(false);
+    click('Generate exercise');
+    const generation=post('generate');
+    expect(generation.request.body.include_combat).toBe(true);
+    generation.flush({provider:local,draft:{...draft,combat:game},data_origin:'synthetic'});
+    fixture.detectChanges();
+    expect(field('#draft-combat').value).toBe(game.name);
+    click('Readiness');
+    fill('#draft-description','A tank battle with no service named.');
+    expect(field('#draft-description').getAttribute('aria-invalid')).toBe('true');
+    click('Edit description');
+    fill('#brief','Army supply check. No combat.');
+    expect(host.textContent).not.toContain('3D combat included');
+    expect(button('Regenerate all').disabled).toBe(false);
+    click('Return to draft');
+    expect(field('#draft-title').value).toBe(draft.title);
+    click('3D combat');
+    expect(field('#draft-combat').value).toBe(game.name);
+    http.verify();
+  });
+
+  it('keeps user edits across combat-only regeneration, undo, validation and explicit publication',()=>{
+    const {fill,field,click,post,fixture,http,button,host,check}=screen();
+    const description='Add 3D combat to a fictional Army inspection drill.';
+    fill('#brief',description);
+    click('Generate exercise');
+    const req=post('generate');
+    expect(req.request.body).toEqual({description,section:'all',external_consent:false,include_combat:true});
+    req.flush({provider:local,draft:{...draft,combat:game},data_origin:'synthetic'});
+    fixture.detectChanges();
+    expect(field('#draft-combat').value).toBe(game.name);
+    fill('#team',team.id);
+    fill('#combat-phase-1',game.chapters[0]);
+    expect(button('Validate exercise').disabled).toBe(true);
+    click('Readiness');
+    fill('#draft-title','Reviewed drill');
+    click('Review field errors');
+    expect(field('#combat-phase-1').getAttribute('aria-invalid')).toBe('true');
+    fill('#combat-phase-1','Heading uphill');
+    fill('#combat-light','Night');
+    fill('#combat-seconds','88');
+    fill('#combat-key','rover');
+    fill('#combat-bonus','4');
+    click('Add Red unit');
+    fill('#combat-red-3','helicopter');
+    const edited={...game,light:'Night',seconds:88,key:'rover',bonus:4,red:[...game.red,'helicopter'],
+      chapters:[game.chapters[0],'Heading uphill',game.chapters[2],game.chapters[3]]};
+    const current={...draft,combat:edited,title:'Reviewed drill'};
+    click('Regenerate 3D combat');
+    const replacement=post('generate');
+    expect(replacement.request.body).toEqual({description,section:'combat',external_consent:false,include_combat:true,current});
+    replacement.flush({provider:local,draft:{...draft,combat:{...game,name:'Second version'}},data_origin:'synthetic'});
+    fixture.detectChanges();
+    expect(field('#draft-combat').value).toBe('Second version');
+    click('Readiness');
+    expect(field('#draft-title').value).toBe(current.title);
+    click('Undo');
+    click('3D combat');
+    expect(field('#combat-phase-1').value).toBe('Heading uphill');
+    click('Validate exercise');
+    const review=post('validate');
+    expect(review.request.body.draft).toEqual(current);
+    review.flush(preview);
+    fixture.detectChanges();
+    expect(host.textContent).toContain('Heading uphill');
+    expect(host.textContent).toContain('+4 per active Blue armoured car');
+    expect(button('Save exercise').disabled).toBe(true);
+    check();
+    click('Save exercise');
+    const save=post('save');
+    expect(save.request.body.draft).toEqual(current);
+    save.flush({...saved,name:current.title});
+    fixture.detectChanges();
+    expect(host.textContent).toContain(game.name);
+    http.verify();
+  });
+
+  it('requires manual replacement of incompatible teams when switching domains',()=>{
+    const {field,fill,click,fixture,http,post,button}=screen();
+    fill('#brief','Army combat game');
+    click('Generate exercise');
+    post('generate').flush({provider:local,draft:{...draft,combat:game},data_origin:'synthetic'});
+    fixture.detectChanges();
+    fill('#team',team.id);
+    fill('#combat-setting','reef');
+    expect(field('#combat-blue-0').getAttribute('aria-invalid')).toBe('true');
+    expect(button('Validate exercise').disabled).toBe(true);
+    click('Remove Blue unit 3');
+    click('Remove Red unit 3');
+    fill('#combat-blue-0','cutter');
+    fill('#combat-blue-1','frigate');
+    fill('#combat-red-0','frigate');
+    fill('#combat-red-1','frigate');
+    expect(field('#combat-key').getAttribute('aria-invalid')).toBe('true');
+    fill('#combat-key','cutter');
+    expect(button('Validate exercise').disabled).toBe(false);
+    http.verify();
+  });
+
   it('keeps ordinary planners out without loading provider details',()=>{
     const {http,dialog}=screen({},false);
     expect(dialog.close).toHaveBeenCalledOnce();

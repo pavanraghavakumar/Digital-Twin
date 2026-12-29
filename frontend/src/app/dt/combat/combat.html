@@ -28,6 +28,7 @@
       } @else { @for (viewName of views; track viewName) {
         <button type="button" [attr.aria-pressed]="!focus() && camera()===viewName" (click)="view(viewName)" [disabled]="!ready()">{{viewName}}</button>
       } }
+      <app-battle-sound [turn]="turn()" [time]="time()" [rate]="rate()" [playing]="playing() && ready()"/>
       @if(fullscreenAvailable) {
         <button class="expand" type="button" (click)="expand()"><app-icon name="bounds"/>{{fullscreen()?'Exit full screen':'Full screen'}}</button>
       }

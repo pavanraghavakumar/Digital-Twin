@@ -3,8 +3,29 @@ import { describe, expect, it } from 'vitest';
 import { directorFrame } from './action-view';
 import { battles, simulate, snapshot, trajectory } from './battles';
 import { exchangeAt, nextExchange, picture } from './picture';
+import { snowTracks } from './snow-tracks';
 
 describe('battle playback',()=>{
+  it('reconstructs tracks from the trial clock on pause, reverse seek and replay',()=>{
+    const b=battles.find(b=>b.id==='snow')!;
+    const sim=simulate(b,2,[0,0,0,0]);
+    const tracks=snowTracks(sim,()=>2);
+    try{
+      const g=tracks.mesh.geometry;
+      expect(g.drawRange.count).toBe(0);
+      tracks.seek(10);
+      const early=g.drawRange.count;
+      expect(early).toBeGreaterThan(0);
+      tracks.seek(b.seconds);
+      expect(g.drawRange.count).toBe(g.index!.count);
+      expect(g.drawRange.count).toBeGreaterThan(early);
+      tracks.seek(10);
+      expect(g.drawRange.count).toBe(early);
+      tracks.seek(0);
+      expect(g.drawRange.count).toBe(0);
+      expect(g.getAttribute('position').getY(0)).toBeCloseTo(2.026);
+    }finally{tracks.dispose();}
+  });
   it('highlights the next exchange even while the previous impact is fading',()=>{
     let overlaps=0;
     for(const b of battles)for(let run=1;run<=20;run++){

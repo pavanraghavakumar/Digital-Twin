@@ -1,18 +1,24 @@
 import { afterNextRender, ChangeDetectorRef, Component, computed, DestroyRef, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { names, phaseAt, plans, simulate, snapshot, type Battle, type Simulation } from './battles';
+import { BattleSoundComponent } from '../combat-audio/battle-sound';
+import { scenario } from './custom';
 import { comparePlans, exchangeAt, nextExchange, picture, relief, type BlueprintView } from './picture';
-import { sampleScene, type SampleEngine } from './sampling-job';
+import { sampleScene, selectTrial, type SampleEngine } from './sampling-job';
 import type { SampleRequest, SampleResult } from './sampling';
 import type { Camera, Tag, Viewer } from './viewer';
 
 @Component({
-  selector:'app-battle-player',templateUrl:'./player.html',styleUrls:['./player.css','./sampling.css','./cinema.css','./blueprint.css'],
+  selector:'app-battle-player',imports:[BattleSoundComponent],templateUrl:'./player.html',styleUrls:['./player.css','./sampling.css','./cinema.css','./blueprint.css'],
   host:{'(document:visibilitychange)':'visibility()','(document:keydown.escape)':'escape($event)',
     '(document:fullscreenchange)':'syncScreen()'},
 })
 export class BattlePlayerComponent {
   readonly battle=input.required<Battle>();
+  readonly authored=computed(()=>this.battle().practiceSeed!==undefined);
+  // A four-phase, odd-second game can start a phase on a quarter second.
+  readonly step=computed(()=>this.battle().seconds%2===0?.1:.05);
   readonly run=input.required<number>();
+  readonly soundSession=input.required<{enabled:boolean;volume:number}>();
   readonly leave=output<void>();
   readonly variation=output<void>();
   readonly next=output<void>();
@@ -24,6 +30,7 @@ export class BattlePlayerComponent {
   readonly playing=signal(!this.reduced);
   readonly rate=signal(1);
   readonly camera=signal<Camera>(this.reduced?'Follow':'Director');
+  readonly adjusted=signal(false);
   readonly cinema=signal(false);
   readonly follow=signal(0);
   readonly orders=signal([0,0,0,0]);
@@ -45,6 +52,9 @@ export class BattlePlayerComponent {
   readonly sim=computed(()=>this.scene()!);
   readonly status=signal<'running'|'ready'|'error'|'classic'>('running');
   readonly sample=signal<SampleResult|null>(null);
+  readonly trial=signal(1);
+  readonly validTrial=computed(()=>Number.isInteger(this.trial())&&this.trial()>=1&&this.trial()<=this.trials());
+  readonly manual=signal(false);
   readonly engine=signal<SampleEngine>('worker');
   readonly completed=signal(0);
   readonly trials=signal(1000);
@@ -151,7 +161,9 @@ export class BattlePlayerComponent {
   private calculate(orders:number[],locked:number[]){
     this.cancelJob?.();
     if(this.scene())this.playing.set(false);
-    const request={battleId:this.battle().id,run:this.run(),orders:[...orders],locked:[...locked],trials:this.trials()};
+    const practice=scenario(this.battle());
+    const request={battleId:this.battle().id,run:this.run(),orders:[...orders],locked:[...locked],trials:this.trials(),
+      ...(practice?{practice}:{})};
     this.request=request;
     this.locked.set(locked.length);
     this.sample.set(null);
@@ -162,6 +174,8 @@ export class BattlePlayerComponent {
         if(this.destroy.destroyed || this.request!==request)return;
         this.completed.set(result.trials);
         this.sample.set(result);
+        this.trial.set(result.chosen);
+        this.manual.set(false);
         this.status.set('ready');
         this.show(scene,request.orders);
       },
@@ -170,6 +184,30 @@ export class BattlePlayerComponent {
   }
   retrySample(){
     if(this.request)this.calculate(this.request.orders,this.request.locked);
+  }
+  replayTrial(){
+    const current=this.sample(),request=this.request;
+    if(!current||!request||this.blocked()||!this.validTrial())return;
+    try{
+      const {sample,scene}=selectTrial(this.battle(),request,current,this.trial());
+      this.pauseAt(0);
+      this.sample.set(sample);
+      this.manual.set(true);
+      this.show(scene,request.orders);
+      this.replay();
+    }catch{
+      this.playing.set(false);
+      this.sample.set(null);
+      this.status.set('error');
+    }
+  }
+  replay(){
+    if(this.blocked())return;
+    this.seek(0);
+    const canvas=this.canvas().nativeElement;
+    canvas.focus({preventScroll:true});
+    canvas.scrollIntoView({block:'nearest',behavior:'instant'});
+    if(!this.reduced&&this.ready())this.toggle();
   }
   single(){
     this.cancelJob?.();
@@ -226,6 +264,7 @@ export class BattlePlayerComponent {
   private paint(viewer:Viewer){
     const labels=this.labels();
     const tags=viewer.render(this.sim(),this.time(),this.reduced,undefined,labels);
+    this.adjusted.set(viewer.adjusted);
     if(labels)this.tags.set(tags);
   }
   // Paused scenes sleep until a seek, camera move, resize or asset load requests a paint.
@@ -305,11 +344,13 @@ export class BattlePlayerComponent {
     else this.calculate(orders,this.sample()!.streams.slice(0,chapter));
   }
   setCamera(mode:Camera,id=this.follow()){
+    this.adjusted.set(false);
     this.camera.set(mode);this.follow.set(id);this.viewer?.camera(mode,id);
   }
   keys(e:KeyboardEvent){
     if(!this.ready())return;
     if(e.key===' '){e.preventDefault();this.toggle();return;}
+    if(e.key==='Home'){e.preventDefault();this.setCamera(this.camera());return;}
     const action:Record<string,[number,number]>={ArrowLeft:[-.12,1],ArrowRight:[.12,1],'+':[0,.87],'-':[0,1.15]};
     const args=action[e.key];
     if(args){e.preventDefault();this.viewer?.adjust(...args);}

@@ -21,6 +21,13 @@
     @if(expanded()){
       @let scope = {generation:exercise.generation};
       <div class="instructions" tabindex="0" role="region" [attr.aria-label]="exercise.name+' instructions'">
+      @if(exercise.status==='open' && authored?.combat; as game){
+        <section class="training-summary">
+          <h3>3D combat practice · {{game.name}}</h3>
+          <p>{{game.blue.length}} Blue · {{game.red.length}} Red · {{game.light}} · {{game.seconds}} seconds</p>
+          <p>Open 3D combat practice and choose Play exercise battle. Review the trial scores, turn on sound if wanted and press Play. The four phases share one simulated game timeline. Scores stay separate from plans and decisions.</p>
+        </section>
+      }
       @if(exercise.status !== 'open'){
         <p>This exercise is closed. A manager can reopen it with its saved evidence and paused feed.</p>
       } @else if (training && brief.illustration === 'EX-LANTERN-01'){

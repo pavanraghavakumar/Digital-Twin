@@ -1,6 +1,7 @@
 import { createSampler, type SampleRequest } from './sampling';
 
-// No session credentials or exercise data cross this boundary.
+// Only the fictional game definition and sampling controls are required.
+// No credentials, exercise IDs, source reports or saved projections are sent.
 self.addEventListener('message',(event:MessageEvent<SampleRequest>)=>{
   const request=event.data;
   const sampler=createSampler(request);
