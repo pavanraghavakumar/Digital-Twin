@@ -44,7 +44,12 @@ export class PlaybackDialog {
     this.failed.set(false);
     try {
       const {RunPlaybackComponent}=await import('./player');
-      if(this.destroy.destroyed || owner!==this.api.store.revision || !this.api.allows('dt.exercise.read') || id!==current() || !trigger.isConnected)return;
+      if(this.destroy.destroyed || owner!==this.api.store.revision || id!==current() || !trigger.isConnected)return;
+      if(!this.api.allows('dt.exercise.read') || this.api.store.session()?.forced ||
+          (selection.sample && selection.sample.generation!==this.api.store.scope()?.generation)){
+        this.failed.set(true);
+        return;
+      }
       const data:RunSelection={...selection,choices:[...new Set([id,...selection.choices])]};
       const ref=this.dialog.open(RunPlaybackComponent,{data,width:'min(1600px,98vw)',maxWidth:'100vw',height:'min(1150px,98dvh)',maxHeight:'98dvh',
         // Keep focus handoff independent of GPU-intensive scene transitions.

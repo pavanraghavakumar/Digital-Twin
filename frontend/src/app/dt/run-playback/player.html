@@ -39,8 +39,8 @@
         </select></label>
       }
     </header>
-    @if(unavailableChoices()){
-      <p class="warning">{{unavailableChoices()}} other projections could not be loaded.
+    @if(unavailableChoices(); as missing){
+      <p class="warning" role="status">{{missing}} other {{missing===1?'projection':'projections'}} could not be loaded.
         <button class="quiet" type="button" [disabled]="options.busy()" (click)="retryChoices()">Retry choices</button></p>
     }
     @if(window();as w){

@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, computed, effect, inject, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { EMPTY, catchError, from, map, mergeMap, throwError, toArray } from 'rxjs';
@@ -74,7 +75,12 @@ export class RunPlaybackComponent {
     mergeMap(id=>this.api.playback(id).pipe(map(run=>{
       if(this.sample && !matchesSample(this.sample,run))throw new InvalidPayload();
       return run;
-    }),catchError(error=>id===this.selected()?throwError(()=>error):EMPTY)),4),
+    }),catchError((error:unknown)=>{
+      // A missing peer is optional. A lost session, permission or generation
+      // invalidates the entire comparison, even if the selected run arrived first.
+      const accessChanged=error instanceof HttpErrorResponse && [401,403,409].includes(error.status);
+      return id===this.selected() || accessChanged ? throwError(()=>error) : EMPTY;
+    })),4),
     toArray(),map(runs=>runs.sort((a,b)=>this.data.choices.indexOf(a.id)-this.data.choices.indexOf(b.id)))
   ));
   readonly unavailableChoices=computed(()=>this.data.choices.length-(this.options.value()?.length??0));

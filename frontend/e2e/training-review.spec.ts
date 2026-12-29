@@ -31,18 +31,20 @@ async function inspectPanel(page:Page,name:string,target:Locator){
 
 type Items<T> = {items:T[]};
 type Scenario = {
-  slug:'YARD'|'LANTERN'|'AIR';
+  slug:'YARD'|'LANTERN'|'AIR'|'PORT';
   start:string;
+  horizon:number;
+  stop:number|null;
   alternatives:[string,string];
   projected:[number,number];
-  // Exercise minutes elapsed from the approved baseline, actual staff-minutes and signed-in observer notes.
+  // Exercise minutes from the approved baseline, actual staff-minutes and the original report summary.
   observations:[string,number,number,string][];
   met:boolean;
 };
 
 const exercises:Scenario[]=[
   {
-    slug:'YARD',start:'2026-01-01T09:00:00.000Z',
+    slug:'YARD',start:'2026-01-01T09:00:00.000Z',horizon:60,stop:45,
     alternatives:['Single depot section','Parallel depot sections'],projected:[22,62],
     observations:[
       ['INSPECT',13,26,'Depot hall inspection completed by the training pair.'],
@@ -51,7 +53,7 @@ const exercises:Scenario[]=[
     ],met:true,
   },
   {
-    slug:'LANTERN',start:'2026-01-01T09:00:00.000Z',
+    slug:'LANTERN',start:'2026-01-01T09:00:00.000Z',horizon:60,stop:null,
     alternatives:['Changed A','Story A'],projected:[39,46],
     observations:[
       ['INTRO',30,30,'Joint muster briefing finished.'],
@@ -60,15 +62,21 @@ const exercises:Scenario[]=[
     ],met:false,
   },
   {
-    slug:'AIR',start:'2026-12-25T14:08:00.000Z',
+    slug:'AIR',start:'2026-12-25T14:08:00.000Z',horizon:22,stop:37,
     alternatives:['Reporting check','Rapid duty check'],projected:[1,1],
     observations:[['CHECK',2,2,'Airbase duty officer confirmed the revised register at the deadline.']],met:true,
+  },
+  {
+    slug:'PORT',start:'2026-12-25T11:00:00.000Z',horizon:45,stop:22,
+    alternatives:['Service crew of 3','Service crew of 4'],projected:[20,80],
+    observations:[['SERVICE',22,88,'Service crew of four · SERVICE completed']],met:true,
   },
 ];
 
 for (const scenario of exercises) {
-  const {slug,start,alternatives,observations,projected,met}=scenario;
+  const {slug,start,horizon,stop,alternatives,observations,projected,met}=scenario;
   const code='EX-'+slug+'-01';
+  const sourceCode=slug==='PORT'?'STF-1':'EX-CONTROL';
   const instant=(minutes:number)=>new Date(Date.parse(start)+minutes*60_000).toISOString();
   const actualFinish=instant(Math.max(...observations.map(row=>row[1])));
   const effort=observations.reduce((total,row)=>total+row[2],0);
@@ -91,7 +99,7 @@ for (const scenario of exercises) {
       await button(actor,'Sign in').click();
       await openAssignedExercises(actor);
       const rows=actor.locator('.exercise-row');
-      await expect(rows).toHaveCount(3);
+      await expect(rows).toHaveCount(exercises.length);
       const row=actor.locator('[data-exercise="'+code+'"].exercise-row');
       await expect(row).toBeVisible();
       return row;
@@ -145,7 +153,7 @@ for (const scenario of exercises) {
       expect(plan,code+' '+name).toBeDefined();
       const queued=await api<{id:string}>('/runs',{
         baseline_id:baseline.id,objective_id:objectives.items[0]!.id,option_version_id:plan!.head.id,
-        horizon_xt:instant(slug==='AIR'?22:60),
+        horizon_xt:instant(horizon),
       });
       const path='/runs/'+queued.id;
       await expect.poll(async()=>(await api<Run>(path)).status,{timeout:45_000}).toBe('succeeded');
@@ -154,6 +162,7 @@ for (const scenario of exercises) {
       runs.push(run);
     }
     const chosen=runs[1]!;
+    if(slug==='PORT')expect(runs[0]).toMatchObject({objective_met:false,completion_xt:instant(28),staff_min:84});
     expect(chosen).toMatchObject({objective_met:true,completion_xt:instant(projected[0]),staff_min:projected[1]});
     const pair=await api<Comparison>('/comparisons',{
       name:code+' readiness handover',reference_run_id:runs[0]!.id,run_ids:runs.map(r=>r.id),
@@ -189,61 +198,75 @@ for (const scenario of exercises) {
       await control('pause');
     }
     const stopped=await waitPaused();
-    if(slug!=='LANTERN')expect(stopped).toBe(instant(slug==='AIR'?37:45));
+    if(stop!==null)expect(stopped).toBe(instant(stop));
     expect(Date.parse(stopped)).toBeGreaterThanOrEqual(Date.parse(actualFinish));
     const attempts=await executions();
     expect(attempts).toHaveLength(1);
     const attempt=attempts[0]!;
-    expect(attempt).toMatchObject({state:'active',decision_id:decision.id,run_id:chosen.id,started_xt:start});
+    expect(attempt).toMatchObject({
+      decision_id:decision.id,run_id:chosen.id,option_version_id:chosen.option_version_id,started_xt:start,
+      state:slug==='PORT'?'completed':'active',finished_xt:slug==='PORT'?actualFinish:null,
+    });
     const reviewUrl=route('/review')+'&decision='+decision.id+'&execution='+attempt.id;
     const review=()=>api<DecisionReview>(decisionPath+'/review?execution_id='+attempt.id);
-    expect(await review()).toMatchObject({actual_finish_xt:null,actual_staff_min:null,objective_met:null,sources:[]});
+    if(slug!=='PORT'){
+      expect(await review()).toMatchObject({actual_finish_xt:null,actual_staff_min:null,objective_met:null,sources:[]});
+    }
 
     const reader=await browser.newPage();
     try{
       await signIn(reader,'review-reader');
       await reader.goto(reviewUrl);
       const begin='Record training observations';
-      await expect(reader.locator('app-review-page .compare-times')).toContainText('No outcome observed');
+      await expect(reader.locator('app-review-page .compare-times')).toContainText(
+        slug==='PORT'?'11:22':'No outcome observed');
       await expect(button(reader,begin)).toHaveCount(0);
       await page.goto(reviewUrl);
       const view=page.locator('app-review-page');
       const editor=view.locator('app-training-observations');
-      await expect(view.locator('.compare-times')).toContainText('No outcome observed');
-      await button(view,begin).click();
-      const verify=button(editor,'Review observations');
-      await expect(verify).toBeDisabled();
-      await expect(editor.locator('[data-activity]')).toHaveCount(observations.length);
-      const first=editor.locator('fieldset').first();
-      await first.locator('input[type=datetime-local]').fill(instant(-1).slice(0,16));
-      await first.locator('input[type=number]').fill('0');
-      await expect(first.locator('input[aria-invalid=true]')).toHaveCount(2);
-      await expect(verify).toBeDisabled();
-      for(const [activity,minutes,staff,note] of observations){
-        const entry=editor.locator('[data-activity="'+activity+'"]');
-        await entry.locator('input[type=datetime-local]').fill(instant(minutes).slice(0,16));
-        await entry.locator('input[type=number]').fill(String(staff));
-        await entry.locator('textarea').fill(note);
+      if(slug==='PORT'){
+        // Blue Quay closes the attempt on the approved service receipt. Neither role can replace it.
+        await expect(view.locator('.compare-times .good')).toHaveText('11:22');
+        await expect(editor).toHaveCount(0);
+        await expect(button(view,begin)).toHaveCount(0);
+        await expect(reader.locator('app-training-observations')).toHaveCount(0);
+      }else{
+        await expect(view.locator('.compare-times')).toContainText('No outcome observed');
+        await button(view,begin).click();
+        const verify=button(editor,'Review observations');
+        await expect(verify).toBeDisabled();
+        await expect(editor.locator('[data-activity]')).toHaveCount(observations.length);
+        const first=editor.locator('fieldset').first();
+        await first.locator('input[type=datetime-local]').fill(instant(-1).slice(0,16));
+        await first.locator('input[type=number]').fill('0');
+        await expect(first.locator('input[aria-invalid=true]')).toHaveCount(2);
+        await expect(verify).toBeDisabled();
+        for(const [activity,minutes,staff,note] of observations){
+          const entry=editor.locator('[data-activity="'+activity+'"]');
+          await entry.locator('input[type=datetime-local]').fill(instant(minutes).slice(0,16));
+          await entry.locator('input[type=number]').fill(String(staff));
+          await entry.locator('textarea').fill(note);
+        }
+        await expect(verify).toBeEnabled();
+        await inspectPanel(page,'observations-'+slug,editor);
+        await verify.click();
+        const save=button(editor,'Save observations');
+        await expect(save).toBeDisabled();
+        for(const row of observations)await expect(editor).toContainText(row[3]);
+        await editor.getByRole('checkbox',{name:'I confirm these are observed training results'}).check();
+        const receipt=page.waitForResponse(r=>r.request().method()==='POST'&&
+          new URL(r.url()).pathname==='/api/v1'+root+'/executions/'+attempt.id+'/observations',{timeout:20_000});
+        await save.click();
+        const saved=await receipt;
+        expect(saved.ok()).toBe(true);
+        expect(saved.request().postDataJSON()).toMatchObject({
+          decision_id:decision.id,run_id:chosen.id,
+          observations:expect.arrayContaining(observations.map(([activity_code,minute,staff_min,summary])=>
+            ({activity_code,completed_xt:instant(minute),staff_min,summary}))),
+        });
+        expect(await saved.json()).toMatchObject({execution_id:attempt.id,imported_count:observations.length});
+        await expect(view.getByRole('status').filter({hasText:'Training observations saved.'})).toBeVisible();
       }
-      await expect(verify).toBeEnabled();
-      await inspectPanel(page,'observations-'+slug,editor);
-      await verify.click();
-      const save=button(editor,'Save observations');
-      await expect(save).toBeDisabled();
-      for(const row of observations)await expect(editor).toContainText(row[3]);
-      await editor.getByRole('checkbox',{name:'I confirm these are observed training results'}).check();
-      const receipt=page.waitForResponse(r=>r.request().method()==='POST'&&
-        new URL(r.url()).pathname==='/api/v1'+root+'/executions/'+attempt.id+'/observations',{timeout:20_000});
-      await save.click();
-      const saved=await receipt;
-      expect(saved.ok()).toBe(true);
-      expect(saved.request().postDataJSON()).toMatchObject({
-        decision_id:decision.id,run_id:chosen.id,
-        observations:expect.arrayContaining(observations.map(([activity_code,minute,staff_min,summary])=>
-          ({activity_code,completed_xt:instant(minute),staff_min,summary}))),
-      });
-      expect(await saved.json()).toMatchObject({execution_id:attempt.id,imported_count:observations.length});
-      await expect(view.getByRole('status').filter({hasText:'Training observations saved.'})).toBeVisible();
       const result=met?'Objective met':'Objective missed';
       await expect(view).toContainText(result);
       await page.reload();
@@ -272,15 +295,30 @@ for (const scenario of exercises) {
         expect(row!.source_report_id).toBeTruthy();
         const source=recorded.sources.find(s=>s['source_report_id']===row!.source_report_id);
         expect(source).toMatchObject({
-          activity_code:activity,source:'EX-CONTROL',summary:note,basis:'recorded',
+          activity_code:activity,source:sourceCode,summary:note,basis:'recorded',
           observed_xt:instant(minutes),received_xt:stopped,
         });
         const line=evidence.locator('table.comparison tr').filter({has:reader.getByRole('rowheader',{name:activity,exact:true})});
         await expect(line.locator('[data-label="Recorded"]')).toContainText(instant(minutes).slice(11,16));
         await line.getByRole('button',{name:/^Report/}).click();
-        await expect(dialog(reader)).toContainText('EX-CONTROL');
+        await expect(dialog(reader)).toContainText(sourceCode);
         await expect(dialog(reader)).toContainText(note);
+        if(slug==='PORT')await expect(dialog(reader)).toContainText('BERTH-01');
         await button(dialog(reader),'Close').click();
+      }
+      if(slug==='PORT'){
+        expect(recorded).toMatchObject({deadline_xt:instant(25),remaining_min:3,unlinked_count:0});
+        await expect(evidence.locator('.compare-times .measure').first()).toContainText('11:20');
+        await expect(evidence.locator('.compare-times .measure').first()).toContainText('80 staff-minutes');
+        const lesson='Allow two extra minutes for the next four-person berth service.';
+        await button(evidence,'Add review note').click();
+        await field(dialog(reader),'body').fill(lesson);
+        await button(dialog(reader),'Save note').click();
+        await expect(evidence.locator('article.note')).toContainText(lesson);
+        const reviewed=await review();
+        expect(reviewed.notes).toMatchObject([{kind:'lesson',body:lesson,decision_id:decision.id,created_by:'review-reader'}]);
+        expect(reviewed.sources).toEqual(recorded.sources);
+        expect(reviewed.execution).toEqual(attempt);
       }
       expect((await api<Run>('/runs/'+chosen.id)).result_sha256).toBe(chosen.result_sha256);
       expect(await executions()).toHaveLength(1);

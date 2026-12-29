@@ -61,13 +61,13 @@ def seed_access(db, secret: str) -> None:
         identities["collection-owner"] = [("DT_DECISION_OWNER", scopes[code]) for code in CODES]
         identities["collection-reviewer"] = [("DT_REVIEWER", scopes[code]) for code in CODES]
         identities["ingest"].extend(("INGEST_SERVICE", scopes[code]) for code in CODES)
-        # The training review suite owns these three fresh scopes. Never add
+        # The training review suite owns these four fresh scopes. Never add
         # assignments to the original training users or a supplied installation.
-        manual = [yard, scopes["EX-AIR-01"], scopes["EX-LANTERN-01"]]
-        identities["review-planner"] = [("DT_PLANNER", scope) for scope in manual]
-        identities["review-owner"] = [("DT_DECISION_OWNER", scope) for scope in manual]
-        identities["review-reader"] = [("DT_REVIEWER", scope) for scope in manual]
-        identities["ingest"].extend(("INGEST_SERVICE", scope) for scope in manual if scope != yard)
+        review = [yard, scopes["EX-AIR-01"], scopes["EX-LANTERN-01"], scopes["EX-PORT-01"]]
+        identities["review-planner"] = [("DT_PLANNER", scope) for scope in review]
+        identities["review-owner"] = [("DT_DECISION_OWNER", scope) for scope in review]
+        identities["review-reader"] = [("DT_REVIEWER", scope) for scope in review]
+        identities["ingest"].extend(("INGEST_SERVICE", scope) for scope in review if scope != yard)
     for username, grants in identities.items():
         user_id = SERVICE_ID if username == "ingest" else username
         db.execute(
