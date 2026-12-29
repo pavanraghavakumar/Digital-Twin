@@ -54,7 +54,38 @@ test('AI-01 • local queue, decision branch, sealed repeat and read-only replay
   await click(page,'Refresh model and runs');
   await expect(evaluation).toContainText('Historical validation is pending');
   await expect(scope).toBeHidden();
-  await page.getByLabel('Sealed baseline').selectOption(baseline.id);
+  const picker=page.getByLabel('Sealed baseline');
+  await expect(picker).toBeEnabled();
+  const customizable=await page.evaluate(()=>CSS.supports('appearance: base-select') &&
+    CSS.supports('selector(select::picker(select))') && !matchMedia('(forced-colors: active)').matches);
+  if(customizable){
+    await expect(picker).toHaveCSS('appearance','base-select');
+    const original=page.viewportSize()!;
+    const value=await picker.inputValue();
+    for(const viewport of [original,{width:360,height:740}]){
+      await page.setViewportSize(viewport);
+      await picker.press('Space');
+      await expect(page.locator('select:open')).toHaveCount(1);
+      await expect.poll(()=>picker.evaluate((field:HTMLSelectElement)=>{
+        const bounds=field.getBoundingClientRect();
+        return field.options.length>=2 && Array.from(field.options).every(option=>{
+          const rect=option.getBoundingClientRect();
+          return rect.width>0 && rect.left>=bounds.left-1 && rect.right<=bounds.right+1 &&
+            rect.left>=0 && rect.right<=innerWidth && option.scrollWidth<=option.clientWidth+1;
+        });
+      })).toBe(true);
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Escape');
+      await expect(picker).toHaveValue(value);
+      await expect(picker).toBeFocused();
+    }
+    await page.setViewportSize(original);
+    await page.emulateMedia({forcedColors:'active'});
+    await expect(picker).not.toHaveCSS('appearance','base-select');
+    await page.emulateMedia({forcedColors:null});
+    await expect(picker).toHaveCSS('appearance','base-select');
+  }
+  await picker.selectOption(baseline.id);
   const requests=page.getByLabel('Initial requests');
   await requests.fill('-1');
   await expect(page.getByRole('button',{name:'Run model'})).toBeDisabled();

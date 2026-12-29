@@ -1,8 +1,9 @@
-/* Keep native forms, validation, mobile pickers and keyboard behaviour. */
+/* Keep the actual form control, its label and its keyboard behaviour. */
 select:not([multiple]):not([size]) {
   min-inline-size: 0;
   max-inline-size: 100%;
   text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
 }
 select:enabled { cursor: pointer; }
 select:disabled { cursor: default; }
@@ -14,10 +15,38 @@ select option, select optgroup {
 select optgroup { font-weight: 650; }
 select option:disabled { color: var(--muted); }
 
-/* The system picker stays in charge in older browsers and high contrast. */
-@supports (appearance: base-select) and selector(select::picker(select)) and
-          (overflow-clip-margin: content-box) and (-webkit-line-clamp: 1) {
-  @media (forced-colors: none) {
+/* Give the closed field the same caret in forms, dialogs and dark players,
+   even on browsers where the open menu belongs to the operating system. */
+@media (forced-colors: none) {
+  :is(.shell .page, .cdk-overlay-container, dialog) select:not([multiple]):not([size]) {
+    appearance: none;
+    --caret-color: var(--muted);
+    --caret-direction: 1;
+    /* Reserve space even when a compact player sets a padding shorthand. */
+    padding-inline-end: 2rem !important;
+    background-image:
+      linear-gradient(calc(45deg * var(--caret-direction)), transparent 38%, var(--caret-color) 39% 61%, transparent 62%),
+      linear-gradient(calc(-45deg * var(--caret-direction)), transparent 38%, var(--caret-color) 39% 61%, transparent 62%) !important;
+    background-size: 6px 6px !important;
+    background-position: right 17px center, right 12px center !important;
+    background-repeat: no-repeat !important;
+    &:enabled:hover { --caret-color: var(--blue); }
+    &:enabled:focus:not(:focus-visible) {
+      outline: none;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--field-accent) 11%, transparent);
+    }
+    &:enabled:open {
+      --caret-direction: -1;
+      --caret-color: var(--field-active);
+      border-color: var(--field-active);
+      background-color: var(--surface);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--field-active) 12%, transparent);
+    }
+  }
+
+  /* Picker support is independent of optional text-clamping features. */
+  @supports (appearance: base-select) and selector(select::picker(select)) {
+    :is(.shell .page, .cdk-overlay-container, dialog) select:not([multiple]):not([size]),
     select:not([multiple]):not([size]),
     select:not([multiple]):not([size])::picker(select) {
       appearance: base-select;
@@ -34,33 +63,29 @@ select option:disabled { color: var(--muted); }
       white-space: normal;
       overflow-wrap: anywhere;
       text-align: start;
-      /* Scoped gallery and player rules use background and padding shorthands.
-         Reserve the caret independently of each component's field colour. */
-      padding-inline-end: 2rem !important;
-      background-image: linear-gradient(45deg, transparent 42%, currentColor 42% 66%, transparent 66%),
-                        linear-gradient(-45deg, transparent 42%, currentColor 42% 66%, transparent 66%) !important;
-      background-size: 6px 6px !important;
-      background-position: right 17px center, right 12px center !important;
-      background-repeat: no-repeat !important;
     }
     :is(.shell .page, .cdk-overlay-container, dialog) select:not([multiple]):not([size])::picker-icon {
       display: none;
     }
-    select::picker(select) {
+    select:not([multiple]):not([size])::picker(select) {
       box-sizing: border-box;
-      inline-size: max-content;
-      min-inline-size: min(anchor-size(width), 100dvw - 1.5rem);
-      max-inline-size: min(max(34rem, anchor-size(width)), 100dvw - 1.5rem);
-      max-block-size: min(24rem, 46dvh);
-      margin-block: .3rem;
-      padding: .35rem;
+      /* Anchor to the trigger. Short controls such as the speed picker
+         still need enough room for text, keyboard focus and a checkmark. */
+      inline-size: clamp(10rem, anchor-size(width), 100dvw - 1.5rem);
+      max-inline-size: calc(100dvw - 1.5rem);
+      max-block-size: min(23rem, 45dvh);
+      position-try-order: normal;
+      margin-block: 5px;
+      padding: 5px;
       overflow: auto;
       overscroll-behavior: contain;
+      scroll-padding-block: 5px;
+      scrollbar-width: thin;
       scrollbar-color: var(--control) var(--surface);
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 13px;
-      box-shadow: 0 8px 28px #00183126, 0 1px 4px #00183114;
+      border-radius: 12px;
+      box-shadow: 0 10px 28px #00183124, 0 2px 5px #0018310f;
     }
     select:not([multiple]):not([size]) :is(option,optgroup) {
       white-space: normal;
@@ -68,8 +93,8 @@ select option:disabled { color: var(--muted); }
       text-align: start;
     }
     select:not([multiple]):not([size]) optgroup {
-      margin-block-start: .25rem;
-      padding-block-start: .4rem;
+      margin-block-start: 5px;
+      padding-block-start: 6px;
       border-block-start: 1px solid var(--line);
       color: var(--aqua);
       font-size: var(--caption-size);
@@ -78,16 +103,43 @@ select option:disabled { color: var(--muted); }
     select:not([multiple]):not([size]) option {
       display: flex;
       align-items: center;
-      min-height: 2.6rem;
+      min-block-size: 40px;
       gap: .65rem;
-      padding: .55rem .7rem;
-      border-radius: 8px;
+      padding: 9px 11px;
+      border-radius: 7px;
+      font-size: var(--label-size);
+      line-height: 1.45;
+      text-wrap: pretty;
       cursor: pointer;
     }
-    select option::checkmark { order: 1; margin-inline-start: auto; color: var(--blue); }
-    select option:checked { color: var(--blue); background: var(--selected); font-weight: 620; }
-    select option:enabled:hover:not(:checked) { background: var(--hover); }
-    select option:focus-visible { outline: 2px solid var(--field-active); outline-offset: -2px; }
-    select option:disabled { color: var(--muted); background: var(--bg); cursor: default; }
+    select:not([multiple]):not([size]) option::checkmark {
+      order: 1;
+      flex: none;
+      margin-inline-start: auto;
+      color: var(--blue);
+      font-weight: 650;
+    }
+    select:not([multiple]):not([size]) option:not(:checked)::checkmark { display: none; }
+    select:not([multiple]):not([size]) option:checked {
+      color: var(--blue);
+      background: var(--selected);
+      font-weight: 620;
+    }
+    select:not([multiple]):not([size]) option:enabled:hover:not(:checked) {
+      color: var(--ink);
+      background: var(--hover);
+    }
+    select:not([multiple]):not([size]) option:focus-visible {
+      outline: 2px solid var(--field-active);
+      outline-offset: -2px;
+    }
+    select:not([multiple]):not([size]) option:disabled {
+      color: var(--muted);
+      background: var(--bg);
+      cursor: default;
+    }
+    @media (pointer: coarse) {
+      select:not([multiple]):not([size]) option { min-block-size: 46px; font-size: 1rem; }
+    }
   }
 }

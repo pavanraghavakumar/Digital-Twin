@@ -1,0 +1,64 @@
+# Area map
+
+Choose an area with linked records, such as **Coordination desk** in North Hall.
+The **Fit positions** and **Full area** views use the local grid in the exercise
+package. The **India globe** is an independent geographic reference.
+
+## Inspect a record
+
+- **Fit positions** frames all reported locations. One reported location opens
+  a 3D camp. Choose the reference under the map to change the model at that
+  position. A shared position has one anchor even if several reports use it.
+- The selected model, buildings, tents, roads, trees and vehicles illustrate
+  the scene. Their dimensions and footprints are illustrative. Only coordinates
+  in the exercise records are evidence. A missing coordinate stays missing.
+- **Full area** shows the measured grid and boundary. The selected model is a
+  visual symbol. Its size changes to keep it legible as the view changes.
+- Select **Full screen** in supported browsers for a larger view. Drag to rotate
+  or tilt. Use the arrows, pinch or the zoom buttons. Click the canvas to give
+  it keyboard and wheel focus. **Home** resets the camera.
+
+## Explore Earth
+
+1. Choose **India globe**. The WebGL camera initially faces 21° N, 78° E.
+2. Select **India** or **Focus on India**. Choose a label or type in the focused
+   place dropdown to jump to a locality. Coordinates distinguish duplicate names.
+   Drag to turn Earth or select a point on the surface to centre it.
+3. Zoom from 1× to 22×. The map limits the number of visible labels to avoid
+   overlap. **Labels** hides them while the place picker and coordinates remain
+   available. The scale on wider screens approximates distance at sea level at
+   the centre. Perspective changes the scale near the edge.
+4. Choose **Back to exercise** to return to the same local selection. North Hall
+   has no geographic origin. Its exercise objects are never plotted on Earth.
+
+Elevation and depth are regional estimates sampled by bilinear interpolation.
+The renderer amplifies land relief 8× to make terrain visible. The numeric
+readout retains the source units in metres. This is a historical, regional
+reference with no live feed, street imagery or surveyed building detail.
+
+## Offline data and attribution
+
+The browser loads four assets from the application on first use of the globe.
+All source links below are for provenance. They are unnecessary at runtime.
+
+| File in `frontend/public` | Source and format |
+| --- | --- |
+| `earth-july-2004.jpg` | [NASA Earth Observatory, Blue Marble Next Generation with Topography](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/), Reto Stöckli. [July 2004 composite](https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography/july/world.topo.200407.3x5400x2700.jpg), 5400 × 2700. |
+| `india-relief-z6.bin` | [NASA GIBS](https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/1.0.0/WMTSCapabilities.xml), BlueMarble_ShadedRelief, EPSG 4326. A 4096 × 4096 atlas covers 63°–99° E, 4.5°–40.5° N at approximately 1 km per pixel. |
+| `earth-relief-15m.bin` | [GMT Earth relief](https://www.generic-mapping-tools.org/remote-datasets/earth-relief.html), [Tozer et al., SRTM15+](https://doi.org/10.1029/2019EA000658) v2.7. The suffix denotes 15 arc minutes. Extract the raw `z` grid from [the gridline dataset](https://oceania.generic-mapping-tools.org/server/earth/earth_relief/earth_relief_15m_g.grd) as little-endian signed 16-bit integers. Each unit is 0.5 m. The 721 rows run south to north, with 1441 samples from −180° to 180° per row. |
+| `india-places.json` | Public-domain [Natural Earth populated places](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/). The [simplified 1:10m dataset](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places_simple.geojson) supplies 214 records for `adm0_a3 == IND` in `[name, latitude, longitude]` order. New Delhi leads, followed by decreasing `pop_max`. |
+
+The GIBS archive stores 64 JPEGs in row-major order, rows 11–18 and columns
+54–61 inclusive. Each original 512 × 512 JPEG has an unsigned little-endian
+32-bit byte length prefix. The source URL template is
+`https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/BlueMarble_ShadedRelief/default/500m/6/{row}/{column}.jpeg`.
+The renderer blends the perimeter with the global texture.
+
+## Verification
+
+From `frontend`, run `npm run test` for coordinate, projection, height, scale
+and model checks. After a production build, run
+`npm run e2e -- record-map.spec.ts` against the disposable fixture. It covers
+coincident records, WebGL recovery, failed asset retry, offline asset use,
+keyboard controls, picking, zoom bounds, full screen where supported, label
+placement, accessibility and returning to the selected exercise record.

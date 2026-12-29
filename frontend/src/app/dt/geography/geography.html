@@ -82,7 +82,7 @@
               }@else if(area.scene_id==='lantern-basin'){
                 Select Lantern Basin below Linked items to open the separate scenario player.
               }@else{
-                This simplified view shows records with known positions. Unplaced items remain in the list.
+                Drag the 3D map to turn or tilt it. Select a reference below the map to inspect records that share a position. India globe opens a separate geographic reference.
               }
             </li>
             @if(scene();as s){
@@ -153,7 +153,7 @@
       @if(landscape();as areaCode){
         <app-exercise-scene [area]="areaCode" [sites]="fieldSites()" [selected]="selection()" (picked)="select($event)"/>
       }@else{
-      <div class="viewport" [style.min-height]="scene()?null:'clamp(23rem,48vh,32rem)'">
+      <div class="viewport" [style.min-height]="scene()?null:'clamp(29rem,56vh,36rem)'">
         @for (surface of surfaces();track surface) {
         <canvas #viewport [hidden]="!graphics()" tabindex="0" role="img"
           aria-label="Interactive local 3D scene. Use the linked records or camera controls below."
@@ -165,7 +165,8 @@
         }
       </div>
       @if(!scene() && !loading()) {
-        <p class="hint">Recorded positions use the exercise’s local grid in metres. Models are illustrations. Records at one position share a marker. Records without coordinates stay in Linked items.</p>
+        <p class="hint">Drag to rotate. Click a point on Earth to centre it, then use the wheel, pinch or + and − to zoom. Arrow keys rotate the view. Home resets it.</p>
+        <p class="hint">Full area shows the recorded grid. Camp scenery is illustrative. Records at one position share a marker. India globe is a separate reference.</p>
       }
       }
       @if(scene()) {

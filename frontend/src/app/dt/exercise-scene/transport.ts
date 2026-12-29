@@ -141,7 +141,7 @@ function utilityBed(k:Kit){
   }
 }
 
-function vehicle(k:Kit,type:'shuttle'|'rescue'|'tanker'|'van'|'truck'){
+export function vehicle(k:Kit,type:'shuttle'|'rescue'|'tanker'|'van'|'truck'){
   const short=type==='shuttle'||type==='rescue',service=type==='tanker';
   const width=short?2.07:2.51,length=short?4.16:6.12;
   const front=-length/2,cab=front+1.06,body=service?0xb8482c:olive;
