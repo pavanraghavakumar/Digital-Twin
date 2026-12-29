@@ -32,7 +32,7 @@ export function exact<T extends {id:string}>(id:string) {
 export class View<T> extends Snapshot<T> {
   private readonly stream=inject(DtStreamService,{optional:true});
   private key?:string;
-  constructor(private request:()=>Observable<T>, identity:()=>string=()=>'', live=false) {
+  constructor(private request:()=>Observable<T>, identity:()=>string=()=>'', live:boolean|'explicit-retry'=false) {
     super(inject(ProblemHandler));
     const key=computed(identity);
     effect(()=>{
@@ -40,7 +40,10 @@ export class View<T> extends Snapshot<T> {
       if (live) this.stream?.changed();
       untracked(()=>{
         if (id!==this.key) {this.clear();this.key=id;}
-        this.refresh();
+        // Leave a failed first read under the user's control. Removing Retry
+        // between focus and Enter loses the action. Stale data, permission
+        // changes and new route identities still follow the normal refresh.
+        if (live!=='explicit-retry' || this.state()!=='error') this.refresh();
       });
     });
     inject(DestroyRef).onDestroy(()=>this.clear());

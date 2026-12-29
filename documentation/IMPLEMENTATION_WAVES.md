@@ -1,5 +1,7 @@
 # Digital Twin v2.4 implementation waves
 
+**Wave 6 planning changes and Wave 7 checks.** Keep the comparison retry available during incoming changes. When the run catalogue refreshes, recheck the selected version and frozen simulation inputs before submitting once. Cancel pending intent on edits or lost authority. Exercise these cases before the next handover and retain the separate [intake, latency and recovery results](../docs/test-rounds/intake-and-recovery-29.md) for #77, #105, #106, #115 and #116.
+
 **Wave 7 retest for #122.** Verify the exercise header before its brief, long saved plan names at 320 pixels, Escape within the 3D selector and a single generation-bound reset after revising a plan. Retain the [measured release limits](../docs/measurements/december-29.md) even when the workflow passes.
 
 **Connected workflow and performance follow-up.** Wave 6 owns the journal and timing changes in #115–#116, the reviewed input in #120, scoped playback in #121 and the workspace header in #122. The exercise brief belongs below the Digital twin page heading. The [Wave 7 record](../docs/test-rounds/connected-checks.md) includes both #124 creation paths and the distinct role handoffs. Keep hardware, signed rights, model evaluation, independent assessment and human acceptance separate.

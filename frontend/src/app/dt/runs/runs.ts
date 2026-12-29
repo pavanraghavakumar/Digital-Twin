@@ -1,5 +1,5 @@
 import { ObjectiveOutcomePipe } from './objective';
-import { Component, ElementRef, OnInit, afterRenderEffect, computed, inject, input, viewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, afterRenderEffect, computed, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -19,7 +19,7 @@ import { readRunPage, runPage, runPageSizes, type RunPageRequest } from './pagin
   selector:'app-run-setup',
   imports:[ReactiveFormsModule,RunInputsComponent,QueryStatusComponent,SubmitProblemComponent],
   template:`
-    <section class="panel paper plan-stack">
+    <section class="panel paper plan-stack" (input)="cancelPending()">
       <h2>Set up a projection</h2>
       <div class="plan-form">
         <label>Option
@@ -51,15 +51,24 @@ import { readRunPage, runPage, runPageSizes, type RunPageRequest } from './pagin
       <app-run-inputs purpose="run" [catalog]="catalog()" [initial]="initial" [problem]="submit.problem()"
         [preset]="chosen()?.head?.generated_inputs" [draftKey]="planKey"/>
       <app-submit-problem [problem]="submit.problem()"/>
-      <div><button type="button" class="primary" [disabled]="submit.busy() || !ready() || versions.state()!=='ready' || !selected()" (click)="run()">
-        {{submit.busy()?'Submitting…':'Run projection'}}
+      <div><button type="button" class="primary" [disabled]="submit.busy() || pending()!==null || (!ready() && !refreshing()) || versions.state()!=='ready' || !selected()" (click)="run()">
+        {{submit.busy()?'Submitting…':pending()?'Checking inputs…':'Run projection'}}
       </button></div>
+      @if(pending()){
+        <div role="status">Waiting for the latest inputs. Changing the form cancels this request.
+          <button type="button" class="quiet" (click)="cancelPending()">Cancel request</button>
+        </div>
+      }
+      @if(cancelled()){<p class="warning" role="status">Projection not submitted. Check your inputs and run again.</p>}
     </section>`,
 })
 export class RunSetupComponent implements OnInit {
   readonly catalog=input.required<Catalog>();
   readonly options=input.required<Option[]>();
   readonly ready=input.required<boolean>();
+  readonly refreshing=input(false);
+  readonly pending=signal<string|null>(null);
+  readonly cancelled=signal(false);
   private readonly params=inject(ActivatedRoute).snapshot.queryParamMap;
   readonly initial=this.params.get('baseline')??'';
   readonly planKey=this.params.has('version')?'/'+this.params.get('version'):'';
@@ -72,6 +81,24 @@ export class RunSetupComponent implements OnInit {
   readonly inputs=viewChild.required(RunInputsComponent);
   private selectedOption=toSignal(this.option.valueChanges,{initialValue:''});
   readonly versions=new View(()=>this.selectedOption()?this.library.versions(this.selectedOption()):of([] as Version[]),this.selectedOption);
+  constructor(){
+    // A live update may arrive between pointer-down and click. Keep one
+    // intent in this component only, then revalidate the exact selection.
+    afterRenderEffect(()=>{
+      const intent=this.pending();
+      if(!intent || this.refreshing())return;
+      untracked(()=>{
+        this.cancelPending();
+        if(this.ready())this.run(intent);
+      });
+    });
+  }
+  cancelPending(){
+    if(this.pending()!==null){
+      this.pending.set(null);
+      this.cancelled.set(true);
+    }
+  }
   ngOnInit(){
     const saved=this.options().find(o=>o.is_reference) ?? this.options()[0];
     this.option.setValue(this.params.get('option') ?? saved?.id ?? '');
@@ -83,12 +110,21 @@ export class RunSetupComponent implements OnInit {
     this.inputs().restoreGeneration(this.chosen()?.head.generated_inputs);
   }
   selected(){return this.chosen() && this.versions.value()?.find(v=>v.id===this.version.value && v.option_id===this.option.value);}
-  run(){
-    if(!this.ready() || this.submit.busy() || !this.ws.can('dt.run.execute'))return;
+  run(expected?:string){
+    if(this.pending()!==null || this.submit.busy() || !this.ws.can('dt.run.execute'))return;
     const inputs=this.inputs().read();
     const selected=this.selected();
     if(!inputs || !selected || this.versions.state()!=='ready')return;
-    this.submit.run(this.api.queue({...inputs,option_version_id:selected.id}),run=>{
+    const request={...inputs,option_version_id:selected.id};
+    const identity=JSON.stringify(request);
+    if(expected && expected!==identity)return;
+    this.cancelled.set(false);
+    if(this.refreshing()){
+      this.pending.set(identity);
+      return;
+    }
+    if(!this.ready())return;
+    this.submit.run(this.api.queue(request),run=>{
       this.inputs().forget();
       this.ws.go(['runs',run.id]);
     });
@@ -126,25 +162,26 @@ export function runSummary(rows:readonly Pick<Run,'status'|'objective_met'>[]){
     </div>
       @if((runs.value()?.length ?? 0)>1){<a [routerLink]="ws.link('comparisons')" [queryParams]="ws.query">Compare plans</a>}
     </div>
-    <app-query-status [view]="runs" label="runs"/>
-    @if(runs.value()?.length){
-      @let stats=summary();
-      <app-plan-totals [items]="stats.totals"/>
-      @if(stats.queued || stats.running || stats.unevaluated){
-        <p class="notice" role="status">{{stats.queued}} queued · {{stats.running}} running · {{stats.unevaluated}} completed without an objective evaluation</p>
-      }
-    }
     @if(ws.can('dt.run.execute')){
-      <app-query-status [view]="inputs" label="run setup"/>
       @if(inputs.value();as data) {
         @if(data.catalog.baselines.length && data.options.length && data.catalog.objectives.length) {
-          <app-run-setup [catalog]="data.catalog" [options]="data.options" [ready]="inputs.state()==='ready'"/>
+          <app-run-setup [catalog]="data.catalog" [options]="data.options" [ready]="inputs.state()==='ready'"
+            [refreshing]="inputs.state()==='refreshing'"/>
         } @else {
           <p class="notice">A run needs a saved baseline, an objective and a saved option.
             <a [routerLink]="ws.link('baselines')" [queryParams]="ws.query">Open baselines</a>
             <a [routerLink]="ws.link('options')" [queryParams]="ws.query">Open options</a>
           </p>
         }
+      }
+      <app-query-status [view]="inputs" label="run setup"/>
+    }
+    <app-query-status [view]="runs" label="runs"/>
+    @if(runs.value()?.length){
+      @let stats=summary();
+      <app-plan-totals [items]="stats.totals"/>
+      @if(stats.queued || stats.running || stats.unevaluated){
+        <p class="notice" role="status">{{stats.queued}} queued · {{stats.running}} running · {{stats.unevaluated}} completed without an objective evaluation</p>
       }
     }
     <div class="intro history-heading" #historyHeading>

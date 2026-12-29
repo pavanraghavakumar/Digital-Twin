@@ -40,7 +40,7 @@ export class ComparisonPageComponent {
   private simulation=inject(DtSimulationService);
   private decisions=inject(DtDecisionService);
   readonly data=new View(()=>forkJoin({comparison:this.service.get(this.id()),runs:this.simulation.runs(),
-    decisions:this.decisions.list(),baselines:this.simulation.baselines()}),this.id,true);
+    decisions:this.decisions.list(),baselines:this.simulation.baselines()}),this.id,'explicit-retry');
   readonly rows=computed(()=>this.data.value()?.comparison.runs??[]);
   readonly totals=computed<PlanTotal[]>(()=>{
     const rows=this.rows();
