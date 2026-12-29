@@ -110,16 +110,28 @@ test('Missing scope and malformed local evidence never enable the chapter or sub
 
 test('Altered scene digest, repeated errors and independent retry keep the score hidden and restore focus',async({page})=>{
   const verify=await start(page,'Geography');
-  await page.route('**/lantern-basin/storyboard?*',async route=>{
-    const response=await route.fetch();const board=await response.json();
+  const boards='**/lantern-basin/storyboard?*';
+  await page.route(boards,async route=>{
+    const response=await route.fetch();
+    expect(response.ok()).toBe(true);
+    const board=await response.json();
+    expect(typeof board.script_json).toBe('string');
     await route.fulfill({response,json:{...board,script_json:board.script_json+' '}});
   });
-  await trigger(page).click();
-  await expect(dialog(page).getByRole('alert')).toContainText('could not be verified');
-  await btn(dialog(page),'Retry').click();
-  await expect(dialog(page).getByRole('alert')).toContainText('could not be verified');
-  await expect(dialog(page).locator('app-story-scorecard,canvas,.deadline')).toHaveCount(0);
-  await exit(page,'Skip');verify();
+  try {
+    for(const action of [trigger(page),btn(dialog(page),'Retry')]){
+      const [reply]=await Promise.all([page.waitForResponse(boards),action.click()]);
+      expect(reply.ok()).toBe(true);
+      await expect(dialog(page).getByRole('alert')).toContainText('could not be verified');
+      await expect(dialog(page).locator('app-story-scorecard,canvas,.deadline')).toHaveCount(0);
+    }
+    await exit(page,'Skip');
+  } finally {
+    // Each load requests A and B in parallel. Rejecting one digest can cancel
+    // its sibling in the UI while the intercept still has a fetch in flight.
+    await page.unrouteAll({behavior:'wait'});
+  }
+  verify();
 });
 
 test('A conflicting deadline is withheld and a revoked session immediately removes the verified comparison',async({page})=>{
