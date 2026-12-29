@@ -113,6 +113,32 @@ test('DR-14.T2 · review originals B then A, both verified and scope changes wit
   await exit(page,'Skip');verify();
 });
 
+test('DR-14.T2 · a delayed foreground frame neither earns viewing time nor strands playback',async({page})=>{
+  await page.clock.install();
+  const verify=await start(page,'Review');
+  const player=await launch(page);
+  await btn(player,'Story B').click();
+  await expect(player.locator('app-story-stage canvas')).toHaveAttribute('data-ready','true');
+  const slider=player.getByRole('slider');
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now())+750));
+  await btn(player,'Play').press('Enter');
+  await page.clock.runFor(240);
+  const position=Number(await slider.inputValue());
+  expect(position).toBeGreaterThan(0);
+  // A delayed callback fires once. None of the 3.5 seconds was presented.
+  await page.clock.fastForward(3500);
+  expect(Number(await slider.inputValue())).toBe(position);
+  await page.clock.runFor(240);
+  const after=Number(await slider.inputValue());
+  expect(after).toBeGreaterThan(position);
+  expect(after-position).toBeLessThan(0.4);
+  await expect(btn(player,'Story B')).toContainText('0 / 45 s viewed');
+  await btn(player,'Pause').press('Enter');
+  await page.clock.resume();
+  await expect(btn(player,'Compare endings')).toBeDisabled();
+  await exit(page,'Back');verify();
+});
+
 // The real-time matrix is opt-in because each two-story presentation itself lasts 90 seconds.
 for(const origin of ['Geography','Review'] as const)for(const order of ['AB','BA']) {
   test('DR-14.T1 · unattended 1× playback, '+origin+' '+order,async({page})=>{

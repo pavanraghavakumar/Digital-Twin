@@ -156,7 +156,16 @@ export class FictionalPlayerComponent {
     const key=this.active(),clock=this.clock;
     if(!clock?.playing||!key)return;
     const now=performance.now();
-    if(document.hidden||now-this.last>1200){this.stop();return;}
+    if(document.hidden){this.stop();return;}
+    // A foreground renderer can stall without a visibility change. Rebase the
+    // clock at the last presented frame so the next frame resumes from there.
+    // No skipped interval is credited. Explicit pause, context loss and
+    // connection failure still require the viewer to resume playback.
+    if(now-this.last>1200){
+      clock.seek(clock.position);
+      this.last=now;
+      return;
+    }
     this.last=now;
     const from=clock.position,to=clock.tick();
     this.viewed.credit(key,from,to);this.record();this.time.set(to);this.playing.set(clock.playing);
