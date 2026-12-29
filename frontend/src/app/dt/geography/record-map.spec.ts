@@ -4,6 +4,8 @@ import { discard, Kit, Materials } from '../exercise-scene/kit';
 import { gridSpacing, recordedLocations } from './record-map';
 import { buildRecordModel, recordModel } from './record-model';
 import { EarthRelief, readPlaces } from './earth-data';
+import { camps, nearbyCamp, openingOrbit, readDistrict, streetLevels } from './camps';
+import { cityMesh } from './district';
 import { centreScale, coordinates, globeDirection, india, turnGlobe } from './india-globe';
 import { reliefProjection, type PlacedObject } from './relief';
 
@@ -162,6 +164,10 @@ describe('geographic reference',()=>{
     expect(dem.metres({latitude:21.125,longitude:78.125})).toBe(1750);
     expect(dem.metres({latitude:90,longitude:180})).toBe(3000);
     expect(dem.metres({latitude:-90,longitude:-180})).toBe(-500);
+    const depth=dem.bathymetry();
+    expect(depth.image.data?.[0]).toBe(Math.round(255/13));
+    expect(depth.image.data?.[1441*721-1]).toBe(0);
+    depth.dispose();
     const mesh=dem.geometry();
     mesh.computeBoundingSphere();
     expect(mesh.boundingSphere!.radius).toBeGreaterThan(1);
@@ -171,5 +177,62 @@ describe('geographic reference',()=>{
   it('accepts geographic names and rejects out-of-range or corrupted places',()=>{
     expect(readPlaces([['Town',26.2,78]])).toEqual([{name:'Town',latitude:26.2,longitude:78}]);
     for(const x of [[],null,[['Town',100,700]],[['Town',1,NaN]],[['Town','0',0]]])expect(()=>readPlaces(x)).toThrow();
+  });
+});
+
+describe('offline districts',()=>{
+  const site=camps[0]!;
+  const block={
+    origin:[site.latitude,site.longitude],
+    updated:'2026-10-07T00:00:00Z',
+    roads:[[4,'Street',[0,0,2,4]]],
+    buildings:[[12,[0,0,100,0,100,100,0,100],[]]],
+    land:[[0,[0,0,10,0,10,10]]],
+  };
+  const read=(values:Partial<typeof block>)=>readDistrict({sites:{[site.key]:{...structuredClone(block),...values}}},site);
+  it('enters streets only near the selected city and starts each view with a fresh camera',()=>{
+    expect(new Set(camps.map(c=>c.key)).size).toBe(7);
+    for(const camp of camps){
+      expect(nearbyCamp(camp)).toBe(camp);
+      expect(nearbyCamp({...camp,latitude:camp.latitude+.25})).toBeUndefined();
+    }
+    expect(nearbyCamp(india)).toBeUndefined();
+    expect(nearbyCamp({latitude:32,longitude:83.31})).toBeUndefined();
+    expect(nearbyCamp({latitude:19.02,longitude:72.86})?.key).toBe('mumbai');
+    const orbit=openingOrbit();
+    orbit.level=8;orbit.east=30;
+    expect(openingOrbit()).toMatchObject({level:1,east:0,south:0});
+    expect(streetLevels).toHaveLength(8);
+    expect(streetLevels.every((n,i)=>n>0&&(!i||streetLevels[i-1]!>n))).toBe(true);
+  });
+  it('rejects the wrong district, mismatched coordinates and broken geometry',()=>{
+    expect(()=>readDistrict(null,site)).toThrow();
+    expect(()=>readDistrict({sites:{[site.key]:block}},camps[1]!)).toThrow();
+    expect(()=>read({origin:[0,0]})).toThrow();
+    expect(()=>read({roads:[[3,'Bad',[0,0,2,4,5]]]})).toThrow();
+    expect(()=>read({roads:[[NaN,'Bad',[0,0,2,4]]]})).toThrow();
+    expect(()=>read({buildings:[[30,[0,0,0,20,6201,300],[]]]})).toThrow();
+    expect(()=>read({land:[[2,[0,0,0,20,10,50]]]})).toThrow();
+  });
+  it.each([[12,12],[-3,9.6],[0,6.4]])('renders height code %i in metres and keeps courtyards open',(code,height)=>{
+    const data=read({});
+    data.buildings[0]![0]=code;
+    data.buildings[0]![2].push([30,30,30,70,70,70,70,30]);
+    const mesh=cityMesh(data);
+    mesh.computeBoundingBox();
+    const bounds=mesh.boundingBox!;
+    expect(bounds.min.toArray()).toEqual([0,0,0]);
+    expect(bounds.max.x).toBe(10);
+    expect(bounds.max.z).toBe(10);
+    expect(bounds.max.y).toBeCloseTo(height);
+    const p=mesh.getAttribute('position');
+    let roofArea=0;
+    for(let i=0;i<p.count;i+=3){
+      const ax=p.getX(i),az=p.getZ(i);
+      roofArea+=Math.abs((p.getX(i+1)-ax)*(p.getZ(i+2)-az)-(p.getZ(i+1)-az)*(p.getX(i+2)-ax))/2;
+    }
+    expect(roofArea).toBe(100-16);
+    expect(mesh.getAttribute('normal').array.every(Number.isFinite)).toBe(true);
+    mesh.dispose();
   });
 });

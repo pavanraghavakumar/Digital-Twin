@@ -23,6 +23,18 @@ export class EarthRelief {
     return T.MathUtils.lerp(row(j),row(j+1),y-j);
   }
 
+  // A separate depth channel lets the shader colour oceans without tinting
+  // dark forests or replacing the coastline in the satellite composite.
+  bathymetry(){
+    const depth=new Uint8Array(cols*rows);
+    for(let i=0;i<depth.length;i++)
+      depth[i]=Math.round(Math.max(0,Math.min(1,-this.grid.getInt16(i*2,true)/13000))*255);
+    const texture=new T.DataTexture(depth,cols,rows,T.RedFormat);
+    texture.minFilter=texture.magFilter=T.LinearFilter;
+    texture.needsUpdate=true;
+    return texture;
+  }
+
   geometry(){
     // One continuous spherical mesh. Subdivide to the native grid in and
     // around India. Coarser intervals elsewhere bound the mobile draw cost.

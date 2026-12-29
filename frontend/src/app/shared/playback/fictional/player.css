@@ -45,7 +45,7 @@ input[type=checkbox]{width:1.25rem;height:1.25rem}
 .theatre:has(aside[hidden]) {grid-template-columns:minmax(0,1fr)}
 .theatre aside[hidden] {display:none}
 .view {display:flex;flex-direction:column;min-width:0}
-app-story-stage {min-height:clamp(20rem,45dvh,36rem);flex:1}
+app-story-stage {min-height:clamp(24rem,57dvh,47rem);flex:1}
 .caption {background:var(--surface);border-left:3px solid var(--aqua);padding:.65rem .8rem;margin:.6rem 0 0;border-radius:0 8px 8px 0}
 aside {padding:.7rem;border-radius:.75rem;border:1px solid var(--line);font-size:.91rem;background:#08243e}
 .cue strong,.damages strong {color:var(--amber)}
@@ -66,7 +66,7 @@ summary {padding:.7rem 0}
 @media(max-width:840px){
  .options{grid-template-columns:1fr 1fr}.compare{grid-column:1/-1}
  .theatre,.cast {grid-template-columns:minmax(0,1fr)}
- app-story-stage{min-height:0;aspect-ratio:1.44;flex:none}
+ app-story-stage{min-height:19rem;aspect-ratio:1.36;flex:none}
  aside{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
 }
 @media(max-width:660px),(max-height:600px){

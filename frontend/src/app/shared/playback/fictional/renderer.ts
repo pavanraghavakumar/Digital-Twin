@@ -1,9 +1,11 @@
 /** Offline, instanced 3D stage. All animation is an absolute sample of the shared player cursor. */
 import * as T from 'three';
 import {canvasViewport} from '../../webgl-viewport';
+import {randomFor} from '../../../dt/exercise-scene/kit';
 import type { Frame, Instance, Piece } from './story';
 
 export interface ScreenName {label:string;x:number;y:number;kind:string}
+export interface BasinView {angle:number;pitch:number;zoom:number;focus?:[number,number]}
 type Shape=Piece['shape']|'shadow';
 const yaw=(h:number)=>-h*Math.PI/180;
 const rotation=(x=0,y=0,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z));
@@ -17,6 +19,17 @@ const surfaces:Record<string,string>={
   '#d6c9ac':'#929283','#c6b997':'#898c7e','#467758':'#365842','#699057':'#566c44',
 };
 
+// Both batches use the same seeded positions so trunks and crowns align.
+function outskirts(place:(x:number,y:number,index:number)=>void){
+  const random=randomFor('Lantern Basin outskirts');
+  for(let i=0;i<230;i++){
+    const x=random()*284-98,y=random()*244-92;
+    if((x>-12&&x<101&&y>-15&&y<76)||(Math.abs(x-42)<12&&y>30)||(x<0&&Math.abs(y-26)<11))continue;
+    place(x,y,i);
+  }
+  return random;
+}
+
 // A single static batch in the story's east, north, up coordinates. Keep
 // the two Sunbird routes, the arch passage and both walking lanes clear.
 function trainingBase(material:T.Material){
@@ -25,7 +38,15 @@ function trainingBase(material:T.Material){
     boxes.push({color,matrix:new T.Matrix4().compose(vector(x,y,z),rotation(0,angle,slope),scale(w,d,h))});
   };
   const steel='#364744',roof='#586863',olive='#6b7354',paint='#dec079',lamp='#ffe096';
-  box('#5e7051',44,30,-.7,260,260,.32);
+  box('#5e7051',44,30,-.7,1200,1200,.32);
+  // Continue the west and north approaches beyond the authored yard.
+  box('#656b68',42,159,-.49,15,190,.15);
+  box('#626866',-82,26,-.49,164,11,.15);
+  for(let i=0;i<24;i++){
+    box('#dac896',42,67+i*5,-.39,.19,2.4,.03);
+    box('#dad6b7',-4-i*6,26,-.39,2.5,.19,.03);
+  }
+  outskirts((x,y)=>box('#615543',x,y,1.5,.37,.37,4.1));
   // Split the fence at the vehicle entrances. The lowest rail sits above
   // the verge, below all the moving labels in the foreground.
   const fence=(x:number,y:number,length:number,angle=0)=>{
@@ -104,12 +125,37 @@ function trainingBase(material:T.Material){
   return mesh;
 }
 
+function treeLine(material:T.Material){
+  const mesh=new T.InstancedMesh(new T.SphereGeometry(.5,8,6),material,520);
+  let count=0;
+  const add=(x:number,y:number,z:number,r:number,h:number,colour:string)=>{
+    mesh.setMatrixAt(count,new T.Matrix4().makeScale(r,h,r).setPosition(vector(x,y,z)));
+    mesh.setColorAt(count++,tint.set(colour));
+  };
+  const random=outskirts((x,y,i)=>{
+    const h=4.6+2.9*Math.abs(Math.sin(i*22));
+    add(x,y,h*.62,h*.76,h*.9,i%2?'#3e613e':'#455e34');
+    add(x+.85,y,h*.8,h*.61,h*.67,i%3?'#617946':'#507550');
+  });
+  for(let i=0;i<32;i++){
+    const a=i*Math.PI/16;
+    add(44+Math.cos(a)*185,30+Math.sin(a)*185,-13,95+random()*83,54+random()*43,'#617961');
+  }
+  mesh.count=count;
+  mesh.castShadow=mesh.receiveShadow=true;
+  return mesh;
+}
+
 export class BasinRenderer {
   private readonly stage=new T.Scene();
-  private readonly eye=new T.OrthographicCamera(-48,48,32,-32,.1,400);
+  private readonly eye=new T.PerspectiveCamera(38,1,.25,580);
+  private readonly ray=new T.Raycaster();
+  private readonly floor=new T.Plane(new T.Vector3(0,1,0),0);
   private readonly gl:T.WebGLRenderer;
   private readonly meshes=new Map<Shape,T.InstancedMesh>();
   private readonly fixtures:T.InstancedMesh;
+  private readonly trees:T.InstancedMesh;
+  private readonly mist=new T.Fog('#c3d6d1',130,260);
   private readonly base=new T.Matrix4();
   private readonly matrix=new T.Matrix4();
   private readonly listeners=new AbortController();
@@ -118,10 +164,11 @@ export class BasinRenderer {
   private height=0;
   constructor(private readonly surface:HTMLCanvasElement,onLoss:()=>void) {
     const gl=this.gl=new T.WebGLRenderer({canvas:surface,powerPreference:'low-power',antialias:true});
-    gl.setPixelRatio(Math.min(1.25,devicePixelRatio||1));
-    this.stage.background=new T.Color('#b7cfca');
+    gl.setPixelRatio(Math.min(1.5,devicePixelRatio||1));
+    this.stage.background=new T.Color('#b9d7e6');
+    this.stage.fog=this.mist;
     const sun=new T.DirectionalLight('#ffebce',2.66);
-    sun.position.copy(vector(7,-6,71));
+    sun.position.copy(vector(-14,-8,55));
     sun.target.position.copy(vector(44,30,0));
     gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFShadowMap;
     sun.castShadow=true;
@@ -130,8 +177,22 @@ export class BasinRenderer {
     sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.049;sun.shadow.bias=-.0004;
     this.stage.add(sun,sun.target,new T.HemisphereLight('#deefff','#ad9676',1.46));
     const standard=new T.MeshStandardMaterial({flatShading:true,roughness:.9});
+    // Ground and wall detail in world space stays fixed while orbiting.
+    standard.onBeforeCompile=shader=>{
+      shader.vertexShader='varying vec3 basinPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+        #include <project_vertex>
+        basinPoint=(instanceMatrix * vec4(transformed,1.)).xyz;
+      `);
+      shader.fragmentShader='varying vec3 basinPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec3 cell=floor(basinPoint*5.);
+        float grain=fract(sin(dot(cell,vec3(4.56,14.21,53.2)))*352.4);
+        diffuseColor.rgb*=.92+.16*grain;
+      `);
+    };
     this.fixtures=trainingBase(standard);
-    this.stage.add(this.fixtures);
+    this.trees=treeLine(standard);
+    this.stage.add(this.fixtures,this.trees);
     const register=(key:Shape,geometry:T.BufferGeometry,count:number,material:T.Material=standard)=>{
       const batch=new T.InstancedMesh(geometry,material,count);
       batch.castShadow=batch.receiveShadow=key!=='shadow';
@@ -236,21 +297,46 @@ export class BasinRenderer {
     }
   }
 
-  render(frame:Frame) {
+  point(clientX:number,clientY:number):[number,number]|undefined{
+    const box=this.surface.getBoundingClientRect();
+    this.ray.setFromCamera(new T.Vector2((clientX-box.left)*2/box.width-1,1-(clientY-box.top)*2/box.height),this.eye);
+    const hit=this.ray.ray.intersectPlane(this.floor,new T.Vector3());
+    if(hit&&hit.x>=0&&hit.x<=90&&hit.z<=0&&hit.z>=-60)return [hit.x,-hit.z];
+    return;
+  }
+
+  render(frame:Frame,view:BasinView) {
     if(this.disposed)return [];
     const width=Math.max(1,this.surface.clientWidth),height=Math.max(1,this.surface.clientHeight);
     if(this.width!==width||this.height!==height){
       this.width=width;this.height=height;this.gl.setSize(width,height,false);
       canvasViewport(this.gl);
     }
-    const [x,y,span]=frame.camera;
+    const [x,y,span]=frame.camera,wide=span>50;
     const aspect=width/height;
-    const half=Math.max(span/2,span*.315*aspect);
-    this.eye.left=-half;this.eye.right=half;this.eye.top=half/aspect;this.eye.bottom=-half/aspect;
-    this.eye.position.copy(vector(x,y-75,84));this.eye.lookAt(vector(x,y,0));
+    const [east,north]=view.focus??[x,y];
+    const {angle,pitch,zoom}=view;
+    const focus=vector(east,north,wide?2.2:1.5);
+    const eye=this.eye;
+    const depth=new T.Vector3().setFromSphericalCoords(1,Math.PI/2-pitch,angle);
+    const right=new T.Vector3(Math.cos(angle),0,-Math.sin(angle));
+    const up=new T.Vector3().crossVectors(depth,right);
+    const slope=Math.tan(19*Math.PI/180)/Math.min(1,aspect);
+    eye.aspect=aspect;eye.fov=2*Math.atan(slope)*180/Math.PI;
+    // Fit the shot in perspective using the nearest as well as the farthest
+    // corners. Resizing only changes the framing, never the scripted pose.
+    let distance=0;
+    for(const dx of [-1,1])for(const dz of [-1,1])for(const dy of [-1,1]){
+      const corner=new T.Vector3(dx*span*.463,dy*(wide?4:2.2),dz*span*.301);
+      distance=Math.max(distance,corner.dot(depth)+Math.max(
+        Math.abs(corner.dot(right))/aspect,Math.abs(corner.dot(up)))/slope);
+    }
+    eye.position.copy(focus).addScaledVector(depth,Math.max(13,distance/zoom));
+    eye.lookAt(focus);
+    this.mist.near=distance/zoom+45;this.mist.far=distance/zoom+184;
     this.eye.updateProjectionMatrix();this.eye.updateMatrixWorld();
     for(const mesh of this.meshes.values())mesh.count=0;
-    for(const item of frame.actors)this.draw(item,frame.time,span>50,frame.reduced);
+    for(const item of frame.actors)this.draw(item,frame.time,wide&&zoom<1.5,frame.reduced);
     for(const mesh of this.meshes.values()){
       mesh.visible=!!mesh.count;mesh.instanceMatrix.needsUpdate=true;
       if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
@@ -264,7 +350,7 @@ export class BasinRenderer {
     const compact=width<650;
     const add=(label:string,p:T.Vector3,kind:string,offset=0)=>{
       const v=p.project(this.eye);
-      if(Math.abs(v.x)>=.99||Math.abs(v.y)>=1)return;
+      if(Math.abs(v.x)>=.99||Math.abs(v.y)>=1||Math.abs(v.z)>1)return;
       const half=label.length*(compact?3.75:4.3)+8;
       const projected=(v.x+1)*width/2;
       const x=Math.max(half+1,Math.min(width-half-1,projected+offset*(half+12)));
@@ -294,7 +380,7 @@ export class BasinRenderer {
     if(this.disposed)return;
     this.disposed=true;this.listeners.abort();
     const materials=new Set<T.Material>();
-    for(const mesh of [this.fixtures,...this.meshes.values()]){
+    for(const mesh of [this.fixtures,this.trees,...this.meshes.values()]){
       mesh.geometry.dispose();mesh.dispose();
       for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material])materials.add(m);
     }

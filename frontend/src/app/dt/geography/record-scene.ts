@@ -5,6 +5,8 @@ import { drawRecordFooting, drawRecordGrid } from './record-map';
 import { buildRecordModel, recordModel } from './record-model';
 import { RecordCamp } from './record-camp';
 import { IndiaGlobe, type Centre } from './india-globe';
+import { readDistrict, type Camp, type Orbit } from './camps';
+import { StreetScene } from './district';
 import type { reliefProjection } from './relief';
 
 type Lens=ReturnType<typeof reliefProjection>;
@@ -56,7 +58,7 @@ function paintTexture(){
   return texture;
 }
 
-interface Station {group:T.Group;type:Model;base:T.Mesh}
+interface Station {group:T.Group;type:Model;base:T.Mesh;body:T.Group;scale:number}
 
 /** The same orthographic camera places the registered grid, the physical
  * meshes and the accessible DOM labels. The depth buffer hides rear faces. */
@@ -78,6 +80,9 @@ export class RecordScene {
   private height=0;
   private camp?:RecordCamp;
   private earth?:IndiaGlobe;
+  private town?:StreetScene;
+  private atlas?:Promise<unknown>;
+  private readonly cancel=new AbortController();
   private ready?:Promise<void>;
   private disposed=false;
 
@@ -114,7 +119,7 @@ export class RecordScene {
     const group=new T.Group();
     group.add(base,body);
     this.scene.add(group);
-    const station:Station={group,type,base};
+    const station:Station={group,type,base,body,scale};
     this.stations.set(key,station);
     this.dirty=true;
     return station;
@@ -148,6 +153,31 @@ export class RecordScene {
     return this.earth!.draw(this.gl,width,height,view,zoom);
   }
   place(x:number,y:number){return this.earth?.pick(this.gl.domElement,x,y);}
+  async loadAtlas(){
+    this.atlas??=fetch('/india-streets.json',{mode:'same-origin',cache:'no-cache',credentials:'omit',signal:this.cancel.signal})
+      .then(response=>{
+        if(!response.ok)throw Error('Missing street data');
+        return response.json();
+      }).catch((error:unknown)=>{this.atlas=undefined;throw error;});
+    return this.atlas;
+  }
+  streets(width:number,height:number,site:Camp,data:unknown,orbit:Orbit){
+    this.resize(width,height);
+    if(this.town?.site!==site){
+      this.closeStreets();
+      try{
+        this.town=new StreetScene(site,readDistrict(data,site),this.materials);
+      }catch(error){
+        // Successful HTTP responses can still contain an incomplete extract.
+        // A retry must be able to fetch a repaired copy.
+        this.atlas=undefined;
+        throw error;
+      }
+    }
+    return this.town.draw(this.gl,width,height,orbit);
+  }
+  locate(x:number,y:number){return this.town?.pick(this.gl.domElement,x,y);}
+  closeStreets(){this.town?.dispose();this.town=undefined;}
 
   draw(lens:Lens,boundary:number[][],selected:string|null){
     const {width,height,c,s,cy,cx,oy,factor,compression,rows,focused}=lens;
@@ -181,8 +211,10 @@ export class RecordScene {
       active.add(row.key);
       let station=this.stations.get(row.key);
       if(station&&station.type!==type){discard(station.group);station=undefined;}
-      const {group,base}=station??this.build(row.key,type);
+      const {group,base,body,scale}=station??this.build(row.key,type);
       base.geometry=focused?this.slab:this.pad;
+      // The motor pool uses the same physical truck scale as its neighbours.
+      body.scale.setScalar(focused?1:scale);
       const x=(row.x-cx)*factor,y=(row.elevation??0)*factor,z=(cy-row.y)*factor;
       if(group.scale.x!==size||group.position.x!==x||group.position.y!==y||group.position.z!==z){
         group.position.set(x,y,z);group.scale.setScalar(size);this.dirty=true;
@@ -191,8 +223,7 @@ export class RecordScene {
         this.lightTarget.copy(group.position);radius=size*(focused?47:13);
       }
       if(focused&&this.camp){
-        this.camp.group.position.copy(group.position);
-        this.camp.group.scale.setScalar(size);
+        this.camp.focus(type,group.position,size);
       }else drawRecordFooting(ctx,row.u,row.ground,size,row.key===selected,compression);
     }
     for(const [key,station] of this.stations){
@@ -221,6 +252,7 @@ export class RecordScene {
   }
 
   dispose(){
+    this.cancel.abort();this.closeStreets();
     this.disposed=true;
     this.earth?.dispose();this.camp?.dispose();this.slab.dispose();
     for(const station of this.stations.values())discard(station.group);

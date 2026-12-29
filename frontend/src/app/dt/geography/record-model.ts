@@ -25,7 +25,54 @@ function windowBay(k:Kit,x:number,z:number){
   k.box(x,z+.18,2.22,.42,.12,1.46,frame);
 }
 
-function building(k:Kit,type:Model){
+// A towable cabin, unfolded stairs and a raised glazed booth. Both axles
+// sit under the cabin and the four corner jacks land on the hardstand.
+function mobilePost(k:Kit){
+  const panel=0x9dada1;
+  k.box(0,0,8.8,3.61,.36,.82,charcoal);
+  k.box(0,0,8.48,3.48,2.74,1.18,panel);
+  k.box(0,0,8.8,3.74,.2,3.92,trim);
+  for(const side of [-1,1]){
+    const z=side*1.82;
+    for(const x of [-3.91,3.91]){
+      k.post(x,z,.64,.15,0,steel);
+      k.post(x,z,.17,1.25,.15,frame);
+      k.box(x,z,.3,.35,.5,.92,amber);
+    }
+    for(const x of [-1.54,-.25])k.at(x,z,0,Math.PI/2,()=>{
+      k.part('drum',0,0,.99,.99,.49,.25,charcoal,0,Math.PI/2);
+      k.part('drum',-side*.25,0,.61,.61,.12,.435,steel,0,Math.PI/2);
+      k.part('drum',-side*.32,0,.32,.32,.09,.45,trim,0,Math.PI/2);
+    });
+    for(const x of [-2.48,-.33,1.4]){
+      k.box(x,z,1.59,.15,1.16,2.26,trim);
+      k.box(x,z+side*.08,1.4,.055,.99,2.36,glass);
+      k.box(x,z+side*.12,1.4,.055,.17,3.18,0x77929b);
+    }
+    k.box(0,z,8.42,.1,.17,1.58,0xe1b757);
+    for(const x of [-2.77,2.77])k.post(x,side*1.33,.18,1.56,4.08,steel);
+    k.box(0,side*1.35,5.98,.17,1.52,4.34,glass);
+    for(const x of [-2.93,-.98,.98,2.93])k.box(x,side*1.47,.13,.12,1.63,4.28,frame);
+    k.box(side*2.92,0,.16,2.8,1.52,4.34,glass);
+  }
+  k.box(0,0,6.18,3.05,.35,4.09,trim);
+  k.box(0,0,6.54,3.36,.23,5.86,frame);
+  k.box(3.03,1.87,1.29,.17,2.41,1.18,trim);
+  k.box(3.03,1.98,1.07,.08,2.27,1.19,frame);
+  k.box(3.03,2.04,.8,.09,.83,2.46,glass);
+  for(let i=0;i<6;i++){
+    k.box(3.03,2.31+i*.41,1.61,.43,.16,1.02-i*.2,steel);
+    if(i===0||i===5)for(const x of [2.23,3.83])k.post(x,2.31+i*.41,.082,1.07,1.06-i*.2,amber);
+  }
+  for(const x of [2.23,3.83])k.part('block',x,3.335,2.34,.1,.095,1.58,amber,Math.PI/2,.454);
+  k.post(-3.72,-1.07,.21,3.78,4.1,steel);
+  k.post(-3.72,-1.07,.25,.32,7.88,amber);
+  k.link([-4.35,1.3],[-6.7,0],.18,.19,.82,steel);
+  k.link([-4.35,-1.3],[-6.7,0],.18,.19,.82,steel);
+  k.post(-6.7,0,.25,.92,0,trim);
+}
+
+function building(k:Kit,type:'shelter'|'stores'|'office'){
   const siding=type==='shelter'?0xbab190:type==='stores'?0x9caaad:0xd4d2bd;
   const metal=type==='shelter'?0x536053:type==='stores'?0x495863:0x405b65;
   const bay=type==='stores';
@@ -63,12 +110,33 @@ function building(k:Kit,type:Model){
       for(const x of [-1.97,1.97])windowBay(k,x,6.57);
       for(const x of [-4.15,4.15])k.post(x,6.67,.14,4.4,.33,metal);
     });
+    if(type==='office')continue;
     // A low pitched, ribbed standing-seam roof. The overlap at the ridge
     // closes the gap at glancing camera angles.
     const slope=.247;
     k.part('block',0,sign*2.25,4.74,13.91,.24,5.12,metal,Math.PI/2,sign*slope);
     for(let i=-9;i<=9;i++)k.part('block',i*.73,sign*2.25,4.74,.062,.08,5.35,0x899488,Math.PI/2,sign*slope);
     for(const x of [-6.95,6.95])k.part('block',x,sign*2.25,4.79,.14,.29,5.11,trim,Math.PI/2,sign*slope);
+  }
+  if(type==='office'){
+    k.box(0,0,14.1,9.1,.31,4.71,trim);
+    k.box(0,0,13.63,8.64,.12,5.02,stone);
+    for(const side of [-1,1]){
+      k.box(0,side*4.42,14.1,.24,.38,5.02,frame);
+      k.box(side*6.95,0,.2,8.67,.38,5.02,frame);
+    }
+    k.box(-3,-1.42,2.98,1.61,.79,5.14,frame);
+    for(const x of [-3.72,-2.28]){
+      k.post(x,-1.42,1.12,.09,5.93,trim);
+      k.post(x,-1.42,.31,.11,6,steel);
+    }
+    k.box(2.21,1.15,6.99,4.17,.26,5.14,steel);
+    for(let i=0;i<5;i++)for(const z of [.13,2.16])
+      k.box(-.53+i*1.37,z,1.32,1.97,.08,5.4,0x304960);
+    k.post(4,-2.4,.12,2.85,5.14,steel);
+    k.box(4,-2.4,1.51,.1,.12,7.75,frame);
+    k.post(4,-2.4,.19,.16,7.99,amber);
+    return;
   }
   // Keep the gable below the metal so it cannot protrude through the pitch.
   for(let i=0;i<16;i++)k.box(0,0,13.1,8.3-i*.5,.068,4.68+i*.063,siding);
@@ -86,23 +154,12 @@ function building(k:Kit,type:Model){
       for(let i=0;i<4;i++)k.box(sign*6.67,0,.07,1.24,.06,4.28+i*.12,frame);
     }
   }
-  if(type==='observation'||type==='office'){
-    k.box(-3,-1.42,2.98,1.61,.79,5.48,frame);
-    for(const x of [-3.72,-2.28]){
-      k.post(x,-1.42,1.12,.09,6.27,trim);
-      k.post(x,-1.42,.31,.11,6.34,steel);
-    }
-    k.post(4,-.86,.12,2.85,5.44,steel);
-    k.box(4,-.86,1.51,.1,.12,8.02,frame);
-    k.post(4,-.86,.19,.16,8.23,amber);
-    if(type==='observation')k.box(4,-.86,1.13,.27,1.22,6.55,frame);
-  }
 }
 
 export function buildRecordModel(k:Kit,type:Model){
   if(type==='vehicle'){
     // Use the same wheel, chassis and workshop body as the exercise replay.
-    k.at(0,0,0,-2.59,()=>{
+    k.at(0,0,0,Math.PI,()=>{
       vehicle(k,'truck');
       for(const side of [-1,1]){
         k.box(side*1.255,-1.97,.07,1.45,.11,1.48,0xacb18b);
@@ -129,6 +186,7 @@ export function buildRecordModel(k:Kit,type:Model){
       for(const z of [-1.45,0,1.45])k.box(x,z,5.38,.15,3.73,0,0x525d46);
       k.box(x,3.26,2.4,.05,.74,1.84,frame);
     }
-  }else building(k,type);
+  }else if(type==='observation')mobilePost(k);
+  else building(k,type);
   return 1;
 }

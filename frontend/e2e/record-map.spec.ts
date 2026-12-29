@@ -69,6 +69,18 @@ test('a shared record position can be inspected, reframed and filtered without i
   await button('Full area').click();
   await expect.poll(anchor).toEqual(position);
   await button('Fit positions').click();
+  const yards=new Set<string>();
+  for(const id of ['OP-01','OP-02','OP-03','SV-10']){
+    await button(id).click();
+    await expect(button(id)).toHaveAttribute('aria-pressed','true');
+    await expect(map.locator('.position')).toContainText('E 700 · N 100 m');
+    await captureScreen(page,'inspect-'+id,map);
+    const rect=(await surface.boundingBox())!;
+    // Check the surroundings away from the central icon and its label.
+    const edge=await page.screenshot({clip:{x:rect.x+40,y:rect.y+100,width:110,height:80}});
+    yards.add(edge.toString('base64'));
+  }
+  expect(yards.size).toBe(4);
   await button('SV-10').click();
   await expect(area.locator('.detail h2')).toHaveText('Support vehicle 10');
   await expect(map.locator('.marker')).toContainText('Support vehicle 10');
@@ -106,6 +118,42 @@ test('a shared record position can be inspected, reframed and filtered without i
   await expect(readout).toContainText('96.00° E');
   await surface.press('Home');
   await expect(readout).toContainText('78.00° E');
+  // Check every displayed update during the drag, including the frame
+  // before WebGL redraws. New coordinates must never carry the old height.
+  const readings=await readout.evaluateHandle(el=>{
+    const samples:string[]=[];
+    const observer=new MutationObserver(()=>samples.push(el.textContent??''));
+    observer.observe(el,{subtree:true,childList:true,characterData:true});
+    return {observer,samples};
+  });
+  const field=(await surface.boundingBox())!;
+  const mx=field.x+field.width*.37,my=field.y+field.height*.44;
+  await page.mouse.move(mx,my);
+  await page.mouse.down();
+  await page.mouse.move(mx-17,my+34);
+  await page.mouse.up();
+  await expect(readout).toContainText('31.88° N · 83.44° E · Elevation ~5132 m');
+  const samples=await readings.evaluate(({observer,samples})=>{observer.disconnect();return samples;});
+  await readings.dispose();
+  expect(samples.length).toBeGreaterThan(0);
+  expect(samples.every(s=>s.includes('31.88° N · 83.44° E · Elevation ~5132 m'))).toBe(true);
+  for(const zoom of [2,3,4,5,6,7,8,10,12,14,17,20,22]){
+    await button('Zoom into selection').click();
+    await expect(map.locator('.zoom-level')).toHaveText(zoom+'×');
+  }
+  await expect(button('Zoom into selection')).toBeDisabled();
+  await captureScreen(page,'high-terrain',map);
+  const image=await surface.screenshot();
+  const varied=await page.evaluate(async bytes=>{
+    const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(bytes),v=>v.charCodeAt(0))],{type:'image/png'}));
+    const ctx=new OffscreenCanvas(100,60).getContext('2d')!;
+    ctx.drawImage(bitmap,bitmap.width*.25,bitmap.height*.25,bitmap.width*.5,bitmap.height*.5,0,0,100,60);
+    bitmap.close();
+    return new Set(new Uint32Array(ctx.getImageData(0,0,100,60).data.buffer)).size;
+  },image.toString('base64'));
+  expect(varied).toBeGreaterThan(200);
+  await surface.press('Home');
+  await expect(button('Show 7 demo camps')).toBeVisible();
   await surface.click({position:{x:Math.round(bounds.width/2)-58,y:Math.round(bounds.height/2)}});
   await expect(readout).not.toContainText('78.00° E');
   await button('Focus on India').click();
@@ -116,7 +164,31 @@ test('a shared record position can be inspected, reframed and filtered without i
     await button('Zoom into selection').click();
     await expect(map.locator('.zoom-level')).toHaveText(zoom+'×');
   }
+  await expect(button('Zoom into selection')).toHaveAttribute('title','Open Mumbai streets');
+  await page.route('**/india-streets.json',route=>route.abort(),{times:1});
+  await button('Zoom into selection').click();
+  await expect(map.getByText('Street data unavailable')).toBeVisible();
+  await page.route('**/india-streets.json',route=>route.fulfill({json:{sites:{}}}),{times:1});
+  await Promise.all([
+    page.waitForResponse('**/india-streets.json'),
+    button('Retry streets').click(),
+  ]);
+  await expect(map.getByText('Street data unavailable')).toBeVisible();
+  await button('Retry streets').click();
+  await expect(map.locator('.street-caption')).toContainText('Mumbai');
+  await expect(map.locator('.road').first()).toBeVisible();
+  const credit=map.locator('.attribution summary');
+  await credit.click();
+  await expect(map.locator('.attribution span').first()).toContainText('Open Database License');
+  await credit.press('Enter');
+  await button('Inspect 3D camp').click();
+  await expect(map.locator('.zoom-level')).toHaveText('7/8');
+  await button('Zoom into selection').click();
   await expect(button('Zoom into selection')).toBeDisabled();
+  await surface.press('Home');
+  await expect(map.locator('.zoom-level')).toHaveText('1/8');
+  await button('Zoom out of selection').click();
+  await expect(map.locator('.zoom-level')).toHaveText('22×');
   await expect(button('Mumbai')).toBeVisible();
   const city=places.locator('option').filter({hasText:'Bengaluru'}).first();
   await places.selectOption((await city.getAttribute('value'))!);
@@ -144,6 +216,24 @@ test('a shared record position can be inspected, reframed and filtered without i
   await expect(button('India')).toBeVisible();
   await expect(button('Zoom out of selection')).toBeDisabled();
   await captureScreen(page,'india-globe',map);
+  await button('Show 7 demo camps').click();
+  await expect(map.locator('.zoom-level')).toHaveText('4×');
+  await captureScreen(page,'india-pins',map);
+  for(const name of ['Mumbai','New Delhi','Chennai','Kolkata','Hyderabad','Bengaluru','Shimla']){
+    await button('Open '+name+' demo camp').click();
+    await expect(surface).toHaveAttribute('data-view','streets');
+    await expect(map.locator('.street-caption')).toContainText(name);
+    await expect(map.locator('.position')).toContainText(/\d+ buildings · \d+ road segments/);
+    await expect(map.locator('.attribution')).toContainText('OpenStreetMap');
+    await captureScreen(page,'streets-'+name.replace(' ',''),map);
+    await button('Camp close-up').click();
+    await expect(map.locator('.zoom-level')).toHaveText('7/8');
+    await button('Rotate area right').click();
+    await captureScreen(page,'camp-'+name.replace(' ',''),map);
+    await button('Back to globe').click();
+    await expect(map.locator('.zoom-level')).toHaveText('4×');
+  }
+  await surface.press('Home');
   const globeAudit=await new AxeBuilder({page}).include('app-area-relief.record-map')
     .withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
   expect(globeAudit.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
@@ -181,15 +271,21 @@ test('a shared record position can be inspected, reframed and filtered without i
     await globe.click();
     await button('Focus on India').click();
     await expect(map.locator('.india').first()).toBeVisible();
+    await expect(map.locator('.camp-pin')).toHaveCount(7);
     await expect.poll(()=>map.evaluate(el=>{
       const box=el.querySelector('.map')!.getBoundingClientRect();
-      const tags=Array.from(el.querySelectorAll('.india')).map(node=>node.getBoundingClientRect());
+      const tags=Array.from(el.querySelectorAll('.india,.camp-pin,.readout,.places-toggle')).map(node=>node.getBoundingClientRect());
       const controls=el.querySelector('.earth-summary')!;
       return controls.scrollHeight<=controls.clientHeight+1 && controls.scrollWidth<=controls.clientWidth+1 &&
         tags.every((tag,i)=>tag.x>=box.x && tag.right<=box.right && tag.y>=box.y && tag.bottom<=box.bottom &&
           tags.slice(0,i).every(other=>tag.right<=other.x||tag.x>=other.right||tag.bottom<=other.y||tag.top>=other.bottom));
     })).toBe(true);
     await captureScreen(page,'india-places',map);
+    await map.getByLabel('Open a demo camp').selectOption('kolkata');
+    await expect(map.locator('.street-caption')).toContainText('Kolkata');
+    await expect.poll(()=>map.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1)).toBe(true);
+    await captureScreen(page,'district',map);
+    await button('Back to globe').click();
     await button('Back to exercise').click();
   }
   expect(errors).toEqual([]);

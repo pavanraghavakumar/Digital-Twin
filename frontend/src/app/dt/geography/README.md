@@ -6,9 +6,12 @@ package. The **India globe** is an independent geographic reference.
 
 ## Inspect a record
 
-- **Fit positions** frames all reported locations. One reported location opens
-  a 3D camp. Choose the reference under the map to change the model at that
-  position. A shared position has one anchor even if several reports use it.
+- **Fit positions** frames all reported locations. With one location the
+  camera shows a 3D camp. In North Hall, choose **OP-01** for the coordination
+  office, **OP-02** for the shelter, **OP-03** for the mobile observation post
+  or **SV-10** for the motor pool. The view moves to another part of the same
+  illustrative camp, including its surrounding roads and structures.
+  All four records still report E 700, N 100 m.
 - The selected model, buildings, tents, roads, trees and vehicles illustrate
   the scene. Their dimensions and footprints are illustrative. Only coordinates
   in the exercise records are evidence. A missing coordinate stays missing.
@@ -21,24 +24,45 @@ package. The **India globe** is an independent geographic reference.
 ## Explore Earth
 
 1. Choose **India globe**. The WebGL camera initially faces 21° N, 78° E.
-2. Select **India** or **Focus on India**. Choose a label or type in the focused
+2. Select **7 camps**, **India** or **Focus on India**. Choose a label or type in the focused
    place dropdown to jump to a locality. Coordinates distinguish duplicate names.
    Drag to turn Earth or select a point on the surface to centre it.
 3. Zoom from 1× to 22×. The map limits the number of visible labels to avoid
    overlap. **Labels** hides them while the place picker and coordinates remain
    available. The scale on wider screens approximates distance at sea level at
    the centre. Perspective changes the scale near the edge.
-4. Choose **Back to exercise** to return to the same local selection. North Hall
+4. Select a gold tent pin or use **7 demo camps** to open a 3D district.
+   At 22×, another zoom step also opens the district if the centre is near a
+   pin (within 0.2° using longitude corrected for latitude). Outside these
+   seven areas the globe stops at 22×.
+5. In the district, select a point to centre the view, drag to orbit and tilt, or
+   zoom through eight levels. **Camp close-up** centres the camp at level 7.
+   **District** resets the district camera. **Back to globe** or zooming out
+   from level 1 restores the previous globe position and zoom.
+6. Choose **Back to exercise** to return to the same local selection. North Hall
    has no geographic origin. Its exercise objects are never plotted on Earth.
 
 Elevation and depth are regional estimates sampled by bilinear interpolation.
 The renderer amplifies land relief 8× to make terrain visible. The numeric
 readout retains the source units in metres. This is a historical, regional
-reference with no live feed, street imagery or surveyed building detail.
+reference. The ocean colour is shaded by depth. The seven street views are
+separate local models with level ground. Their gold pins mark fictional
+training camps in public map extracts. They do not indicate real camps,
+historical campaigns or locations of exercise records.
+
+## Lantern Basin
+
+Open **Lantern Basin** and choose a story. The yard has its own perspective
+camera. Drag to orbit, select a point to move closer, or use the rotation and
+zoom controls (1× to 4×). With the canvas focused, use the arrow keys,
+plus/minus or Home. **Reset view** restores the shot without changing the
+story clock. **Labels** toggles the names. The story is a separate fictional
+demonstration and has no effect on exercise data.
 
 ## Offline data and attribution
 
-The browser loads four assets from the application on first use of the globe.
+The browser loads four assets from the application on first use of the globe
+and a fifth on first use of a district.
 All source links below are for provenance. They are unnecessary at runtime.
 
 | File in `frontend/public` | Source and format |
@@ -47,6 +71,17 @@ All source links below are for provenance. They are unnecessary at runtime.
 | `india-relief-z6.bin` | [NASA GIBS](https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/1.0.0/WMTSCapabilities.xml), BlueMarble_ShadedRelief, EPSG 4326. A 4096 × 4096 atlas covers 63°–99° E, 4.5°–40.5° N at approximately 1 km per pixel. |
 | `earth-relief-15m.bin` | [GMT Earth relief](https://www.generic-mapping-tools.org/remote-datasets/earth-relief.html), [Tozer et al., SRTM15+](https://doi.org/10.1029/2019EA000658) v2.7. The suffix denotes 15 arc minutes. Extract the raw `z` grid from [the gridline dataset](https://oceania.generic-mapping-tools.org/server/earth/earth_relief/earth_relief_15m_g.grd) as little-endian signed 16-bit integers. Each unit is 0.5 m. The 721 rows run south to north, with 1441 samples from −180° to 180° per row. |
 | `india-places.json` | Public-domain [Natural Earth populated places](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/). The [simplified 1:10m dataset](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places_simple.geojson) supplies 214 records for `adm0_a3 == IND` in `[name, latitude, longitude]` order. New Delhi leads, followed by decreasing `pop_max`. |
+| `india-streets.json` | Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The bundled derived database is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The source snapshot is dated 2026-12-29 16:37:06 UTC. |
+
+The seven 1,240 m square extracts cover parts of Bengaluru, Chennai, Hyderabad,
+Kolkata, Mumbai, New Delhi and Shimla. Together they contain 5,888 building
+footprints, 2,419 road and path segments and 248 land or water polygons.
+The asset includes each centre in degrees and local paths in decimetres east
+and south. Building rings may have holes. Positive height values are metres.
+Negative values encode storey counts at an estimated 3.2 m per storey.
+Zero selects an estimated 6.4 m. This snapshot has 50 explicit heights,
+259 storey counts and 5,579 default heights. Road widths are estimated by category.
+Façades and the buildings inside each demonstration camp are illustrative.
 
 The GIBS archive stores 64 JPEGs in row-major order, rows 11–18 and columns
 54–61 inclusive. Each original 512 × 512 JPEG has an unsigned little-endian
@@ -58,7 +93,9 @@ The renderer blends the perimeter with the global texture.
 
 From `frontend`, run `npm run test` for coordinate, projection, height, scale
 and model checks. After a production build, run
-`npm run e2e -- record-map.spec.ts` against the disposable fixture. It covers
+`npm run e2e -- record-map.spec.ts lantern/orbit.spec.ts lantern/verify.spec.ts`
+against the disposable fixture. It covers the yard camera, the seven districts,
+terrain at maximum zoom, the views around all four North Hall records,
 coincident records, WebGL recovery, failed asset retry, offline asset use,
 keyboard controls, picking, zoom bounds, full screen where supported, label
 placement, accessibility and returning to the selected exercise record.

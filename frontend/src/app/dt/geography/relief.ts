@@ -1,4 +1,4 @@
-import { Component, computed, effect, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { IconComponent } from '../../shared/icon';
 import type { Visual } from './playback';
 import { gridSpacing, recordedLocations, recordSymbolSize } from './record-map';
@@ -6,6 +6,8 @@ import type { RecordScene } from './record-scene';
 import { CameraGesture, cameraShortcut } from './viewport';
 import { coordinates, earthLimit, india, turnGlobe, type EarthFrame } from './india-globe';
 import type { Place } from './earth-data';
+import { camps, nearbyCamp, openingOrbit, streetLevels, type Camp } from './camps';
+import type { DistrictFrame } from './district';
 
 export interface PlacedObject {
   key:string; label:string; kind:string; x:number; y:number; visual:Visual|null;
@@ -106,9 +108,9 @@ export function reliefProjection(
         <div class="tools">
           <button type="button" aria-label="Rotate area left" title="Rotate area left" (click)="rotate(-1)"><app-icon name="rotate"/></button>
           <button type="button" aria-label="Rotate area right" title="Rotate area right" (click)="rotate(1)"><app-icon name="rotate" class="mirror"/></button>
-          <button type="button" aria-label="Zoom out of selection" title="Zoom out" [disabled]="currentZoom()<=1" (click)="zoom(-1)">−</button>
-          <span class="zoom-level" aria-live="polite">{{currentZoom()}}×</span>
-          <button type="button" aria-label="Zoom into selection" title="Zoom in" [disabled]="currentZoom()>=maxZoom()" (click)="zoom(1)">+</button>
+          <button type="button" aria-label="Zoom out of selection" [title]="district()&&currentZoom()===1?'Return to globe':'Zoom out'" [disabled]="!district()&&currentZoom()<=1" (click)="zoom(-1)">−</button>
+          <span class="zoom-level" aria-live="polite">{{currentZoom()}}{{district()?'/'+levels:'×'}}</span>
+          <button type="button" aria-label="Zoom into selection" [title]="nextCamp()?'Open '+nextCamp()!.city+' streets':'Zoom in'" [disabled]="currentZoom()>=maxZoom()&&!nextCamp()" (click)="zoom(1)">+</button>
           <button type="button" class="reset" aria-label="Reset area camera" (click)="home()"><app-icon name="refresh"/>Reset</button>
           @if(canExpand){
             <button type="button" [attr.aria-label]="expanded()?'Exit full screen':'Full screen'"
@@ -131,8 +133,8 @@ export function reliefProjection(
       @if(records()){
         @for(version of [attempt()];track version){
           <canvas #surface tabindex="0" role="img"
-            [attr.aria-label]="(earth()?'India globe.':lens().focused?'3D camp illustration.':'3D recorded positions.')+' Drag to rotate or tilt. Use arrow keys, plus, minus and Home.'"
-            [attr.data-view]="earth()?'earth':lens().focused?'camp':'grid'"
+            [attr.aria-label]="(district()?district()!.city+' 3D streets with a fictional camp.':earth()?'India globe.':lens().focused?'3D camp illustration.':'3D recorded positions.')+' Drag to rotate or tilt. Use arrow keys, plus, minus and Home.'"
+            [attr.data-view]="district()?'streets':earth()?'earth':lens().focused?'camp':'grid'"
             [attr.data-renderer]="unavailable()?'unavailable':renderer()?'webgl':'loading'"
             (pointerdown)="start($event)" (pointermove)="drag($event)" (pointerup)="release($event)"
             (lostpointercapture)="cancel($event)" (pointercancel)="cancel($event)"
@@ -146,6 +148,33 @@ export function reliefProjection(
           </div>
         }@else if(!renderer()){
           <div class="empty" role="status">Preparing 3D view…</div>
+        }@else if(district();as site){
+          @if(streetFailed()){
+            <div class="empty" role="status">
+              <strong>Street data unavailable</strong>
+              <button type="button" (click)="retryStreet()">Retry streets</button>
+            </div>
+          }@else if(streetFrame();as area){
+            <button type="button" class="places-toggle" [attr.aria-pressed]="labels()" (click)="toggleLabels()">
+              <app-icon [name]="labels()?'eye':'eyeOff'"/>Labels
+            </button>
+            @if(labels()){
+              @for(road of area.roads;track road.name){
+                <span class="road" [style.left.px]="road.x" [style.top.px]="road.y">{{road.name}}</span>
+              }
+              @if(currentZoom()<6&&area.pin;as pin){
+                <button type="button" class="camp-jump" [style.left.px]="pin.x" [style.top.px]="pin.y"
+                  (click)="inspectCamp()" aria-label="Inspect 3D camp">Demo camp</button>
+              }
+            }
+            <span class="street-caption"><b>{{site.city}} · {{site.name}}</b>Fictional camp · Heights may be estimated</span>
+            <details class="attribution">
+              <summary>© OpenStreetMap contributors · ODbL</summary>
+              <span>Map data under the Open Database License 1.0</span>
+              <span>https://www.openstreetmap.org/copyright</span>
+              <span>https://opendatacommons.org/licenses/odbl/1-0/</span>
+            </details>
+          }@else{<div class="empty" role="status">Building the 3D street view…</div>}
         }@else if(earth()){
           @if(earthStatus()==='loading'){
             <div class="empty" role="status">Loading Earth imagery…</div>
@@ -158,12 +187,23 @@ export function reliefProjection(
             <button type="button" class="places-toggle" [attr.aria-pressed]="labels()" (click)="toggleLabels()">
               <app-icon [name]="labels()?'eye':'eyeOff'"/>Labels
             </button>
+            @for(pin of frame.pins;track pin.site?.key){
+              <button type="button" class="camp-pin" [class.cluster]="!pin.site"
+                [style.--bearing]="pin.angle+'deg'" [class.long]="frame.place"
+                [attr.aria-label]="pin.site?'Open '+pin.site.city+' demo camp':'Show '+camps.length+' demo camps'"
+                [title]="pin.site?pin.site.city+' · '+pin.site.name+' · Fictional camp':'Zoom to demo camps'"
+                [style.left.px]="pin.x" [style.top.px]="pin.y"
+                (click)="pin.site?openCamp(pin.site):focusIndia()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 14 4M22 19 10 4M4 18h16M9 18l3-5 3 5"/></svg>
+                @if(!pin.site){<span>{{camps.length}} camps</span>}
+              </button>
+            }
             @for(tag of labels()?frame.tags:[];track tag.name+tag.latitude){
-              <button type="button" class="india" [style.left.px]="tag.x" [style.top.px]="tag.y"
+              <button type="button" class="india" [class.left]="tag.left" [style.left.px]="tag.x" [style.top.px]="tag.y"
                 [title]="'Zoom to '+tag.name" (click)="focusPlace(tag)">{{tag.name}}</button>
             }
             <span class="centre-dot" aria-hidden="true"></span>
-            <span class="readout">@if(frame.place){<b>{{frame.place}}</b>}{{location()}} · {{frame.height<0?'Depth':'Elevation'}} ~{{frame.height<0?-frame.height:frame.height}} m</span>
+            <span class="readout">@if(frame.place){<b>{{frame.place}}</b>}{{coordinates(frame.centre)}} · {{frame.height<0?'Depth':'Elevation'}} ~{{frame.height<0?-frame.height:frame.height}} m</span>
             <span class="earth-scale" role="img"
               [attr.aria-label]="'Approximate centre scale '+frame.scale.km+' km'">
               ~{{frame.scale.km}} km<i [style.width.px]="frame.scale.pixels"></i>
@@ -200,7 +240,17 @@ export function reliefProjection(
         }
       }
     </div>
-    @if(records()&&earth()){
+    @if(records()&&district();as site){
+      <div class="record-summary earth-summary streets">
+        <div class="position" role="status">
+          <strong>{{site.city}} · 3D streets</strong>
+          @if(streetFrame();as data){<span>{{data.buildings}} buildings · {{data.segments}} road segments</span>}
+        </div>
+        <button type="button" (click)="home()">District</button>
+        <button type="button" (click)="inspectCamp()">Camp close-up</button>
+        <button type="button" (click)="leaveStreets()">Back to globe</button>
+      </div>
+    }@else if(records()&&earth()){
       <div class="record-summary earth-summary">
         <div class="position">
           <strong>Earth · NASA Blue Marble</strong>
@@ -212,8 +262,14 @@ export function reliefProjection(
             <option [value]="$index">{{place.name}} · {{coordinates(place)}}</option>
           }
         </select>
+        <select class="camp-select" #destinations aria-label="Open a demo camp" [disabled]="!earthFrame() || unavailable()" (change)="chooseCamp(destinations)">
+          <option value="">{{camps.length}} demo camps</option>
+          @for(camp of camps;track camp.key){
+            <option [value]="camp.key">{{camp.city}} · {{camp.name}}</option>
+          }
+        </select>
         <button type="button" (click)="focusIndia()">Focus on India</button>
-        <button type="button" (click)="earth.set(false)">Back to exercise</button>
+        <button type="button" (click)="backToExercise()">Back to exercise</button>
       </div>
     }@else if(records()){
       <div class="record-summary" aria-live="polite">
@@ -281,12 +337,20 @@ export class AreaReliefComponent {
   }
   readonly earthStatus=signal<'loading'|'ready'|'failed'>('loading');
   readonly earthFrame=signal<EarthFrame|null>(null);
+  readonly camps=camps;
+  readonly levels=streetLevels.length;
+  readonly district=signal<Camp|null>(null);
+  readonly streetFrame=signal<DistrictFrame|null>(null);
+  readonly streetFailed=signal(false);
+  private readonly retryCount=signal(0);
+  private readonly atlas=signal<unknown>(null);
+  private readonly orbit=signal(openingOrbit());
   private readonly earthZoom=signal(1);
   private readonly centre=signal(india);
   private readonly reload=signal(0);
-  readonly currentZoom=computed(()=>this.earth()?this.earthZoom():this.scale());
-  readonly maxZoom=computed(()=>this.earth()?earthLimit:3);
-  readonly location=computed(()=>coordinates(this.centre()));
+  readonly currentZoom=computed(()=>this.district()?this.orbit().level:this.earth()?this.earthZoom():this.scale());
+  readonly maxZoom=computed(()=>this.district()?this.levels:this.earth()?earthLimit:3);
+  readonly nextCamp=computed(()=>this.earth()&&!this.district()&&this.earthZoom()===earthLimit?nearbyCamp(this.centre()):null);
   readonly coordinates=coordinates;
   private readonly textures=signal(0);
   private readonly angle=signal(startAngle);
@@ -306,11 +370,28 @@ export class AreaReliefComponent {
     return 'rotate('+Math.atan2(s,c*compression)+'rad)';
   });
   openGlobe(){
+    this.leaveStreets();
     this.earth.set(true);
     this.centre.set(india);this.earthZoom.set(1);
     if(this.earthStatus()==='failed')this.reload.update(v=>v+1);
   }
-  focusIndia(){this.centre.set(india);this.earthZoom.set(4);}
+  focusIndia(){this.leaveStreets();this.centre.set(india);this.earthZoom.set(4);}
+  openCamp(site:Camp){
+    this.streetFrame.set(null);this.orbit.set(openingOrbit());
+    this.district.set(site);
+  }
+  chooseCamp(field:HTMLSelectElement){
+    const site=camps.find(c=>c.key===field.value);
+    if(site)this.openCamp(site);
+    field.value='';
+  }
+  inspectCamp(){this.orbit.set({...openingOrbit(),level:7,pitch:.57});}
+  retryStreet(){this.retryCount.update(n=>n+1);}
+  leaveStreets(){
+    this.district.set(null);this.streetFrame.set(null);
+    this.renderer()?.closeStreets();
+  }
+  backToExercise(){this.leaveStreets();this.earth.set(false);}
   focusPlace(place:Place){
     if(place.name==='India'){this.focusIndia();return;}
     this.centre.set({latitude:place.latitude,longitude:place.longitude});
@@ -321,17 +402,30 @@ export class AreaReliefComponent {
     if(item)this.focusPlace(item);
     field.value='';
   }
-  home(){if(this.earth())this.openGlobe();else this.reset();}
+  home(){
+    if(this.district())this.orbit.set(openingOrbit());
+    else if(this.earth())this.openGlobe();
+    else this.reset();
+  }
   rotate(direction:number){
-    if(this.earth())this.centre.update(v=>turnGlobe(v,direction*18/this.earthZoom(),0));
+    if(this.district())this.orbit.update(v=>({...v,yaw:v.yaw+direction*Math.PI/8}));
+    else if(this.earth())this.centre.update(v=>turnGlobe(v,direction*18/this.earthZoom(),0));
     else this.angle.update(a=>a+direction*Math.PI/8);
   }
   zoom(direction:number){
+    if(this.district()){
+      if(this.orbit().level===1&&direction<0)this.leaveStreets();
+      else this.orbit.update(v=>({...v,level:Math.max(1,Math.min(this.levels,v.level+direction))}));
+      return;
+    }
+    const site=this.nextCamp();
+    if(site&&direction>0){this.openCamp(site);return;}
     const step=this.earth()?Math.max(1,Math.round(this.earthZoom()/5)):1;
     (this.earth()?this.earthZoom:this.scale).update(s=>Math.min(this.maxZoom(),Math.max(1,s+direction*step)));
   }
   private tilt(delta:number){
-    if(this.earth())this.centre.update(v=>turnGlobe(v,0,delta*80/this.earthZoom()));
+    if(this.district())this.orbit.update(v=>({...v,pitch:Math.max(.38,Math.min(1.46,v.pitch+delta))}));
+    else if(this.earth())this.centre.update(v=>turnGlobe(v,0,delta*80/this.earthZoom()));
     else this.pitch.update(a=>Math.max(.28,Math.min(1.33,a+delta)));
   }
   start(e:PointerEvent){
@@ -357,6 +451,10 @@ export class AreaReliefComponent {
     }
     const movement=this.gesture.move(e);
     if(!movement)return;
+    if(this.district()){
+      this.orbit.update(v=>({...v,yaw:v.yaw-movement.dx*.009}));
+      this.tilt(movement.dy*.006);return;
+    }
     if(this.earth()){
       const ratio=.32/this.earthZoom();
       this.centre.update(v=>turnGlobe(v,-movement.dx*ratio,movement.dy*ratio));return;
@@ -370,7 +468,10 @@ export class AreaReliefComponent {
   }
   release(e:PointerEvent){
     if(this.gesture.end(e)){
-      if(this.earth()){
+      if(this.district()){
+        const point=this.renderer()?.locate(e.clientX,e.clientY);
+        if(point)this.orbit.update(v=>({...v,...point}));
+      }else if(this.earth()){
         const point=this.renderer()?.place(e.clientX,e.clientY);
         if(point)this.centre.set(point);
       }else{
@@ -401,7 +502,7 @@ export class AreaReliefComponent {
   lost(e:Event){e.preventDefault();this.unavailable.set(true);}
   retry(){this.unavailable.set(false);this.attempt.update(v=>v+1);}
 
-  frame(full:boolean){this.earth.set(false);this.full.set(full);this.scale.set(1);}
+  frame(full:boolean){this.backToExercise();this.full.set(full);this.scale.set(1);}
   reset(){this.frame(false);this.angle.set(this.records()?-.58:startAngle);this.pitch.set(recordPitch);}
   readonly lens=computed(()=>{
     const locations=this.records()?this.locations():null;
@@ -412,7 +513,12 @@ export class AreaReliefComponent {
   });
 
   constructor() {
-    effect(()=>{this.area();this.reset();});
+    // Reset only on an area switch, never in response to a renderer loading.
+    effect(()=>{this.area();untracked(()=>this.reset());});
+    effect(()=>{
+      this.selected();
+      untracked(()=>{if(this.earth())this.backToExercise();});
+    });
     effect(cleanup=>{
       const canvas=this.surface()?.nativeElement;
       if(!canvas)return;
@@ -450,8 +556,28 @@ export class AreaReliefComponent {
       cleanup(()=>{stale=true;});
     });
     effect(cleanup=>{
+      const view=this.renderer(),site=this.district();
+      if(!view||!site)return;
+      this.retryCount();
+      this.streetFailed.set(false);this.streetFrame.set(null);this.atlas.set(null);
+      let active=true;
+      void view.loadAtlas().then(data=>{if(active)this.atlas.set(data);})
+        .catch(()=>{if(active)this.streetFailed.set(true);});
+      cleanup(()=>{active=false;});
+    });
+    effect(cleanup=>{
       const view=this.renderer();
       if(!view||!this.records()||this.unavailable())return;
+      const site=this.district();
+      if(site){
+        const {width,height}=this.size(),orbit=this.orbit(),atlas=this.atlas();
+        if(!width||!height||!atlas)return;
+        const frame=requestAnimationFrame(()=>{
+          try{this.streetFrame.set(view.streets(width,height,site,atlas,orbit));}
+          catch{this.streetFailed.set(true);}
+        });
+        cleanup(()=>cancelAnimationFrame(frame));return;
+      }
       if(this.earth()){
         const {width,height}=this.size(),centre=this.centre(),zoom=this.earthZoom();
         if(!width||!height||this.earthStatus()!=='ready')return;
