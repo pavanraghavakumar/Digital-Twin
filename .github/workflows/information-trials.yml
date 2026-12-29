@@ -2,6 +2,10 @@ name: Information and recovery trials
 on:
   workflow_dispatch:
     inputs:
+      populations_only:
+        description: Test live browser transfers on three independent population sizes
+        type: boolean
+        default: false
       endurance:
         description: Also run the 30-minute mixed workload on a separate machine
         type: boolean
@@ -17,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        trial: ${{ fromJSON(inputs.endurance && '["measurements","endurance"]' || '["measurements"]') }}
+        trial: ${{ fromJSON(inputs.populations_only && '["population-1000","population-10000","population-100000"]' || (inputs.endurance && '["measurements","endurance"]' || '["measurements"]')) }}
     env:
       PYTHONUTF8: "1"
       NG_CLI_ANALYTICS: "false"
@@ -46,6 +50,25 @@ jobs:
           New-Item -ItemType Directory -Path measurements | Out-Null
           Set-Content measurements/revision.txt $env:GITHUB_SHA
           "PYTHONPATH=$PWD\backend;$PWD\tools" >> $env:GITHUB_ENV
+      - name: Verify a live transfer, keyboard selection, paging and local markers in Chrome
+        if: startsWith(matrix.trial, 'population-')
+        env:
+          AIMI_BROWSER: chrome
+          TRIAL_NAME: ${{ matrix.trial }}
+        working-directory: frontend
+        shell: pwsh
+        run: |
+          $env:AIMI_UI_POPULATION = $env:TRIAL_NAME.Split('-')[1]
+          $lines = node tools/e2e.mjs e2e/performance/population.spec.ts
+          $code = $LASTEXITCODE
+          $lines
+          $sample = @($lines | Where-Object { $_.StartsWith('Population ') })
+          if ($sample.Count -ne 1) { throw 'Missing or ambiguous population result' }
+          $json = $sample[0].Substring('Population '.Length)
+          $data = $json | ConvertFrom-Json
+          if ($data.size -ne [int]$env:AIMI_UI_POPULATION -or $data.readMs.Count -ne 25) { throw 'Incorrect population or sample count' }
+          Set-Content ../measurements/population.json $json -Encoding utf8
+          if ($code -ne 0) { exit $code }
       - name: Measure Chrome and Edge sequentially
         if: matrix.trial == 'measurements'
         env:
