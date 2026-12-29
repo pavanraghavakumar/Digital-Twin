@@ -1,5 +1,7 @@
 # Test rounds and acceptance evidence
 
+The [30 December engineering review](release-observations-30.md) records exercise walkthroughs, repeated playback, recovery results and the outstanding throughput and visible update limits.
+
 See the [sequential review procedure](wave-handoff.md) for the Wave 4–7 gate identifiers, candidate fingerprint and local runner. Synthetic exercise captures keep the original origin. Separate independent review summaries use the redacted-review origin and must omit all private observations.
 
 Run the following from `backend` using the locked environment. The first command tests the harness. The second lists the 20 product tests without executing them.

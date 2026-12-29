@@ -103,6 +103,36 @@ def test_passive_story_check_does_not_keep_an_idle_session_alive(runtime):
     assert db.execute("SELECT revoked_at FROM core_session WHERE user_id='reader'").fetchone()[0] == clock
 
 
+def test_repeated_catalogue_reads_reuse_only_idle_handles(runtime, monkeypatch):
+    import sqlite3
+
+    from aimi.dt.storyboard import service
+
+    if sqlite3.threadsafety != 3:
+        pytest.skip("The shared connection pool requires serialized SQLite.")
+    client, _, lantern, _ = runtime
+    handles = []
+    original = service.catalogue
+
+    def observe(db, *args):
+        assert db.in_transaction
+        handles.append(db)
+        return original(db, *args)
+
+    monkeypatch.setattr(service, "catalogue", observe)
+    first = fetch(client, lantern, "stories")
+    assert fetch(client, lantern, "stories") == first
+    assert len(handles) == 2 and handles[0] is handles[1]
+    assert not handles[0].in_transaction
+    # An unrelated account must not inherit the previous reader's access.
+    client.cookies.set("aimi_session", "visitor")
+    assert "story_a" not in fetch(client, lantern, "stories", status=404)
+    assert len(handles) == 2
+    client.cookies.set("aimi_session", "reader")
+    assert fetch(client, lantern, "stories") == first
+    assert handles[-1] is not handles[0]  # A failed lease was discarded.
+
+
 def test_story_access_rechecked_after_catalogue_read(runtime, monkeypatch):
     from aimi.core.db import connect
     from aimi.dt.storyboard import service

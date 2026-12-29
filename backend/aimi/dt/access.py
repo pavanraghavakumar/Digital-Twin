@@ -100,7 +100,17 @@ def envelope(scope, value):
 
 
 def read(request: Request, xid, callback, permission=READ, *, renew_session=True):
-    with closing(connect(request.app.state.db_path)) as db:
+    if renew_session:
+        connection = closing(connect(request.app.state.db_path))
+    else:
+        # Passive story checks run throughout playback. Borrow an idle handle
+        # instead of rebuilding the schema guards on every poll. This lease
+        # verifies the file identity, and falls back to a fresh connection
+        # when there is no pool. No credentials or results are cached.
+        from .information.connections import identity_connection
+
+        connection = identity_connection(request)
+    with connection as db:
         db.execute("BEGIN")
         try:
             scope = bind(db, request, xid, permission, touch=False)
