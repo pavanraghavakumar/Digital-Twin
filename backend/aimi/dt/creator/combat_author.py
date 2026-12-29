@@ -52,6 +52,18 @@ _PIECES = {
 _NUMBER = language._NUMBER
 _TERM = "|".join(f"(?P<{k}>{v})" for k, v in _PIECES.items())
 _PHASES = ("opening", "challenge", "turning_point", "finale")
+_PHASE_NOUNS = (
+    ("Arrival", "Entry", "Approach", "Horizon", "Opening", "Outlook"),
+    ("Contact", "Exchange", "Pressure", "Encounter", "Challenge", "Clash"),
+    ("Crossing", "Shift", "Movement", "Momentum", "Passage", "Turn"),
+    ("Light", "Moments", "Round", "Stretch", "Finale", "Finish"),
+)
+_MODIFIERS = frozenset(
+    "aerial alpine autumn blue brief canyon coastal cold contested dark dawn distant dusk early evening "
+    "fast final first foggy frozen harbour high initial island last late low maritime misty moonlit morning "
+    "mountain naval night open opening overhead quiet rapid red reef ridge rising rocky sea shifting "
+    "silent snow snowy stormy sudden swift tense valley wide windy winter".split()
+)
 _MODEL = re.compile(rf"\b(?:(?P<n>{_NUMBER}|a|an)\s+)?(?:{_TERM})\b")
 _TERMS = r"(?:combat|battles?|war[ -]?games?|skirmish(?:es)?|dog[ -]?fights?)\b"
 _REQUESTED = re.compile(r"\b" + _TERMS, re.I)
@@ -211,16 +223,10 @@ def _grammar(domain, fixed, *, retry=False):
     # stops it filling every caption with repeated team colours or a winner.
     phase_rules = ""
     groups = ("ADEGIW", "BCHJRT", "KMOPSUV", "FLNQXYZ")
-    endings = (
-        ("Arrival", "Entry", "Approach", "Horizon", "Opening", "Outlook"),
-        ("Contact", "Exchange", "Pressure", "Encounter", "Challenge", "Clash"),
-        ("Crossing", "Shift", "Movement", "Momentum", "Passage", "Turn"),
-        ("Light", "Moments", "Round", "Stretch", "Finale", "Finish"),
-    )
     for i, initials in enumerate(groups[::-1] if retry else groups):
         rule = "phase-" + str(i)
         values[_PHASES[i]] = rule
-        nouns = " | ".join(json.dumps(" " + item) for item in endings[i])
+        nouns = " | ".join(json.dumps(" " + item) for item in _PHASE_NOUNS[i])
         phase_rules += f'{rule} ::= "\\"" [{initials}] [a-z]{{2,11}} ({nouns}) "\\""\n'
     fields = [
         language._literal(k) + ' space ":" space ' + (literal(fixed[k]) if k in fixed else rule)
@@ -243,7 +249,15 @@ def _consistent_chapter(title, light):
         "Night": r"morning|sunrise|dawn|midday|noon|daylight|daybreak",
     }[light]
     cleaned = re.sub(rf"\b(?:(?:early|late)\s+)?(?:{conflicting})\b", "", title, flags=re.I)
-    return " ".join(cleaned.split())
+    words = cleaned.split()
+    # The constrained decoder sometimes joins words to fit its single
+    # modifier slot. Keep the model's stage noun in that case. Only local
+    # model output passes here, never the operator's edited captions.
+    if len(words) == 2 and any(words[1] in choices for choices in _PHASE_NOUNS):
+        left, right = (word.casefold() for word in words)
+        if left not in _MODIFIERS or right.startswith(left):
+            return words[1]
+    return " ".join(words)
 
 
 def create(description, rules, previous, local):

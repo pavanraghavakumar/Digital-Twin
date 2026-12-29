@@ -109,6 +109,20 @@ def test_local_grammar_keeps_four_chapter_initials_distinct_for_each_attempt():
         assert sorted("".join(initials)) == list("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
 
 
+def test_local_chapter_cleanup_retains_the_selected_noun_and_never_merges_distinct_stages():
+    raw = ["Daytimefight Outlook", "Bluevsredair Challenge", "Mountainscav Crossing", "Finalsquad Finale"]
+    assert [author._consistent_chapter(t, "Day") for t in raw] == [
+        "Outlook",
+        "Challenge",
+        "Crossing",
+        "Finale",
+    ]
+    assert author._consistent_chapter("Valley Entry", "Dusk") == "Valley Entry"
+    assert author._consistent_chapter("Final Finale", "Day") == "Finale"
+    nouns = [n for group in author._PHASE_NOUNS for n in group]
+    assert len(set(nouns)) == len(nouns)
+
+
 def test_output_cannot_install_orders_results_or_override_user_limits(monkeypatch):
     domain, fixed = author.constraints(GAME)
     game = dict(fixed, name="Winter Cup", chapters=["Opening", "Snow", "The pass", "Finish"])
