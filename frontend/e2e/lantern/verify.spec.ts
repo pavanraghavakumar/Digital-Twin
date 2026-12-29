@@ -146,15 +146,50 @@ for(const origin of ['Geography','Review'] as const)for(const order of ['AB','BA
     test.setTimeout(200_000);
     const verify=await start(page,origin);
     const player=await launch(page);
+    const responses:number[]=[];
+    const catalogue='/lantern-basin/stories';
+    page.on('response',r=>{if(r.url().endsWith(catalogue))responses.push(r.status());});
+    page.on('requestfailed',r=>{if(r.url().endsWith(catalogue))responses.push(0);});
     for(const key of order as Iterable<Branch>){
       await btn(player,'Story '+key).click();
       await expect(player.locator('app-story-stage canvas')).toHaveAttribute('data-ready','true');
       if(order==='BA')await player.getByLabel('Camera').selectOption('wide');
       await expect(player.getByLabel('Speed')).toHaveValue('1');
+      // Keep timings and control state only. No account data, request bodies,
+      // saved run IDs or screenshots are needed to diagnose a dropped frame.
+      const probe=await player.evaluateHandle(root=>{
+        let hidden=0,losses=0,frames=0,stalls=0,peak=0,prior=performance.now();
+        const events=new AbortController();
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)hidden++;},{signal:events.signal});
+        root.addEventListener('webglcontextlost',()=>losses++,{capture:true,signal:events.signal});
+        const frame=()=>{
+          const now=performance.now(),elapsed=now-prior;
+          if(elapsed>1200)stalls++;
+          peak=Math.max(peak,elapsed);prior=now;frames++;
+          id=requestAnimationFrame(frame);
+        };
+        let id=requestAnimationFrame(frame);
+        return ()=>{
+          events.abort();cancelAnimationFrame(id);
+          return {hidden,losses,frames,stalls,peakMs:Math.round(peak),
+            ready:root.querySelector('app-story-stage canvas')?.getAttribute('data-ready')==='true',
+            time:root.querySelector<HTMLInputElement>('input[type=range]')?.value,
+            playing:root.querySelector('button.primary')?.textContent?.trim()==='Pause',
+            alert:!!root.querySelector('[role=alert]')};
+        };
+      });
+      responses.length=0;
       const start=performance.now();await btn(player,'Play').click();
-      await expect(btn(player,'Story '+key)).toContainText('Viewed',{timeout:65000});
-      expect(performance.now()-start).toBeGreaterThanOrEqual(44900);
-      await expect(player.getByRole('slider')).toHaveValue('45');
+      try{
+        await expect(btn(player,'Story '+key)).toContainText('Viewed',{timeout:65000});
+        expect(performance.now()-start).toBeGreaterThanOrEqual(44900);
+        await expect(player.getByRole('slider')).toHaveValue('45');
+        await expect(player.locator('app-story-stage canvas')).toHaveAttribute('data-ready','true');
+      }finally{
+        const state=await probe.evaluate(stop=>stop());
+        await probe.dispose();
+        console.log('Presentation',JSON.stringify({origin,order,key,ms:Math.round(performance.now()-start),responses,...state}));
+      }
       await capture(player,origin+'-'+order+'-'+key+'-1x');
     }
     await btn(player,'Compare endings').click();

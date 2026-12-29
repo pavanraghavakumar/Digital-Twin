@@ -183,12 +183,25 @@ for(const example of cases){
         options.map(o=>(o as HTMLOptionElement).value));
       const other=paired.find(id=>id!==selected)!;
       expect(other).toBeTruthy();
+      // The click can return before Angular paints the new event. Verify the
+      // actual cursor and its time against the sealed baseline before swapping.
+      const titleInReplay=replay.locator('.run-heading strong');
+      const initialPlan=await titleInReplay.innerText();
+      await expect(slider).toHaveValue('0');
       await button(replay,'Next event').click();
+      await expect.poll(async()=>Number(await slider.inputValue())).toBeGreaterThan(0);
+      const offset=await slider.inputValue();
+      const instant=new Date(Date.parse(baseline.baseline_xt)+Number(offset)*60_000).toISOString().slice(11,19);
+      await expect(slider).toHaveAttribute('aria-valuetext',instant);
+      await expect(replay.locator('.count')).toHaveText(instant+' EX');
       const moment=await replay.locator('.count').innerText();
       const caseNo=(await replay.locator('header').innerText()).match(/Case \d+/)?.[0];
       expect(caseNo).toBeTruthy();
       await swap.selectOption(other);
       await expect(swap).toHaveValue(other);
+      await expect(titleInReplay).not.toHaveText(initialPlan);
+      await expect(slider).toHaveValue(offset);
+      await expect(slider).toHaveAttribute('aria-valuetext',instant);
       await expect(replay.locator('header')).toContainText(caseNo!);
       await expect(replay.locator('.count')).toHaveText(moment);
       await button(replay,'Return to results').click();
