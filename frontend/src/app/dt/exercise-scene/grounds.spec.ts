@@ -37,6 +37,10 @@ describe('Illustrative training grounds',()=>{
   it.each([
     {area:'TRAIL',x:25,z:19,index:7,resource:'team'},
     {area:'DEPOT',x:11,z:26.4,index:22,resource:'transport'},
+    {area:'DEPOT',x:-37,z:-23.95,index:18,resource:'team'},
+    {area:'DEPOT',x:44,z:24.2,index:20,resource:'transport'},
+    {area:'DEPOT',x:-38.9,z:-10.85,index:12,resource:'team'},
+    {area:'DEPOT',x:-7.5,z:21.7,index:9,resource:'transport'},
     {area:'FLOOD',x:39.8,z:22,index:6,resource:undefined},
   ] as const)('leaves the footprint of $area record $index clear',({area,x,z,index,resource})=>{
     const site:Site={key:area+'-'+index,index,resource,label:'Example',height:0,yaw:null,

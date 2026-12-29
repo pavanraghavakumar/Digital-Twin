@@ -1,4 +1,36 @@
-# Valley crossing
+# 3D Combat
+
+## Watching a practice battle
+
+Choose **Practice scenarios** and a Land, Sea or Air card. Use **Next
+exchange** to pause on a shot. The back arrow beside it jumps to the
+previous exchange. Both controls work on the enlarged blueprint too.
+They use the current trial and leave your choices intact. A saved schedule
+replay uses its own task times and has no fictional exchanges.
+
+Use **+** and **−** to zoom. Drag to orbit or focus the scene and press the
+left and right arrow keys. **Reset view** or **Home** restores the selected
+camera at the current time. **Director** frames an exchange, **Follow**
+tracks the selected unit, and **Cinema** makes more room for the scene.
+Press Escape to leave Cinema. To review the same moment from above, pause
+playback and choose **Enlarge** on the blueprint, then **Top view**.
+
+For a longer game choose **Extended** above the 24 library cards. It
+doubles the time of each phase at normal playback speed. Each side gets
+twice as many exchange opportunities while eligible units remain, with
+half damage per hit rounded to the nearest point. The game rotates through
+available participants and samples its own trials. Compare scores within
+one mode. **Standard** keeps the original duration and scoring. Saved
+exercise games, six-turn practice and projected results keep their own clocks.
+
+Try **Land → Orchard line**, then choose **A1 · Foot patrol** in the camera
+menu. Each patrol marker represents four or five figures. They walk, crouch
+and rise on different beats while the vehicles follow their own paths.
+**Station square** uses more concrete walls and **White valley** has
+snow-covered bags. Cover and individual poses are visual details in a
+fictional game. They do not predict real movement, protection or outcomes.
+
+## Valley crossing
 
 Open **3D Combat** in an account with exercise read access. The six-turn simulation runs in this tab. It never publishes a report, changes an exercise, or invokes the AI-01 worker. The local game rules are deterministic. Each turn compares the available moves by their next score and uses remaining energy to break ties. The replay shows the same move and response without applying the result twice. Closing the page discards play history.
 

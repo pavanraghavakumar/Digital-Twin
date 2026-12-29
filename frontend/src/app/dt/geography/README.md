@@ -21,6 +21,30 @@ package. The **India globe** is an independent geographic reference.
   or tilt. Use the arrows, pinch or the zoom buttons. Click the canvas to give
   it keyboard and wheel focus. **Home** resets the camera.
 
+## Visit a training depot
+
+Open **Exercises**, choose **Explore in 3D** on Winter Stores or Cedar
+defence stores, and select a numbered marker. **Focus** moves in on the
+reported item. **Overhead** shows the layout from above and **Fit area**
+restores the overview. **Markers** hides and restores the numbers.
+
+The unnumbered maintenance hangars, parked vehicles, service roads, field
+stores and towers are background scenery. They add no vehicles or people
+to the exercise inventory. The model builder leaves out structures when
+their footprints would obstruct reported facilities or roster entries.
+If the local ground texture is missing the terrain keeps its relief and
+colours.
+
+## Visit Lantern Basin
+
+Select **Lantern Basin** in the training areas. Orbit or zoom the opening
+preview, then choose **Story A** or **Story B**. Only playback or **Next
+event** counts towards the 45 seconds for each story. Moving the time
+slider pauses the story and skips viewing credit for the interval. The
+motor pool, guard post and tents are fictional scenery. The saved schedules
+remain the source of arrival times. Use **Compare endings** once both
+stories are viewed.
+
 ## Explore Earth
 
 1. Choose **India globe**. The WebGL camera initially faces 21° N, 78° E.
@@ -50,9 +74,29 @@ separate local models with level ground. Their gold pins mark fictional
 training camps in public map extracts. They do not indicate real camps,
 historical campaigns or locations of exercise records.
 
+Each pin has its own access roads, yards, buildings and parked vehicles.
+These are offline illustrations. The surrounding road paths and building
+footprints come from the bundled OpenStreetMap extract. The camp additions,
+street vehicles and vegetation are illustrative and never write to records.
+
+| Pin | What to look for at Camp close-up |
+| --- | --- |
+| Bengaluru | Garden lodge, circular drop-off, fountain and passenger bus |
+| Chennai | Medical pavilion, palm-lined drive and ambulance bays |
+| Hyderabad | Water storage towers, service road and filling yard with tankers |
+| Kolkata | Airlift apron, helicopter, tents and field tower |
+| Mumbai | Workshop, boat trailers, crane and rescue vehicles |
+| New Delhi | Loading docks, freight bays, container stacks and trucks |
+| Shimla | Ridge lodge, switchback drive, pines and shuttle stop |
+
+Rotate the view or zoom one more step for a closer look. To compare sites,
+return to the globe and choose another pin. The camera resets for each site.
+
 ## Lantern Basin
 
-Open **Lantern Basin** and choose a story. The yard has its own perspective
+Open **Lantern Basin** to preview the shared yard. The preview earns no
+viewing credit. Choose either story to load it paused, then press **Play**
+or **Next event**. The yard has its own perspective
 camera. Drag to orbit, select a point to move closer, or use the rotation and
 zoom controls (1× to 4×). With the canvas focused, use the arrow keys,
 plus/minus or Home. **Reset view** restores the shot without changing the

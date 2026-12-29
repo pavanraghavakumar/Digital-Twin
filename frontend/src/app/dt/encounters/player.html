@@ -1,5 +1,5 @@
 <header [inert]="expanded()">
-  <div class="title"><strong>{{battle().name}}</strong><small><b>{{authored()?'Exercise practice':'Practice'}}</b> · {{battle().domain}} · {{battle().light}} · Simulation {{run()}}</small></div>
+  <div class="title"><strong>{{battle().name}}</strong><small><b>{{authored()?'Exercise practice':battle().extended?'Extended practice':'Practice'}}</b> · {{battle().domain}} · {{battle().light}} · Simulation {{run()}}</small></div>
   <div class="tools">
     @if(canExpandScreen){
       <button type="button" class="fullscreen" (click)="toggleScreen()" [attr.aria-pressed]="fullscreen()"
@@ -39,8 +39,14 @@
       <p class="notice">SYNTHETIC DATA · FICTIONAL SCENARIO · MILITARY TRAINING AREA</p>
       <ol>
         <li><b>Follow the objective.</b> {{battle().objective}} The caption names the current phase. The map and model share one clock.</li>
-        <li><b>Watch an exchange.</b> Next exchange pauses during the next shot. Press Play to see the result. Director frames the action. The gold track on the blueprint follows the same shot.</li>
-        <li><b>Adjust the camera.</b> Drag to orbit or scroll to zoom. Press Home with the scene focused or select a camera again to restore its framing. Follow keeps the selected unit in view.</li>
+        <li><b>Watch an exchange.</b> Next exchange pauses during the next shot. Use the back arrow to revisit the previous exchange. Press Play to see the result. The gold track on the blueprint follows the same shot.</li>
+        @if(battle().blue.includes('patrol') || battle().red.includes('patrol')){
+          <li><b>See the ground team.</b> Choose a Foot patrol in Follow unit. Each marker represents one group. People crouch and look up at different times while vehicles move separately. The walls and sandbags are scenery.</li>
+        }
+        @if(battle().extended){
+          <li><b>Extended practice.</b> Each phase lasts twice as long, with twice as many exchange opportunities and half damage per hit, rounded to the nearest point. Compare scores within this mode.</li>
+        }
+        <li><b>Adjust the camera.</b> Drag to orbit. Use + and − or scroll to zoom. Reset view or Home restores the selected camera. Director frames the action and Follow keeps the selected unit in view.</li>
         <li><b>Watch the aircraft.</b> Helicopters fly individual circuits, hover briefly and resume while vehicles and ships hold. Planes keep flying at different heights. Choose Overhead to see the routes or select a flight on the blueprint to follow it.</li>
         <li><b>Inspect the scene.</b> Pause, drag the slider or select a chapter. Enlarge the blueprint to see both teams. Select a map marker or an active unit in the team list to follow it in 3D. Choose Overview for the whole scene. Cinema hides the side panel. Press Escape to bring it back.</li>
         <li><b>Read the odds.</b> Monte Carlo plays many games locally and picks one trial for the animation. Expand the results below the map to inspect the seed or replay any trial by number.</li>
@@ -52,13 +58,17 @@
       @for(mode of views;track mode){
         <button (click)="setCamera(mode)" [attr.aria-pressed]="mode===camera()&&!adjusted()">{{mode}}</button>
       }
-      @if(adjusted()){
-        <button type="button" (click)="setCamera(camera())" title="Restore the current camera (Home)">Reset view</button>
-      }
       <button class="cinema-toggle" type="button" (click)="toggleCinema()" [attr.aria-pressed]="cinema()" title="Expand the scene or restore the analysis panel">
         <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M2 8V3h5m6 0h5v5m0 4v5h-5m-6 0H2v-5"/></svg>
         {{cinema()?'Exit cinema':'Cinema'}}
       </button>
+      <div class="lens" role="group" aria-label="Scene zoom">
+        <button type="button" aria-label="Zoom out" title="Zoom out (−)" [disabled]="!ready()||blocked()" (click)="zoom(false)">−</button>
+        <button type="button" aria-label="Zoom in" title="Zoom in (+)" [disabled]="!ready()||blocked()" (click)="zoom(true)">+</button>
+        <button type="button" aria-label="Reset view" [title]="'Restore '+camera()+' (Home)'" [disabled]="!adjusted()||!ready()||blocked()" (click)="setCamera(camera())">
+          <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 4v5h5M3 9a7 7 0 1 1 1.7 5"/></svg>
+        </button>
+      </div>
       <select aria-label="Follow unit" [value]="follow()" (change)="setCamera('Follow',+$any($event.target).value)">
         @for(v of chart().units;track v.unit.id){
           <option [value]="v.unit.id">{{v.unit.name}} · {{names[v.unit.kind]}} {{v.alive?'':'(out)'}}</option>
@@ -127,8 +137,11 @@
     </div>
     <div class="transport">
       <button class="play" (click)="toggle()" [disabled]="!ready()||blocked()">{{end()?'Replay':playing()?'Pause':'Play'}}</button>
-      <button class="jump" (click)="showExchange()" [disabled]="!ready()||blocked()||upcoming()===null"
-        title="Pause during the next exchange in Director view">Next exchange</button>
+      <div class="exchanges">
+        <button class="previous" aria-label="Previous exchange" title="Previous exchange" (click)="showExchange(true)" [disabled]="!ready()||blocked()||preceding()===null"></button>
+        <button class="jump" (click)="showExchange()" [disabled]="!ready()||blocked()||upcoming()===null"
+          title="Pause during the next exchange in Director view">Next exchange</button>
+      </div>
       <time>{{clock(time())}}</time>
       <input #playhead aria-label="Simulation time" type="range" min="0" [disabled]="blocked()" [max]="battle().seconds" [step]="step()" [value]="time()" (input)="seek(+$any($event.target).value)">
       <time>{{clock(battle().seconds)}}</time>
@@ -238,7 +251,10 @@
           <button (click)="toggle()" [disabled]="!ready()||blocked()">{{end()?'Replay':playing()?'Pause':'Play'}}</button>
           <input #mapPlayhead aria-label="Blueprint time" type="range" min="0" [step]="step()" [disabled]="blocked()"
             [max]="battle().seconds" [value]="time()" (input)="seek(+$any($event.target).value)">
-          <button (click)="showExchange()" [disabled]="!ready()||blocked()||upcoming()===null">Next exchange</button>
+          <div class="exchanges">
+            <button class="previous" aria-label="Previous exchange" title="Previous exchange" (click)="showExchange(true)" [disabled]="!ready()||blocked()||preceding()===null"></button>
+            <button (click)="showExchange()" [disabled]="!ready()||blocked()||upcoming()===null">Next exchange</button>
+          </div>
         </div>
       }
     </section>

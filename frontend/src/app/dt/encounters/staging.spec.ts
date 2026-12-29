@@ -1,7 +1,7 @@
 import { Euler, Matrix3, Matrix4, Vector3 } from 'three';
 import { OBB } from 'three/examples/jsm/math/OBB.js';
 import { describe, expect, it } from 'vitest';
-import { airborne, battles, naval, pose, simulate, town, type Kind, type Simulation } from './battles';
+import { airborne, battles, extendedBattle, naval, pose, simulate, town, type Kind, type Simulation } from './battles';
 
 // The measured model envelopes include wheels, barrels, mast tips, flight
 // decks and the swept rotor. Rotate each full box as the viewer does.
@@ -39,12 +39,13 @@ describe('3D staging and clearances',()=>{
   });
   // Keep all three seeds, both casualty states and every frame. Give each
   // environment its own result so a failed clearance identifies the scene.
-  it.each(battles)('$id separates complete model envelopes, including disabled vehicles and independently turning aircraft',battle=>{
+  it.each([...battles,...battles.map(extendedBattle)])('$id extended=$extended separates complete model envelopes, including disabled vehicles and independently turning aircraft',battle=>{
     for(const run of [1,3,11]){
       const sim=simulate(battle,run,[0,1,2,0]);
       const active={...sim,units:sim.units.map(u=>({...u,lost:Infinity}))};
-      for(let tick=0;tick<=180;tick++){
-        const time=battle.seconds*tick/180;
+      const frames=battle.extended?360:180;
+      for(let tick=0;tick<=frames;tick++){
+        const time=battle.seconds*tick/frames;
         verify(sim,()=>time);
         verify(active,()=>time);
       }

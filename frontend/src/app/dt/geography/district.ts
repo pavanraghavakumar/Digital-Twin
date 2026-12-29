@@ -1,7 +1,6 @@
 import * as T from 'three';
-import { discard, Kit, type Materials, randomFor } from '../exercise-scene/kit';
-import { campBuildings } from './record-camp';
-import { buildRecordModel } from './record-model';
+import { discard, type Materials, randomFor } from '../exercise-scene/kit';
+import { campSet, campSurface, surfaceSpan } from './district-scenery';
 import { type Camp, type District, type Orbit, streetLevels } from './camps';
 
 export interface DistrictFrame {
@@ -116,24 +115,13 @@ function cityMaterial(){
   return material;
 }
 
-function campSet(palette:Materials,site:Camp){
-  const kit=new Kit(palette);
-  campBuildings(kit,true);
-  kit.box(0,0,18.7,13.18,.09,-.1,0xb0ada2);
-  buildRecordModel(kit,site.key==='hyderabad'?'stores':site.key==='delhi'?'office':'shelter');
-  const group=kit.finish();
-  group.scale.setScalar(.78);
-  group.position.y=.13;
-  group.traverse(node=>{if(node instanceof T.Mesh)node.castShadow=node.receiveShadow=true;});
-  return group;
-}
-
 export class StreetScene {
   private readonly world=new T.Scene();
   private readonly eye=new T.PerspectiveCamera(38,1,.25,3200);
   private readonly light=new T.DirectionalLight(0xfff1d9,2.45);
   private readonly block:T.Mesh<T.BufferGeometry,T.MeshLambertMaterial>;
   private readonly floor:T.Mesh<T.PlaneGeometry,T.MeshLambertMaterial>;
+  private readonly apron:T.Mesh<T.PlaneGeometry,T.MeshLambertMaterial>;
   private readonly camp:T.Group;
   private readonly signs:{name:string;point:T.Vector3;priority:number}[]=[];
   private readonly ray=new T.Raycaster();
@@ -141,10 +129,10 @@ export class StreetScene {
   constructor(readonly site:Camp,private readonly data:District,palette:Materials){
     const light=this.light;
     light.position.set(-270,330,210);light.castShadow=true;
-    Object.assign(light.shadow.camera,{left:-390,right:390,top:390,bottom:-390,near:1,far:1050});
+    Object.assign(light.shadow.camera,{left:-123,right:123,top:123,bottom:-123,near:1,far:1050});
     light.shadow.camera.updateProjectionMatrix();
     light.shadow.mapSize.set(1536,1536);
-    light.shadow.bias=-.00008;light.shadow.normalBias=.08;
+    light.shadow.bias=-.00017;light.shadow.normalBias=.14;
     this.world.background=new T.Color(0x9baea7);
     this.world.fog=new T.Fog(0xb9c9c3,670,1520);
     this.block=new T.Mesh(cityMesh(data),cityMaterial());
@@ -152,8 +140,12 @@ export class StreetScene {
     this.floor=new T.Mesh(new T.PlaneGeometry(extent,extent).rotateX(-Math.PI/2),
       new T.MeshLambertMaterial({map:groundMap(data,site.key)}));
     this.floor.receiveShadow=true;
-    this.camp=campSet(palette,site);
-    this.world.add(light,light.target,new T.HemisphereLight(0xeaf5ff,0xc8bb9b,1.28),this.floor,this.block,this.camp);
+    this.apron=new T.Mesh(new T.PlaneGeometry(surfaceSpan,surfaceSpan).rotateX(-Math.PI/2),
+      new T.MeshLambertMaterial({map:campSurface(site),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+    this.apron.receiveShadow=true;
+    this.apron.position.y=.015;
+    this.camp=campSet(palette,site,data);
+    this.world.add(light,light.target,new T.HemisphereLight(0xeaf5ff,0xc8bb9b,1.28),this.floor,this.apron,this.block,this.camp);
     for(const [width,name,points] of data.roads){
       if(!name||name.length>34||width<3)continue;
       let length=0,point=new T.Vector3();
@@ -207,7 +199,8 @@ export class StreetScene {
   dispose(){
     this.light.shadow.dispose();
     this.floor.material.map?.dispose();
-    for(const mesh of [this.block,this.floor]){mesh.geometry.dispose();mesh.material.dispose();}
+    this.apron.material.map?.dispose();
+    for(const mesh of [this.block,this.floor,this.apron]){mesh.geometry.dispose();mesh.material.dispose();}
     discard(this.camp);
     this.world.clear();
   }

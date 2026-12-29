@@ -51,10 +51,20 @@ export function relief(b:Battle,view:BlueprintView='angled'){
 }
 
 // Land inside the exchange on a real tenth-of-a-second transport tick.
+function exchangeStop(e:Simulation['events'][number]){
+  return Math.round((e.at+(e.end-e.at)*.62)*10)/10;
+}
 export function nextExchange(sim:Simulation,time:number){
-  for(const e of sim.events){
-    const stop=Math.round((e.at+(e.end-e.at)*.62)*10)/10;
+  for(const event of sim.events){
+    const stop=exchangeStop(event);
     if(stop>time)return stop;
+  }
+  return null;
+}
+export function previousExchange(sim:Simulation,time:number){
+  for(let i=sim.events.length-1;i>=0;i--){
+    const stop=exchangeStop(sim.events[i]!);
+    if(stop<time)return stop;
   }
   return null;
 }

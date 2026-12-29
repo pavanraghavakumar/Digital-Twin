@@ -83,6 +83,64 @@ test('Dashboard shows the assigned directory and keeps links within the current 
   await expect(page.getByRole('button',{name:'Close navigation'})).toBeHidden();
 });
 
+test('Dashboard balances five activity rows and reflows short results without empty space below the list', async ({page}) => {
+  await signIn(page,'story-viewer');
+  await expectDashboard(page);
+  const dashboard=page.locator('app-exercise-dashboard');
+  const rows=dashboard.locator('li.activity-row');
+  await expect(rows).toHaveCount(5);
+  for(const [width,height] of [[1920,870],[1520,700],[1366,768]] as const){
+    await page.setViewportSize({width,height});
+    const layout=await dashboard.evaluate(async root=>{
+      await document.fonts.ready;
+      const box=(selector:string)=>root.querySelector(selector)!.getBoundingClientRect();
+      const table=box('.activity');
+      const report=box('.quality');
+      const last=box('li.activity-row:last-child');
+      const pager=root.querySelector('.paging')?.getBoundingClientRect();
+      return {
+        columns:report.left>table.right,
+        alignment:Math.abs(table.bottom-report.bottom),
+        belowRows:Math.abs((pager?.top ?? table.bottom)-last.bottom),
+        belowPager:Math.abs(table.bottom-(pager ?? last).bottom),
+      };
+    });
+    expect(layout.columns).toBe(true);
+    expect(layout.alignment).toBeLessThanOrEqual(1);
+    expect(layout.belowRows).toBeLessThanOrEqual(2);
+    expect(layout.belowPager).toBeLessThanOrEqual(2);
+  }
+  // Domain filters can leave a partial page with tall, wrapped objectives.
+  // The chart must not inherit that entire height on its own.
+  for (const choice of await dashboard.locator('button.domain').all()) {
+    await choice.click();
+    await expect(choice).toHaveAttribute('aria-pressed','true');
+    const selected=await choice.locator('span').first().innerText();
+    await dashboard.locator('button.domain').last().hover();
+    await expect(dashboard.locator('.readout strong')).toHaveText(selected);
+    const gaps=await dashboard.evaluate(root=>{
+      const box=(selector:string)=>root.querySelector(selector)!.getBoundingClientRect();
+      const chart=box('.ring'),key=box('.legend');
+      return [Math.min(chart.top,key.top)-box('#domain-heading+p').bottom,
+        box('.chart-controls').top-Math.max(chart.bottom,key.bottom)];
+    });
+    expect(Math.max(...gaps)).toBeLessThan(56);
+    await choice.click();
+    await expect(choice).toHaveAttribute('aria-pressed','false');
+  }
+  // Search also matches words in the objective. Both the yard and
+  // Lantern Basin mention a yard, whereas Lantern has a unique name.
+  await dashboard.getByRole('searchbox').fill('Lantern Basin');
+  await expect(rows).toHaveCount(1);
+  const table=(await dashboard.locator('.activity').boundingBox())!;
+  const report=(await dashboard.locator('.quality').boundingBox())!;
+  expect(report.y).toBeGreaterThan(table.y+table.height);
+  expect(report.width).toBeGreaterThan(table.width);
+  await page.setViewportSize({width:390,height:844});
+  await expect(dashboard.getByRole('button',{name:'Clear filter'})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
 test('Exercise library is an explicit choice, with package controls only for the assigned role', async ({page}) => {
   await signIn(page,'planner-a');
   await expectDashboard(page);

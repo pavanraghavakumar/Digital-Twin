@@ -69,7 +69,7 @@
         </div>
       }
       @if(rows().length){
-        <div class="info-columns">
+        <div class="info-columns" [class.few-records]="rows().length<5" [class.no-points]="!points().length">
           <div>
             <ng-template #recordRow let-row let-i="index">
               <button class="record-row" type="button"

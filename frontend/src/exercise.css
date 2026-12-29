@@ -136,6 +136,15 @@ app-business-bridge:not(:empty) + .picture-meta { padding-block-start:14px; }
 .picture-filters .actions { gap:2px; }
 .picture-filters button { min-height:44px; padding-inline:12px; }
 .picture-split { margin-top:18px; align-items:start; }
+.picture-split:has(.choose-evidence) { grid-template-columns:minmax(0,1fr); gap:12px; }
+.picture-split:has(.choose-evidence) app-record-detail-drawer { grid-row:1; }
+.picture-split .drawer:has(.choose-evidence) .panel-heading { display:none; }
+.picture-split .choose-evidence.empty {
+  display:flex; gap:8px 12px; align-items:center; flex-wrap:wrap;
+  text-align:start; padding:12px 18px; font-size:14px; min-height:0;
+}
+.picture-split .choose-evidence app-icon { width:32px; height:32px; --icon-size:18px; border-radius:9px; }
+.picture-split .choose-evidence p { margin:0; }
 .picture-split .paging { padding-bottom:10px; }
 .gap-footer { border-top:1px solid var(--line); padding:6px 10px; justify-content:flex-start; }
 .site-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); padding:16px; gap:12px; color:var(--ink);

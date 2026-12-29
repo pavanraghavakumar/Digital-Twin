@@ -58,7 +58,9 @@
         </dl>
       </section>
     }
-    <div class="dashboard-grid" [class.few]="stats.total<=3">
+    <div class="dashboard-grid" [class.few]="stats.total<=3"
+      [class.short]="stats.total>3 && shown().length<3"
+      [class.show-objectives]="shown().length===3 || shown().length===4">
       <section class="panel activity" id="activity" aria-labelledby="activity-heading">
         <div class="panel-heading">
           <h2 id="activity-heading">Exercise activity</h2>

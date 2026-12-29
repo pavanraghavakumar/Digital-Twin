@@ -2,7 +2,7 @@ import { afterNextRender, ChangeDetectorRef, Component, computed, DestroyRef, El
 import { names, phaseAt, plans, simulate, snapshot, type Battle, type Simulation } from './battles';
 import { BattleSoundComponent } from '../combat-audio/battle-sound';
 import { scenario } from './custom';
-import { comparePlans, exchangeAt, nextExchange, picture, relief, type BlueprintView } from './picture';
+import { comparePlans, exchangeAt, nextExchange, picture, previousExchange, relief, type BlueprintView } from './picture';
 import { sampleScene, selectTrial, type SampleEngine } from './sampling-job';
 import type { SampleRequest, SampleResult } from './sampling';
 import type { Camera, Tag, Viewer } from './viewer';
@@ -73,6 +73,7 @@ export class BattlePlayerComponent {
   readonly end=computed(()=>this.time()>=this.battle().seconds);
   readonly last=computed(()=>this.state().impacts.at(-1));
   readonly upcoming=computed(()=>nextExchange(this.sim(),this.time()));
+  readonly preceding=computed(()=>previousExchange(this.sim(),this.time()));
   readonly exchange=computed(()=>{
     const t=this.time(),sim=this.sim();
     const event=exchangeAt(sim,t);
@@ -126,8 +127,8 @@ export class BattlePlayerComponent {
     if(this.expanded())this.toggleMap();
     this.setCamera('Follow',id);
   }
-  showExchange(){
-    const at=this.upcoming();
+  showExchange(back=false){
+    const at=back?this.preceding():this.upcoming();
     if(at===null||this.blocked()||!this.ready())return;
     this.setCamera('Director');
     this.seek(at);
@@ -162,7 +163,8 @@ export class BattlePlayerComponent {
     this.cancelJob?.();
     if(this.scene())this.playing.set(false);
     const practice=scenario(this.battle());
-    const request={battleId:this.battle().id,run:this.run(),orders:[...orders],locked:[...locked],trials:this.trials(),
+    const request:SampleRequest={battleId:this.battle().id,run:this.run(),orders:[...orders],locked:[...locked],trials:this.trials(),
+      ...(this.battle().extended?{extended:true}:{}),
       ...(practice?{practice}:{})};
     this.request=request;
     this.locked.set(locked.length);
@@ -347,11 +349,18 @@ export class BattlePlayerComponent {
     this.adjusted.set(false);
     this.camera.set(mode);this.follow.set(id);this.viewer?.camera(mode,id);
   }
+  zoom(inward:boolean){
+    if(this.ready()&&!this.blocked())this.viewer?.adjust(0,inward?.84:1/.84);
+  }
   keys(e:KeyboardEvent){
     if(!this.ready())return;
     if(e.key===' '){e.preventDefault();this.toggle();return;}
     if(e.key==='Home'){e.preventDefault();this.setCamera(this.camera());return;}
-    const action:Record<string,[number,number]>={ArrowLeft:[-.12,1],ArrowRight:[.12,1],'+':[0,.87],'-':[0,1.15]};
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(['+','=','-','_'].includes(e.key)){
+      e.preventDefault();this.zoom(e.key==='+'||e.key==='=');return;
+    }
+    const action:Record<string,[number,number]>={ArrowLeft:[-.12,1],ArrowRight:[.12,1]};
     const args=action[e.key];
     if(args){e.preventDefault();this.viewer?.adjust(...args);}
   }

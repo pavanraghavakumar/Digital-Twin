@@ -4,6 +4,7 @@ import { renderContext } from '../render-context';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { airborne, mountPose, naval, pose, sea, seedOf, terrain, town, trajectory, water, type Simulation } from './battles';
 import { craft } from './models';
+import { animateWalker, coverLayout, coverMesh, patrolPose, patrolSize } from './patrol';
 import { directorFrame } from './action-view';
 import { eyeHeight } from './scenery';
 import { riverHalfWidth, streetCentres, streetEnd, streetHalfWidth } from './street-layout';
@@ -45,6 +46,7 @@ export class Viewer {
   private readonly lens=new T.PerspectiveCamera(46,1,.25,660);
   private readonly controls:OrbitControls;
   private readonly objects:ReturnType<typeof craft>[];
+  private readonly cover?:ReturnType<typeof coverMesh>;
   private readonly modelBoxes:T.Box3[];
   private readonly renderer?:T.WebGLRenderer;
   private readonly lightProfile:boolean;
@@ -98,7 +100,13 @@ export class Viewer {
       if(!context)throw new Error('No supported drawing surface');
       this.context=context;
     }
-    this.objects=sim.units.map(u=>craft(u));
+    this.objects=sim.units.map(u=>craft(u,patrolSize(sim,u)));
+    const pieces=coverLayout(sim);
+    if(pieces.length){
+      const height=town(sim.battle)?()=>.40:this.landscape?.groundHeight??((x:number,z:number)=>terrain(sim.battle,x,z));
+      this.cover=coverMesh(pieces,sim.battle.id==='snow',height);
+      this.world.add(this.cover);
+    }
     // Capture the model before contact shadows and wakes are added. Reproject
     // its eight corners instead of traversing every mesh while the camera moves.
     this.modelBoxes=this.objects.map(({group})=>{
@@ -356,7 +364,12 @@ export class Viewer {
         model.mount(mount.angle,reduced?0:mount.recoil);
       }
       model.group.visible=!(down && (u.kind==='patrol'||(airborne(u.kind)&&t-u.lost>.72)||(naval(u.kind)&&t-u.lost>13)));
-      model.walkers.forEach(({root,legs,arms},i)=>{
+      model.walkers.forEach((walker,i)=>{
+        if(walker.knees.length){
+          animateWalker(walker,patrolPose(sim,u,local,pace,i,reduced));
+          return;
+        }
+        const {root,legs,arms}=walker;
         const angle=reduced?0:Math.sin(local*4.6+i*1.75)*.23*pace;
         root.position.y=Math.abs(angle)*.089;
         root.rotation.z=-.046;
@@ -526,11 +539,13 @@ export class Viewer {
         paint();
       }
     }
-    for(const actor of this.objects){
-      if(!actor.group.visible)continue;
-      actor.group.updateMatrixWorld();
+    const groups:T.Object3D[]=this.objects.map(actor=>actor.group);
+    if(this.cover)groups.push(this.cover);
+    for(const group of groups){
+      if(!group.visible)continue;
+      group.updateMatrixWorld();
       const meshes:T.Object3D[]=[];
-      actor.group.traverse(child=>{if(child instanceof T.Mesh)meshes.push(child);});
+      group.traverse(child=>{if(child instanceof T.Mesh)meshes.push(child);});
       for(const mesh of meshes){
         if(!(mesh instanceof T.Mesh))continue;
         const pos=mesh.geometry.getAttribute('position'),colour=mesh.geometry.getAttribute('color');

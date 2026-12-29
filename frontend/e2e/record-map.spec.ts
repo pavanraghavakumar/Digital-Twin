@@ -219,6 +219,7 @@ test('a shared record position can be inspected, reframed and filtered without i
   await button('Show 7 demo camps').click();
   await expect(map.locator('.zoom-level')).toHaveText('4×');
   await captureScreen(page,'india-pins',map);
+  const environments=new Map<string,number[]>();
   for(const name of ['Mumbai','New Delhi','Chennai','Kolkata','Hyderabad','Bengaluru','Shimla']){
     await button('Open '+name+' demo camp').click();
     await expect(surface).toHaveAttribute('data-view','streets');
@@ -228,8 +229,29 @@ test('a shared record position can be inspected, reframed and filtered without i
     await captureScreen(page,'streets-'+name.replace(' ',''),map);
     await button('Camp close-up').click();
     await expect(map.locator('.zoom-level')).toHaveText('7/8');
+    // Compare the scenery on either side, excluding the title, centre
+    // model and footer. A label or centre-only swap must fail this check.
+    await page.evaluate(()=>new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+    const sample=await page.evaluate(async png=>{
+      const image=await createImageBitmap(new Blob([Uint8Array.from(atob(png),v=>v.charCodeAt(0))],{type:'image/png'}));
+      const ctx=new OffscreenCanvas(80,48).getContext('2d')!;
+      ctx.drawImage(image,0,0,80,48);image.close();
+      return [2,56].flatMap(x=>Array.from(ctx.getImageData(x,12,22,28).data));
+    },(await surface.screenshot()).toString('base64'));
+    for(const [other,prior] of environments){
+      const side=sample.length/2;
+      for(const start of [0,side]){
+        let changes=0;
+        for(let i=start;i<start+side;i+=4)
+          if([0,1,2].some(j=>Math.abs(sample[i+j]!-prior[i+j]!)>20))changes++;
+        expect(changes*4/side,name+' vs '+other+(start?' right':' left')).toBeGreaterThan(.15);
+      }
+    }
+    environments.set(name,sample);
     await button('Rotate area right').click();
     await captureScreen(page,'camp-'+name.replace(' ',''),map);
+    await button('Zoom into selection').click();
+    await expect(map.locator('.zoom-level')).toHaveText('8/8');
     await button('Back to globe').click();
     await expect(map.locator('.zoom-level')).toHaveText('4×');
   }

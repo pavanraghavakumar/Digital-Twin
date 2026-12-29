@@ -1,5 +1,5 @@
 :host {
-  display:block; container-type:inline-size; font-variant-numeric:tabular-nums;
+  display:block; container:dashboard / inline-size; font-variant-numeric:tabular-nums;
   --gap:clamp(12px,1.2vw,20px); --pad:clamp(16px,1.45vw,24px);
   --good:#066d59; --good-bg:#e4f7f1; --rule:#e4ebf4;
 }
@@ -39,7 +39,7 @@
 @container (min-width:551px) {
   .metrics small { border-left:1px solid #c2d2e2; padding-left:10px; line-height:1.23; }
 }
-.dashboard-grid { display:grid; grid-template-columns:minmax(0,2.08fr) minmax(344px,1fr); gap:var(--gap); align-items:start; }
+.dashboard-grid { display:grid; grid-template-columns:minmax(0,2.08fr) minmax(344px,1fr); gap:var(--gap); }
 .saved-work {
   display:flex; align-items:center; margin-bottom:var(--gap); padding:14px var(--pad);
   gap:12px 20px; background:var(--surface); overflow-wrap:anywhere;
@@ -67,6 +67,11 @@
   .saved-work dd {font-size:19px}
 }
 .activity { container-type:inline-size; }
+/* Share spare height among the visible rows while keeping the pager below them. */
+.activity,#activity-list { display:flex; flex-direction:column; }
+#activity-list,#activity-list ul { flex:auto; }
+#activity-list ul { display:grid; }
+#activity-list .blank { margin-block:auto; }
 .activity .panel-heading { padding:14px var(--pad) 10px; min-height:auto; border:0; flex-wrap:wrap; gap:4px 12px; }
 h2 { font-size:var(--section-title); font-weight:640; }
 .panel-heading a { font-size:14px; font-weight:600; --icon-size:16px; min-height:32px; text-decoration:none; gap:6px; }
@@ -92,11 +97,11 @@ ul { list-style:none; margin:0; padding:0; }
 .fields { font-size:12px; letter-spacing:.055em; text-transform:uppercase; color:#455e77; font-weight:600; padding-block:10px; background:#f5f8fc; }
 li.activity-row:is(:hover,:focus-within) { background:#f7fbff; }
 .identity { display:flex; align-items:center; gap:13px; position:relative; }
-.thumb { width:72px; border-radius:8px; overflow:hidden; flex:none; background:var(--field); }
+.thumb { width:60px; border-radius:8px; overflow:hidden; flex:none; background:var(--field); }
 .identity small { display:block; margin-top:3px; color:var(--muted); font-size:12px; font-weight:450; }
 .identity a { display:inline; font-size:15px; color:var(--ink); font-weight:650; text-decoration:none; }
 .identity a::after { content:""; position:absolute; inset:0; }
-.identity a:hover { color:var(--blue); }
+.identity a:is(:hover,:focus-visible) { color:var(--blue); background:transparent; }
 .objective { display:none; }
 .clock { display:flex; align-items:center; gap:6px; font-weight:550; --icon-size:16px; color:var(--muted); }
 .mobile-label { display:none; }
@@ -116,8 +121,8 @@ li.activity-row:is(:hover,:focus-within) { background:#f7fbff; }
 .blank h3 { margin:0; color:var(--ink); }
 .blank p,.insights p { margin:5px 0 0; font-size:13px; line-height:1.45; color:var(--muted); }
 .insights { display:grid; gap:var(--gap); }
-.insights .panel { padding:18px var(--pad); container-type:inline-size; }
-.breakdown { display:grid; grid-template-columns:44% 1fr; gap:3%; align-items:center; margin-top:10px; }
+.insights .panel { display:flex; flex-direction:column; padding:18px var(--pad); container-type:inline-size; }
+.breakdown { display:grid; flex:auto; grid-template-columns:44% 1fr; gap:3%; align-items:center; margin-top:8px; }
 .ring {
   position:relative; isolation:isolate; aspect-ratio:240/214;
   display:grid; justify-items:center; align-content:center; color:var(--muted); font-size:13px;
@@ -126,15 +131,15 @@ li.activity-row:is(:hover,:focus-within) { background:#f7fbff; }
 .total { position:relative; text-align:center; pointer-events:none; user-select:none; }
 .ring strong { display:block; color:var(--ink); font-size:clamp(17px,6.6cqi,29px); font-weight:650; line-height:1.1; letter-spacing:-.04em; }
 .chart-controls,.quality-key { display:flex; align-items:center; justify-content:space-between; gap:6px; color:var(--muted); font-size:13px; }
-.chart-controls { margin-top:10px; padding-top:10px; border-top:1px solid var(--rule); }
+.chart-controls { margin-top:8px; padding-top:8px; border-top:1px solid var(--rule); }
 .readout { display:grid; line-height:1.35; }
 .readout strong,.quality-key strong { color:var(--ink); font-weight:650; }
 .camera { display:flex; flex:none; gap:2px; }
 .camera button { width:34px; min-height:36px; padding:3px; color:var(--blue); --icon-size:18px; background:var(--field); }
 .camera button:hover { background:var(--hover); }
 .camera button:nth-child(2) app-icon { transform:scaleX(-1); }
-.report-share { margin-top:14px; --bar-color:#097f72; --bar-height:13px; --bar-track:#e6b160; }
-.quality-key { margin:8px 0 0; flex-wrap:wrap; }
+.report-share { margin-top:10px; --bar-color:#097f72; --bar-height:13px; --bar-track:#e6b160; }
+.quality-key { margin:4px 0 0; flex-wrap:wrap; }
 .quality-key span { display:flex; align-items:center; gap:5px; }
 .quality-key span::before { content:""; width:9px; height:9px; border-radius:2px; background:#097f72; }
 .quality-key span+span::before { background:#e6b160; }
@@ -148,18 +153,28 @@ li.activity-row:is(:hover,:focus-within) { background:#f7fbff; }
 .domain strong { font-weight:650; }
 .health {
   display:flex; align-items:center; gap:8px; background:var(--good-bg); color:var(--good); font-size:14px;
-  padding:10px 12px; border-radius:8px; margin-top:14px;
+  padding:8px 12px; border-radius:8px; margin-top:10px;
 }
 .health strong { font-weight:600; }
-.insights dl { display:grid; gap:8px; margin:14px 0; }
+.insights dl { display:grid; flex:auto; gap:5px; margin:10px 0; }
 .insights dl div { display:flex; align-items:center; gap:8px; justify-content:space-between; }
 .insights dt { display:flex; align-items:center; gap:9px; color:#425670; font-size:14px; --icon-size:17px; }
 .insights dd { font-size:16px; font-weight:650; }
-.insights .hint { padding-top:12px; border-top:1px solid var(--rule); }
-@container (min-width:941px) {
+.insights .hint { padding-top:8px; border-top:1px solid var(--rule); }
+@container dashboard (min-width:941px) {
+  /* A filtered exercise can wrap to several lines. Keep the chart at its
+     content height and let the report share the column on 3–5 row pages. */
+  .dashboard-grid:not(.few,.short) .insights { grid-template-rows:max-content auto; }
+  .dashboard-grid:not(.few,.short) .breakdown { flex:none; }
   .dashboard-grid.few { grid-template-columns:1fr; }
   .few .insights { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .few .breakdown { margin-block:22px 4px; }
+  /* Keep the domain filter alongside short pages and move the report below both. */
+  .short .insights { display:contents; }
+  .short .quality { display:grid; grid-column:1/-1; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:calc(2 * var(--pad)); }
+  .short .quality dl { grid-area:1 / 2 / 4; margin:0; }
+  .short .quality .hint { grid-area:4 / 2; }
+}
+@container (min-width:941px) {
   .activity-row { grid-template-columns:minmax(0,1.6fr) minmax(0,1.45fr) .58fr .72fr .76fr; gap:16px; }
   .objective { display:block; }
   li .objective { font-size:14px; line-height:1.4; color:var(--muted); }
@@ -168,16 +183,18 @@ li.activity-row:is(:hover,:focus-within) { background:#f7fbff; }
   .metrics li { padding:13px; gap:3px 8px; }
   .metrics app-icon { width:38px; height:38px; --icon-size:20px; border-radius:10px; margin:0; }
   .metrics strong { font-size:27px; }
-  .thumb { width:60px; }
   .identity { gap:9px; }
   .tools { gap:8px; }
 }
 @container (max-width:940px) {
-  .objective.saved-brief { display:block; grid-column:1/-1; order:1; line-height:1.4; color:var(--muted); }
+  .objective.saved-brief,.show-objectives li .objective { display:block; grid-column:1/-1; order:1; line-height:1.4; color:var(--muted); }
   .dashboard-grid { grid-template-columns:1fr; }
-  .insights { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
+  .insights { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .banner { background-size:auto,112% auto; }
   .metrics small { font-size:12px; }
+}
+@container (min-width:751px) {
+  .thumb { width:76px; --preview-height:52px; }
 }
 @container (max-width:790px) {
   .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }

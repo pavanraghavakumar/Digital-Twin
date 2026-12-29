@@ -11,7 +11,29 @@
 .information .live-actions .info-stream {font-size:14px;background:#03223ceb;border-radius:20px;border:1px solid #6593aa;}
 .information .info-stream::before {background:#ffc75f;}
 .information .info-stream[data-live=true]::before {background:#54e9bf;}
-.information .panel[aria-label="Filter live records"] {background:var(--field);}
+.information .panel[aria-label="Filter live records"] {background:var(--field);container-type:inline-size;}
+.information .panel[aria-label="Filter live records"] .toolbar {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:end;
+}
+.information .panel[aria-label="Filter live records"] .toolbar button[type="submit"] {
+  justify-self:stretch;
+}
+@container (min-width: 84rem) {
+  .information .panel[aria-label="Filter live records"] .toolbar {grid-template-columns:repeat(6,minmax(0,1fr)) auto auto;}
+}
+@container (max-width: 43rem) {
+  .information .panel[aria-label="Filter live records"] .toolbar {grid-template-columns:repeat(3,minmax(0,1fr));}
+  .information .panel[aria-label="Filter live records"] .toolbar button[type="submit"] {grid-column:2;}
+}
+@container (max-width: 35rem) {
+  .information .panel[aria-label="Filter live records"] .toolbar {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .information .panel[aria-label="Filter live records"] .toolbar button[type="submit"] {grid-column:1;}
+}
+@container (max-width: 19rem) {
+  .information .panel[aria-label="Filter live records"] .toolbar {grid-template-columns:minmax(0,1fr);}
+}
 .information [data-information-seq] .wide-link .soft {margin-top:5px;font-size:13px;}
 .information [data-information-seq] .actions .quiet {border:1px solid var(--line);font-size:14px;}
 .information .info-empty {padding:24px 12px;text-align:center;border:1px dashed #b2c8dc;border-radius:10px;color:var(--muted);}
@@ -48,6 +70,9 @@
   border:1px solid var(--line);border-radius:8px;overflow:hidden;color:var(--muted);
   background-color:#0b1826;background-image:linear-gradient(#8eccee12 1px,transparent 1px),linear-gradient(90deg,#8eccee12 1px,transparent 1px);background-size:26px 26px;}
 .information .info-map p {padding:20px;text-align:center;}
+.information .info-columns:is(.few-records,.no-points) {grid-template-columns:minmax(0,1fr);}
+.information .few-records .info-map {aspect-ratio:auto;height:clamp(230px,26vw,320px);min-height:0;}
+.information .no-points .info-map {aspect-ratio:auto;min-height:0;height:auto;background:var(--field);}
 .information .info-map .map-point {position:absolute;transform:translate(-50%,-50%);display:block;padding:0;
   min-height:28px;min-width:28px;width:28px;height:28px;border-radius:50%;color:#081629;font-size:13px;font-weight:700;
   background:var(--info-status);border:2px solid #0b1826;}

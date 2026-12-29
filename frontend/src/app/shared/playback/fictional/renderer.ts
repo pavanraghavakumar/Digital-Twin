@@ -1,7 +1,10 @@
 /** Offline, instanced 3D stage. All animation is an absolute sample of the shared player cursor. */
 import * as T from 'three';
 import {canvasViewport} from '../../webgl-viewport';
-import {randomFor} from '../../../dt/exercise-scene/kit';
+import {discard, Kit, Materials, randomFor} from '../../../dt/exercise-scene/kit';
+import {camp, cargo, guardPost, hangar} from '../../../dt/exercise-scene/grounds';
+import {vehicle} from '../../../dt/exercise-scene/transport';
+import {footprintGeometry,footprintMaterial} from '../../../dt/geography/contact-shadow';
 import type { Frame, Instance, Piece } from './story';
 
 export interface ScreenName {label:string;x:number;y:number;kind:string}
@@ -13,10 +16,9 @@ const vector=(x:number,y:number,z:number)=>new T.Vector3(x,z,-y);
 const scale=(x:number,y:number,z:number)=>new T.Vector3(x,z,y);
 const tint=new T.Color();
 
-// Fixture colours apply only to the set. Keep the four cast palettes intact.
 const surfaces:Record<string,string>={
-  '#9aae86':'#71805c','#c3af8f':'#606966','#b8a582':'#646b69',
-  '#d6c9ac':'#929283','#c6b997':'#898c7e','#467758':'#365842','#699057':'#566c44',
+  '#9aae86':'#787d59','#c3af8f':'#555b58','#b8a582':'#555b58',
+  '#d6c9ac':'#88867b','#c6b997':'#938d7c',
 };
 
 // Both batches use the same seeded positions so trunks and crowns align.
@@ -24,24 +26,83 @@ function outskirts(place:(x:number,y:number,index:number)=>void){
   const random=randomFor('Lantern Basin outskirts');
   for(let i=0;i<230;i++){
     const x=random()*284-98,y=random()*244-92;
-    if((x>-12&&x<101&&y>-15&&y<76)||(Math.abs(x-42)<12&&y>30)||(x<0&&Math.abs(y-26)<11))continue;
+    if((x>-28&&x<119&&y>-19&&y<84)||(Math.abs(x-42)<12&&y>30)||(x<0&&Math.abs(y-26)<11))continue;
     place(x,y,i);
   }
   return random;
 }
 
-// A single static batch in the story's east, north, up coordinates. Keep
-// the two Sunbird routes, the arch passage and both walking lanes clear.
-function trainingBase(material:T.Material){
-  const boxes:{matrix:T.Matrix4;color:string}[]=[];
+// Scenery shares the existing offline exercise meshes. The kit's positive
+// horizontal Z axis points south, opposite to the story's northing.
+function supportArea(k:Kit){
+  const apron=0x787970,paint=0xd5c69f,green=0x515c43,metal=0x4a5350;
+  const pad=(x:number,y:number,w:number,d:number,top:number)=>
+    k.box(x,-y,w,d,.68,top-.68,apron);
+  const parking=(x:number,y:number,elevation:number,types:Parameters<typeof vehicle>[1][])=>{
+    const w=types.length*4.2;
+    pad(x,y,w+1.1,9.4,elevation);
+    for(let i=0;i<=types.length;i++)k.box(x-w/2+i*4.2,-y,.095,8,.018,elevation,paint);
+    types.forEach((type,i)=>{
+      const cx=x-w/2+(i+.5)*4.2;
+      k.at(cx,-y,elevation,Math.PI,()=>{
+        k.shadow(0,0,4,7.8,.025);
+        vehicle(k,type);
+      });
+      k.box(cx,-y-3.8,2.6,.24,.16,elevation,0xbaa472);
+    });
+  };
+  parking(23,38,.07,['truck','rescue','shuttle']);
+  parking(-13,36,-.4,['truck','truck','van','rescue']);
+  parking(63,69,-.4,['shuttle','van','truck','truck','rescue']);
+  pad(42,69,26,7,-.425);
+  pad(15,69,35,13,-.41);
+  for(const x of [4,15,26])k.at(x,-69,-.37,0,()=>hangar(k,x===15?0x7a795e:green));
+  // The east access lane links the quartermaster's compound and canvas tents.
+  pad(104,30,5.2,56,-.43);
+  pad(104,28,24,5,-.41);
+  for(const y of [12,45])for(const x of [96,112]){
+    k.at(x,-y,-.36,0,()=>camp(k));
+  }
+  for(let i=0;i<3;i++)k.at(109,-20-i*2.34,-.54,0,()=>cargo(k,i===1?0x866b4d:green));
+  k.at(30.9,-52,.04,-Math.PI/2,()=>guardPost(k));
+  k.at(-6,-19.1,-.42,0,()=>guardPost(k));
+  for(const x of [36.1,47.9])for(const y of [47,50,54,57]){
+    k.post(x,-y,.22,.86,.04,0xd2a042);
+    k.post(x,-y,.23,.24,.49,metal);
+  }
+  // A braced relay mast at the back of the container apron.
+  k.at(83,-53,.06,0,()=>{
+    k.box(0,0,3.2,3.2,.36,0,0xaba998);
+    for(const side of [-1,1])for(const end of [-1,1]){
+      k.box(side*.84,end*.84,.13,.13,10.6,.35,metal);
+      for(let i=0;i<5;i++){
+        k.at(0,0,.38+i*2.1,side*Math.PI/2+(end<0?Math.PI/2:0),()=>{
+          k.box(0,.84,1.8,.11,.11,0,metal);
+          k.part('block',0,.84,.105,.105,2.65,-.27,0x8b918b,0,i%2?.67:-.67);
+        });
+      }
+    }
+    k.box(0,0,2.27,2.27,.18,10.85,metal);
+    k.post(0,0,.16,4.9,11,metal);
+    for(const s of [-1,1]){
+      k.box(s*.6,0,1.17,.1,.12,11.88,metal);
+      k.box(s*1.16,0,.3,.58,2.27,11.26,0xd0cdbf);
+    }
+    k.post(0,0,.25,.24,15.87,0xe27449);
+  });
+}
+
+function trainingBase(palette:Materials){
+  const k=new Kit(palette);
   const box=(color:string,x:number,y:number,z:number,w:number,d:number,h:number,angle=0,slope=0)=>{
-    boxes.push({color,matrix:new T.Matrix4().compose(vector(x,y,z),rotation(0,angle,slope),scale(w,d,h))});
+    k.part('block',x,-y,w,d,h,z-h/2,tint.set(color).getHex(),angle,slope);
   };
   const steel='#364744',roof='#586863',olive='#6b7354',paint='#dec079',lamp='#ffe096';
-  box('#5e7051',44,30,-.7,1200,1200,.32);
+  box('#737c56',44,30,-.7,1200,1200,.32);
+  supportArea(k);
   // Continue the west and north approaches beyond the authored yard.
-  box('#656b68',42,159,-.49,15,190,.15);
-  box('#626866',-82,26,-.49,164,11,.15);
+  box('#555b58',42,159,-.49,15,190,.15);
+  box('#555b58',-82,26,-.49,164,11,.15);
   for(let i=0;i<24;i++){
     box('#dac896',42,67+i*5,-.39,.19,2.4,.03);
     box('#dad6b7',-4-i*6,26,-.39,2.5,.19,.03);
@@ -57,20 +118,36 @@ function trainingBase(material:T.Material){
   fence(1,4,86);fence(1,58,32);fence(51,58,36);
   fence(87,4,54,Math.PI/2);fence(1,33,25,Math.PI/2);
 
-  // Glass Yard service bay and Lantern Hall. Both hangars have ribbed
-  // roofs, shutter slats, clerestory glass and painted protective posts.
+  // Glass Yard maintenance bay and the lighter, twin-door Lantern Hall.
   for(const [x,y,w,d] of [[9,46,13.4,21],[77,26,15,12]] as const){
-    const front=y-d/2;
-    box(olive,x,y,3,w,d,6);
+    const front=y-d/2,hall=x===77,siding=hall?'#ad9e7c':olive;
+    const roofPaint=hall?'#756d59':roof;
+    box(siding,x,y,3,w,d,6);
+    k.shadow(x,-y,w*1.48,d*1.45,.082);
     box(steel,x,y,.42,w+.16,d+.16,.84);
-    box(steel,x,front-.11,2.4,9.6,.3,4.8);
-    for(let j=0;j<8;j++)box('#6e7974',x,front-.29,.33+j*.55,9.1,.14,.5);
+    for(let j=0;j<5;j++)box(siding,x,y,6+j*.19,w*(1-j*.19),d,.21);
+    for(const offset of hall?[-3.14,3.14]:[0]){
+      const door=hall?5.2:9.6;
+      box(steel,x+offset,front-.11,2.4,door,.3,4.8);
+      for(let j=0;j<12;j++)box('#737974',x+offset,front-.29,.22+j*.37,door-.36,.14,.34);
+      box(roofPaint,x+offset,front-.59,4.81,door+.4,1.22,.15);
+    }
     for(let j=-3;j<=3;j++)box('#284750',x+j*1.77,front-.06,5.31,1.48,.17,.63);
     for(const side of [-1,1]){
-      box(roof,x+side*w/4,y,6.48,w/2+.7,d+.63,.29,0,-side*.13);
-      for(let j=1;j<=6;j++){
-        const offset=w*j/12;
-        box('#77847b',x+side*offset,y,6.66+(w/4-offset)*.13,.11,d+.62,.12);
+      box(roofPaint,x+side*w/4,y,6.48,w/2+.7,d+.63,.29,0,-side*.13);
+      for(let j=1;j<=10;j++){
+        const offset=w*j/20;
+        box(hall?'#8e856d':'#74817b',x+side*offset,y,6.66+(w/4-offset)*.13,.07,d+.62,.085);
+      }
+      for(let i=-2;i<=2;i++){
+        box(steel,x+side*w/2,y+i*d/5,3.2,.16,.19,6);
+        box('#36505a',x+side*w/2,y+(i+.5)*d/5-.15,4.61,.08,d*.135,.95);
+        box('#a5aca1',x+side*w/2,y+(i+.5)*d/5-.15,5.12,.43,d*.16,.1);
+      }
+      if(!hall)for(const dy of [-6.7,-2.7,5.6]){
+        box('#394842',x+side*3,y+dy,6.8,4.5,2.11,.21,0,-side*.13);
+        for(let i=-1;i<=1;i++)
+          box('#6e8b94',x+side*3,y+dy+i*.65,6.92,4.26,.59,.085,0,-side*.13);
       }
       box(paint,x+side*5.25,front-.7,.81,.31,.31,1.62);
       box(steel,x+side*5.25,front-.7,1.13,.33,.33,.33);
@@ -102,6 +179,12 @@ function trainingBase(material:T.Material){
   for(const side of [-1,1])box(paint,49,11+side*2.64,.075,53,.13,.027,approach);
   box('#85887c',78,14,.013,16,10,.09);
   for(let j=0;j<4;j++)box('#d9cdac',73+j*3.4,10.7,.08,.15,2.75,.028);
+  // The outer sections of the pedestrian lane are flush with the parade
+  // square. Faded crossing paint at the hall gives the yard a human scale.
+  box('#928d7e',44.5,16,.015,48,4.4,.047,Math.atan2(6,47));
+  for(let j=0;j<8;j++)box('#c1bc9f',63.3+j*.62,23,.063,.34,6.4,.023);
+  for(const x of [30,55])for(let j=0;j<6;j++)
+    box('#bfac7e',x,31+j*1.85,.07,.16,1.05,.036);
   box('#83877b',71,46,.015,30,20,.09);
   for(const y of [37,55])box(paint,71,y,.096,28,.19,.03);
   for(let i=0;i<40;i++){
@@ -119,24 +202,34 @@ function trainingBase(material:T.Material){
     }
     for(const side of [-1,1])box(steel,x+side*4.17,y-1.78,1.46,.17,.22,2.92);
   }
-  const mesh=new T.InstancedMesh(new T.BoxGeometry(),material,boxes.length);
-  boxes.forEach(({matrix,color},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,tint.set(color));});
-  mesh.castShadow=mesh.receiveShadow=true;
-  return mesh;
+  const group=k.finish();
+  for(const mesh of group.children)if(mesh instanceof T.InstancedMesh&&mesh.material===palette.paint){
+    mesh.castShadow=mesh.receiveShadow=true;
+  }
+  return group;
 }
 
 function treeLine(material:T.Material){
-  const mesh=new T.InstancedMesh(new T.SphereGeometry(.5,8,6),material,520);
+  const mesh=new T.InstancedMesh(new T.SphereGeometry(.5,6,4),material,1100);
   let count=0;
   const add=(x:number,y:number,z:number,r:number,h:number,colour:string)=>{
     mesh.setMatrixAt(count,new T.Matrix4().makeScale(r,h,r).setPosition(vector(x,y,z)));
     mesh.setColorAt(count++,tint.set(colour));
   };
-  const random=outskirts((x,y,i)=>{
-    const h=4.6+2.9*Math.abs(Math.sin(i*22));
-    add(x,y,h*.62,h*.76,h*.9,i%2?'#3e613e':'#455e34');
-    add(x+.85,y,h*.8,h*.61,h*.67,i%3?'#617946':'#507550');
-  });
+  const crown=(x:number,y:number,h:number,i:number)=>{
+    add(x,y,h*.59,h*.61,h*.75,i%2?'#3c5135':'#445a39');
+    for(let j=0;j<3;j++){
+      const a=i*1.65+j*2.1;
+      add(x+Math.sin(a)*h*.16,y+Math.cos(a)*h*.16,h*(.56+.1*j),h*.49,h*.53,
+        ['#4a5a34','#4c6339','#5c7142','#707d4c'][(i+j)%4]!);
+    }
+  };
+  const random=outskirts((x,y,i)=>crown(x,y,4.6+2.9*Math.abs(Math.sin(i*22)),i));
+  // Follow the exact planting strip in both reviewed versions of the set.
+  for(let x=4;x<88;x+=7)for(const y of [2,60]){
+    if(y===60&&x>29&&x<55)continue;
+    crown(x,y,3.45+random()*1.35,x+y);
+  }
   for(let i=0;i<32;i++){
     const a=i*Math.PI/16;
     add(44+Math.cos(a)*185,30+Math.sin(a)*185,-13,95+random()*83,54+random()*43,'#617961');
@@ -146,6 +239,18 @@ function treeLine(material:T.Material){
   return mesh;
 }
 
+// A small, repeatable noise tile provides gravel, worn concrete and muted
+// patches of dry grass. Mipmaps suppress shimmer during camera movement.
+function groundGrain(){
+  const random=randomFor('Lantern ground'),pixels=new Uint8Array(128*128);
+  for(let i=0;i<pixels.length;i++)pixels[i]=random()*256;
+  const grain=new T.DataTexture(pixels,128,128,T.RedFormat);
+  grain.wrapS=grain.wrapT=T.RepeatWrapping;
+  grain.minFilter=T.LinearMipmapLinearFilter;grain.magFilter=T.LinearFilter;
+  grain.generateMipmaps=true;grain.needsUpdate=true;
+  return grain;
+}
+
 export class BasinRenderer {
   private readonly stage=new T.Scene();
   private readonly eye=new T.PerspectiveCamera(38,1,.25,580);
@@ -153,7 +258,9 @@ export class BasinRenderer {
   private readonly floor=new T.Plane(new T.Vector3(0,1,0),0);
   private readonly gl:T.WebGLRenderer;
   private readonly meshes=new Map<Shape,T.InstancedMesh>();
-  private readonly fixtures:T.InstancedMesh;
+  private readonly palette=new Materials();
+  private readonly grain=groundGrain();
+  private readonly fixtures:T.Group;
   private readonly trees:T.InstancedMesh;
   private readonly mist=new T.Fog('#c3d6d1',130,260);
   private readonly base=new T.Matrix4();
@@ -176,21 +283,30 @@ export class BasinRenderer {
     sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.049;sun.shadow.bias=-.0004;
     this.stage.add(sun,sun.target,new T.HemisphereLight('#deefff','#ad9676',1.46));
-    const standard=new T.MeshStandardMaterial({flatShading:true,roughness:.9});
-    // Ground and wall detail in world space stays fixed while orbiting.
+    const standard=this.palette.paint;
     standard.onBeforeCompile=shader=>{
+      shader.uniforms['basinGrain']={value:this.grain};
       shader.vertexShader='varying vec3 basinPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
         #include <project_vertex>
         basinPoint=(instanceMatrix * vec4(transformed,1.)).xyz;
       `);
-      shader.fragmentShader='varying vec3 basinPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      shader.fragmentShader='varying vec3 basinPoint; uniform sampler2D basinGrain;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
-        vec3 cell=floor(basinPoint*5.);
-        float grain=fract(sin(dot(cell,vec3(4.56,14.21,53.2)))*352.4);
-        diffuseColor.rgb*=.92+.16*grain;
+        vec2 groundUV=basinPoint.xz+basinPoint.y*vec2(.71,.53);
+        float grit=texture2D(basinGrain,groundUV*.105).r-.5;
+        float wear=texture2D(basinGrain,groundUV*.007).r-.5;
+        float broad=texture2D(basinGrain,groundUV*.00088).r-.5;
+        float turf=smoothstep(.028,.072,diffuseColor.g-diffuseColor.b)*step(diffuseColor.r,diffuseColor.g);
+        float ground=1.-smoothstep(.08,.18,basinPoint.y);
+        diffuseColor.rgb*=.96+grit*.36+ground*(wear*.25+broad*.18);
+        diffuseColor.rgb=max(vec3(0.),diffuseColor.rgb+ground*turf*(broad*.19+wear*.085)*vec3(1.,.78,.3));
+        vec2 joints=abs(fract(groundUV/5.)-.5)*5.;
+        float slab=ground*(1.-turf)*smoothstep(.155,.23,diffuseColor.r);
+        float edge=.024+max(fwidth(groundUV.x),fwidth(groundUV.y))*.26;
+        diffuseColor.rgb*=1.-slab*.29*(1.-smoothstep(.0,edge,min(joints.x,joints.y)));
       `);
     };
-    this.fixtures=trainingBase(standard);
+    this.fixtures=trainingBase(this.palette);
     this.trees=treeLine(standard);
     this.stage.add(this.fixtures,this.trees);
     const register=(key:Shape,geometry:T.BufferGeometry,count:number,material:T.Material=standard)=>{
@@ -203,9 +319,8 @@ export class BasinRenderer {
     register('box',new T.BoxGeometry(),700);
     register('cone',new T.ConeGeometry(.5,1,8),100);
     register('ball',new T.SphereGeometry(.5,8,4),200);
-    register('wheel',new T.CylinderGeometry(.5,.5,1,8).rotateZ(Math.PI/2),100);
-    register('shadow',new T.CircleGeometry(.5,16).rotateX(-Math.PI/2),64,
-      new T.MeshBasicMaterial({transparent:true,opacity:.24,depthWrite:false}));
+    register('wheel',new T.CylinderGeometry(.5,.5,1,14).rotateZ(Math.PI/2),100);
+    register('shadow',footprintGeometry(),64,footprintMaterial());
     surface.addEventListener('webglcontextlost',event=>{event.preventDefault();onLoss();},{signal:this.listeners.signal});
   }
 
@@ -217,16 +332,63 @@ export class BasinRenderer {
     mesh.setMatrixAt(n,this.matrix);mesh.setColorAt(n,tint.set(color));
   }
 
+  // Detail the existing six-wheel silhouettes in actor space. Keep the
+  // damage panels, crew seats and forward signal clear in either branch.
+  private carrier(item:Instance,wide:boolean){
+    const amber=item.actor.model_key==='Sunbird';
+    const trim=amber?'#db9d32':'#8957bf',frame=amber?'#706038':'#443d53';
+    const rubber='#222828',glass='#253944',metal='#535957';
+    const box=(color:string,x:number,y:number,z:number,w:number,d:number,h:number)=>
+      this.put('box',vector(x,y-item.flash*.23,z+item.impact*.19),scale(w,d,h),color);
+    box(rubber,0,2.71,1.25,1.43,.12,.58);
+    box(metal,0,2.8,.81,3.04,.25,.26);
+    box(frame,0,1.47,2.4,2.89,1.99,.12);
+    box(frame,0,2.49,2.07,.1,.09,.61);
+    box(metal,0,-2.74,.78,2.75,.17,.22);
+    for(const s of [-1,1]){
+      box(glass,s*1.366,1.57,2.05,.055,1.35,.5);
+      box(trim,s*1.405,1.5,1.72,.12,1.72,.14);
+      box(frame,s*1.47,1.78,1.12,.34,1.41,.14);
+      box('#b7452d',s*1.04,-2.71,1.16,.48,.12,.24);
+      box(frame,s*1.36,-1.64,2.24,.105,1.58,.14);
+      if(wide)continue;
+      box(metal,s*1.52,2.07,1.89,.34,.09,.09);
+      box(rubber,s*1.69,2.07,2.06,.18,.19,.37);
+      box(metal,s*1.37,1.16,2.06,.09,.1,.54);
+      box(rubber,s*1.486,1.11,1.51,.09,.3,.07);
+      box(metal,s*1.48,.82,.64,.38,.56,.13);
+      box('#b2925b',s*1.29,2.7,1.29,.14,.11,.21);
+      for(const y of [-2.23,-1.04])box(frame,s*1.365,y,2.18,.12,.11,amber?1.31:.71);
+      for(const y of [-1.77,0,1.77]){
+        this.put('wheel',vector(s*1.685,y,.53),scale(.11,.27,.27),rubber);
+      }
+    }
+    if(wide)return;
+    for(const h of [1.07,1.22,1.37])box(metal,0,2.785,h,1.28,.045,.046);
+    for(const z of [1.94,2.22])box(frame,0,-2.46,z,2.59,.1,.08);
+    box(metal,1.19,.8,2.96,.053,.053,1.18);
+    box(frame,1.19,.8,2.47,.17,.17,.28);
+    if(amber){
+      for(const x of [-1.22,1.22])box(frame,x,-1.56,2.99,.14,1.84,.13);
+      for(const y of [-2.32,-.92])box(frame,0,y,3.04,2.61,.11,.1);
+    }
+  }
+
   private draw(item:Instance,t:number,wide:boolean,reduced:boolean){
     const {actor,model,pose,clip,impact,flash,distance,smoke}=item;
     const person=['Luma','Vale','Crew'].includes(actor.model_key);
     const vehicle=actor.model_key==='Sunbird'||actor.model_key==='Dusk';
     this.base.compose(vector(pose[0],pose[1],pose[2]+(vehicle?.06:0)),rotation(0,yaw(pose[3])),new T.Vector3(1,1,1));
-    if(!actor.parent&&(vehicle||person))this.put('shadow',vector(.32,-.15,.1),
-      vehicle?scale(3.6,5.9,1):scale(1.45,1,1),'#273835');
+    if(!actor.parent&&(vehicle||person))this.put('shadow',vector(.17,-.1,.1),
+      vehicle?scale(4.8,7.6,1):scale(1.45,1,1),'#17221e');
     const set=actor.model_key==='Set';
+    if(vehicle)this.carrier(item,wide);
+    const amber=actor.model_key==='Sunbird';
+    const uniform=actor.model_key==='Vale'?'#786844':'#4a5843';
+    const skin=actor.actor_key.endsWith('-2')?'#875239':actor.actor_key.endsWith('-3')?'#c68b61':'#a57250';
     for(const p of model.parts){
       if(set){
+        if(p.shape==='cone')continue;
         // Re-clad only the fixed structures at their scripted locations.
         const [x,y]=p.at;
         if((x<17&&y>34&&y<58)||(x>=69&&y>=19&&y<34)||
@@ -235,13 +397,29 @@ export class BasinRenderer {
       if(wide&&(p.level==='near'||this.width<650&&p.level==='medium'&&p.color!=='#795b43'))continue;
       if(p.joint==='whole'&&item.damaged||p.joint==='dent'&&!item.damaged)continue;
       const pos=vector(...p.at),size=scale(...p.size);
+      let color=set?surfaces[p.color]??p.color:p.color;
       let q=rotation();
       if(p.joint==='wheel') {
         // Freeze the final wheel angle, including on direct seeks after an impact.
         q=rotation(-distance/.53);
+        color=p.shape==='box'?'#b7b299':p.size[0]>.4?'#222624':'#6d7169';
       }else if(vehicle){
+        if(p.color==='#db9d32'||p.color==='#8957bf'){
+          color=amber?'#b48940':'#665277';
+          if(p.at[1]<-1)color=amber?'#918059':'#554d62';
+        }
+        if(p.color==='#488496')color='#263b46';
+        if(p.joint==='whole')color=amber?'#db9d32':'#8957bf';
+        if(p.color==='#f5e9cb'&&p.at[2]>2)color='#ae9e77';
         pos.y+=impact*.19;pos.z+=flash*.23; q=rotation(impact*.04,0,impact*.05);
       }else if(person){
+        pos.x*=.84;size.x*=.86;
+        if(p.joint==='leg')color=uniform;
+        if(p.joint==='boot')color='#342f29';
+        if(p.joint==='arm')color=uniform;
+        if(p.joint==='hand'||p.color==='#a06445')color=skin;
+        if(p.joint==='head'){pos.y-=.045;size.z*=.87;size.y*=.86;}
+        if(p.joint==='torso'&&p.size[2]<.1)color='#3e4135';
         const side=Math.sign(p.at[0]);
         const walk=clip==='walk'&&!reduced;
         const stride=walk?Math.sin(distance*5.4)*side:0;
@@ -253,6 +431,22 @@ export class BasinRenderer {
             q=rotation(p.joint==='leg'?stride*.45:0);}
         }else{
           if(crouch){pos.y-=.38;pos.z-=.15;q=rotation(-.21);}
+          if(p.joint==='torso'&&p.size[2]>.5){
+            // Helmet and shoulder panels retain the authored section colours.
+            const vest=actor.model_key==='Vale'?'#867450':'#596349';
+            const gear=(x:number,y:number,z:number,w:number,d:number,h:number,paint:string)=>
+              this.put('box',vector(x,y,z).applyQuaternion(q).add(pos),scale(w,d,h),paint,q);
+            gear(0,0,-.025,.55,.475,.46,vest);
+            gear(0,-.29,.03,.41,.2,.54,'#444a39');
+            if(!wide){
+              gear(0,-.29,.23,.44,.225,.13,'#6e7054');
+              gear(0,.25,.082,.33,.052,.125,p.color);
+              for(const s of [-1,1]){
+                gear(s*.177,.15,.22,.078,.18,.24,'#484937');
+                gear(s*.134,.255,-.12,.218,.13,.2,'#5a5840');
+              }
+            }
+          }
           if(p.joint==='prop'&&response){
             pos.z=-.84+flash*.13;pos.y=1.39;q=rotation(-Math.PI/2);
           }
@@ -265,7 +459,7 @@ export class BasinRenderer {
           }
         }
       }
-      this.put(p.shape,pos,size,set?surfaces[p.color]??p.color:p.color,q);
+      this.put(p.shape,pos,size,color,q);
     }
     if(flash>0){
       const size=(vehicle?1.2:.67)*flash;
@@ -380,11 +574,13 @@ export class BasinRenderer {
     if(this.disposed)return;
     this.disposed=true;this.listeners.abort();
     const materials=new Set<T.Material>();
-    for(const mesh of [this.fixtures,this.trees,...this.meshes.values()]){
+    discard(this.fixtures);
+    for(const mesh of [this.trees,...this.meshes.values()]){
       mesh.geometry.dispose();mesh.dispose();
       for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material])materials.add(m);
     }
     for(const light of this.stage.children)if(light instanceof T.DirectionalLight)light.shadow.dispose();
+    materials.delete(this.palette.paint);this.palette.dispose();this.grain.dispose();
     materials.forEach(m=>m.dispose());this.meshes.clear();this.stage.clear();this.gl.dispose();
   }
 }

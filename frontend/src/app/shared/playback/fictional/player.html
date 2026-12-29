@@ -6,8 +6,8 @@
   </div>
   <nav aria-label="Chapter">
     <span class="mode">Scenario playback · Simulated events</span>
-    <button type="button" (click)="fullscreen()">{{expanded()?'Exit full screen':'Full screen'}}</button>
-    <button type="button" (click)="close()">{{active()||comparison()?'Back':'Skip'}}</button>
+    <button type="button" (click)="fullscreen()"><app-icon name="bounds"/>{{expanded()?'Exit full screen':'Full screen'}}</button>
+    <button type="button" (click)="close()"><app-icon name="close"/>{{active()||comparison()?'Back':'Skip'}}</button>
   </nav>
 </header>
 <main>
@@ -17,39 +17,41 @@
     <button (click)="load(changed())">Retry</button>
   }
   @if (stories();as pair) {
-    <p class="objective">Shared objective · Luma and Vale must both reach Lantern Hall by exercise minute 40.</p>
+    @let opening = !current()&&!comparison();
     @if(disconnected()){<p role="alert">Connection interrupted at {{time().toFixed(1)}} s. Showing the last verified snapshot. Controls will return after an automatic access check. Playback stays paused until you resume.</p>}
     <fieldset [disabled]="disconnected()">
       <legend>Story selection</legend>
-      <div class="options">
-        @for(board of [pair.A,pair.B];track board.saved.run_id){
-          <button class="choice" (click)="switchTo(board.saved.story)" [attr.aria-pressed]="active()===board.saved.story"
-             [attr.aria-describedby]="'viewed-'+board.saved.story"
-             [attr.aria-label]="(comparison()?'Replay ':'Story ')+board.saved.story">
-            <strong>{{comparison()?'Replay':'Story'}} {{board.saved.story}}</strong>
-            <span class="progress" [id]="'viewed-'+board.saved.story">{{progress()[board.saved.story]?'Viewed':seconds()[board.saved.story]+' / 45 s viewed'}}</span>
-            <small>Run {{board.saved.run_id}}</small>
-          </button>
-        }
-        <button class="compare" aria-describedby="lantern-guidance" [disabled]="!progress().A||!progress().B||comparing()||!!comparison()" (click)="compare()">
-          {{comparing()?'Verifying…':'Compare endings'}}
-        </button>
-      </div>
-      <p class="guidance" id="lantern-guidance" role="status" aria-atomic="true">{{disconnected()?'':guidance()}}</p>
-      @if(!current()&&!comparison()){
-        <section class="intro">
-          <h2>Two stories, one opening</h2>
-          <ol>
-            <li>Choose <strong>Play</strong> or press <strong>Next event</strong> repeatedly through all 45 seconds. At 1×, one second represents one exercise minute.</li>
-            <li>When the first story says <strong>Viewed</strong>, select the other one and finish it the same way. Moving the slider pauses playback and gives no credit for skipped time.</li>
-            <li>Choose <strong>Compare endings</strong> to see both teams at minute 40. The map holds that deadline view for the last five seconds.</li>
-          </ol>
-          <p>Reset and switching stories keep your progress. Skip or Back returns to your previous view and clears progress.</p>
-          <p>These stories are separate from Fast and Lean. The forecast and effects are scripted. Saved schedules determine the arrival times.</p>
-        </section>
-      }
-      @if(current();as board){
-        @if(frame();as scene){
+      <div [class.opening]="opening">
+        <div class="selection">
+          <div class="brief">
+            @if(opening){
+              <div class="kicker"><app-icon name="location"/> Shared objective</div>
+              <h2>Two stories, one opening</h2>
+            }
+            <p class="objective">{{opening?'':'Shared objective · '}}Luma and Vale must both reach <strong>Lantern Hall</strong> by exercise <strong>minute 40</strong>.</p>
+            @if(changed()){<p class="notice">Changed A · Saved schedule variant</p>}
+          </div>
+          <div class="selection-actions">
+            <p class="guidance" id="lantern-guidance" role="status" aria-atomic="true">{{disconnected()?'':guidance()}}</p>
+            <div class="options">
+              @for(board of [pair.A,pair.B];track board.saved.run_id){
+                @let key = board.saved.story;
+                <button class="choice" (click)="switchTo(key)" [attr.aria-pressed]="active()===key"
+                  [attr.aria-describedby]="'viewed-'+key" [attr.aria-label]="(comparison()?'Replay ':'Story ')+key">
+                  <strong>{{comparison()?'Replay':'Story'}} {{key}}</strong>
+                  @if(opening){<app-icon name="arrow"/>}
+                  <span class="progress" [id]="'viewed-'+key">{{progress()[key]?'Viewed':seconds()[key]+' / 45 s viewed'}}</span>
+                  <span class="track" aria-hidden="true"><span [style.width.%]="seconds()[key]*100/45"></span></span>
+                </button>
+              }
+              <button class="compare" aria-describedby="lantern-guidance" [disabled]="!progress().A||!progress().B||comparing()||!!comparison()" (click)="compare()">
+                <app-icon [name]="progress().A&&progress().B?'layers':'lock'"/>
+                {{comparing()?'Verifying…':'Compare endings'}}
+              </button>
+            </div>
+          </div>
+        </div>
+        @if(current()){
           <div class="controls">
             <button class="primary" (click)="playing()?pause():play()">{{playing()?'Pause':time()===45?'Replay':'Play'}}</button>
             <button (click)="step(-1)" [disabled]="time()<=0">Previous event</button>
@@ -74,60 +76,89 @@
               [attr.aria-valuetext]="time().toFixed(1)+' seconds, exercise minute '+time().toFixed(1)" (input)="seek(scrub.valueAsNumber)">
             <span>Minute {{time().toFixed(1)}}</span>
           </div>
-          <div class="theatre">
+        }
+        @if(frame();as scene){
+          <div class="theatre" [attr.role]="opening?'region':null" [attr.aria-label]="opening?'Opening preview':null">
             <div class="view">
               <app-story-stage #stage [frame]="scene" (lost)="pause()"/>
-              <p role="status" class="caption"><strong>{{time()<30?'Scripted':'Simulated schedule'}}</strong> · {{scene.caption}}</p>
+              @if(opening){
+                <div class="preview-caption">
+                  <strong><app-icon name="clock"/> Minute 0 · Scripted opening</strong>
+                  <p>{{scene.caption}}</p>
+                </div>
+              }@else{
+                <p role="status" class="caption"><strong>{{time()<30?'Scripted':'Simulated schedule'}}</strong> · {{scene.caption}}</p>
+              }
             </div>
-            <aside [hidden]="stage.failed()&&!scene.forecast&&!scene.verdict&&time()<30">
-              @if(!stage.failed()){<app-story-map [frame]="scene"/>}
-              <div aria-live="polite" class="cue">
-                @if(scene.forecast){<p><strong>Scripted forecast</strong> · {{scene.forecast}}</p>}
-                @if(scene.verdict){<p><strong>Scripted event</strong> · {{scene.verdict}}</p>}
-                @if(scene.count!==null){
-                  <p class="deadline">Simulated schedule<br>Projected · {{scene.count===2?'Met':'Missed'}}, {{scene.count}} of 2 arrived.</p>
-                  <p>Deadline held at minute 40</p>
-                }
-              </div>
-              @if(time()>=30){
-                <div class="timeline"><strong>Simulated schedule · Timeline</strong>
-                  @for(m of board.saved.milestones;track m.team){
-                    <div>{{m.team}} ·
-                      @if(m.completed_min!==null&&m.completed_min<=time()){
-                        {{m.completed_min>40?'Late arrival':'Arrived'}} at minute {{m.completed_min}}
-                      }@else if(time()===45){Incomplete at minute 45}
-                      @else{Awaiting arrival}
-                    </div>
+            @if(current();as board){
+              <aside [hidden]="stage.failed()&&!scene.forecast&&!scene.verdict&&time()<30">
+                @if(!stage.failed()){<app-story-map [frame]="scene"/>}
+                <div aria-live="polite" class="cue">
+                  @if(scene.forecast){<p><strong>Scripted forecast</strong> · {{scene.forecast}}</p>}
+                  @if(scene.verdict){<p><strong>Scripted event</strong> · {{scene.verdict}}</p>}
+                  @if(scene.count!==null){
+                    <p class="deadline">Simulated schedule<br>Projected · {{scene.count===2?'Met':'Missed'}}, {{scene.count}} of 2 arrived.</p>
+                    <p>Deadline held at minute 40</p>
                   }
                 </div>
-              }
-            </aside>
-          </div>
-          <div class="damages">
-            <strong>Scripted damage</strong>
-            @for(item of damagedActors();track item.actor.actor_key){<span>{{item.actor.label}} · damaged</span>}@empty{<small>None at this point in the story.</small>}
-          </div>
-          <details>
-            <summary>Cast and positions · Local metres east and north</summary>
-            <div class="cast">
-              @for(item of scene.actors;track item.actor.actor_key){
-                @if(item.actor.model_key!=='Set'){
-                  <p><strong>{{item.actor.label}}</strong> · {{item.pose[0].toFixed(1)}} E, {{item.pose[1].toFixed(1)}} N · {{item.clip}}
-                  @if(item.actor.parent){ · aboard {{item.actor.parent}}}</p>
+                @if(time()>=30){
+                  <div class="timeline"><strong>Simulated schedule · Timeline</strong>
+                    @for(m of board.saved.milestones;track m.team){
+                      <div>{{m.team}} ·
+                        @if(m.completed_min!==null&&m.completed_min<=time()){
+                          {{m.completed_min>40?'Late arrival':'Arrived'}} at minute {{m.completed_min}}
+                        }@else if(time()===45){Incomplete at minute 45}
+                        @else{Awaiting arrival}
+                      </div>
+                    }
+                  </div>
                 }
-              }
+              </aside>
+            }
+          </div>
+          @if(current()){
+            <div class="damages">
+              <strong>Scripted damage</strong>
+              @for(item of damagedActors();track item.actor.actor_key){<span>{{item.actor.label}} · damaged</span>}@empty{<small>None at this point in the story.</small>}
             </div>
-          </details>
-          <p class="hint" id="lantern-seek-help">Moving the slider pauses the story. Skipped time does not count. Reset starts at 0 and keeps credit. Back closes the player and clears credit.</p>
-          <details>
-            <summary>Playback and keyboard controls</summary>
-            <p>Use Tab to move between controls, Enter or Space to activate buttons and the arrow keys to change the time, speed or camera.</p>
-            <p>At 1×, one second represents one exercise minute. Next event counts the interval you step through. Previous event takes you back without removing credit.</p>
-            <p>Director follows the action. Fixed overview keeps the entire scene in view. Reduced motion uses that overview and holds a still image between events.</p>
-            <p>The map stops at minute 40. Keep watching through second 45 for late arrivals on the timeline. Only arrivals by minute 40 earn points.</p>
-          </details>
+            <details>
+              <summary>Cast and positions · Local metres east and north</summary>
+              <div class="cast">
+                @for(item of scene.actors;track item.actor.actor_key){
+                  @if(item.actor.model_key!=='Set'){
+                    <p><strong>{{item.actor.label}}</strong> · {{item.pose[0].toFixed(1)}} E, {{item.pose[1].toFixed(1)}} N · {{item.clip}}
+                    @if(item.actor.parent){ · aboard {{item.actor.parent}}}</p>
+                  }
+                }
+              </div>
+            </details>
+            <p class="hint" id="lantern-seek-help">Moving the slider pauses the story. Skipped time does not count. Reset starts at 0 and keeps credit. Back closes the player and clears credit.</p>
+            <details>
+              <summary>Playback and keyboard controls</summary>
+              <p>Use Tab to move between controls, Enter or Space to activate buttons and the arrow keys to change the time, speed or camera.</p>
+              <p>At 1×, one second represents one exercise minute. Next event counts the interval you step through. Previous event takes you back without removing credit.</p>
+              <p>Director follows the action. Fixed overview keeps the entire scene in view. Reduced motion uses that overview and holds a still image between events.</p>
+              <p>The map stops at minute 40. Keep watching through second 45 for late arrivals on the timeline. Only arrivals by minute 40 earn points.</p>
+            </details>
+          }
         }
-      }
+        @if(opening){
+          <section class="steps">
+            <h3>How to compare</h3>
+            <ol>
+              <li>Use <strong>Play</strong> or <strong>Next event</strong> to watch all 45 seconds.</li>
+              <li>When the story says <strong>Viewed</strong>, finish the other story.</li>
+              <li>Choose <strong>Compare endings</strong> to see where both teams were at minute 40.</li>
+            </ol>
+            <details>
+              <summary>Timing and viewing progress</summary>
+              <p>At 1×, one second represents one exercise minute. The map holds the minute 40 view for the final five seconds.</p>
+              <p>Moving the slider pauses playback. Skipped time does not count. Reset and switching stories keep your progress.</p>
+              <p>Skip or Back returns to your previous view and clears progress.</p>
+            </details>
+          </section>
+        }
+      </div>
       @if(comparison();as result){
         <app-story-scorecard [pair]="result" [coverage]="progress()"/>
         <div class="paired">
@@ -142,12 +173,25 @@
           }
         </div>
       }
-      <details class="variant">
-        <summary>Saved schedule variant</summary>
-        <p>Change only Vale’s duration in Story A. Switching run pairs clears both viewing records.</p>
-        <button (click)="load(!changed())">{{changed()?'Restore original pair':'Load changed A'}}</button>
-      </details>
-      @if(changed()){<p class="notice">Changed A · Saved schedule variant</p>}
+      <div class="notes">
+        @if(opening){
+          <p>These stories are separate from Fast and Lean. The forecast and effects are scripted. Saved schedules determine arrival times.</p>
+        }
+        <details class="runs">
+          <summary>Saved runs</summary>
+          <dl>
+            @for(board of [pair.A,pair.B];track board.saved.run_id){
+              <dt [id]="'run-'+board.saved.story">Story {{board.saved.story}}</dt>
+              <dd [attr.aria-labelledby]="'run-'+board.saved.story">{{board.saved.run_id}}</dd>
+            }
+          </dl>
+        </details>
+        <details>
+          <summary>Saved schedule variant</summary>
+          <p>Change only Vale’s duration in Story A. Switching run pairs clears both viewing records.</p>
+          <button (click)="load(!changed())">{{changed()?'Restore original pair':'Load changed A'}}</button>
+        </details>
+      </div>
     </fieldset>
   }
 </main>

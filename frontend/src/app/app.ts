@@ -156,6 +156,20 @@ export class AppComponent {
     // Leave the browser's close action intact, but keep that first Escape
     // away from enclosing dialogs and document-level playback shortcuts.
     const doc=inject(DOCUMENT);
+    // Native labels forward pointer clicks to their control, including clicks
+    // in blank padding around a select. Keep label focus and accessible names
+    // but reserve the popup for the actual field and keyboard activation.
+    const focusSelect=(event:MouseEvent)=>{
+      if(!event.detail||event.defaultPrevented||!(event.target instanceof Element))return;
+      const label=event.target.closest('label');
+      const control=label?.control;
+      if(!(control instanceof HTMLSelectElement)||control.multiple||control.size>1||
+        event.target.closest('select,a,button,input,textarea,summary,[role="button"]'))return;
+      event.preventDefault();
+      if(!control.matches(':disabled'))control.focus({preventScroll:true});
+    };
+    doc.addEventListener('click',focusSelect);
+    this.destroy.onDestroy(()=>doc.removeEventListener('click',focusSelect));
     if(doc.defaultView?.CSS?.supports('selector(select:open)')){
       const dismissPicker=(event:KeyboardEvent)=>{
         if(event.key==='Escape' && event.target instanceof Element && event.target.closest('select:open')){

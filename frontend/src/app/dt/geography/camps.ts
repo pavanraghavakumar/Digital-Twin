@@ -1,16 +1,16 @@
 import type { Centre } from './india-globe';
 
-// Selected clearings in the bundled civilian maps. No latitude/longitude
-// is inferred for a recorded object. Each exercise retains its local grid.
+// Fictional defence training sites in public map extracts. The names and
+// positions are illustrative. Exercise records retain their own local grid.
 export interface Camp extends Centre {key:string; city:string; name:string}
 export const camps:readonly Camp[]=[
-  {key:'bengaluru',city:'Bengaluru',name:'Park shelter',latitude:12.9736867,longitude:77.5941502},
-  {key:'chennai',city:'Chennai',name:'Relief hub',latitude:13.0415999,longitude:80.2331485},
-  {key:'hyderabad',city:'Hyderabad',name:'Lakeside stores',latitude:17.4094568,longitude:78.4728617},
-  {key:'kolkata',city:'Kolkata',name:'Field support',latitude:22.5438376,longitude:88.3699792},
-  {key:'mumbai',city:'Mumbai',name:'Coastal relief',latitude:18.9272061,longitude:72.8288835},
-  {key:'delhi',city:'New Delhi',name:'Central supplies',latitude:28.6326452,longitude:77.213852},
-  {key:'shimla',city:'Shimla',name:'Ridge shelter',latitude:31.1072208,longitude:77.1763172},
+  {key:'bengaluru',city:'Bengaluru',name:'Garrison reception',latitude:12.9736867,longitude:77.5941502},
+  {key:'chennai',city:'Chennai',name:'Army field clinic',latitude:13.0415999,longitude:80.2331485},
+  {key:'hyderabad',city:'Hyderabad',name:'Army water depot',latitude:17.4094568,longitude:78.4728617},
+  {key:'kolkata',city:'Kolkata',name:'Air Force helipad',latitude:22.5438376,longitude:88.3699792},
+  {key:'mumbai',city:'Mumbai',name:'Naval workshop',latitude:18.9272061,longitude:72.8288835},
+  {key:'delhi',city:'New Delhi',name:'Defence supply depot',latitude:28.6326452,longitude:77.213852},
+  {key:'shimla',city:'Shimla',name:'Army mountain camp',latitude:31.1072208,longitude:77.1763172},
 ];
 
 // Offer a deliberate zoom handoff inside the city, never jump across the

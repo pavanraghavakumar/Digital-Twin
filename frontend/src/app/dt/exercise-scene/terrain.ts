@@ -2,6 +2,7 @@ import * as T from 'three';
 import { amber, charcoal, Kit, light, Materials, navy, randomFor, steel, white, type Spot } from './kit';
 import { camp, cargo, fence, guardPost, hangar, jetty, waterStore, workYard } from './grounds';
 import { crane, pad, warehouse } from './models';
+import { fieldStation, fieldStores, fieldTower, loadingStand, motorPool, serviceHangar, supplyStack } from './depot';
 import type { Landscape, Site } from './locations';
 
 // The scale maps 10 local metres to one drawing unit. The surrounding ground,
@@ -59,7 +60,7 @@ export function surface(area:Landscape,palette:Materials,low:boolean){
   const positions=geo.getAttribute('position'),colors=new Float32Array(positions.count*3);
   const color=new T.Color(),from=new T.Color(),to=new T.Color();
   const seed=randomFor(area+'-surface');
-  const grass=area==='FIRE'?0xbba062:area==='FLOOD'?0x799979:alpine(area)?0x77956b:
+  const grass=area==='DEPOT'?0x84977a:area==='FIRE'?0xbba062:area==='FLOOD'?0x799979:alpine(area)?0x77956b:
     area==='DOCK'?0x7e9187:area==='RUNWAY'?0x909f6e:0x90a96f;
   for(let i=0;i<positions.count;i++){
     const x=positions.getX(i),z=positions.getZ(i),bank=coast(area,x,z),height=rise(area,x,z);
@@ -315,6 +316,57 @@ function dockyard(plan:Layout){
   for(const x of [-46,-34,-24,0,12,24,50])shed(plan,x,-25,navy);
 }
 
+function depot(plan:Layout){
+  // Shared hardstands are carved out only after reserving the reported
+  // sites, approach lanes and roster. No extra markers or future positions.
+  const k=plan.kit;
+  const apron=(start:Spot,end:Spot,w:number)=>{
+    k.link(start,end,w+.5,.12,-.154,0xb7ab95);
+    k.link(start,end,w,.125,-.15,0x767a73);
+    plan.lane(start,end,w+.5);
+  };
+  apron([-44,-17.72],[30,-17.72],2.24);
+  apron([-28,-17.72],[-28,2],2.8);
+  apron([23,-17.72],[23,2.54],2.8);
+  apron([-24,13.7],[1.3,13.7],2.18);
+  apron([-24,13.7],[-24,.15],2.4);
+  apron([3.4,20.6],[27.3,20.6],2.9);
+  apron([3.4,20.6],[3.4,9.85],2.65);
+  // Short concrete drives meet the service roads below their painted edges.
+  const drive=(x:number,z:number,end:number,width:number)=>k.link([x,z],[x,end],width,.12,-.15,0x939486);
+  // The roof overhang, apron and clearance behind each bay are part of
+  // the reserved footprint. Do not fit a building by moving a record.
+  for(const x of [-37,-21,24]){
+    if(plan.place(x,-23.95,13.3,8.45,kit=>serviceHangar(kit,x===-21?0x817957:0x58644b))){
+      drive(x,-20,-18,7.1);
+    }
+  }
+  if(plan.place(-6.5,-23.95,10.5,8.3,fieldStation))drive(-6.5,-20,-18,3.7);
+  if(plan.place(9,-24.25,14.4,9.6,motorPool))drive(9,-20,-18,13.96);
+  else if(plan.place(10.9,-24.25,9.6,7.65,loadingStand))drive(10.9,-21,-18,9.4);
+  if(plan.place(-38.9,-10.85,14.4,9.6,motorPool,Math.PI))drive(-38.9,-15,-17.4,13.96);
+  else if(plan.place(-36.1,-11.55,9.6,7.65,loadingStand,Math.PI))drive(-36.1,-15,-17.4,9.4);
+  if(plan.place(20,14.55,9.6,7.65,loadingStand))drive(20,18,20,9.4);
+  plan.place(31.4,-11.22,9,6.5,waterStore);
+  for(const x of [-20.5,-7.5])if(plan.place(x,21.7,10.8,11.5,fieldStores))drive(x,16.2,14,1.35);
+  for(const x of [11,22])if(plan.place(x,25.82,10.8,6.1,kit=>supplyStack(kit,x/11)))drive(x,23,21,10.44);
+  for(const [x,z] of [[-44,23.5],[44,24.2],[44,-25.4],[-44,12.4]] as const){
+    plan.place(x,z,4.6,4.6,fieldTower);
+  }
+  // Optical details on the verges are static, even in a moving projection.
+  for(const z of [-15.4,12.2])for(const x of [-41,-34,-21,-11,0,12,20,28,39]){
+    plan.place(x,z,1.78,1.82,kit=>{
+      kit.box(0,0,.85,.85,.34,-.08,steel);
+      kit.post(0,0,.16,3.94,.23,charcoal);
+      kit.box(0,0,1.3,.22,.13,4.1,charcoal);
+      for(const s of [-1,1]){
+        kit.box(s*.4,0,.53,.32,.33,4.18,steel);
+        kit.box(s*.4,.17,.44,.04,.21,4.22,white);
+      }
+    });
+  }
+}
+
 function facilities(plan:Layout){
   const {area,kit:k}=plan;
   switch(area){
@@ -362,9 +414,7 @@ function facilities(plan:Layout){
       dockyard(plan);
       break;
     case 'DEPOT':
-      for(const x of [-44,-34,-24,-14,-4,6,16,26,36,46])shed(plan,x,-26.5,x<0?0x546963:navy);
-      storage(plan,26.4);
-      plan.place(30,-14,9,6.5,waterStore);
+      depot(plan);
       break;
     case 'FLOOD':
       plan.place(39.8,22,10.8,11.5,camp);
@@ -382,7 +432,7 @@ function facilities(plan:Layout){
 }
 
 function canopy(k:Kit,x:number,z:number,y:number,seed:()=>number,area:Landscape){
-  const conifer=alpine(area)||area==='FIRE',h=(1.36+seed()*2.12)*(conifer?1.22:1);
+  const conifer=alpine(area)||area==='FIRE'||area==='DEPOT',h=(1.36+seed()*2.12)*(conifer?1.22:1);
   const dark=seed()>.4?0x255e4c:0x365f42,bright=seed()>.46?0x477b4c:0x6d9554;
   if(area==='ISLAND'||area==='REEF'){
     k.post(x,z,.17,h*.93+.14,y-.14,0x775634);
@@ -410,7 +460,7 @@ function planting(plan:Layout,low:boolean){
       if(!low&&seed()>.32)k.box(x,z,seed()*1.84+.36,.071,.018,sea-.006,seed()>.73?0x70b5c5:0x438fa7,.16);
       continue;
     }
-    if(bank<2.1||(area==='RUNWAY'&&abs(z)<18)||(area==='DEPOT'&&abs(z)<31))continue;
+    if(bank<2.1||(area==='RUNWAY'&&abs(z)<18)||(area==='DEPOT'&&abs(z)<31&&abs(x)<52))continue;
     if(area==='DOCK'&&z> -46)continue;
     const h=rise(area,x,z);
     if(h>4.3||seed()>.91){
@@ -476,7 +526,7 @@ export function landscape(area:Landscape,palette:Materials,sites:Site[],low:bool
   if(area==='REEF'||area==='ISLAND'){
     for(const [x,z] of stations)islandPier(plan,x,z);
   }else{
-    const north=area==='DOCK'?-44:-29,southEdge=area==='DOCK'?-14:29;
+    const north=area==='DOCK'?-44:area==='DEPOT'?-30:-29,southEdge=area==='DOCK'?-14:area==='DEPOT'?30:29;
     for(const s of [-1,1])perimeter(plan,[48*s,north],[48*s,southEdge]);
     perimeter(plan,[-48,north],[48,north]);
     if(area!=='DOCK')perimeter(plan,[-48,southEdge],[48,southEdge]);

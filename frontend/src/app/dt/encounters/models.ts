@@ -154,20 +154,29 @@ function movingMount(geometry:T.BufferGeometry,first:number){
   };
 }
 
-export function craft(unit:Unit) {
+export function craft(unit:Unit,teamSize:3|4|5=3) {
   const p=new Parts(), blue=unit.side==='Blue',kind=unit.kind;
   let mountStart:number|undefined;
   const trim=blue?'#318bca':'#d0503a', dark='#242a2a',pale='#dbe2dc';
   const body=blue?'#6b7c87':'#968476',deck=blue?'#455968':'#635c56';
   const group=new T.Group();
   let rotor:T.Group|undefined;
-  const walkers:{root:T.Group;legs:T.Group[];arms:T.Group[]}[]=[];
+  const walkers:{root:T.Group;chest:T.Group;legs:T.Group[];knees:T.Group[];boots:T.Group[];arms:T.Group[]}[]=[];
   if(kind==='patrol'){
     const cloth=blue?'#586244':'#837357',gear=blue?'#353e30':'#544a3c';
-    for(let index=0;index<3;index++) {
-      const root=new T.Group(),suit=new Parts(),legs:T.Group[]=[],arms:T.Group[]=[];
-      root.position.set(index===0?0:-1.68,0,index===0?0:index===1?-1.57:1.57);
-      suit.put(new T.CapsuleGeometry(.225,.31,6,10).scale(.8,1,1.1),cloth,0,1.16,0);
+    const practice=teamSize>3;
+    for(let index=0;index<teamSize;index++) {
+      const root=new T.Group(),chest=new T.Group(),suit=new Parts(),legs:T.Group[]=[],knees:T.Group[]=[],boots:T.Group[]=[],arms:T.Group[]=[];
+      if(practice){
+        const positions=[ [-.11,0],[-.46,-1.29],[-.53,1.29],[-1.54,-.74],[-1.52,.68] ] as const;
+        const [x,z]=positions[index]!;
+        root.position.set(x,0,z);
+        root.scale.setScalar(1-(index*3+unit.id)%5*.012);
+      }else root.position.set(index===0?0:-1.68,0,index===0?0:index===1?-1.57:1.57);
+      // The chest rotates at the hip. The feet stay on the ground as the
+      // knees bend. Saved activity models retain their original three figures.
+      chest.position.y=.91;root.add(chest);
+      suit.put(new T.CapsuleGeometry(.225,.31,2,7).scale(.8,1,1.1),cloth,0,1.16,0);
       suit.soft(gear,.018,1.19,0,.365,.49,.462,.076);
       suit.soft('#424634',-.216,1.219,0,.21,.436,.386,.074);
       suit.soft(cloth,-.278,1.226,0,.156,.272,.303,.036);
@@ -183,8 +192,8 @@ export function craft(unit:Unit) {
       }
       suit.tube('#393f2e',-.227,1.577,.145,.008,.294);
       suit.tube('#c19876',.028,1.51,0,.092,.18);
-      suit.put(new T.SphereGeometry(.149,13,10).scale(.94,1.12,.88),'#9b7659',.057,1.66,0);
-      suit.put(new T.SphereGeometry(.182,14,9,0,Math.PI*2,0,1.71).scale(1,.82,.96),gear,.036,1.69,0);
+      suit.put(new T.SphereGeometry(.149,8,6).scale(.94,1.12,.88),'#9b7659',.057,1.66,0);
+      suit.put(new T.SphereGeometry(.182,10,5,0,Math.PI*2,0,1.71).scale(1,.82,.96),gear,.036,1.69,0);
       suit.box(glass,.183,1.674,0,.06,.074,.235);
       suit.box('#77929a',.214,1.698,0,.008,.013,.204);
       suit.box(gear,.186,1.727,0,.136,.028,.247);
@@ -193,24 +202,42 @@ export function craft(unit:Unit) {
       for(let i=0;i<4;i++)suit.box(cloth,.246,1.15,-.177+i*.117,.076,.19,.098);
       for(const sign of [-1,1]){
         const arm=new T.Group(),leg=new T.Group(),a=new Parts(),l=new Parts();
-        arm.position.set(0,1.399,.267*sign);
-        a.put(new T.CapsuleGeometry(.081,.182,4,8),cloth,.044,-.156,0,0,0,.25);
-        a.put(new T.CapsuleGeometry(.063,.209,4,8),cloth,.209,-.264,-sign*.069,sign*.5,0,1.38);
+        arm.position.set(0,1.399-.91,.267*sign);
+        a.put(new T.CapsuleGeometry(.081,.182,2,6),cloth,.044,-.156,0,0,0,.25);
+        a.put(new T.CapsuleGeometry(.063,.209,2,6),cloth,.209,-.264,-sign*.069,sign*.5,0,1.38);
         a.box(gear,.36,-.22,-sign*.134,.115,.103,.118);
         a.box(trim,.043,-.087,sign*.078,.122,.078,.015);
-        arm.add(a.mesh('fabric'));root.add(arm);arms.push(arm);
+        if(practice&&sign===1){
+          a.box('#252822',.31,-.169,-.175,.34,.083,.075);
+          a.box('#484937',.41,-.158,-.177,.17,.068,.084);
+          a.box('#171c1b',.503,-.151,-.177,.142,.032,.038);
+          a.box('#2d302c',.318,-.234,-.175,.068,.093,.036);
+        }
+        arm.add(a.mesh('fabric'));chest.add(arm);arms.push(arm);
         leg.position.set(0,.91,sign*.117);
-        l.put(new T.CapsuleGeometry(.099,.269,4,8),cloth,.029,-.213,0,0,0,.13);
-        l.put(new T.CapsuleGeometry(.079,.265,4,8),gear,.015,-.633,0,0,0,-.18);
-        l.soft('#302c26',.057,-.84,0,.28,.136,.165,.035);
-        l.box('#1d1b17',.052,-.901,0,.279,.034,.169);
-        l.soft(cloth,-.026,-.207,.068*sign,.156,.17,.086,.022);
+        l.put(new T.CapsuleGeometry(.099,.269,2,6),cloth,.029,-.213,0,0,0,.13);
+        const shin=practice?new Parts():l;
+        shin.put(new T.CapsuleGeometry(.079,.265,2,6),gear,.015,-.633,0,0,0,-.18);
+        const shoe=practice?new Parts():l;
+        shoe.box('#302c26',.057,-.84,0,.28,.136,.165);
+        shoe.box('#1d1b17',.052,-.901,0,.279,.034,.169);
+        if(practice){
+          const knee=new T.Group(),lower=shin.mesh('fabric');
+          knee.position.y=-.423;lower.position.y=.423;
+          knee.add(lower);leg.add(knee);knees.push(knee);
+          const boot=new T.Group(),sole=shoe.mesh('fabric');
+          boot.position.y=-.423;sole.position.y=.846;
+          boot.add(sole);knee.add(boot);boots.push(boot);
+        }
+        l.box(cloth,-.026,-.207,.068*sign,.156,.17,.086);
         l.box(gear,.118,-.42,0,.093,.142,.16);
         leg.add(l.mesh('fabric'));root.add(leg);legs.push(leg);
       }
-      root.add(suit.mesh('fabric'));group.add(root);walkers.push({root,legs,arms});
+      const torso=suit.mesh('fabric');torso.position.y=-.91;chest.add(torso);
+      group.add(root);walkers.push({root,chest,legs,knees,boots,arms});
     }
-    p.box(gear,-.04,1.12,0,.13,.13,.13);
+    // Keep the neutral root mesh inside the outfit, even at a deep crouch.
+    p.box(gear,0,.005,0,.005,.005,.005);
   }else if(naval(kind)){
     const carrier=kind==='carrier', boat=kind==='cutter';
     p.hull(deck,carrier?

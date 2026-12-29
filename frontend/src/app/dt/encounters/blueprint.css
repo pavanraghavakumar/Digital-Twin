@@ -102,7 +102,7 @@
 }
 @media(max-width:570px){
   .chart.large .map-key,.chart.large button {font-size:12px}
-  .map-playback {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .map-playback {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
   .map-playback input {grid-column:1/-1;grid-row:1;width:100%;margin:0}
 }
 @media(max-width:380px),(min-width:821px) and (max-width:1050px){

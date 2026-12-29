@@ -13,6 +13,12 @@
 .library header small {font:650 11px/1.4 var(--font); letter-spacing:.12em; color:#88edff}
 .library h1 {font-size:var(--page-title); color:white; letter-spacing:-.03em; margin:3px 0 4px}
 .mode {font-size:14px; color:#ecf8ff}
+.length {display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap; margin:0 0 14px}
+.length span {font-size:14px; line-height:1.45; color:var(--muted); flex:1 1 310px}
+.switch {display:inline-flex; border-radius:12px; padding:3px; background:var(--surface); border:1px solid var(--line)}
+.switch button {font-size:14px; font-weight:650; min-height:36px; padding:6px 14px; background:transparent; border-color:transparent}
+.switch button[aria-pressed=true] {background:var(--nav); color:white}
+.switch button:focus-visible {outline:2px solid currentColor; outline-offset:-4px}
 button {font:inherit; color:inherit; cursor:pointer; background:var(--surface); border:1px solid var(--line); border-radius:9px; padding:8px 14px}
 button:hover,button:focus-visible {border-color:var(--aqua); outline-offset:3px}
 .filters {gap:4px; background:#04203ef0; padding:5px; border-radius:13px; border:1px solid #a2dfff70}

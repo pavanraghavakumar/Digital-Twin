@@ -59,6 +59,20 @@ export class ExerciseRenderer {
     const light=this.sun;
     light.position.set(-68,96,47);
     this.terrain=surface(area,this.palette,low);
+    if(area==='DEPOT' || area==='TRAIL' || area==='LIFT'){
+      // Keep the procedural relief usable while the local meadow tile
+      // loads and if it is unavailable. No requests beyond this install.
+      void new T.TextureLoader().loadAsync('/battles/aerial_grass_rock_diff_1k.jpg').then(tile=>{
+        if(this.disposed){tile.dispose();return;}
+        tile.wrapS=tile.wrapT=T.RepeatWrapping;
+        tile.colorSpace=T.NoColorSpace;
+        tile.repeat.set(6.7,5.9);
+        tile.anisotropy=low?1:4;
+        this.palette.ground.map=tile;
+        this.palette.ground.needsUpdate=true;
+        this.request();
+      }).catch(()=>{ /* The vertex-coloured ground is always available. */ });
+    }
     if(!low){
       // Cache the static installation. Replaying a task moves only its cart.
       gl.shadowMap.enabled=true;
@@ -307,6 +321,7 @@ export class ExerciseRenderer {
     for(const m of this.markers.values())if(m.cart)discard(m.cart);
     this.markers.clear();
     for(const group of [this.buildings,this.furniture,this.flags])discard(group);
+    this.palette.ground.map?.dispose();
     this.sun.shadow.dispose();this.terrain.geometry.dispose();this.palette.dispose();this.scene.clear();
     this.renderer.dispose();this.renderer.forceContextLoss();
   }

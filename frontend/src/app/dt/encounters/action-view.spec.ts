@@ -1,8 +1,8 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { directorFrame } from './action-view';
-import { battles, simulate, snapshot, trajectory } from './battles';
-import { exchangeAt, nextExchange, picture } from './picture';
+import { battles, pose, simulate, snapshot, trajectory } from './battles';
+import { exchangeAt, nextExchange, picture, previousExchange } from './picture';
 import { snowTracks } from './snow-tracks';
 
 describe('battle playback',()=>{
@@ -42,6 +42,23 @@ describe('battle playback',()=>{
     expect(overlaps).toBeGreaterThan(0);
   });
 
+  it('steps back through the same exchange stops in every domain without changing the trial',()=>{
+    for(const b of battles){
+      const sim=simulate(b,2,[0,1,2,0]);
+      let cursor=0;
+      expect(previousExchange(sim,0)).toBeNull();
+      expect(previousExchange({...sim,events:[]},b.seconds)).toBeNull();
+      for(const event of sim.events){
+        const stop=nextExchange(sim,cursor)!;
+        expect(previousExchange(sim,stop)).toBe(cursor||null);
+        expect(previousExchange(sim,stop+.01)).toBe(stop);
+        expect(exchangeAt(sim,stop)).toBe(event);
+        cursor=stop;
+      }
+      expect(previousExchange(sim,b.seconds)).toBe(cursor||null);
+    }
+  });
+
   it('frames actual exchanges and never invents one for a projection',()=>{
     const camera=new PerspectiveCamera(46,1,.25,660);
     for(const b of battles){
@@ -58,6 +75,13 @@ describe('battle playback',()=>{
           camera.aspect=aspect;camera.updateProjectionMatrix();
           const {position,target}=directorFrame(sim,t,aspect,46)!;
           camera.position.copy(position);camera.lookAt(target);camera.updateMatrixWorld();
+          for(const id of [event.source,event.target]){
+            const unit=sim.units[id]!;
+            const {x,y,z}=pose(sim,unit,t);
+            const screen=new Vector3(x,y+1,z).project(camera);
+            if(Math.max(Math.abs(screen.x),Math.abs(screen.y),Math.abs(screen.z))>=1)
+              throw Error(b.name+' out of frame at '+t+' with '+unit.name);
+          }
           for(const f of [0,.5,1]){
             const {x,y,z}=trajectory(sim,event,f);
             const ndc=new Vector3(x,y,z).project(camera);

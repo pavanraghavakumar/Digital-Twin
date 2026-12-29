@@ -8,18 +8,18 @@ import { vehicle } from '../exercise-scene/transport';
 // Offsets within the illustration only. Never add these to measured coordinates.
 export const lots={office:[0,0],shelter:[-42,0],observation:[42,0],vehicle:[0,43]} satisfies Record<string,Spot>;
 export type Lot=keyof typeof lots;
-export function campBuildings(k:Kit,compact=false){
+function campBuildings(k:Kit){
   const edge=0xbbb9a9,road=0x555957;
   for(const side of [-1,1]){
     const z=side*10;
-    const span=compact?62:250;
+    const span=250;
     k.box(0,z,span,6.3,.11,-.16,road);
     for(const verge of [-1,1])k.box(0,z+verge*3.08,span,.17,.14,-.16,edge);
-    const marks=compact?5:21;
+    const marks=21;
     for(let i=-marks;i<=marks;i++)k.box(i*5,z,2.48,.115,.018,-.044,edge);
     // The side streets stop at the cross roads. Keep every bay off the lane.
     k.box(side*12.46,0,5.25,13.44,.11,-.16,road);
-    k.box(side*12.46,side*(compact?21:46),5.25,compact?15.74:65.74,.11,-.16,road);
+    k.box(side*12.46,side*46,5.25,65.74,.11,-.16,road);
     for(let i=-3;i<=3;i++)k.box(side*12.46,i*1.82,.14,.88,.02,-.045,edge);
     for(const x of [-3.8,3.8])k.box(x,side*6.72,1.23,1.86,.08,-.12,edge);
     for(let i=0;i<6;i++)k.box(-9.25+i*.61,z,.35,5,.02,-.045,edge);
@@ -50,7 +50,6 @@ export function campBuildings(k:Kit,compact=false){
   k.at(-18,9,0,Math.PI/2,()=>vehicle(k,'shuttle'));
   k.at(7.65,-18.1,0,0,()=>vehicle(k,'van'));
   k.at(2,24.2,0,0,()=>warehouse(k,0,0,0x667059));
-  if(compact)return;
   // A residential wing, observation deck and motor pool stay in place
   // alongside the office when the operator switches between records.
   for(const side of [-1,1]){

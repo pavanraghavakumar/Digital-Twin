@@ -8,6 +8,7 @@ import { coordinates, earthLimit, india, turnGlobe, type EarthFrame } from './in
 import type { Place } from './earth-data';
 import { camps, nearbyCamp, openingOrbit, streetLevels, type Camp } from './camps';
 import type { DistrictFrame } from './district';
+import { layoutFor } from './camp-layouts';
 
 export interface PlacedObject {
   key:string; label:string; kind:string; x:number; y:number; visual:Visual|null;
@@ -167,7 +168,7 @@ export function reliefProjection(
                   (click)="inspectCamp()" aria-label="Inspect 3D camp">Demo camp</button>
               }
             }
-            <span class="street-caption"><b>{{site.city}} · {{site.name}}</b>Fictional camp · Heights may be estimated</span>
+            <span class="street-caption"><b>{{site.city}} · {{site.name}} · {{layoutFor(site).description}}</b>Fictional camp · Heights may be estimated</span>
             <details class="attribution">
               <summary>© OpenStreetMap contributors · ODbL</summary>
               <span>Map data under the Open Database License 1.0</span>
@@ -191,6 +192,7 @@ export function reliefProjection(
               <button type="button" class="camp-pin" [class.cluster]="!pin.site"
                 [style.--bearing]="pin.angle+'deg'" [class.long]="frame.place"
                 [attr.aria-label]="pin.site?'Open '+pin.site.city+' demo camp':'Show '+camps.length+' demo camps'"
+                [attr.aria-description]="pin.site?pin.site.name+' · Fictional defence training camp':null"
                 [title]="pin.site?pin.site.city+' · '+pin.site.name+' · Fictional camp':'Zoom to demo camps'"
                 [style.left.px]="pin.x" [style.top.px]="pin.y"
                 (click)="pin.site?openCamp(pin.site):focusIndia()">
@@ -308,6 +310,7 @@ export function reliefProjection(
   `,
 })
 export class AreaReliefComponent {
+  protected readonly layoutFor=layoutFor;
   readonly items=input.required<PlacedObject[]>();
   readonly boundary=input.required<number[][]>();
   readonly photo=input<HTMLImageElement>();

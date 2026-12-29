@@ -13,13 +13,11 @@ function shots(sim:Simulation){
   for(let i=0;i<sim.events.length;i+=3){
     const points:Vector3[]=[];
     for(const event of sim.events.slice(i,i+3)){
-      if(sim.battle.domain==='Land'&&!town(sim.battle)){
-        // A muzzle or a missed shot can be several metres from the hull.
-        // Keep both actors in frame, including while they are moving.
-        for(const id of [event.source,event.target])for(const t of [event.at,event.end]){
-          const {x,y,z}=pose(sim,sim.units[id]!,t);
-          points.push(new Vector3(x,y+1,z));
-        }
+      // The projectile alone doesn't describe the movement of a ship or
+      // aircraft. Fit both participants through the exchange, even on a miss.
+      for(const id of [event.source,event.target])for(const t of [event.at,(event.at+event.end)/2,event.end]){
+        const {x,y,z}=pose(sim,sim.units[id]!,t);
+        points.push(new Vector3(x,y+1,z));
       }
       for(const f of [0,.25,.5,.75,1]){
         const {x,y,z}=trajectory(sim,event,f);

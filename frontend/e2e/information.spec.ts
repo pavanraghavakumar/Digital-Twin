@@ -33,6 +33,42 @@ async function register(p:Page,code:string,enterprise=false){
   await expect(item).toBeVisible();
   return (await item.getAttribute('data-source-id'))!;
 }
+test('filters open from the visible field, with no stray clicks from label, gap or neighbouring input',async({page})=>{
+  await enter(page,'viewer');
+  const filters=page.getByRole('region',{name:'Filter live records'});
+  await expect(filters.locator('select')).toHaveCount(4);
+  test.skip(!await page.evaluate(()=>CSS.supports('selector(select:open)')&&
+    getComputedStyle(document.querySelector('select[name=match]')!).appearance==='base-select'),
+    'Popup visibility requires a browser with a customisable native picker');
+  const opened=page.locator('select:open');
+  for(const viewport of [{width:1536,height:800},{width:390,height:844}]){
+    await page.setViewportSize(viewport);
+    await filters.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await expect.poll(()=>filters.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+    for(const name of ['match','status','age','conflict']){
+      const control=filters.locator('select[name="'+name+'"]');
+      const label=control.locator('..');
+      const old=await control.inputValue();
+      await label.click({position:{x:8,y:7}});
+      await expect(control).toBeFocused();
+      await expect(opened).toHaveCount(0);
+      const {width,height}=(await control.boundingBox())!;
+      await label.click({position:{x:width-8,y:8}});
+      await expect(opened).toHaveCount(0);
+      for(const x of [12,width*.6,width-14]){
+        await control.click({position:{x,y:height/2}});
+        await expect(opened).toHaveCount(1);
+        await page.keyboard.press('Escape');
+        await expect(opened).toHaveCount(0);
+      }
+      await control.press('Space');
+      await expect(opened).toHaveCount(1);
+      await filters.locator('input[name=key]').click();
+      await expect(opened).toHaveCount(0);
+      await expect(control).toHaveValue(old);
+    }
+  }
+});
 test('operational reports reconcile across sessions, replay at receipt, respect source grants and retain evidence',async({browser},testInfo)=>{
   test.setTimeout(150000);
   // Repetitions share a journal. Keep the first run's disabled source and

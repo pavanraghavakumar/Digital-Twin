@@ -12,7 +12,7 @@ import { defaultScene } from '../run-playback/scene';
 import { DtSimulationService } from '../runs/service';
 import { matchingPlans, newestFirst, selectedRun } from '../runs/selection';
 import { XtPipe } from '../api';
-import { battles, type Battle, type Domain } from './battles';
+import { battles, extendedBattle, type Battle, type Domain } from './battles';
 import { practiceBattle, practiceIssue } from './custom';
 import { BattlePlayerComponent } from './player';
 
@@ -148,6 +148,15 @@ import { BattlePlayerComponent } from './player';
       } @else if(authored()){
         <p role="alert">The exercise battle could not be verified. Review the saved exercise brief.</p>
       }
+      @if(practising()){
+        <div class="length">
+          <div class="switch" role="group" aria-label="Library battle length">
+            <button type="button" [attr.aria-pressed]="!extended()" (click)="extended.set(false)">Standard</button>
+            <button type="button" [attr.aria-pressed]="extended()" (click)="extended.set(true)">Extended</button>
+          </div>
+          <span aria-live="polite">{{extended()?'Double duration at normal speed. More exchanges, half damage per hit. Scores are separate.':'Four phases per battle. Choose Extended for longer play with more exchanges.'}}</span>
+        </div>
+      }
       <div class="cards">
         @for (b of visible(); track b.id) {
           <button #card type="button" class="scene" [disabled]="(!practising() && !selected()) || player.opening()"
@@ -236,7 +245,11 @@ export class BattleHubComponent {
     this.sceneSource();
     return untracked(()=>this.generated()?.domain??defaultScene(this.selected()?.scene_id??null).domain);
   });
-  readonly visible=computed(()=>battles.filter(b=>b.domain===this.domain()));
+  readonly extended=signal(false);
+  readonly visible=computed(()=>{
+    const originals=battles.filter(b=>b.domain===this.domain());
+    return this.practising()&&this.extended()?originals.map(extendedBattle):originals;
+  });
   readonly sessions=signal<{battle:Battle;run:number;sound:{enabled:boolean;volume:number}}[]>([]);
   private readonly runs=new Map<string,number>();
   private readonly theater=viewChild.required<ElementRef<HTMLDialogElement>>('theater');
@@ -322,7 +335,7 @@ export class BattleHubComponent {
   }
   advance(current:Battle){
     const list=this.visible();
-    this.open(list[(list.indexOf(current)+1)%list.length]!);
+    this.open(list[(list.findIndex(b=>b.id===current.id)+1)%list.length]!);
   }
   close(){
     const dialog=this.theater().nativeElement;

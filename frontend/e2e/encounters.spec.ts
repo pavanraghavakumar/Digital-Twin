@@ -18,6 +18,36 @@ async function enter(page:Page){
   await expect(page.locator('.library .scene')).toHaveCount(8);
 }
 
+test('Extended samples a longer game, follows a patrol and leaves Standard intact',async({page})=>{
+  test.setTimeout(100_000);
+  await enter(page);
+  const choose=(name:string)=>page.getByRole('group',{name:'Library battle length'}).getByRole('button',{name,exact:true});
+  const card=page.getByRole('button',{name:'Open Orchard line',exact:true});
+  await expect(card.locator('.duration')).toHaveText('78s');
+  await choose('Extended').click();
+  await expect(card.locator('.duration')).toHaveText('156s');
+  await card.click();
+  const player=page.locator('app-battle-player');
+  const click=(name:string)=>player.getByRole('button',{name,exact:true}).click();
+  const slider=player.getByLabel('Simulation time');
+  await expect(slider).toHaveAttribute('max','156');
+  await expect(player.getByLabel('Playback speed')).toHaveValue('1');
+  await expect(player.getByRole('button',{name:'Next exchange',exact:true})).toBeEnabled({timeout:35000});
+  await click('Next exchange');
+  await player.getByLabel('Follow unit').selectOption('0');
+  await click('Follow');
+  await expect(player.getByLabel('Follow unit')).toContainText('Foot patrol');
+  await slider.press('End');
+  await expect(player.locator('.chart time')).toHaveText('02:36');
+  await click('Previous exchange');
+  expect(Number(await slider.inputValue())).toBeGreaterThan(78);
+  await click('Next battle');
+  await expect(player.getByLabel('Simulation time')).toHaveAttribute('max','164');
+  await click('Close battle');
+  await choose('Standard').click();
+  await expect(card.locator('.duration')).toHaveText('78s');
+});
+
 test('library, two synchronized views, order previews and in-tab replay',async({page})=>{
   test.setTimeout(165_000);
   const errors:string[]=[];
@@ -47,6 +77,29 @@ test('library, two synchronized views, order previews and in-tab replay',async({
     await player.locator('.chapters button').first().click();
     await time.press('Home');
     await expect(player.locator('.chart time')).toHaveText('00:00');
+    const previous=button('Previous exchange');
+    await expect(previous).toBeDisabled();
+    await button('Next exchange').click();
+    const first=await time.inputValue();
+    await button('Next exchange').click();
+    await expect(previous).toBeEnabled();
+    await previous.click();
+    await expect(time).toHaveValue(first);
+    await expect(button('Play')).toBeEnabled();
+    await button('Zoom in').click();
+    await expect(button('Reset view')).toBeEnabled();
+    await button('Zoom out').click();
+    await button('Reset view').click();
+    await expect(button('Reset view')).toBeDisabled();
+    await expect(time).toHaveValue(first);
+    await button('Enlarge').click();
+    const blueprint=player.getByRole('region',{name:'Battle blueprint'});
+    await blueprint.getByRole('button',{name:'Next exchange',exact:true}).click();
+    await blueprint.getByRole('button',{name:'Previous exchange',exact:true}).click();
+    await expect(player.getByLabel('Blueprint time')).toHaveValue(first);
+    await button('Shrink').click();
+    await expect(time).toHaveValue(first);
+    await time.press('Home');
     await expect(player.locator('.symbol').first()).toBeVisible();
     expect(await player.locator('.chart svg').evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThan(130);
     await expect(player.getByLabel('Playback speed')).toHaveValue('1');

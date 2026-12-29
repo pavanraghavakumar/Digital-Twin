@@ -11,6 +11,12 @@ export interface Battle {
   objective:string; chapters:string[]; blue:Kind[]; red:Kind[]; key:Kind; bonus:number;
   /** Only a game created from a saved exercise has a configuration-specific seed. */
   practiceSeed?:number;
+  /** Longer, separately sampled library variant. Never applied to an exercise or a saved run. */
+  extended?:true;
+}
+export function extendedBattle(b:Battle):Battle {
+  if(b.practiceSeed!==undefined)throw new RangeError('Exercise practice uses its saved duration.');
+  return b.extended?b:{...b,extended:true,seconds:b.seconds*2};
 }
 export const battles:Battle[]=[
   {id:'ridge',name:'Dust ridge',domain:'Land',light:'Day',seconds:72,key:'transport',bonus:4,
@@ -127,7 +133,7 @@ export function randomSource(seed:number) {
 }
 const battleIndices=new Map(battles.map((b,i)=>[b.id,i]));
 const battleIndex=(b:Battle)=>battleIndices.get(b.id)??-1;
-export const seedOf=(b:Battle,run:number)=>((battleIndex(b)+1)*39217+run*7193+(b.practiceSeed??0))>>>0;
+export const seedOf=(b:Battle,run:number)=>((battleIndex(b)+1)*39217+run*7193+(b.practiceSeed??0)+(b.extended?0x53ec104d:0))>>>0;
 export type Side='Blue'|'Red';
 export interface Unit {id:number; side:Side; name:string; kind:Kind; slot:number; hull:number; lost:number; lane:number}
 export interface Event {at:number; end:number; source:number; target:number; hit:number; lost:boolean; effect:'burst'|'trail'|'spray'}
@@ -152,7 +158,7 @@ export function simulate(battle:Battle,run:number,orders:readonly number[],strea
   // In scenes with aircraft, give every active participant a turn before
   // repeating one. One draw still selects the source, so the score, target
   // and timing streams stay exactly where they were for a given sample.
-  const turns=units.some(u=>airborne(u.kind))?new Uint8Array(units.length):null;
+  const turns=battle.extended||units.some(u=>airborne(u.kind))?new Uint8Array(units.length):null;
   const living=(side:Side)=>units.filter(unit=>unit.side===side&&hp[unit.id]!>0);
   for(let chapter=0;chapter<4;chapter++) {
     // Lanes and camera paths belong to the variation. Only a chapter's game events
@@ -176,6 +182,9 @@ export function simulate(battle:Battle,run:number,orders:readonly number[],strea
     let first=random()<.5;
     const base=battle.domain==='Air'?3:2;
     let blueLeft=base+(blue===0?2:0)+(first?1:0), redLeft=base+(red===0?2:0)+(first?0:1);
+    // Maintain the same pace in the longer cut. These are additional events
+    // in the trial, not an animation loop or a slower clock.
+    if(battle.extended){blueLeft*=2;redLeft*=2;}
     const count=blueLeft+redLeft;
     for(let n=0;n<count;n++){
       const fire=at+1.1+n*(length-3.5)/count+random()*.34;
@@ -197,7 +206,7 @@ export function simulate(battle:Battle,run:number,orders:readonly number[],strea
       const shield=(side==='Blue'?red:blue)===1;
       const power=(side==='Blue'?blue:red)===0;
       const amount=random()<.19?0:Math.round((26+random()*32)*(power?1.12:1)*(shield?(target.kind===battle.key?.48:.75):1));
-      const hit=Math.min(amount,hp[target.id]!);
+      const hit=Math.min(battle.extended?Math.round(amount/2):amount,hp[target.id]!);
       const end=fire+.56+random()*.52;
       hp[target.id]=hp[target.id]!-hit;
       const lost=hp[target.id]===0;

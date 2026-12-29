@@ -7,6 +7,7 @@ import type { LanternRuns, LanternStoryboard, LanternPair } from '../../../core/
 import { SessionStore } from '../../../core/session';
 import { exerciseUrl } from '../../../dt/api';
 import { PlayerClock, speeds } from '../../../dt/geography/playback';
+import { IconComponent } from '../../icon';
 import { formatScore, isReviewed, label, sameOpening, type Story } from '../story-scorecard/score';
 import { StoryScorecard } from '../story-scorecard/scorecard';
 import type { EntryScope } from './entry';
@@ -18,7 +19,7 @@ interface CastPair {A:Board;B:Board;runs:LanternRuns}
 
 @Component({
   selector:'app-fictional-player',
-  imports:[StoryStage,StoryMap,StoryScorecard],
+  imports:[StoryStage,StoryMap,StoryScorecard,IconComponent],
   templateUrl:'./player.html',
   styleUrl:'./player.css',
 })
@@ -65,7 +66,11 @@ export class FictionalPlayerComponent {
   });
   readonly damagedActors=computed(()=>this.frame()?.actors.filter(item=>item.damaged)??[]);
   readonly frame=computed(()=>{
-    const board=this.current();return board?frameAt(board,this.time(),this.reduced(),this.fixed()):null;
+    const board=this.current();
+    if(board)return frameAt(board,this.time(),this.reduced(),this.fixed());
+    // Both scripts share this verified opening. Only switchTo creates a playback clock.
+    const pair=this.stories();
+    return pair&&!this.comparison()?frameAt(pair.A,0,this.reduced(),true):null;
   });
   readonly endings=computed(()=>{
     const pair=this.stories();

@@ -6,6 +6,8 @@ import { buildRecordModel, recordModel } from './record-model';
 import { EarthRelief, readPlaces } from './earth-data';
 import { camps, nearbyCamp, openingOrbit, readDistrict, streetLevels } from './camps';
 import { cityMesh } from './district';
+import { layoutFor } from './camp-layouts';
+import { placeFeature } from './camp-models';
 import { centreScale, coordinates, globeDirection, india, turnGlobe } from './india-globe';
 import { reliefProjection, type PlacedObject } from './relief';
 
@@ -181,6 +183,43 @@ describe('geographic reference',()=>{
 });
 
 describe('offline districts',()=>{
+  it('varies drives, buildings and vehicles beyond the central model in all seven camps',()=>{
+    const sites=camps.map(layoutFor);
+    expect(new Set(sites.map(l=>JSON.stringify(l.lanes))).size).toBe(7);
+    for(const types of [
+      ['clinic','depot','terminal','hall','bungalow','tower','hangar','garage','lodge','chalet','tents'],
+      ['bus','tanker','truck','rescue','boat','shuttle','van','ambulance','pickup','car'],
+    ]){
+      const arrangements=sites.map(layout=>layout.plots.filter(([type,x,z])=>
+        types.includes(type)&&Math.hypot(x,z)>10));
+      expect(arrangements.every(a=>a.length>=2)).toBe(true);
+      expect(new Set(arrangements.map(a=>JSON.stringify(a))).size).toBe(7);
+    }
+  });
+  for(const camp of camps)it('separates solid buildings and vehicles in '+camp.city,()=>{
+    const palette=new Materials();
+    try{
+      const bodies=layoutFor(camp).plots.filter(([type])=>!['shade','pines','palm','lamp'].includes(type))
+        .map(plot=>{
+          const kit=new Kit(palette);
+          placeFeature(kit,plot);
+          const group=kit.finish();
+          const box=new Box3().setFromObject(group);
+          discard(group);
+          expect(box.isEmpty(),plot[0]).toBe(false);
+          return {name:plot.join(' '),box};
+        });
+      const collisions:string[]=[];
+      bodies.forEach(({name,box},index)=>{
+        for(const other of bodies.slice(0,index)){
+          const common=box.clone().intersect(other.box);
+          if(!common.isEmpty()&&Math.min(common.max.x-common.min.x,common.max.z-common.min.z)>.1)
+            collisions.push(name+' / '+other.name);
+        }
+      });
+      expect(collisions).toEqual([]);
+    }finally{palette.dispose();}
+  });
   const site=camps[0]!;
   const block={
     origin:[site.latitude,site.longitude],

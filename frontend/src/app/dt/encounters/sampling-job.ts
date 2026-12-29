@@ -15,7 +15,7 @@ export function replaySample(battle:Battle,request:SampleRequest,result:SampleRe
   const {counts,streams,chosen,seed,trials}=result;
   const expected=trialStreams(seed,chosen,request.locked);
   const validCounts=[counts.Blue,counts.Red,counts.Draw].every(n=>Number.isInteger(n)&&n>=0);
-  if(request.battleId!==battle.id || seed!==seedOf(battle,request.run) ||
+  if(request.battleId!==battle.id || request.extended!==battle.extended || seed!==seedOf(battle,request.run) ||
     JSON.stringify(scenario(battle))!==JSON.stringify(request.practice===undefined?undefined:copyPractice(request.practice)) ||
     trials!==request.trials || !Number.isInteger(chosen) || chosen<1 || chosen>trials ||
     !validCounts || counts.Blue+counts.Red+counts.Draw!==trials || !counts[result.outcome] ||

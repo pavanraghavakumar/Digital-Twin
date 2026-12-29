@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { battles, pose, seedOf, simulate, snapshot } from './battles';
+import { battles, extendedBattle, pose, seedOf, simulate, snapshot } from './battles';
+import { replaySample } from './sampling-job';
 import { comparePlans, picture } from './picture';
 import { createSampler, trialStreams, type SampleRequest } from './sampling';
 
@@ -13,6 +14,21 @@ function sample(input:SampleRequest,limit=10000){
 }
 
 describe('fictional practice Monte Carlo',()=>{
+  it.each(battles)('$id has a separate, reproducible full-speed extended cut',b=>{
+    const long=extendedBattle(b),input=request({battleId:b.id,trials:37,extended:true});
+    const result=sample(input,7),scene=replaySample(long,input,result);
+    const standard=simulate(b,input.run,input.orders);
+    expect(long.seconds).toBe(b.seconds*2);
+    expect(seedOf(long,1)).not.toBe(seedOf(b,1));
+    expect(sample(input,37)).toEqual(result);
+    expect(()=>replaySample(b,input,result)).toThrow();
+    expect(scene.phases.map(p=>p.at)).toEqual([0,b.seconds/2,b.seconds,b.seconds*1.5]);
+    expect(scene.events.length).toBeGreaterThan(standard.events.length);
+    expect(scene.events.at(-1)!.end).toBeGreaterThan(b.seconds);
+    expect(scene.events.at(-1)!.end).toBeLessThan(long.seconds);
+    const changed=simulate(long,scene.run,[0,1,2,0],result.streams);
+    expect(changed.events.filter(e=>e.at<long.seconds*.75)).toEqual(scene.events.filter(e=>e.at<long.seconds*.75));
+  });
   it('reconciles every scenario against separately replayed trials, including ties and the objective bonus',()=>{
     for(const b of battles){
       const input=request({battleId:b.id,trials:37});

@@ -33,7 +33,9 @@ export class ExerciseDashboardComponent {
   readonly filter = signal<ActivityFilter>('all');
   readonly domain = signal('');
   readonly inspecting = signal('');
-  readonly inspected = computed(() => this.summary().groups.find(g=>g.id===(this.inspecting() || this.domain())));
+  // Filtering reflows the list and can put the pointer over another legend
+  // item without a move. Keep the selection, label and ring in sync.
+  readonly inspected = computed(() => this.summary().groups.find(g=>g.id===(this.domain() || this.inspecting())));
   readonly query = signal('');
   readonly order = signal<ActivityOrder>('priority');
   readonly filtered = computed(() => this.filter()!=='all' || !!this.domain() || !!this.query().trim());
