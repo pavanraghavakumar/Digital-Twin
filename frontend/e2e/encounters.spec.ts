@@ -40,6 +40,85 @@ test('Watch patrol follows a real exchange and respects reduced motion',async({p
   await button('Close battle').click();
 });
 
+test('White valley shows both firing gestures in the paused patrol exchange',async({page})=>{
+  test.setTimeout(90_000);
+  await enter(page);
+  await page.getByRole('button',{name:'Open White valley',exact:true}).click();
+  const player=page.locator('app-battle-player');
+  const button=(name:string)=>player.getByRole('button',{name,exact:true});
+  await expect(button('Next exchange')).toBeEnabled({timeout:35_000});
+  const panel=player.locator('.sampling');
+  if(!await panel.evaluate((element:HTMLDetailsElement)=>element.open))await panel.locator('summary').click();
+  await button('Use single run').click();
+  const time=player.getByLabel('Simulation time');
+  await time.press('Home');
+  await player.getByLabel('Follow unit').selectOption('7');
+  await button('Follow').click();
+  await expect(player.getByLabel('Follow unit').locator('option:checked')).toContainText('R3');
+  const canvas=player.locator('.view canvas');
+  await button('Next exchange').click();
+  await player.getByLabel('Follow unit').selectOption('7');
+  await button('Follow').click();
+  await expect(button('Play')).toBeVisible();
+  await expect(time).toHaveValue('1.8');
+  await expect(player.locator('.scene-caption')).toContainText('R3 · Foot patrol · Firing');
+  await expect(player.locator('.scene-caption .exchange b').first()).toHaveText('R3');
+  await captureScreen(page,'white-valley-support',canvas);
+  await button('Cinema').click();
+  await expect(button('Exit cinema')).toBeVisible();
+  await expect(time).toHaveValue('1.8');
+  await captureScreen(page,'white-valley-cinema',player.locator('.view'));
+  await button('Zoom in').click();
+  await expect(button('Reset view')).toBeEnabled();
+  await button('Reset view').click();
+  await expect(button('Reset view')).toBeDisabled();
+  await button('Exit cinema').click();
+  await expect(button('Follow')).toHaveAttribute('aria-pressed','true');
+  await expect(time).toHaveValue('1.8');
+  for(let i=0;i<5;i++)await time.press('ArrowLeft');
+  await expect(time).toHaveValue('1.3');
+  await expect(player.locator('.scene-caption')).toContainText('R3 · Foot patrol · Firing');
+  await expect(player.locator('.scene-caption .exchange b').first()).toHaveText('R3');
+  await captureScreen(page,'white-valley-lead',canvas);
+  await time.press('Home');
+  await expect(player.locator('.scene-caption')).not.toContainText('Firing');
+  await button('Close battle').click();
+});
+
+test('Watch patrol keeps both firing frames on the shared clock at 4×',async({page})=>{
+  test.setTimeout(90_000);
+  await page.clock.install();
+  await enter(page);
+  await page.getByRole('button',{name:'Open White valley',exact:true}).click();
+  const player=page.locator('app-battle-player');
+  const button=(name:string)=>player.getByRole('button',{name,exact:true});
+  await expect(button('Next exchange')).toBeEnabled({timeout:35_000});
+  const panel=player.locator('.sampling');
+  if(!await panel.evaluate((element:HTMLDetailsElement)=>element.open))await panel.locator('summary').click();
+  await button('Use single run').click();
+  const speed=player.getByLabel('Playback speed');
+  await speed.selectOption('4');
+  await page.clock.pauseAt(new Date(Date.now()+1000));
+  await button('Watch patrol').click();
+  const time=player.getByLabel('Simulation time');
+  const caption=player.locator('.scene-caption');
+  // Deliver one animation frame per 245 ms. Uninterrupted jumps of
+  // 0.98 s would miss both flashes in this single-run exchange.
+  for(let i=0;i<5;i++){
+    await page.clock.fastForward(245);
+    await page.clock.runFor(3);
+    if(i===2||i===3){
+      await expect(time).toHaveValue(i===2?'1.3':'1.7');
+      await expect(caption).toContainText('R3 · Foot patrol · Firing');
+      await captureScreen(page,'volley-'+i,player.locator('.view'));
+    }
+  }
+  await expect(caption).not.toContainText('Firing');
+  await expect(speed).toHaveValue('4');
+  await page.clock.resume();
+  await button('Close battle').click();
+});
+
 test('Extended samples a longer game, follows a patrol and leaves Standard intact',async({page})=>{
   test.setTimeout(100_000);
   await enter(page);
@@ -125,7 +204,7 @@ test('library, two synchronized views, order previews and in-tab replay',async({
     await expect(player.locator('.symbol').first()).toBeVisible();
     expect(await player.locator('.chart svg').evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThan(130);
     await expect(player.getByLabel('Playback speed')).toHaveValue('1');
-    await expect(player.locator('.actions button')).toHaveCount(3);
+    await expect(player.locator('.actions button')).toHaveCount(4);
     await player.locator('.actions button').filter({has:page.getByText('Guard',{exact:true})}).click();
     await expect(player.locator('.actions button[aria-pressed=true]')).toContainText('Guard');
     await player.locator('.chapters button').nth(1).click();

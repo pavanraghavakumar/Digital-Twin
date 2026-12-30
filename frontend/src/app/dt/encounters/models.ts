@@ -224,7 +224,7 @@ export function wingTip(kind:Unit['kind']){
   return {x:-1.01,z:3.66};
 }
 
-export function craft(unit:Unit,teamSize:3|4|5=3) {
+export function craft(unit:Unit,teamSize:3|4|5|7|8=3) {
   const p=new Parts(), blue=unit.side==='Blue',kind=unit.kind;
   let mountStart:number|undefined;
   const trim=blue?'#318bca':'#d0503a', dark='#242a2a',pale='#dbe2dc';
@@ -233,12 +233,15 @@ export function craft(unit:Unit,teamSize:3|4|5=3) {
   let rotor:T.Group|undefined;
   const walkers:{root:T.Group;chest:T.Group;legs:T.Group[];knees:T.Group[];boots:T.Group[];arms:T.Group[]}[]=[];
   if(kind==='patrol'){
-    const cloth=blue?'#586244':'#837357',gear=blue?'#353e30':'#544a3c';
     const practice=teamSize>3;
+    const uniforms=blue?['#586244','#606746','#4a553f']:['#837357','#78684e','#917c57'];
+    const packs=blue?['#353e30','#424936','#313931']:['#544a3c','#5c523d','#4a4436'];
     for(let index=0;index<teamSize;index++) {
+      const kit=teamSize>5?(unit.id+index*5)%3:0;
+      const cloth=uniforms[kit]!,gear=packs[kit]!;
       const root=new T.Group(),chest=new T.Group(),suit=new Parts(),legs:T.Group[]=[],knees:T.Group[]=[],boots:T.Group[]=[],arms:T.Group[]=[];
       if(practice){
-        // Two shallow, offset ranks, all within the width of the front row.
+        // Staggered ranks within the width of the front row.
         const {x,z,scale}=placeInPatrol(unit.id,index);
         root.position.set(x,0,z);
         root.scale.setScalar(scale);
@@ -260,7 +263,12 @@ export function craft(unit:Unit,teamSize:3|4|5=3) {
         suit.box(gear,-.031,1.409,sign*.16,.265,.078,.058);
         suit.tube('#33352a',.019,1.645,sign*.134,.057,.054,'z');
       }
-      suit.tube('#393f2e',-.227,1.577,.145,.008,.294);
+      if(kit===1){
+        suit.tube(cloth,-.238,1.445,0,.076,.48,'z');
+        for(const side of [-1,1])suit.tube('#303226',-.238,1.445,side*.15,.08,.042,'z');
+      }else if(kit===2){
+        for(const side of [-1,1])suit.box(gear,-.214,1.14,side*.236,.17,.23,.095);
+      }else suit.tube('#393f2e',-.227,1.577,.145,.008,.294);
       suit.tube('#c19876',.028,1.51,0,.092,.18);
       suit.put(new T.SphereGeometry(.149,8,6).scale(.94,1.12,.88),'#9b7659',.057,1.66,0);
       suit.put(new T.SphereGeometry(.182,10,5,0,Math.PI*2,0,1.71).scale(1,.82,.96),gear,.036,1.69,0);
@@ -331,7 +339,7 @@ export function craft(unit:Unit,teamSize:3|4|5=3) {
       group.add(root);walkers.push({root,chest,legs,knees,boots,arms});
     }
     // Keep the neutral root mesh inside the outfit, even at a deep crouch.
-    p.box(gear,0,.005,0,.005,.005,.005);
+    p.box(packs[0]!,0,.005,0,.005,.005,.005);
   }else if(naval(kind)){
     const carrier=kind==='carrier', boat=kind==='cutter';
     p.hull(deck,carrier?

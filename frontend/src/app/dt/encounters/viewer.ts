@@ -2,10 +2,9 @@ import * as T from 'three';
 import {canvasViewport} from '../../shared/webgl-viewport';
 import { renderContext } from '../render-context';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { airborne, mountPose, naval, patrolExchange, pose, sea, seedOf, terrain, town, trajectory, water, type Simulation } from './battles';
+import { airborne, mountPose, naval, pose, sea, seedOf, terrain, town, trajectory, water, type Simulation } from './battles';
 import { craft, wingTip } from './models';
-import { animateWalker, coverLayout, coverMesh, patrolPose, patrolSize } from './patrol';
-import { supportBeat } from './patrol-rig';
+import { animateWalker, coverLayout, coverMesh, patrolCinema, patrolPose, patrolSize, type PatrolBurst } from './patrol';
 import { directorFrame } from './action-view';
 import { eyeHeight } from './scenery';
 import { riverHalfWidth, streetCentres, streetEnd, streetHalfWidth } from './street-layout';
@@ -19,6 +18,7 @@ export interface Tag {
   bounds?:{left:number;right:number;top:number;bottom:number};
 }
 const vec=(p:{x:number;y:number;z:number})=>new T.Vector3(p.x,p.y,p.z);
+const patrolScale=(pixelSize:number)=>T.MathUtils.clamp(pixelSize*18,1,6);
 
 // Project all model envelopes before placing a badge. In Overhead, adding
 // height in world space used to position the label on top of the model.
@@ -105,7 +105,7 @@ export class Viewer {
       if(!context)throw new Error('No supported drawing surface');
       this.context=context;
     }
-    this.objects=sim.units.map(u=>craft(u,patrolSize(sim,u)));
+    this.objects=sim.units.map(u=>craft(u,patrolSize(sim,u,!!this.renderer)));
     const pieces=coverLayout(sim);
     if(pieces.length){
       const height=town(sim.battle)?()=>.40:this.landscape?.groundHeight??((x:number,z:number)=>terrain(sim.battle,x,z));
@@ -188,7 +188,7 @@ export class Viewer {
     this.controls.update();this.invalidate();
   }
   private framing=false;
-  private compose(sim:Simulation,t:number,reduced:boolean,practice:boolean) {
+  private compose(sim:Simulation,t:number,reduced:boolean,practice:boolean,cinema:boolean) {
     const air=sim.battle.domain==='Air',seaFight=sim.battle.domain==='Sea';
     const high=air?(sim.battle.id==='escort'?41:sim.battle.id==='coast'?22:27):seaFight?6:3;
     const chapter=Math.floor(t/8);
@@ -201,9 +201,22 @@ export class Viewer {
     const ratio=Math.min(1.85,Math.max(1,1.46/this.lens.aspect));
     const object=this.objects[id]!.group;
     const original=object.position.clone();
+    const close=cinema&&practice&&!reduced&&this.mode==='Follow'&&subject.kind==='patrol'?
+      patrolCinema(sim,subject,t,this.lens.aspect):undefined;
+    const zoom=close?.zoom??1;
+    if(this.lens.zoom!==zoom){
+      this.lens.zoom=zoom;
+      this.lens.updateProjectionMatrix();
+    }
+    this.controls.minDistance=close?3.5:7;
     const afloat=naval(subject.kind),flying=airborne(subject.kind);
     const aim=subject.kind==='carrier'?2.75:afloat?1.65:flying?.15:subject.kind==='patrol'?.96:1.24;
     original.y=Math.max(original.y,0)+aim;
+    if(close){
+      // Retain the same local pivot when the user takes control.
+      original.add(this.relative.set(-.48,.11,.23*Math.sign(close.z))
+        .applyAxisAngle(new T.Vector3(0,1,0),object.rotation.y));
+    }
     const scene=practice&&this.mode==='Director'&&!this.manual&&!reduced?
       directorFrame(sim,t,this.lens.aspect,this.lens.fov):undefined;
     if(scene){
@@ -213,6 +226,10 @@ export class Viewer {
       if(this.mode==='Follow'){
         this.lens.position.add(original.clone().sub(target));target.copy(original);
       }
+    }else if(close){
+      target.copy(original);
+      this.relative.set(close.x,close.y,close.z).applyAxisAngle(new T.Vector3(0,1,0),object.rotation.y);
+      this.lens.position.copy(original).add(this.relative);
     }else if(this.mode==='Follow' || (this.mode==='Director'&&!reduced&&chapter%3!==1)){
       const side=subject.side==='Blue'?1:-1;
       const dist=subject.kind==='carrier'?39:subject.kind==='frigate'?23:subject.kind==='bomber'?24:
@@ -306,17 +323,54 @@ export class Viewer {
     beam.scale.set(width,width,Math.max(.01,a.distanceTo(b)));beam.lookAt(b);
     const m=beam.material as T.MeshBasicMaterial;m.color.set(c);m.opacity=opacity;
   }
-  private patrolFlash(tip:T.Vector3,end:T.Vector3,age:number){
-    if(age<0||age>.48)return;
-    const direction=end.clone().sub(tip).normalize();
-    if(age<.115){
-      const light=1-age/.115;
-      this.beam(tip,tip.clone().addScaledVector(direction,.27*light),.073,'#ffdc82',light);
-      this.puff(tip.clone().addScaledVector(direction,.085),.65,'#ffe090',light);
+  private pixelSize(p:T.Vector3){
+    const depth=-p.clone().applyMatrix4(this.lens.matrixWorldInverse).z;
+    return 2*depth/(this.canvas.height*this.lens.projectionMatrix.elements[5]!);
+  }
+  private patrolFlash({tip,direction,age,smoke,light}:PatrolBurst){
+    // Keep a small bright core visible in a wide Director shot without
+    // enlarging it over the hands and shoulders in Follow.
+    const pixel=this.pixelSize(tip);
+    if(pixel<=0)return;
+    const scale=patrolScale(pixel);
+    // The prop can point away from Follow. Keep the hot core beyond
+    // the helmet in projection without drawing it through the model.
+    const along=Math.abs(tip.clone().sub(this.lens.position).normalize().dot(direction));
+    const length=(.31+.21*light)*(1+T.MathUtils.smoothstep(along,.78,.98)*.8);
+    const end=tip.clone().addScaledVector(direction,scale*length);
+    const centre=tip.clone().lerp(end,.72);
+    const haze=.21+age*1.04,fade=.43*(1-age/.6);
+    const ctx=this.context;
+    if(ctx){
+      const glow=(at:T.Vector3,size:number,opacity:number,core:string,edge:string)=>{
+        const p=at.clone().project(this.lens);
+        if(Math.abs(p.z)>1)return;
+        const x=(1+p.x)*this.width/2,y=(1-p.y)*this.height/2,r=size/(2*pixel);
+        const g=ctx.createRadialGradient(x,y,0,x,y,r);
+        g.addColorStop(0,core);g.addColorStop(.44,edge);g.addColorStop(1,edge+'00');
+        ctx.globalAlpha=opacity;ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);
+      };
+      ctx.save();
+      glow(smoke,haze,fade,'#dadbd6','#9b9996');
+      if(light>0){
+        glow(centre,.84*scale,light,'#fffcd0','#ff8625');
+        const a=tip.clone().project(this.lens),b=end.project(this.lens);
+        if(Math.abs(a.z)<=1&&Math.abs(b.z)<=1){
+          ctx.beginPath();ctx.moveTo((1+a.x)*this.width/2,(1-a.y)*this.height/2);
+          ctx.lineTo((1+b.x)*this.width/2,(1-b.y)*this.height/2);
+          ctx.strokeStyle='#fff5b5';ctx.lineWidth=.038*scale/pixel;ctx.stroke();
+        }
+      }
+      ctx.restore();
+      return;
     }
-    const drift=tip.clone().addScaledVector(direction,.08+age*.86);
-    drift.y+=age*.52;
-    this.puff(drift,.18+age*.94,'#d9d7cd',.38*(1-age/.48));
+    this.puff(smoke,haze,'#bdbeb9',fade);
+    if(light<=0)return;
+    this.beam(tip,end,.036*scale,'#ffce66',.8*light);
+    this.puff(centre,.84*scale,'#ff801d',.92*light);
+    this.puff(centre,.36*scale,'#fffcc6',light);
+    this.puff(end,.14*scale,'#ffe197',.86*light);
+    this.light.position.copy(centre);this.light.intensity=2.8*light;
   }
   private smoke(base:T.Vector3,t:number,water:boolean,scale=1) {
     for(let i=0;i<12;i++){
@@ -325,7 +379,7 @@ export class Viewer {
       this.puff(at,(2+p*7)*scale,water?'#e1f7ff':p<.17?'#ff912c':'#393d42',(1-p)*.91);
     }
   }
-  render(sim:Simulation,t:number,reduced:boolean,motion?:readonly {time:number;moving:boolean}[],includeLabels=true):Tag[]{
+  render(sim:Simulation,t:number,reduced:boolean,motion?:readonly {time:number;moving:boolean}[],includeLabels=true,cinema=false):Tag[]{
     if(this.sizeChanged){this.resize();this.sizeChanged=false;}
     const b=sim.battle;
     if(this.landscape)this.landscape.clock.value=reduced?0:t;
@@ -339,6 +393,7 @@ export class Viewer {
       this.tracks.seek(t);
     }else if(this.tracks)this.tracks.mesh.visible=false;
     this.count=this.streaks=0;this.light.intensity=0;
+    const bursts:PatrolBurst[]=[];
     for(const u of sim.units) {
       // Practice uses the game clock. A projection uses a separate saved
       // interval for each actor, including waits, overlaps and incomplete work.
@@ -378,7 +433,8 @@ export class Viewer {
       model.group.visible=!(down && (u.kind==='patrol'||(airborne(u.kind)&&t-u.lost>.72)||(naval(u.kind)&&t-u.lost>13)));
       model.walkers.forEach((walker,i)=>{
         if(walker.knees.length){
-          animateWalker(walker,patrolPose(sim,u,local,pace,i,reduced));
+          const burst=animateWalker(walker,patrolPose(sim,u,local,pace,i,reduced,model.walkers.length>5));
+          if(burst&&!down&&!motion)bursts.push(burst);
           return;
         }
         const {root,legs,arms}=walker;
@@ -433,13 +489,14 @@ export class Viewer {
         }else this.puff(centre.clone().add(new T.Vector3(0,2.5,0)),1.8,u.side==='Blue'?'#61dbff':'#ff6351',.92);
       }
     }
-    this.compose(sim,t,reduced,!motion);
+    this.compose(sim,t,reduced,!motion,cinema);
     if(this.weather){
       this.weather.object.visible=!motion&&!reduced;
       if(this.weather.object.visible)this.weather.update(t,this.lens.position,this.controls.target);
     }
-    if(this.context) this.softwareFrame(sim,t,reduced,!motion);
-    else {
+    if(this.context)this.softwareFrame(sim,t,reduced,!motion);
+    for(const burst of bursts)this.patrolFlash(burst);
+    if(!this.context){
       if(!motion)for(const e of sim.events) {
         if(t<e.at||t>e.end+3)continue;
         const flight=(p:number)=>vec(trajectory(sim,e,p));
@@ -454,22 +511,16 @@ export class Viewer {
         }
         if(f<1) {
           const head=flight(f);
-          // Tank-sized tracers can hide the entire pose in a patrol close-up.
-          this.beam(flight(Math.max(0,f-(patrol?.095:.17))),head,patrol?.065:.30,'#ff9b40',.97);
-          this.beam(flight(Math.max(0,f-(patrol?.05:.09))),head,patrol?.033:.19,'#fff5bd',1);
-          this.puff(head,patrol?.56:3.4,'#ffba4c',1);
+          // The two local gestures still share one flight and one impact.
+          const scale=patrol?patrolScale(this.pixelSize(head)):1;
+          this.beam(flight(Math.max(0,f-(patrol?.095:.17))),head,patrol?.065*scale:.30,'#ff9b40',.97);
+          this.beam(flight(Math.max(0,f-(patrol?.05:.09))),head,patrol?.033*scale:.19,'#fff5bd',1);
+          this.puff(head,patrol?.56*scale:3.4,'#ffba4c',1);
           if(e.effect==='trail')for(let i=0;i<9;i++){
             const k=f-i*.064;if(k<.064)break;
             this.beam(flight(k-.064),flight(k),.16+.046*i,'#e5e2d8',.62-.06*i);
           }
-          if(patrol){
-            // One shared path and impact. Local light and recoil follow
-            // the two figures' individual clocks, even after a seek.
-            const frames=patrolExchange(sim,e)!;
-            const support=supportBeat(frames[0]!.turn);
-            this.patrolFlash(a,end,t-e.at);
-            this.patrolFlash(vec(frames[support.index]!.tip),end,t-e.at-support.delay);
-          }else if(f<.24)this.puff(a,5.2,'#fff2aa',1-f*4);
+          if(!patrol&&f<.24)this.puff(a,5.2,'#fff2aa',1-f*4);
           if(!patrol&&!airborne(kind)){
             const plume=a.clone();plume.y+=f*1.6;plume.x+=f;
             this.puff(plume,2.2+f*4,'#dad2c1',.6*(1-f));
@@ -535,6 +586,7 @@ export class Viewer {
     const faces:Face[]=[];
     const polygon=(pts:T.Vector3[],colour:string)=>{
       if(pts.some(p=>Math.abs(p.z)>1))return;
+      if(pts.every(p=>p.x< -1)||pts.every(p=>p.x>w+1)||pts.every(p=>p.y< -1)||pts.every(p=>p.y>h+1))return;
       faces.push({pts,colour,z:pts.reduce((sum,p)=>sum+p.z,0)/pts.length});
     };
     const paint=()=>{
@@ -576,13 +628,17 @@ export class Viewer {
     }
     const groups:T.Object3D[]=this.objects.map(actor=>actor.group);
     if(this.cover)groups.push(this.cover);
+    // Skip off-screen meshes before allocating and sorting their faces
+    // in software. Use the current pose, including the moving limbs.
+    const frustum=new T.Frustum().setFromProjectionMatrix(
+      new T.Matrix4().multiplyMatrices(this.lens.projectionMatrix,this.lens.matrixWorldInverse));
     for(const group of groups){
       if(!group.visible)continue;
       group.updateMatrixWorld();
       const meshes:T.Object3D[]=[];
       group.traverse(child=>{if(child instanceof T.Mesh)meshes.push(child);});
       for(const mesh of meshes){
-        if(!(mesh instanceof T.Mesh))continue;
+        if(!(mesh instanceof T.Mesh)||!frustum.intersectsObject(mesh))continue;
         const pos=mesh.geometry.getAttribute('position'),colour=mesh.geometry.getAttribute('color');
         const at=(i:number)=>project(new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld));
         for(let i=0;i<pos.count;i+=3){

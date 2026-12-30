@@ -3,7 +3,17 @@
 import math
 import re
 
-MODELS = {"AI-01.independent", "advice.independent"}
+# Release-candidate pins. The acceptance tests check these against the installed
+# packages without making the shared verifier depend on product code.
+MODEL_PINS = {
+    "AI-01.independent": ("1.1.0", "582e43b4baca73988d03813d3731950b8f45a6b350bee1e4efa31b2562f5ef19"),
+    "advice.independent": (
+        "schedule-logit-3",
+        "656cf211d3455dda222cbe90feb80075bcd935e9ceac0abb55ca9b298b260649",
+    ),
+}
+SCHEDULE_TRAINING_RATE = 120 / 576
+MODELS = set(MODEL_PINS)
 INDEPENDENT = MODELS | {"security.independent", "recovery.independent", "capacity.independent"}
 EXPANDED = {
     "business-fusion",
@@ -53,6 +63,123 @@ PHASES = {
 }
 
 
+def _model_review(criterion, observed, require):
+    """Reconcile a redacted aggregate. Never ingest labels or grant approval."""
+
+    def rate(value):
+        require(type(value) in (int, float) and 0 <= value <= 1)
+        return value
+
+    def matches(value, expected):
+        return math.isclose(value, expected, rel_tol=0, abs_tol=1e-12)
+
+    queue = criterion == "AI-01.independent"
+    require(
+        observed.keys()
+        == {
+            "result",
+            "evidence",
+            "implemented_by",
+            "approved",
+            "authorised_holdout",
+            "validation",
+            "model",
+            "model_version",
+            "model_sha256",
+            "evaluation_sha256",
+            "held_out",
+            "metric",
+            "comparator",
+            "thresholds",
+            "overall",
+            "all_reported_slices_supported",
+            "missing_domains",
+        }
+    )
+    require(
+        observed["result"] == "passed"
+        and isinstance(observed["evidence"], str)
+        and observed["evidence"].strip()
+    )
+    require(observed["authorised_holdout"] is True and observed["validation"] == "validated")
+    require((observed["model_version"], observed["model_sha256"]) == MODEL_PINS[criterion])
+    digest = observed["evaluation_sha256"]
+    require(
+        isinstance(digest, str)
+        and re.fullmatch("[0-9a-f]{64}", digest)
+        and len(set(digest)) > 1
+        and digest != observed["model_sha256"]
+    )
+    require(observed["model"] == ("queue" if queue else "schedule"))
+    require(observed["metric"] == ("macro_f1" if queue else "brier"))
+    require(
+        observed["comparator"] == ("better_of_majority_and_single" if queue else "constant_training_rate")
+    )
+    require(observed["all_reported_slices_supported"] is True and observed["missing_domains"] == [])
+    limits, stats = observed["thresholds"], observed["overall"]
+    require(
+        isinstance(limits, dict)
+        and limits.keys()
+        == {
+            "minimum_per_outcome",
+            "minimum_macro_f1",
+            "minimum_recall",
+            "minimum_improvement",
+            "positive_lower_improvement_bound_required",
+        }
+    )
+    extra = {"majority", "single", "min_recall"} if queue else {"constant"}
+    require(
+        isinstance(stats, dict)
+        and stats.keys()
+        == {
+            "n",
+            "counts",
+            "score",
+            "improvement",
+            "improvement_95",
+            "sufficient_support",
+            "statistical_thresholds_met",
+        }
+        | extra
+    )
+    require(stats["sufficient_support"] is True and stats["statistical_thresholds_met"] is True)
+    require(limits["positive_lower_improvement_bound_required"] is True)
+    minimum = limits["minimum_per_outcome"]
+    require(type(minimum) is int and minimum >= (30 if queue else 1))
+    # At least one analysis episode is required within the 5,000 episode protocol.
+    n = observed["held_out"]
+    require(type(n) is int and type(stats["n"]) is int and 0 < n == stats["n"] < 5000)
+    counts = stats["counts"]
+    outcomes = {"idle", "wait", "submit_one", "submit_pair"} if queue else {"met", "missed"}
+    require(isinstance(counts, dict) and counts.keys() == outcomes)
+    # A full scheduling review covers three disjoint domains, each with both outcomes.
+    required = minimum if queue else 3 * minimum
+    require(all(type(k) is int and k >= required for k in counts.values()) and sum(counts.values()) == n)
+
+    score = rate(stats["score"])
+    improvement = rate(stats["improvement"])
+    require(improvement > 0 and improvement >= rate(limits["minimum_improvement"]) >= (0.1 if queue else 0))
+    bounds = stats["improvement_95"]
+    require(isinstance(bounds, list) and len(bounds) == 2 and 0 < rate(bounds[0]) <= rate(bounds[1]))
+    if queue:
+        recall = rate(stats["min_recall"])
+        require(score >= rate(limits["minimum_macro_f1"]) >= 0.75)
+        require(recall >= rate(limits["minimum_recall"]) >= 0.60)
+        require(any(matches(recall, round(k * recall) / k) for k in counts.values()))
+        # Even perfect precision on the weakest action caps its possible F1.
+        require((recall == 1) == (score == 1) and score <= (3 + 2 * recall / (1 + recall)) / 4 + 1e-12)
+        majority = rate(stats["majority"])
+        require(any(matches(majority, k / (2 * (n + k))) for k in counts.values()))
+        require(matches(improvement, score - max(majority, rate(stats["single"]))))
+    else:
+        require(limits["minimum_macro_f1"] is None and limits["minimum_recall"] is None)
+        p = SCHEDULE_TRAINING_RATE
+        constant = rate(stats["constant"])
+        require(matches(constant, (counts["met"] * (1 - p) ** 2 + counts["missed"] * p**2) / n))
+        require(matches(improvement, constant - score))
+
+
 def validate(criterion, reviewer, observed):
     def require(ok):
         if not ok:
@@ -76,15 +203,15 @@ def validate(criterion, reviewer, observed):
     if criterion in INDEPENDENT:
         author = observed.get("implemented_by")
         require(
-            isinstance(author, str) and author.strip() and author.strip().casefold() != reviewer.casefold()
+            isinstance(author, str)
+            and author.strip()
+            and isinstance(reviewer, str)
+            and reviewer.strip()
+            and author.strip().casefold() != reviewer.strip().casefold()
         )
         require(observed.get("approved") is True)
     if criterion in MODELS:
-        require(observed.get("authorised_holdout") is True and count("held_out") > 0)
-        require(observed.get("validation") == "validated")
-        for field in ("model_sha256", "evaluation_sha256"):
-            value = observed.get(field)
-            require(isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value))
+        _model_review(criterion, observed, require)
     elif criterion == "entities":
         require(count("entities") >= 100000 and observed.get("reconciled_after_restart") is True)
     elif criterion == "throughput":

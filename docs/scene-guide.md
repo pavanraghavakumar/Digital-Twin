@@ -2,11 +2,19 @@
 
 **Guided exercise collection.** For the [ten guided exercises](exercise-collection.md), choose **Explore in 3D** for the latest reports and **Plan timeline** on a saved result for its frozen activity schedule. Numbered sites belong to that schedule. A grid and the projected activity list preserve access if graphics are unavailable.
 
-## Play from a plan or comparison
+## Play at the final review
 
-The assigned planner can select **Play 3D battle** on the exercise workspace, plan list, results, saved comparison and decision review. The preview uses the exercise's authored practice when available. An exercise without a matching authored game uses a labelled fictional library scene. Authorised readers retain their existing evidence and playback access. Their role does not gain control of simulations.
+During planning, the 3D still shows the exercise setting. Open **Plan timeline** to see calculated results. Once the decision owner approves a plan, the assigned planner can select the current approval in **Decision review → Play 3D battle**. Superseded decisions and read-only roles retain the timeline. An exercise without an authored game uses a labelled fictional library scene. The separate **3D Combat** library is still available for training.
 
-Watch the first phase. At each of the three prompts, pick **Guard**, **Rally** or **Pressure** to continue. The player preserves previous exchanges when it samples the next phase. **Map & stats** opens the second view. **Finish battle** returns to the launch page. From a saved result, **Plan timeline** returns to the projected clock. An explicitly selected Monte Carlo schedule sample keeps its own timeline.
+The first phase plays automatically unless reduced motion is enabled. At each break, the next move appears below the scene. Check the objective unit's condition. **Pressure** increases the number of exchanges, **Guard** reduces incoming damage and **Rally** restores up to 18 strength per damaged, active unit. Unavailable moves explain why. There is one additional choice per phase.
+
+| Phase | Move | Effect in the fictional game |
+| --- | --- | --- |
+| 2 | Escort | Reduces damage by 75% for the weakest active objective unit. If none remain, the card identifies the remaining unit covered. |
+| 3 | Refit | Restores up to 36 strength to the weakest active unit and reduces its incoming damage by 25%. |
+| 4 | Surge | Adds three exchange opportunities in standard play. Blue takes 25% more damage. |
+
+The player preserves completed phases while resampling the remaining ones. The scene shows both moves after each choice. If exchanges can no longer occur, the remaining time plays through. Use **Watch patrol** on land to follow a firing exchange. With reduced motion, the view stays paused and flashing is suppressed. **Map & stats** opens the supporting view. **Finish battle** returns to the review. **Plan timeline** returns to the projected clock. A selected Monte Carlo schedule sample keeps its own timeline.
 
 Game scores and effects stay in practice. They cannot change staffing, saved schedules, comparisons, approvals or recorded outcomes. See [Pier Watch](presenter/pier-watch-3d.md) for an example with the exact inputs.
 

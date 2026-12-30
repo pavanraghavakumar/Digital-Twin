@@ -2,6 +2,24 @@
 
 Use an assigned account on a protected local installation. Test with disposable business-shaped records and the packaged fictional exercises. The [crosswalk](../documentation/PRODUCT_TRACEABILITY.md) separates implemented workflows from release acceptance. See [the offline guide](offline-operation.md) before handling any authorised data.
 
+## Start, pause and resume
+
+Use **Site picture** for the assigned exercise. **Start** appears on a fresh feed. While a command is being confirmed, wait for **Starting…**, **Pausing…** or **Resuming…** to clear. Check the confirmed batch number before acting again. **Resume** continues from the last confirmed interval and preserves the current exercise generation. The control reflects the server reply immediately and accepts a newer batch if it arrives first.
+
+At **4×**, a regular interval covers six exercise minutes. An earlier story checkpoint shortens it. For an AI-created exercise starting at 08:00, leave **Pause at story steps** on. Batch 1 stops at 08:05. Capture a baseline there, simulate the alternatives and save the comparison. A decision owner reviews the comparison and records the choice. The planner then selects **Resume** once. At Batch 2 (08:10), leave the feed paused and open **Prepared updates**.
+
+| What you see | What to do |
+|---|---|
+| Awaiting approval | Leave the feed paused. Open **Compare results**. An assigned decision owner must approve a plan from a saved comparison. |
+| Ready for execution | Return as the planner and select **Resume**. If already at the last story pause, select **Pause** once it appears and wait for confirmation. This starts the approved attempt without a reset. |
+| Apply update | Check the exercise, report count and execution reference against **Decision review**. Apply once. The receipt replaces the action. Verify the recorded times and effort in **Decision review**. |
+| New attempt needed | Review the preceding attempt under **Decisions**. Only an authorised planner can start another attempt with a reason. |
+| Check report times | The reports would precede the attempt. Preserve the history and check the times with the exercise owner. Do not backdate evidence. |
+
+Updates without an active-execution dependency still use the normal order, permission and feed checks. **Reset this exercise** archives the current generation and is a different operation.
+
+The plan bars use a common time scale. Overlapping bars represent simultaneous activities. Before evaluation the bars show activity dependencies. A matching saved projection supplies the actual projected intervals, including waits. **08:05 → 08:30** means 25 minutes on the exercise clock. The computer can calculate that interval in much less time.
+
 ## Area layers and receipt history
 
 1. In a disposable Cloud Field exercise, sign in with an assigned planner and open **Training areas**. Import [the eight synthetic profiles](../fixtures/profiles/cloud-field.v1.json) once using **Import authored profiles**. An assigned viewer can inspect them without upload access.
@@ -19,7 +37,7 @@ Run the [documented operation check](../backend/tests/acceptance/test_documented
 3. Capture the starting conditions, then open **Plan options → Generate alternatives** or **Set up run**. As planner, choose **Evaluate** for an untested version. Select **View progress** for a submitted job or **View results** for a completed version. **Run again** asks you to confirm before submitting. When a saved result needs a peer, choose **Alternative plan → Run matching plan** once to reuse its baseline, objective, exact times and resource limits. From a result, choose **View in digital twin**. A selected run stays pinned through reloads. **Follow latest run** returns to the newest submission.
    - In **Simulation runs**, **Run history** shows the newest runs first, ten at a time. Use the controls above or below the list to change pages. **Rows per page** offers 5, 10, 25 or 50 and keeps the first visible run in view.
    - **Refresh runs** updates the list on the current page. New submissions can shift older runs onto the next page. Open a result and choose **All runs** to return to the same page and row count. The totals above the form cover the full history for this exercise.
-4. Select **Plan timeline** to replay the saved projection. The [3D scene guide](scene-guide.md#replay-a-simulation-result-in-3d) explains how to switch plans at the same exercise time. **Compare matching plans** from the automatic study carries its specific results into the comparison. A newer run of the same version does not replace a pinned result. Verify the reference before saving. The planner's **Play 3D battle** action opens fictional practice and never supplies decision evidence.
+4. Select **Plan timeline** to replay the saved projection. The [3D scene guide](scene-guide.md#replay-a-simulation-result-in-3d) explains how to switch plans at the same exercise time. **Compare matching plans** from the automatic study carries its specific results into the comparison. A newer run of the same version does not replace a pinned result. Verify the reference before saving. After approval, the planner's **Play 3D battle** action is available at **Decision review** for the current decision only. It opens fictional practice and never supplies decision evidence.
 5. Where available, **Assess alternatives with local AI** carries the selected version and its baseline, objective and limits into Scenario analysis. Check the listed versions and shared case set. The local estimate explains its assumptions and limitations. It cannot approve a plan or start execution.
 6. An authorised owner records a decision from a saved comparison. At the exercise checkpoint, a planner opens the controls and starts the approved exercise. The workspace displays the approved projection alongside the recorded outcome as reports arrive. Open **Review projected and recorded results** for the timeline, supporting records and review notes.
 

@@ -11,12 +11,6 @@
     </button>
   </header>
   <app-exercise-arena/>
-  @if(ws.can('dt.run.execute') && practice();as game){
-    <div class="practice-link">
-      <span>{{game.name}} · {{game.seconds}}s · {{game.blue.length}} Blue / {{game.red.length}} Red</span>
-      <a [routerLink]="ws.link('combat')" [queryParams]="{generation:x.generation,mode:'practice'}">3D combat practice</a>
-    </div>
-  }
   <ng-container [ngTemplateOutlet]="workflow.brief()"/>
   <div class="steps">
     <section class="panel paper data" aria-labelledby="sources">

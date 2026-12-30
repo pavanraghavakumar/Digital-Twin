@@ -3,6 +3,7 @@ import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { map, of } from 'rxjs';
+import { InvalidPayload } from '../../core/identity';
 import type { AdversaryCatalogue, AdversaryInput, AdversaryResult, AdversaryRun, AdversaryStatus } from '../../core/openapi';
 import { LabelPipe, part, XtPipe } from '../api';
 import { Action, collect, exact, QueryStatusComponent, SubmitProblemComponent, View, Workspace } from '../planning/state';
@@ -37,6 +38,7 @@ export class AdversaryPageComponent {
       ? 'Local synthetic preview only. Independent rights review pending.' : statement;
   }
   readonly selected=signal('');
+  readonly cancelling=signal('');
   readonly replaying=signal(false);
   readonly minute=signal(0);
   readonly canPlan=computed(()=>this.ws.can('dt.run.execute'));
@@ -137,9 +139,23 @@ export class AdversaryPageComponent {
     this.replaying.set(replay);this.selected.set(id);this.minute.set(0);
   }
   cancel(row:AdversaryRun){
-    if(!this.canPlan()||this.row()?.id!==row.id)return;
-    this.action.run(this.api.post<AdversaryRun>(path(row.id)+'/cancel',{version:row.version},row.version),
-      ()=>this.current.refresh(),()=>this.current.refresh());
+    if(!this.canPlan() || this.action.busy() || this.current.state()!=='ready' || this.row()!==row ||
+       (row.status!=='queued' && row.status!=='running'))return;
+    this.cancelling.set(row.id);
+    const request=this.api.post<AdversaryRun>(path(row.id)+'/cancel',{version:row.version},row.version)
+      .pipe(exact<AdversaryRun>(row.id),map(saved=>{
+        if(saved.status!=='cancelled' || saved.version<=row.version)throw new InvalidPayload();
+        return checkedStatus(saved);
+      }));
+    this.action.run(request,saved=>{
+      this.cancelling.set('');
+      // A terminal response supersedes any outstanding poll for this run.
+      if(this.selected()===row.id)this.current.load(of(saved));
+      else this.history.refresh();
+    },()=>{
+      this.cancelling.set('');
+      if(this.selected()===row.id)this.current.refresh();
+    });
   }
   repeat(row:AdversaryRun){
     if(!this.canPlan()||this.row()?.id!==row.id)return;

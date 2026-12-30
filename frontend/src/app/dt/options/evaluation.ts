@@ -14,7 +14,7 @@ interface Attempts {
   completed?:Run;
 }
 
-function versionKey(option:string,id:string,version:number){
+export function versionKey(option:string,id:string,version:number){
   return JSON.stringify([option,id,version]);
 }
 

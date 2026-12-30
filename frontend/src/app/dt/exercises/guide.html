@@ -25,7 +25,7 @@
         <section class="training-summary">
           <h3>3D combat practice · {{game.name}}</h3>
           <p>{{game.blue.length}} Blue · {{game.red.length}} Red · {{game.light}} · {{game.seconds}} seconds</p>
-          <p>Open 3D combat practice and choose Play exercise battle. Review the trial scores, turn on sound if wanted and press Play. The four phases share one simulated game timeline. Scores stay separate from plans and decisions.</p>
+          <p>After approval, the planner can open Decision review and choose Play 3D battle. Practice scores leave the saved plan unchanged.</p>
         </section>
       }
       @if(exercise.status !== 'open'){
@@ -160,7 +160,7 @@
             <li><a [routerLink]="['/dt/exercises',exercise.id,'picture']"
               [queryParams]="canFeed() ? {generation:exercise.generation,controls:'open'} : scope">Recovery report</a>
               @if(canFeed()){
-                After approval, choose Start again to begin the approved attempt. At the second pause (+10 min),
+                After approval, choose Resume to begin the approved attempt. At the second pause (+10 min),
                 check the recovery report. Open Prepared updates and apply the training observations for this attempt.
               } @else {
                 Review the recovery report at +10 min. Check the recorded observations for the approved attempt.
@@ -173,7 +173,7 @@
               then pause the feed and exercise clock. Scene movement cannot establish completion.</li>
           } @else if(brief.change && canFeed()){
             <li><a [routerLink]="['/dt/exercises',exercise.id,'picture']" [queryParams]="{generation:exercise.generation,controls:'open'}">Feed controls</a>
-              After approval, choose Start again to begin execution. At the second pause (+10 min), apply the prepared update to record the observed outcomes.</li>
+              After approval, choose Resume to begin execution. At the second pause (+10 min), apply the prepared update to record the observed outcomes.</li>
           }
           <li><a [routerLink]="['/dt/exercises',exercise.id,'review']" [queryParams]="scope">Decision review</a>
             @if(training && (brief.illustration==='EX-YARD-01' || brief.illustration==='EX-AIR-01')){

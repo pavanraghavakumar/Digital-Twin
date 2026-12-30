@@ -165,14 +165,17 @@
       </details>
       <div class="actions">
         @if(saved.status==='queued'||saved.status==='running'){
-          <p>Waiting for local worker publication.</p>
-          @if(canPlan()){<button (click)="cancel(saved)" [disabled]="action.busy()">Cancel run</button>}
+          @if(cancelling()===saved.id){<p role="status">Cancelling run…</p>}
+          @else{<p>Waiting for local worker publication.</p>}
+          @if(canPlan()){<button (click)="cancel(saved)" [disabled]="action.busy()||current.state()!=='ready'">Cancel run</button>}
         }@else{
           @if(saved.status==='succeeded'){<button (click)="open(saved.id)">Replay saved trace</button>}
           @if(canPlan()){<button (click)="repeat(saved)" [disabled]="action.busy()">Repeat frozen inputs</button>}
         }
       </div>
-      @if(saved.status==='failed'||saved.status==='cancelled'){
+      @if(saved.status==='cancelled'){
+        <p>This run was cancelled before a trace was published.</p>
+      }@else if(saved.status==='failed'){
         <p class="warning">No published trace · {{saved.error_code|label}}. Check access and restore missing evidence before repeating.</p>
       }
       @if(saved.status==='succeeded'){

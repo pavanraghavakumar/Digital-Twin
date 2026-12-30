@@ -150,6 +150,14 @@ export function atUTC(text:string) {
   return Number.isFinite(instant) ? new Date(instant).toISOString() : null;
 }
 export function duration(a:string,b:string) {return (Date.parse(b)-Date.parse(a))/60_000;}
+/** Time inside the exercise, including any waits. Never use wall time or a deadline as the start. */
+export function exerciseElapsed(start?:string|null,finish?:string|null){
+  if(!start || !finish)return '';
+  const ms=Date.parse(finish)-Date.parse(start);
+  if(!Number.isFinite(ms) || ms<0)return '';
+  const minutes=Math.floor(ms/60000),seconds=(ms%60000)/1000;
+  return seconds?(minutes?minutes+' min ':'')+seconds+' s':minutes+' min';
+}
 export function timeChange(minutes:number|null|undefined) {
   if(minutes==null)return 'No comparable finish';
   if(!minutes)return 'Same finish';

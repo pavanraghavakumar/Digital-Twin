@@ -44,6 +44,23 @@ def collection(tmp_path_factory):
 
 @pytest.mark.parametrize("code", CODES)
 def test_exercise_to_debrief(collection, code):
+    exercise_to_debrief(collection, code)
+
+
+def test_second_pause_before_approval_can_recover_without_reset(tmp_path):
+    with ExitStack() as stack:
+        demo = Demo(stack, tmp_path / "aimi.sqlite")
+        installed = extend_demo(demo.path)
+        demo.http = demo.client("demo-planner")
+        demo.bot = demo.client("ingest")
+        demo.owner = demo.client("demo-owner")
+        demo.reviewer = demo.client("reviewer")
+        demo.viewer = demo.client("viewer")
+        demo.admin = demo.client("admin")
+        exercise_to_debrief((demo, {r["code"]: r for r in installed}), CODES[0], late=True)
+
+
+def exercise_to_debrief(collection, code, *, late=False):
     d, scopes = collection
     d.north = scopes[code]
     folder = ROOT / code
@@ -130,10 +147,30 @@ def test_exercise_to_debrief(collection, code):
         reconsider_condition="Review if the route becomes unavailable.",
     )
     d.call("/decisions", action, code=403)
+    if late:
+        # Reach the second pause with a comparison but no signed decision.
+        control(d)
+        assert d.run()["state"] == "paused"
+        assert datetime.fromisoformat(d.call("/feed")["clock_xt"]) == start + timedelta(minutes=10)
+    (preview,) = d.call("/updates")["items"]
+    path = "/updates/" + preview["id"] + "/apply"
+    assert preview["apply_blocker"] == "approval_required" and not preview["execution_id"]
+    if late:
+        before = d.call("/status")
+        report_count = d.call("/reports")["total"]
+        assert d.call(path, {}, version=preview["version"], code=409)["code"] == "UPDATE_APPROVAL_REQUIRED"
+        assert d.call("/updates")["items"] == [preview]
+        assert d.call("/status")["clock_xt"] == before["clock_xt"]
+        assert d.call("/reports")["total"] == report_count
+        d.call(path, {}, client=d.viewer, version=preview["version"], code=403)
     choice = d.call("/decisions", action, client=d.owner)
     ref = "/decisions/" + choice["id"]
+    (approved,) = d.call("/updates")["items"]
+    assert approved["apply_blocker"] == "execution_required" and not approved["execution_id"]
+    if late:
+        assert d.call(path, {}, version=preview["version"], code=409)["code"] == "UPDATE_EXECUTION_REQUIRED"
     control(d)
-    final = d.run()
+    final = control(d, "pause") if late else d.run()
     assert final["state"] == "paused" and datetime.fromisoformat(final["clock_xt"]) == start + timedelta(
         minutes=10
     )
@@ -141,7 +178,13 @@ def test_exercise_to_debrief(collection, code):
     assert execution["state"] == "active" and execution["run_id"] == run_ids[1]
     (update,) = d.call("/updates")["items"]
     apply = "/updates/" + update["id"] + "/apply"
-    published = d.call(apply, {}, version=update["version"])
+    assert update["apply_blocker"] is None and update["execution_id"] == execution["id"]
+    if late:
+        rejected = d.call(apply, {"execution_id": "another-attempt"}, version=update["version"], code=409)
+        assert rejected["code"] == "UPDATE_ATTEMPT_CHANGED"
+        assert d.call("/updates")["items"] == [update]
+    intent = {"execution_id": execution["id"]} if late else {}
+    published = d.call(apply, intent, version=update["version"])
     assert published["imported_count"] == 5
     review = d.call(ref + "/review", client=d.reviewer)
     assert review["execution"]["state"] == "completed" and review["actual_staff_min"] > 0

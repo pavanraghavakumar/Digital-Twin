@@ -8,7 +8,7 @@ import { InvalidPayload } from '../../core/identity';
 import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
 import { LabelPipe, XtPipe } from '../api';
 import { DtOptionService, type Option } from '../options/service';
-import { QueryStatusComponent, SubmitProblemComponent, View, Workspace, duration, margin } from '../planning/state';
+import { QueryStatusComponent, SubmitProblemComponent, View, Workspace, duration, exerciseElapsed, margin } from '../planning/state';
 import { PlaybackLauncherComponent } from '../run-playback/launcher';
 import { DtSimulationService, existingProjection, RunSubmission, type Run } from './service';
 import { readRunPage } from './paging';
@@ -77,6 +77,7 @@ export class RunResultPageComponent {
     this.result.state()==='ready' && this.alternatives.state()==='ready' &&
     this.plans.state()==='ready' && this.study()?.progress.state()==='ready');
   readonly margin=margin;
+  readonly elapsed=exerciseElapsed;
   readonly duration=duration;
   instant(value:string,baseline?:string){
     if(!Number.isFinite(Date.parse(value)))return 'Unknown';

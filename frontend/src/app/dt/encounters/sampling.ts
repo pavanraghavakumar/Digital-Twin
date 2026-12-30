@@ -1,4 +1,4 @@
-import { battles, extendedBattle, plans, randomSource, seedOf, simulate, snapshot, type Battle } from './battles';
+import { battles, extendedBattle, randomSource, seedOf, simulate, snapshot, validOrder, type Battle } from './battles';
 import { practiceBattle, type Practice } from './custom';
 
 export type Outcome='Blue'|'Draw'|'Red';
@@ -74,7 +74,7 @@ export function createSampler(request:SampleRequest){
     !Array.isArray(request.locked)||request.locked.length>3)throw new RangeError('Invalid chapter count.');
   // Copy before validation so caller edits cannot change an in-flight job.
   const orders=[...request.orders],locked=[...request.locked];
-  if(!orders.every(v=>Number.isInteger(v)&&v>=0&&v<plans.length)||!locked.every(uint32))
+  if(!orders.every(validOrder)||!locked.every(uint32))
     throw new RangeError('Invalid chapter choice or replay stream.');
   const seed=seedOf(battle,run);
   const counts:Record<Outcome,number>={Blue:0,Draw:0,Red:0};

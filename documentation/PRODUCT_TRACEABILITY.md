@@ -1,5 +1,7 @@
 # Digital Twin v2.4 · capability and acceptance record
 
+The [feed, prepared report, plan and model checks](../docs/test-rounds/choices-and-review-30.md) cover recovery when Batch 2 precedes approval, execution-bound report import, the shared time scale, confirmed fictional moves, patrol animation and the limits of synthetic recommendation tests. Independent validation remains open under #109 and #118.
+
 See the [30 December test record](../docs/test-rounds/role-playback-30.md) for role boundaries, the build identifier, regression scope and test environment warnings.
 
 **30 December · #119–#122 and #124.** [Pier Watch](../docs/presenter/pier-watch-3d.md) records the synthetic exercise inputs, role changes and outcomes. The planner reused one set of limits and the automatic study evaluated 2,000 paired draws per plan. The saved plan projected 08:31. Four synthetic field reports gave an 08:49 finish. The 17–13 Harbour Watch score belongs to a separate fictional game and has no role in that comparison. Chrome checks cover duplicate suppression, frozen evidence, revision and rerun, owner approval and read-only timeline access. These checks do not establish throughput, latency, model validity, independent review or release acceptance.

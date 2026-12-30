@@ -122,20 +122,6 @@
             <button (click)="retry()">Retry graphics</button>
           }@else{Preparing 3D scene…}
         </div>
-      }@else if(turn();as phase){
-        <div class="turn" role="group" aria-labelledby="turn-title">
-          <div class="turn-top">
-            <strong id="turn-title" aria-live="polite">Choose Blue’s next move</strong>
-            <span>{{phase+1}} / 4 · {{battle().chapters[phase]}}</span>
-          </div>
-          <div class="moves">
-            @for(plan of plans;track plan.name){
-              <button type="button" #choiceButton (click)="commitChoice($index)">
-                <b>{{plan.name}}</b><span>{{plan.detail}}</span>
-              </button>
-            }
-          </div>
-        </div>
       }@else if(end()){
         <div class="message result" role="status">
           <strong>{{winner()}} · {{state().blue}} – {{state().red}}</strong>
@@ -143,6 +129,13 @@
           @if(sample();as s){<small>Monte Carlo · Trial {{s.chosen}} of {{s.trials.toLocaleString('en-US')}}</small>}
           <button (click)="toggle()">Replay this run</button>
           @if(guided()){
+            @if(confirmedPhases().length){
+              <small class="result-moves" aria-label="Moves you confirmed">
+                @for(index of confirmedPhases();track index){
+                  {{plans[sim().phases[index]!.blue]!.name}} @if(!$last){ · }
+                }
+              </small>
+            }
             <button type="button" (click)="variation.emit()">New variation</button>
             <button type="button" class="finish" (click)="leave.emit()">Finish battle</button>
           }
@@ -161,6 +154,9 @@
       }
       <div class="scene-caption">
         <span>0{{index()+1}} / 04 &nbsp; {{state().phase.name}}</span>
+        @if(guided() && index()>0 && !turn() && !end()){
+          <span class="order-cue" aria-live="polite">Blue · {{plans[state().phase.blue]!.name}} &nbsp; / &nbsp; Red · {{plans[state().phase.red]!.name}}</span>
+        }
         @if(exchange();as e){
           <span class="exchange"><b [class.red]="e.source.side==='Red'">{{e.source.name}}</b> →
             <b [class.red]="e.target.side==='Red'">{{e.target.name}}</b> · {{e.status}}</span>
@@ -170,6 +166,37 @@
         }
       </div>
     </div>
+    @if(turn();as phase){
+      @if(ready() && !blocked() && !error()){
+        <div class="turn" #choicePanel role="group" aria-label="Choose Blue’s next move">
+          <div class="turn-top" aria-live="polite">
+            <strong><span>{{phase+1}} / 4</span>Choose a move · {{battle().chapters[phase]}}</strong>
+            <span>{{phaseReport()}}</span>
+          </div>
+          <div class="moves">
+            @for(move of moves();track move.index){
+              <button type="button" [class.special]="$last" [disabled]="move.disabled"
+                [attr.data-move]="move.index" (click)="commitChoice(move.index)">
+                <b>
+                  <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                    @switch(move.index){
+                      @case(0){<path d="m5 5 7 7-7 7m8-14 7 7-7 7"/>}
+                      @case(1){<path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6Z"/>}
+                      @case(2){<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/>}
+                      @case(3){<path d="m3 17 4-7 4 7m2 0 4-7 4 7M8 9l4-6 4 6"/>}
+                      @case(4){<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6m2-1v6m-3-3h6"/>}
+                      @case(5){<path d="M13 2 4 14h7l-1 8 10-13h-8Z"/>}
+                    }
+                  </svg>
+                  {{move.name}}
+                </b>
+                <span>{{move.detail}}</span>
+              </button>
+            }
+          </div>
+        </div>
+      }
+    }
     <div class="transport">
       <button class="play" (click)="toggle()" [disabled]="!ready()||blocked()||turn()!==null">{{turn()?'Your move':end()?'Replay':playing()?'Pause':'Play'}}</button>
       <div class="exchanges">
@@ -390,7 +417,7 @@
         <h2>Next phase · {{battle().chapters[index()+1]}}</h2>
         <p>Each preview shows one possible phase. {{sample()?'Changing your choice recalculates the odds.':'Choose a move to update the next phase.'}}</p>
         @for(option of alternatives();track option.index;let best=$first){
-          <button (click)="choose(option.index)" [disabled]="blocked()" [attr.aria-pressed]="orders()[index()+1]===option.index">
+          <button (click)="choose(option.index)" [disabled]="blocked() || option.plan.disabled" [attr.aria-pressed]="orders()[index()+1]===option.index">
             <span class="row"><strong>{{option.plan.name}}</strong>@if(best){<em>Suggested</em>}<b>{{option.blueScore}} – {{option.redScore}}</b></span>
             <span>{{option.plan.detail}}</span>
             <small>Red · {{option.red}} &nbsp; / &nbsp; {{option.surviving}} key units active</small>

@@ -40,6 +40,24 @@ Read the exact identifier sets in [product.py](../../backend/aimi/core/verificat
 | `day-speed` | `simulated_seconds`, `queue_to_read_seconds` and `identical_replays`. Include timed reads and result digests. |
 | `monte-carlo` | `cases` and `reproducible`. Attach parameters, seed, sample digest, uncertainty and queue outcomes. |
 | `business-fusion`, `business-sync`, `learned-advice` and `offline-install` | Link the corresponding detailed authorised trial, including negative cases, limitations and identified build. |
-| Independent checks | For `AI-01.independent`, `advice.independent`, `security.independent`, `capacity.independent` and `recovery.independent` use origin `redacted-review`, a reviewer different from `implemented_by` and explicit `approved`. The two models also require `authorised_holdout`, `held_out`, `model_sha256`, `evaluation_sha256` and `validation`. Never attach the original private data. |
+| Independent checks | For `AI-01.independent`, `advice.independent`, `security.independent`, `capacity.independent` and `recovery.independent` use `data_origin` of `redacted-review`, a reviewer different from `implemented_by` and explicit `approved`. Model checks require the additional evidence below. |
 
 These checks verify packet consistency. Inspect the actual measurements and source evidence independently. No live sensor or military protocol integration is included.
+
+## Independent model evidence
+
+Run the [offline evaluation](../offline-model-evaluation.md) separately for each frozen model. Keep the private report, references, attestations and signed decision in the authorised register. A reviewer must independently confirm rights, separation, complete coverage and the candidate pins. Leave the gate open if the decision or permission to share the aggregate is missing.
+
+For a passing review use exactly the following fields in `observed`. Preserve full numeric precision. Omit individual records, identity mappings, small subgroup results and the rest of the report.
+
+| Source | Fields |
+| --- | --- |
+| Independent decision | Set `result` to `passed` and include a nonempty `evidence` reference, `implemented_by`, `approved` and `authorised_holdout` both true, and `validation` set to `validated`. Use the lowercase SHA-256 of the exact private report bytes for `evaluation_sha256`. The evaluator cannot issue this decision. |
+| Evaluator report | Copy `model`, `model_version`, `model_sha256`, `metric`, `comparator`, `all_reported_slices_supported` (true) and `missing_domains` (empty). Use `provenance.held_out_count` for `held_out`. The candidate must match [MODEL_PINS](../../backend/aimi/core/verification/product.py). |
+| `thresholds` | Copy `minimum_per_outcome`, `minimum_improvement`, `minimum_macro_f1`, `minimum_recall` and `positive_lower_improvement_bound_required` (true). For scheduling, the F1 and recall thresholds are null. |
+| `overall` | Copy `n`, `counts`, `score`, `improvement`, `improvement_95`, `sufficient_support` and `statistical_thresholds_met`. Both flags must be true. Include the model-specific fields below in this object. |
+
+- **AI-01.independent** uses `queue`, `macro_f1` and `better_of_majority_and_single`. Add `majority`, `single` and `min_recall`, the smallest of the four class recalls. Each of `idle`, `wait`, `submit_one` and `submit_pair` needs at least 30 observations. The thresholds require F1 of at least 0.75, minimum recall of 0.60 and improvement of at least 0.10 over the stronger comparator.
+- **advice.independent** uses `schedule`, `brier` and `constant_training_rate`. Add `constant`, the Brier loss of the training-rate comparator. Improvement equals `constant` minus `score`. Each of readiness, allocation and service needs the prespecified positive minimum for both `met` and `missed`.
+
+The outcome counts must sum to both `overall.n` and `held_out`. Improvement must meet the prespecified minimum and the paired 95% interval must have a positive lower bound. Preserve adverse and inconclusive results in the register. A consistent capture cannot change a model's runtime status or release it.

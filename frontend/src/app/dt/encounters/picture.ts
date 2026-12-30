@@ -1,4 +1,4 @@
-import { airborne, naval, plans, pose, sea, simulate, snapshot, terrain, trajectory, type Battle, type Simulation, type Unit } from './battles';
+import { airborne, chapterMoves, naval, plans, pose, sea, simulate, snapshot, terrain, trajectory, type Battle, type Simulation, type Unit } from './battles';
 
 // Both views project the trial's same coordinates. Use top view to resolve
 // items on different ground tracks that align in the oblique projection.
@@ -80,12 +80,14 @@ export function exchangeAt(sim:Simulation,time:number){
 }
 
 export function picture(sim:Simulation,time:number,hp:number[],view:BlueprintView='angled'){
+  const displayed=sim.events.filter(e=>e.at<=time&&time<e.end+.75);
   const point=(p:{x:number;y:number;z:number})=>project(p.x,p.y,p.z,view);
   const glyph=(u:Unit)=>airborne(u.kind)?'M0-7 2-2 8 2 8 4 2 2 2 5 4 7 -4 7 -2 5 -2 2 -8 4 -8 2 -2-2Z':
     naval(u.kind)?'M0-8 4-1 4 7 -4 7 -4-1Z':u.kind==='patrol'?'M0-6 6 0 0 6 -6 0Z':'M-5-5H5V5H-5Z M-1-8H1V0H-1Z';
   const units=sim.units.map(u=>{
     const pos=pose(sim,u,time),p=point(pos);
-    const movement=hp[u.id]!<=0?'Out':u.kind==='helicopter'?(pos.pace?'Flying':'Hovering'):
+    const movement=hp[u.id]!<=0?'Out':u.kind==='patrol'&&displayed.some(e=>e.source===u.id&&time<e.end)?'Firing':
+      u.kind==='helicopter'?(pos.pace?'Flying':'Hovering'):
       airborne(u.kind)?'Flying':pos.pace?(naval(u.kind)?'Under way':'Advancing'):'Holding';
     const ahead=project(pos.x+Math.cos(pos.yaw),pos.y,pos.z-Math.sin(pos.yaw),view);
     const angle=Math.atan2(ahead.y-p.y,ahead.x-p.x)*180/Math.PI+90;
@@ -94,7 +96,7 @@ export function picture(sim:Simulation,time:number,hp:number[],view:BlueprintVie
       glyph:glyph(u),unit:u,alive:hp[u.id]!>0,health:Math.round(hp[u.id]!/u.hull*100)};
   });
   placeLabels(units);
-  const exchanges=sim.events.filter(e=>e.at<=time&&time<e.end+.75).map(e=>{
+  const exchanges=displayed.map(e=>{
     const a=point(trajectory(sim,e,0)),head=point(trajectory(sim,e,(time-e.at)/(e.end-e.at)));
     const arc=path(Array.from({length:13},(_,i)=>point(trajectory(sim,e,Math.min(1,(time-e.at)/(e.end-e.at))*i/12))));
     return {a,head,arc,at:e.at,impact:time>=e.end,hit:!!e.hit};
@@ -113,12 +115,13 @@ export function comparePlans(sim:Simulation,next:number){
   if(next<0||next>3)return [];
   const orders=sim.phases.map(p=>p.blue), b=sim.battle;
   const stop=next===3?b.seconds:(next+1)*b.seconds/4-.00001;
-  return plans.map((plan,index)=>{
+  return chapterMoves(sim,next).map(plan=>{
+    const index=plan.index;
     const branch=simulate(b,sim.run,orders.map((order,i)=>i===next?index:order),sim.streams);
     const state=snapshot(branch,stop);
     const surviving=branch.units.filter(u=>u.side==='Blue'&&u.kind===b.key&&state.hp[u.id]!>0).length;
     const strength=branch.units.filter(u=>u.side==='Blue').reduce((v,u)=>v+state.hp[u.id]!,0);
     return {plan,index,red:plans[branch.phases[next]!.red]!.name,blueScore:state.blue,redScore:state.red,
       surviving,strength,value:state.blue-state.red+(next===3?0:state.bonus)};
-  }).sort((a,b)=>b.value-a.value||b.strength-a.strength||a.index-b.index);
+  }).sort((a,b)=>Number(a.plan.disabled)-Number(b.plan.disabled)||b.value-a.value||b.strength-a.strength||a.index-b.index);
 }

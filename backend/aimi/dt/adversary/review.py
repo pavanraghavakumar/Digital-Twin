@@ -59,9 +59,14 @@ class QueueDisclosure(Strict):
             raise ValueError("Evaluator mismatch")
         if not self.minimum_per_outcome <= self.least_supported_count <= s.episodes // 4:
             raise ValueError("Insufficient evidence")
+        # The least-recalled class has precision at most one. The other
+        # three classes can contribute at most one each to the four-way mean.
+        best_f1 = 2 * s.min_recall / (1 + s.min_recall)
         if not (
             s.macro_f1_low <= s.macro_f1_high
             and s.improvement_low <= s.improvement_high
+            and s.macro_f1 <= (3 + best_f1) / 4 + 1e-12
+            and (s.min_recall < 1 or math.isclose(s.macro_f1, 1, rel_tol=0, abs_tol=1e-12))
             and math.isclose(s.improvement, s.macro_f1 - s.better_baseline, rel_tol=0, abs_tol=1e-12)
         ):
             raise ValueError("Inconsistent scores")

@@ -28,8 +28,10 @@ describe('multi-domain 3D simulations',()=>{
       for(const chapter of [1,2,3]){
         const start=b.seconds*chapter/4, stop=chapter===3?b.seconds:start+b.seconds/4-.00001;
         const alternatives=comparePlans(source,chapter);
-        expect(alternatives).toHaveLength(3);
-        expect(alternatives[0]!.value).toBe(Math.max(...alternatives.map(v=>v.value)));
+        expect(alternatives).toHaveLength(4);
+        expect(alternatives.map(a=>a.index).sort()).toEqual([0,1,2,chapter+2]);
+        const enabled=alternatives.filter(a=>!a.plan.disabled);
+        expect(alternatives[0]!.value).toBe(Math.max(...(enabled.length?enabled:alternatives).map(v=>v.value)));
         for(const option of alternatives){
           const branch=simulate(b,3,orders.map((v,j)=>j===chapter?option.index:v));
           expect(snapshot(branch,start-.01)).toEqual(snapshot(source,start-.01));
@@ -43,9 +45,9 @@ describe('multi-domain 3D simulations',()=>{
     }
   });
 
-  it('keeps scores, strength and surviving units consistent across all 648 playable branches',()=>{
-    for(const b of battles)for(let i=0;i<27;i++){
-      const sim=simulate(b,1,[0,i%3,Math.floor(i/3)%3,Math.floor(i/9)]);
+  it('keeps scores, strength and surviving units consistent across all 1,536 branches',()=>{
+    for(const b of battles)for(let i=0;i<64;i++){
+      const sim=simulate(b,1,[0,i%4,[0,1,2,4][Math.floor(i/4)%4]!,[0,1,2,5][Math.floor(i/16)]!]);
       const state=snapshot(sim,b.seconds);
       const score={Blue:0,Red:0};
       const lost=new Set<number>();

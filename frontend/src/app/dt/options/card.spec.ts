@@ -4,6 +4,8 @@ import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { SessionStore } from '../../core/session';
 import type { Run } from '../runs/service';
+import { exerciseElapsed } from '../planning/state';
+import { sequence, simulationChart } from './activity-chart';
 import { type Evaluations, indexEvaluations } from './evaluation';
 import { activityRange, OptionCardComponent } from './list';
 import type { Option } from './service';
@@ -42,6 +44,59 @@ function render(execute=false){
 }
 
 describe('Saved option summaries',()=>{
+  it('shows elapsed exercise time including seconds and day changes, never time until a wall clock deadline',()=>{
+    expect(exerciseElapsed('2026-01-01T08:05Z','2026-01-01T08:30Z')).toBe('25 min');
+    expect(exerciseElapsed('2026-01-01T23:55Z','2026-01-02T00:12:31.500Z')).toBe('17 min 31.5 s');
+    expect(exerciseElapsed('2026-01-01T23:55Z','2026-01-01T23:55Z')).toBe('0 min');
+    expect(exerciseElapsed('2026-01-02T00:05Z','2026-01-01T23:55Z')).toBe('');
+    expect(exerciseElapsed('invalid','2026-01-01T23:55Z')).toBe('');
+    expect(exerciseElapsed(undefined,'2026-01-01T23:55Z')).toBe('');
+  });
+
+  it('lays out parallel work and a join without counting parallel minutes twice',()=>{
+    const a={code:'A',duration_min:5,staff:1,predecessors:[]};
+    const b={...a,code:'B',duration_min:10};
+    const c={...a,code:'C',predecessors:['A','B'],earliest_xt:'2026-01-01T18:30Z'};
+    const result=sequence([c,b,a])!;
+    expect(result.total).toBe(15);
+    expect(result.rows.map(r=>r.start)).toEqual([0,0,10]);
+    expect(sequence([a,c])).toBeNull();
+    expect(sequence([a,{...b,predecessors:['C']},c])).toBeNull();
+    expect(sequence([a,a])).toBeNull();
+    expect(sequence([{...a,duration_min:null}])).toBeNull();
+  });
+
+  it('uses the exact simulation for a completed chart and never implies missing or unrelated times',()=>{
+    const {fixture,item,history,element}=render();
+    const at=(minute:number)=>'2026-01-01T08:'+String(minute).padStart(2,'0')+':00Z';
+    const activity=(code:string,start:number,end:number)=>({
+      activity_code:code,status:'completed',start_xt:at(start),end_xt:at(end),staff:3,
+    } as Run['activities'][number]);
+    const saved=projection('run',{baseline_xt:at(5),completion_xt:at(30),
+      activities:[activity('B',20,30),activity('A',5,10)]});
+    const chart=simulationChart(item.head.plan,saved)!;
+    expect(chart.rows[1]).toMatchObject({left:60,width:40,minutes:10});
+    expect(simulationChart(item.head.plan,{...saved,completion_xt:null})).toBeNull();
+    expect(simulationChart(item.head.plan,{...saved,activities:[activity('B',20,30)]})).toBeNull();
+    expect(simulationChart(item.head.plan,{...saved,completion_xt:at(28)})).toBeNull();
+    fixture.componentRef.setInput('names',new Map([['A','Equipment check']]));
+    fixture.componentRef.setInput('baseline','b');
+    history([saved]);
+    expect(element.querySelector('.sequence')?.textContent).toContain('Equipment check');
+    expect(element.querySelector('.summary')?.textContent).toContain('08:05 → 08:30');
+    expect(element.querySelector('.summary')?.textContent).toContain('25 min simulated');
+    fixture.componentRef.setInput('scale',50);
+    fixture.detectChanges();
+    const last=element.querySelectorAll<HTMLElement>('.track i')[1]!;
+    expect(last.style.left).toBe('30%');
+    expect(last.style.width).toBe('20%');
+    history([saved],'denied');
+    expect(element.querySelector('.sequence')).toBeNull();
+    fixture.componentRef.setInput('baseline','another');
+    history([saved]);
+    expect(element.querySelector('.sequence')).toBeNull();
+  });
+
   it('reports only complete per-activity ranges',()=>{
     expect(activityRange([])).toBeNull();
     expect(activityRange([8,undefined])).toBeNull();

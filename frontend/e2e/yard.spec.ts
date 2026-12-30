@@ -204,7 +204,8 @@ test('A committed Yard feed supplies time-bounded track replay for two movers',a
     button(picture,'Pause').click(),
   ]);
   expect(paused.status()).toBe(200);
-  await expect(button(picture,'Start')).toBeVisible();
+  await expect(button(picture,'Resume')).toBeVisible();
+  await expect(button(picture,'Start')).toHaveCount(0);
   await page.bringToFront();
   await expect(page.locator('.scene-guide summary')).toContainText('Live feed paused.');
   await button(page,'Track replay · Recorded').click();
@@ -221,7 +222,8 @@ test('A committed Yard feed supplies time-bounded track replay for two movers',a
   await expect(detail).not.toContainText('09:10:00');
   await button(page,'Live · Recorded').click();
   await expect(detail).toContainText('Source GY-LOC · observed');
-  await expect(button(picture,'Start')).toBeVisible();
+  await expect(button(picture,'Resume')).toBeVisible();
+  await expect(button(picture,'Start')).toHaveCount(0);
   await expect(page.locator('#exercise-controls')).toHaveCount(0);
   await picture.close();
 });

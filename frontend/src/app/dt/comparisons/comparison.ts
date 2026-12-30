@@ -9,7 +9,7 @@ import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
 import { LabelPipe, XtPipe } from '../api';
 import { DecisionFormComponent } from '../decisions/form';
 import { DtDecisionService } from '../decisions/service';
-import { QueryStatusComponent, View, Workspace, duration, effortChange, margin, timeChange } from '../planning/state';
+import { QueryStatusComponent, View, Workspace, duration, effortChange, exerciseElapsed, margin, timeChange } from '../planning/state';
 import { PlaybackLauncherComponent } from '../run-playback/launcher';
 import { DtSimulationService } from '../runs/service';
 import { DtComparisonService, Member } from './service';
@@ -69,6 +69,7 @@ export class ComparisonPageComponent {
   readonly time=timeChange;
   readonly effort=effortChange;
   readonly margin=margin;
+  readonly elapsed=exerciseElapsed;
   run(id:string){return this.data.value()?.runs.find(run=>run.id===id);}
   baseline(id:string){return this.data.value()?.baselines.find(row=>row.id===id);}
   offset(time:string){

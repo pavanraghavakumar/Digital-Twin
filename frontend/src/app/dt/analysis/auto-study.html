@@ -32,7 +32,7 @@
       <div class="inline">
         <p>{{p.message}}</p>
         @if(canManage() && p.study_key){
-          <button class="primary" type="button" (click)="start(p)" [disabled]="submit.busy() || !!progress.problem()">Start paired analysis</button>
+          <button class="primary" type="button" (click)="start(p)" [disabled]="!canSubmit()">{{submit.busy()?'Starting…':'Start paired analysis'}}</button>
         }@else{<p>Only a planner can start this study.</p>}
       </div>
     }
@@ -54,7 +54,7 @@
       <div class="inline advisory alert">
         <p role="status">No verified AI result. You can still compare the simulations.</p>
         @if(canManage() && p.study_key){
-          <button class="outline" type="button" (click)="start(p,'retry_advice')" [disabled]="submit.busy() || !!progress.problem()">Retry local AI</button>
+          <button class="outline" type="button" (click)="start(p,'retry_advice')" [disabled]="!canSubmit()">{{submit.busy()?'Retrying local AI…':'Retry local AI'}}</button>
         }
       </div>
     }

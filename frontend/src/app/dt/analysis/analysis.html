@@ -20,7 +20,7 @@
       <p role="status">{{b.evaluated}} of {{b.total}} evaluated · {{b.pending}} pending · {{b.failed}} failed · {{b.cancelled}} cancelled · {{b.incomplete}} incomplete</p>
       @if(!b.finished && ws.can('dt.run.execute')){
         <div class="actions"><label>Reason for cancellation <input data-cancel-reason [(ngModel)]="cancellation" maxlength="1000"></label>
-        <button type="button" class="quiet" [disabled]="submit.busy()" (click)="cancel(b)">Cancel batch</button></div>
+        <button type="button" class="quiet" [disabled]="submit.busy()||batch.state()!=='ready'" (click)="cancel(b)">Cancel batch</button></div>
       }
       @if(b.finished && b.evaluated===0){<p>No evaluated cases. Attainment and completion ranges are unavailable.</p>}
     </section>
@@ -204,7 +204,7 @@
             @if(o.head.id!==r.affected.option_version_id){<option [value]="o.head.id">{{o.name}} v{{o.head.version_no}}</option>}
           }
         </select></label>
-        <button class="primary" [disabled]="submit.busy()||!revised" (click)="revise(r)">Rehearse revision</button></div>
+        <button class="primary" [disabled]="submit.busy()||rehearsal.state()!=='ready'||!revised" (click)="revise(r)">{{submit.busy()?'Submitting revision…':'Rehearse revision'}}</button></div>
       }
     </section>
   }

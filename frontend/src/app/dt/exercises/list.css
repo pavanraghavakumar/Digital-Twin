@@ -192,7 +192,6 @@
 }
 .directory-cards .cta app-icon { color:#98e6ff; }
 .directory-cards .actions .minor { color:#124b75; border-color:#d5dee6; background:var(--surface); }
-.directory-cards .actions a.practice {grid-column:1/-1; background:#e7f7fa;color:#07566b;border-color:#b5e0e8}
 .directory-cards .actions .minor:hover { background:#e9f4ff; border-color:#98badc; }
 .directory-cards .exercise-admin {
   display:flex; grid-column:1/-1; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;
@@ -372,9 +371,9 @@
   display:flex; flex-wrap:wrap; align-items:stretch; gap:6px; border:0; padding:0;
 }
 .list-view .actions a { flex:1 1 auto; min-width:0; padding:7px; gap:5px; font-size:13px; }
-.list-view .actions a.practice, .list-view .exercise-admin { flex-basis:100%; }
+.list-view .exercise-admin { flex-basis:100%; }
 @container exercise-actions (max-width:304px) {
-  .list-view .actions .minor:not(.practice) app-icon { display:none; }
+  .list-view .actions .minor app-icon { display:none; }
 }
 @container catalogue (min-width:700px) {
   .records.exercise-list.list-view > .exercise-row {

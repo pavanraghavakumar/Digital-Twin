@@ -2,16 +2,19 @@
 @if (error(); as p) { <app-problem-panel [problem]="p" /> }
 @if (feed(); as f) {
   <div class="feed-line">
-    <span class="status" [class.warning]="lost() || f.state==='blocked'">Feed {{ f.state | label }}</span>
-    <span class="muted">{{ f.items_sent }} reports · Batch {{ f.batch_no }}</span>
+    <div class="feed-progress" role="status" aria-atomic="true">
+      <span class="status" [class.warning]="lost() || f.state==='blocked'">Feed {{ f.state | label }}</span>
+      <span class="muted">
+        @if(f.batch_no>0){Batch {{f.batch_no}} confirmed · {{ f.items_sent }} {{f.items_sent===1?'report':'reports'}}}
+        @else if(f.state==='paused' && !started()){Ready to start}
+        @else {No confirmed batches yet}
+      </span>
+    </div>
     @if (allowed() && target().status==='open') {
-      @if (f.state==='paused') {
-        <button type="button" class="primary" [disabled]="disabled()" (click)="control('start')">Start</button>
-      } @else if (f.state==='blocked') {
-        <button type="button" class="primary" [disabled]="disabled()" (click)="control('start')">Resume after repair</button>
-      } @else if (f.state==='running' || f.state==='awaiting_confirmation') {
-        <button type="button" class="primary" [disabled]="disabled()" (click)="control('pause')">Pause</button>
-      }
+      <button type="button" class="primary feed-toggle"
+        [disabled]="disabled() || f.state==='pausing' || (manualClock() && (f.state==='paused' || f.state==='blocked'))"
+        [attr.aria-busy]="command()==='start'||command()==='pause'||f.state==='pausing'"
+        (keydown)="blockRepeat($event)" (click)="toggle($event)">{{actionLabel()}}</button>
       <div class="switch" role="group" aria-label="Feed speed for next interval">
         @for (speed of speeds; track speed) {
           <button type="button" [disabled]="disabled()" [attr.aria-pressed]="speed===f.speed"
@@ -19,12 +22,19 @@
         }
       </div>
       <button type="button" class="quiet" [disabled]="disabled()" [attr.aria-pressed]="f.pause_points_on" (click)="control('pause-points')">
-        Pause at story steps · {{f.pause_points_on ? 'On' : 'Off'}}
+        Pause at story steps · {{command()==='pause-points'?'Saving…':f.pause_points_on ? 'On' : 'Off'}}
       </button>
     } @else { <span>Feed speed {{f.speed}}× · Story pauses {{f.pause_points_on ? 'on' : 'off'}}</span> }
     @if (canReset()) { <button type="button" class="danger" [disabled]="disabled()" (click)="reset()">Reset this exercise</button> }
   </div>
   <div class="feed-line muted">
+    @if(manualClock() && (f.state==='paused' || f.state==='blocked')){
+      <strong>Pause the manual clock first.</strong>
+    } @else if(f.state==='paused' && started() && !f.pending && target().status==='open'){
+      <strong>Paused at {{f.clock_xt | xt:true}} EX@if(f.pause_points_on){ · Story pauses on}</strong>
+    } @else if(f.state==='running' && !lost() && !f.pending){
+      <strong>Waiting for batch {{f.batch_no+1}}</strong>
+    }
     <span>Last contact @if(f.last_contact_at){<time>{{f.last_contact_at | xt:true}}</time> UTC}@else{<strong>No contact yet</strong>}</span>
     <span>Last confirmed @if(f.last_confirmed_at){<time>{{f.last_confirmed_at | xt:true}}</time> UTC}@else{<strong>No confirmation yet</strong>}</span>
     @if (f.pending; as pending) {

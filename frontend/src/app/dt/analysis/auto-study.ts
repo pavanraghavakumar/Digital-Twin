@@ -15,6 +15,14 @@ import { describeSuggestion } from './suggestion';
 type Progress=GetAutomaticStudyResponse;
 type Ordered=Pick<Alternative,'total'|'evaluated'|'met'|'effort_staff_min'>;
 
+function checkedProgress(ref:string,selected:readonly string[],key?:string){
+  return map((value:Progress)=>{
+    if(value.run_id!==ref || (key && value.study_key!==key) || (value.study_key && selected.length &&
+      (value.run_ids.length!==selected.length || !selected.every(id=>value.run_ids.includes(id)))))throw new InvalidPayload();
+    return value;
+  });
+}
+
 /** Compare like-for-like only. A partial sample must never outrank fully evaluated plans. */
 export function rankStudies<T extends Ordered>(rows:readonly T[]) {
   const complete=rows.length>1 && rows.every(v=>v.total>0 && v.total===rows[0]?.total && v.total===v.evaluated);
@@ -45,12 +53,9 @@ export class AutoStudyComponent {
   readonly canManage=computed(()=>this.ws.can('dt.run.execute') && this.ws.can('dt.option.edit'));
   readonly progress=new View(()=>{
     const ref=this.runId(),selected=this.runIds();
-    return this.ws.api.get<Progress>(this.path(),selected.length?{members:selected.join(',')}:{}).pipe(map(value=>{
-      if(value.run_id!==ref || (value.study_key && selected.length &&
-        (value.run_ids.length!==selected.length || !value.run_ids.every(id=>selected.includes(id)))))throw new InvalidPayload();
-      return value;
-    }));
+    return this.ws.api.get<Progress>(this.path(),selected.length?{members:selected.join(',')}:{}).pipe(checkedProgress(ref,selected));
   },this.identity);
+  readonly canSubmit=computed(()=>this.canManage() && !this.submit.busy() && this.progress.state()==='ready');
   readonly waitingForPlan=computed(()=>{
     const p=this.progress.value();
     return p?.state==='waiting' && !this.runIds().length && p.run_id===this.runId() &&
@@ -145,8 +150,7 @@ export class AutoStudyComponent {
       // Existing API clients may have saved a comparison before automatic analysis
       // was introduced. Only an authorised planner viewing that exact set may start it.
       if(this.autoStart() && this.runIds().length>=2 && p?.study_key && p.state==='ready' &&
-        this.canManage() && !this.submit.busy() && this.progress.state()==='ready' &&
-        !this.attempted.has(p.study_key)){
+        this.canSubmit() && !this.attempted.has(p.study_key)){
         this.attempted.add(p.study_key);
         untracked(()=>this.start(p));
       }
@@ -154,15 +158,17 @@ export class AutoStudyComponent {
   }
 
   start(p:Progress,action:'start'|'retry_advice'='start'){
-    if(!this.canManage() || this.submit.busy() || this.progress.problem() || !p.study_key ||
-       this.progress.value()?.study_key!==p.study_key || p.run_id!==this.runId())return;
+    if(!this.canSubmit() || !p.study_key || this.progress.value()!==p || p.run_id!==this.runId() ||
+       (action==='start'?p.state!=='ready':p.advice_status!=='failed'))return;
     const identity=this.identity();
-    const refresh=()=>{
-      if(identity===this.identity())this.progress.refresh();
-      else this.submit.problem.set(null);
+    const refresh=(saved?:Progress)=>{
+      if(identity!==this.identity()){this.submit.problem.set(null);return;}
+      // Keep the accepted status visible while the follow-up read checks for newer results.
+      if(saved)this.progress.load(of(saved));
+      this.progress.refresh();
     };
     this.submit.run(this.ws.api.post<Progress>(this.path(),{
       action,study_key:p.study_key,run_ids:p.run_ids,
-    }),refresh,refresh);
+    }).pipe(checkedProgress(p.run_id,p.run_ids,p.study_key)),refresh,()=>refresh());
   }
 }

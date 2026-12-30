@@ -385,16 +385,30 @@ export class AnalysisPageComponent {
   }
   cancel(batch:GetBatchResponse){
     const reason=this.cancellation.trim();
-    if(!this.ws.can('dt.run.execute')||batch.finished||this.submit.busy())return;
+    const valid=()=>this.id()===batch.id && this.batch.value()?.id===batch.id &&
+      this.batch.value()?.version===batch.version && !this.batch.value()?.finished &&
+      !this.batch.problem() && !this.submit.busy() && this.ws.can('dt.run.execute');
+    if(this.batch.state()!=='ready' || batch.finished || !valid())return;
     if(reason.length<10){this.message='Explain the cancellation in at least 10 characters.';this.focus('[data-cancel-reason]');return;}
     this.message='';
-    this.ws.confirm('Cancel outstanding cases?',reason,'Cancel batch',()=>this.batch.value()?.id===batch.id &&
-      this.batch.value()?.version===batch.version && !this.batch.value()?.finished && this.ws.can('dt.run.execute'),
-      ()=>this.submit.run(this.api.post<GetBatchResponse>('/batches/'+part(batch.id)+'/cancel',{reason},batch.version),()=>{
+    this.ws.confirm('Cancel outstanding cases?',reason,'Cancel batch',valid,()=>{
+      this.message='Cancelling outstanding cases…';
+      const request=this.api.post<GetBatchResponse>('/batches/'+part(batch.id)+'/cancel',{reason},batch.version)
+        .pipe(exact<GetBatchResponse>(batch.id),map(saved=>{
+          if(!saved.finished || !saved.cancelled_at)throw new InvalidPayload();
+          return saved;
+        }));
+      this.submit.run(request,saved=>{
         if(this.id()!==batch.id)return;
+        this.batch.load(of(saved));
         this.refreshStudy();this.cancellation='';this.message='Outstanding cases cancelled. Completed results remain available.';
         this.focus('[data-progress]');
-      },()=>this.recover(batch.id,'[data-cancel-reason]')));
+      },()=>{
+        if(this.id()!==batch.id)return;
+        this.message='';
+        this.recover(batch.id,'[data-cancel-reason]');
+      });
+    });
   }
   refreshStudy(){
     if(this.kind()==='batches'){
@@ -406,6 +420,7 @@ export class AnalysisPageComponent {
   private recover(id:string,focus:string){
     if(this.id()!==id || !this.ws.can('dt.run.execute'))return;
     this.focus(focus);
+    if(this.submit.problem()?.code==='INVALID_RESPONSE')this.refreshStudy();
     if(['VERSION_CONFLICT','RETRY_UNAVAILABLE','REHEARSAL_CHANGED','BATCH_FINAL'].includes(this.submit.problem()?.code??'')){
       this.refreshStudy();
       this.message='Another action changed this study. Review the current attempts before continuing.';
@@ -439,15 +454,22 @@ export class AnalysisPageComponent {
   revise(item:GetRehearsalResponse){
     if(!this.revised || !this.ws.can('dt.run.execute') || item.revised || this.submit.busy() ||
       item.id!==this.id() || item.status!=='complete' || !item.comparable ||
-      this.rehearsal.value()?.version!==item.version)return;
+       this.rehearsal.state()!=='ready' || this.rehearsal.value()!==item)return;
     if(this.revised===item.affected.option_version_id ||
         !this.catalogue.value()?.options.some(o=>o.head.id===this.revised)){
       this.message='Choose a different saved plan version.';this.focus('[data-revision]');return;
     }
     this.message='';
-    this.submit.run(this.api.post<GetRehearsalResponse>('/rehearsals/'+part(item.id)+'/revision',
-      {option_version_id:this.revised},item.version),()=>{
-        if(this.id()===item.id){this.refreshStudy();this.focus('[data-event-status]');}
-      },()=>this.recover(item.id,'[data-revision]'));
+    const option_version_id=this.revised;
+    const request=this.api.post<GetRehearsalResponse>('/rehearsals/'+part(item.id)+'/revision',
+      {option_version_id},item.version).pipe(exact<GetRehearsalResponse>(item.id),map(saved=>{
+        if(saved.revised?.option_version_id!==option_version_id)throw new InvalidPayload();
+        return saved;
+      }));
+    this.submit.run(request,saved=>{
+      if(this.id()!==item.id)return;
+      this.rehearsal.load(of(saved));
+      this.refreshStudy();this.focus('[data-event-status]');
+    },()=>this.recover(item.id,'[data-revision]'));
   }
 }

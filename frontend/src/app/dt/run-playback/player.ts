@@ -76,7 +76,8 @@ export class RunPlaybackComponent {
   readonly screenNotice=signal('');
   readonly sample=this.data.sample;
   private scoped=inject(ScopedApi);
-  readonly canPlay=computed(()=>!this.sample && canPlayBattle(this.scoped));
+  readonly canPlay=computed(()=>!!this.data.reviewPractice && !this.sample &&
+    this.selected()===this.data.id && canPlayBattle(this.scoped));
   readonly battleMode=signal(!!this.data.battle);
   readonly activeBattle=computed(()=>{
     const run=this.run();

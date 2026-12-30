@@ -7,7 +7,7 @@ import { sampleSource, type Rank, type SampleSource } from './sample';
 
 import type { Setting } from '../encounters/battles';
 
-export interface RunSelection {id:string;choices:string[];scene?:Setting;sample?:SampleSource;battle?:boolean}
+export interface RunSelection {id:string;choices:string[];scene?:Setting;sample?:SampleSource;battle?:boolean;reviewPractice?:boolean}
 @Component({
   selector:'app-playback-launcher',
   imports:[BattlePreviewComponent],
@@ -37,7 +37,7 @@ export interface RunSelection {id:string;choices:string[];scene?:Setting;sample?
       @for(item of [run];track item.id){
         @defer (on immediate){<app-battle-preview [plan]="item"/>}
       }
-      <span class="distinction">Fictional battle · Saved plan stays unchanged</span>
+      <span class="distinction">Training setting · Open the timeline for calculated results</span>
     }
     @if(battleAction() && player.canPlay()){
       <button #battle type="button" class="battle-start" [disabled]="player.opening()"
@@ -67,7 +67,10 @@ export class PlaybackLauncherComponent {
       const sample=sampleSource(study,id,this.rank());
       if(!sample){this.player.failed.set(true);return;}
       void this.player.open({id,sample,choices:sample.members.map(c=>c.run_id)},trigger,this.id);
-    }else void this.player.open({id,choices:this.choices(),battle},trigger,this.id);
+    }else{
+      if(battle && !this.battleAction())return;
+      void this.player.open({id,choices:this.choices(),battle,reviewPractice:this.battleAction()},trigger,this.id);
+    }
   }
 }
 
@@ -80,7 +83,7 @@ export class PlaybackDialog {
   readonly canPlay=()=>canPlayBattle(this.api);
   private destroy=inject(DestroyRef);
   async open(selection:RunSelection,trigger:HTMLButtonElement,current:()=>string|undefined){
-    if (this.opening() || (selection.battle && !this.canPlay()))return;
+    if (this.opening() || (selection.battle && (!selection.reviewPractice || !this.canPlay())))return;
     const owner=this.api.store.revision,id=selection.id,scroll={left:window.scrollX,top:window.scrollY};
     const width=window.innerWidth;
     this.opening.set(true);

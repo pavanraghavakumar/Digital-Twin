@@ -68,6 +68,7 @@ class Binding(Strict):
     generation: Key
     result_id: Key
     option_version_id: Key | None = None
+    option_ordinal: int | None = Field(default=None, ge=0, le=7)
     input_sha256: Digest
     result_sha256: Digest
     baseline_sha256: Digest
@@ -231,6 +232,8 @@ def validate_protocol(p):
         require((b is not None) == (e.split == "held_out"), "UNBOUND_EPISODE")
         if b:
             require((b.option_version_id is None) == (p.model == "queue"), "OPTION_BINDING")
+            if p.model == "queue" or p.origin == "authorised_deidentified":
+                require((b.option_ordinal is None) == (p.model == "queue"), "OPTION_ORDINAL")
             require((b.package_sha256 is not None) == (p.model == "queue"), "PACKAGE_BINDING")
     for field in ("input_sha256", "baseline_sha256"):
         require(len({getattr(e.binding, field) for e in held}) == len(held), "REUSED_INPUT")
@@ -368,6 +371,10 @@ def schedule_prediction(p, b, data, at):
     }
     ids = [row.option_version_id for row in item.candidates]
     require(2 <= len(ids) == len(set(ids)) <= 8 and b.option_version_id in ids, "OPTION_IDENTITY")
+    # Restores can remap local version IDs. The result digest seals the order,
+    # so pin the selected row as well as its current exercise-scoped ID.
+    selected = ids.index(b.option_version_id)
+    require(b.option_ordinal is None or b.option_ordinal == selected, "OPTION_ORDINAL")
     # Manual and pre-outlook studies did not store an outlook key. The response
     # schema supplies null for them. Every populated paired outlook is sealed
     # evidence, including its sample identity, counts and interval. Preserve all
@@ -400,7 +407,7 @@ def schedule_prediction(p, b, data, at):
             and row.contributions == {k: item.model.coefficients[k] * v for k, v in row.features.items()},
             "SCHEDULE_EXPLANATION",
         )
-    selection = item.candidates[ids.index(b.option_version_id)]
+    selection = item.candidates[selected]
     require(selection.support == "synthetic_only" and not selection.limitations, "OUT_OF_SUPPORT")
     return selection.score, None
 
@@ -503,7 +510,7 @@ def prediction(client, p, episode):
     require(
         scope["id"] == b.exercise
         and code != "EX-LANTERN-01"
-        and (p.origin == "synthetic_qa" or code not in DEMOS)
+        and (p.origin == "synthetic_qa" or (code not in DEMOS and not code.startswith("EX-AI-")))
         and scope["connectivity"] == "Isolated"
         and instant(scope["clock_xt"]) >= at,
         "EXERCISE_SOURCE",
@@ -538,7 +545,15 @@ def prediction(client, p, episode):
         "REPLAY_CHANGED",
     )
     result = (queue_prediction if is_queue else schedule_prediction)(p, b, row, at)
-    return result, None if is_queue else instant(row["deadline_xt"])
+    if is_queue:
+        return result, None
+    winner = row["recommended_option_version_id"]
+    choice = (
+        "no_recommendation"
+        if winner is None
+        else ("recommended" if winner == b.option_version_id else "other_option")
+    )
+    return result, (instant(row["deadline_xt"]), choice)
 
 
 def queue_scores(rows, majority):
@@ -599,6 +614,20 @@ def wilson_95(successes, n):
         (centre - half) / denominator if successes else 0.0,
         (centre + half) / denominator if successes != n else 1.0,
     ]
+
+
+def choice_outcomes(observations):
+    """Only score what was observed. No imputed outcomes for unexecuted alternatives."""
+    result = {}
+    for group in ("recommended", "other_option", "no_recommendation"):
+        outcomes = [outcome for category, outcome in observations if category == group]
+        n = len(outcomes)
+        met = outcomes.count("met")
+        result[group] = dict(
+            n=n, met=met, missed=n - met, met_rate=met / n if n else None, met_rate_95=wilson_95(met, n)
+        )
+    require(sum(group["n"] for group in result.values()) == len(observations), "CHOICE_COVERAGE")
+    return result
 
 
 def descriptive_accuracy(rows, comparator, queue):
@@ -732,10 +761,14 @@ def evaluate(client, protocol_raw, protocol_sha256, read_references):
         counts = Counter(labels[e.key].outcome for e in analysis)
         comparator = max(ACTIONS, key=counts.__getitem__)
     rows = []
-    for e, (forecast, deadline) in zip(held, predictions, strict=True):
+    observations = []
+    for e, (forecast, selection) in zip(held, predictions, strict=True):
         label = labels[e.key]
-        if deadline is not None and label.outcome == "missed":
-            require(instant(label.observed_xt) >= deadline, "PREMATURE_MISS")
+        if p.model == "schedule":
+            deadline, choice = selection
+            if label.outcome == "missed":
+                require(instant(label.observed_xt) >= deadline, "PREMATURE_MISS")
+            observations.append((choice, label.outcome))
         rows.append((label.outcome, *forecast))
     domains = sorted({e.domain for e in held})
     strata = sorted({e.stratum for e in held if e.stratum is not None})
@@ -795,6 +828,8 @@ def evaluate(client, protocol_raw, protocol_sha256, read_references):
             for s in strata
         },
     )
+    if p.model == "schedule":
+        report["observed_options"] = choice_outcomes(observations)
     # Keep separate slice results visible. A good overall score cannot establish
     # support for a domain with no observations or an underpowered subgroup.
     report["missing_domains"] = sorted(
@@ -875,20 +910,54 @@ def decode(raw):
         require(len(values) == len(pairs), "DUPLICATE_JSON_KEY")
         return values
 
-    return json.loads(raw, object_pairs_hook=unique)
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
 
 
 def private(path):
-    require(not path.drive.startswith("\\\\"), "PRIVATE_FILE_REQUIRED")
-    value = path.resolve(strict=True)
-    require(value.is_file() and not value.is_relative_to(ROOT), "PRIVATE_FILE_REQUIRED")
-    require(value.stat().st_size <= 16 * 1024 * 1024, "FILE_LIMIT")
-    return value.read_bytes()
+    try:
+        value = external_path(path)
+    except ValueError as exc:
+        raise Hold("PRIVATE_FILE_REQUIRED") from exc
+    limit = 16 * 1024 * 1024
+    require(value.is_file(), "PRIVATE_FILE_REQUIRED")
+    require(value.stat().st_size <= limit, "FILE_LIMIT")
+    with value.open("rb") as stream:
+        raw = stream.read(limit + 1)
+    require(len(raw) <= limit, "FILE_LIMIT")
+    return raw
+
+
+def model_pins():
+    """Read the installed recipes without a session, reference file or validation claim."""
+    fitted = advice.model()
+    queue = tree.load()
+    return dict(
+        source_sha256=source_pin(),
+        schedule=dict(
+            model="schedule",
+            model_version=fitted["version"],
+            model_sha256=checksum(fitted),
+            seed=fitted["seed"],
+            training_sha256=fitted["data_sha256"],
+            engine=ENGINE,
+        ),
+        queue=dict(
+            model="queue",
+            model_version=queue.model_version,
+            model_sha256=queue.model_sha256,
+            seed=None,
+            training_sha256=None,
+            engine=tree.ENGINE,
+        ),
+    )
 
 
 def main():
     if sys.argv[1:] == ["--source-sha256"]:
         print(source_pin())
+        return 0
+    if sys.argv[1:] == ["--model-pins"]:
+        print(json.dumps(model_pins(), indent=2))
         return 0
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--protocol", type=Path, required=True)

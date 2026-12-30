@@ -133,7 +133,8 @@ def features(plan, conditions, available, changes=()):
     ]
 
 
-def _scenarios(seed=SEED):
+def scenario_pairs(seed):
+    """Recreate paired synthetic inputs. Keep the hidden delays out of ranking."""
     rng = Random(seed)
     for group in range(GROUPS):
         domain = DOMAINS[group % 3]
@@ -152,6 +153,7 @@ def _scenarios(seed=SEED):
             max_staff_min=rng.randint(70, 270),
         )
         base_staff = [rng.randint(1, 4) for _ in range(n)]
+        alternatives = []
         for allocation in (0, 1):
             plan = []
             for i in range(n):
@@ -169,6 +171,13 @@ def _scenarios(seed=SEED):
                         required_refs=["asset"] if i == 0 else [],
                     )
                 )
+            alternatives.append(plan)
+        yield group, domain, alternatives, conditions, availability, latent
+
+
+def _scenarios(seed=SEED):
+    for group, domain, alternatives, conditions, availability, latent in scenario_pairs(seed):
+        for plan in alternatives:
             # The unobserved disturbance is used only to generate labels.
             realised = [dict(a, duration_min=a["duration_min"] + latent[i]) for i, a in enumerate(plan)]
             simulated = simulate(dict(plan=realised, conditions=conditions, availability=availability))

@@ -1,45 +1,100 @@
 import * as T from 'three';
-import { type Simulation, type Unit, patrolExchange, pose, town } from './battles';
+import { type Simulation, type Unit, patrolExchange, pose, town, trajectory } from './battles';
 import { type craft, Parts } from './models';
-import { rig, supportBeat } from './patrol-rig';
+import { middleActor, middleBeat, placeInPatrol, rig, supportBeat } from './patrol-rig';
 import { markFor } from './staging';
 
 type Walker=ReturnType<typeof craft>['walkers'][number];
-export function patrolSize(sim:Simulation,u:Unit):3|4|5 {
+export function patrolSize(sim:Simulation,u:Unit,webgl=false):3|4|5|7|8 {
   if(u.kind!=='patrol'||markFor(sim,u).independent)return 3;
-  return sim.battle.id==='orchard'||(u.id+sim.run)%2===0?5:4;
+  // The software fallback projects every triangle on the CPU.
+  const large=sim.battle.id==='orchard'||(u.id+sim.run)%2===0;
+  return webgl?(large?8:7):(large?5:4);
 }
 
 const ease=(t:number)=>t<=0?0:t>=1?1:t*t*(3-2*t);
 
+// The Cinema follow shot travels on a short arc beside the group. The
+// cursor drives it directly so pausing and scrubbing never introduce drift.
+export function patrolCinema(sim:Simulation,u:Unit,t:number,aspect:number){
+  const street=town(sim.battle),mark=markFor(sim,u);
+  const phase=.43*t+.76*u.id+sim.run*.31;
+  const paired=street&&mark.count>5;
+  // Look from inside the street. In custom scenes with two groups on a
+  // road, keep the lens on the selected group's half of that road.
+  const side=street?(mark.rank<5?1:-1):((u.id+sim.run)%2?1:-1);
+  return {
+    x:(paired?-5.85:-3.26)+.73*Math.sin(phase),
+    y:1.58+.17*Math.cos(phase*.79),
+    z:side*(paired?1.95:street?5.13:5.54),
+    zoom:Math.max(.48,Math.min(1.32,aspect*.94)),
+  };
+}
+
+// Move one boot at a time in the group's local coordinates. The second
+// boot passes the planted foot exactly at the sampled gesture, so the
+// actor is still walking while the prop is at the correct release point.
+function patrolGait(id:number,index:number,t:number,stepTime:number,phase:number,shelter:number){
+  const {x,scale}=placeInPatrol(id,index);
+  if(index===0)return undefined;
+  const rear=index>=5;
+  // Offset the rear figures' arrivals and short steps back into cover.
+  const arrival=Math.min((t-.12-(index-5)*.24)/1.04,1-shelter);
+  const distance=rear?.4:index===1?.54:index===2?.48:.32;
+  const first=rear?ease(arrival*2):ease((stepTime+.84)/.42);
+  const second=rear?ease(arrival*2-1):ease((stepTime+.42)/.56);
+  const passing=rear?second:second/ease(.42/.56);
+  const sign=Math.sin(phase)<0?-1:1;
+  const lift=(f:number)=>.096*4*f*(1-f);
+  return {
+    x:x-distance*(1-(first+passing)/2),
+    split:sign*(first-passing)*distance/(2*scale),
+    left:lift(sign>0?first:second),right:lift(sign>0?second:first),
+    step:ease(first*3)*ease((1-second)*3),
+  };
+}
+
 // Drive the gesture from the same event as the trace. Lead and supporting
 // actors move on different beats, returning to cover between exchanges.
-export function patrolPose(sim:Simulation,u:Unit,t:number,pace:number,index:number,reduced:boolean){
+export function patrolPose(sim:Simulation,u:Unit,t:number,pace:number,index:number,reduced:boolean,detailed=false){
   const phase=u.id*1.89+index*2.4+sim.run*.74;
-  let present=0,shelter=0,recoil=0,heading=0,elevation=0;
+  const reaction=detailed&&index>=3?.07*((index+sim.run+u.id)%5):0;
+  let present=0,shelter=0,recoil=0,heading=0,elevation=0,stepTime=-1;
+  let burst:{age:number;smoke:T.Vector3}|undefined;
   for(const event of sim.events){
     if(event.at>t+.94)break;
     if(event.end<t-1.7)continue;
     if(event.source===u.id){
       const age=t-event.at;
-      shelter=Math.max(shelter,ease((age-.51)/.43)*ease((1.69-age)/.47));
+      shelter=Math.max(shelter,ease((age-.51-reaction)/.43)*ease((1.69+reaction-age)/.47));
       const frames=patrolExchange(sim,event);
       if(!frames)continue;
-      const support=supportBeat(frames[0]!.turn);
-      if(index!==0&&index!==support.index)continue;
-      const lag=index===0?0:support.delay;
-      // Keep both poses through Next exchange, including rounding to 0.1s.
-      const hold=.62*(event.end-event.at)+.05;
-      const raised=ease((age+.94-lag)/.64)*(1-ease((age-hold)/(.99-hold)));
+      const duration=event.end-event.at;
+      const support=supportBeat(frames[0]!.turn,duration);
+      const lag=index===0?0:index===support.index?support.delay:
+        index===middleActor(frames[0]!.turn,detailed)?middleBeat(duration):undefined;
+      if(lag===undefined)continue;
+      const elapsed=t-(event.at+lag);
+      // Reverse the two steps after the moving boot has landed.
+      stepTime=Math.max(stepTime,Math.min(elapsed,.28-elapsed));
+      // Keep the raised poses through the last gesture and Next exchange.
+      const hold=support.delay+.17;
+      const raised=ease((elapsed+.94)/.64)*(1-ease((age-hold)/(.99-hold)));
       if(raised>present){
         present=raised;
         heading=frames[index]!.turn;
         elevation=frames[index]!.elevation;
       }
-      const kick=(age-lag)/(index===0?.28:.20);
+      const kick=elapsed/(index===0?.28:.22);
       if(!reduced&&kick>0&&kick<1)recoil=Math.sin(Math.sqrt(kick)*Math.PI);
+      if(!reduced&&elapsed>=0&&elapsed<.6){
+        const origin=frames[index]!.tip;
+        const smoke=new T.Vector3().copy(trajectory(sim,event,1)).sub(origin).setLength(.13+elapsed*.73).add(origin);
+        smoke.y+=elapsed*.58;
+        burst={age:elapsed,smoke};
+      }
     }else if(event.target===u.id){
-      shelter=Math.max(shelter,ease((t-event.at+.18)/.43)*ease((event.end+.71-t)/.54));
+      shelter=Math.max(shelter,ease((t-event.at+.18-reaction)/.43)*ease((event.end+.71+reaction-t)/.54));
     }
   }
   // Rest with a knee down and a visible helmet. Stagger small changes of
@@ -49,30 +104,50 @@ export function patrolPose(sim:Simulation,u:Unit,t:number,pace:number,index:numb
   const stride=reduced?0:Math.sin(t*(5.35+.18*index)+phase)*.34*pace;
   const duck=(1-ease(pace*1.54))*(1-present);
   const rest=1.05-.25*scan;
-  const bend=(rest+(1.31-rest)*shelter)*duck;
-  return {stride,bend,present,recoil,elevation:elevation*present,
+  const gait=detailed&&!reduced?patrolGait(u.id,index,t,stepTime,phase,shelter):undefined;
+  const bend=(rest+(1.31-rest)*shelter)*duck*(1-.51*(gait?.step??0))+.2*recoil;
+  return {stride,bend,present,recoil,burst,gait,x:gait?.x??placeInPatrol(u.id,index).x,elevation:elevation*present,
     lean:rig.lean-(.23+.19*shelter-.07*scan+breathing)*duck-.1*pace+.096*recoil,
     turn:heading*present+(reduced?0:.17*Math.sin(t*1.8+phase)*(1-present))};
 }
 
-export function animateWalker(w:Walker,frame:ReturnType<typeof patrolPose>){
-  const {stride,bend,present,lean,turn,recoil}=frame;
+export interface PatrolBurst {
+  tip:T.Vector3;direction:T.Vector3;light:number;smoke:T.Vector3;age:number;
+}
+
+export function animateWalker(w:Walker,frame:ReturnType<typeof patrolPose>):PatrolBurst|undefined{
+  const {stride,bend,present,lean,turn,recoil,gait}=frame;
   // Stagger the feet so the rear knee drops while the forward knee stays
   // upright. Solve the flexion of two equal segments for the same hip
-  // height on either side. Both soles remain on the floor.
+  // height on either side. The planted sole stays on the floor while
+  // the moving leg folds to clear the ground.
   const offset=Math.min(bend*.54,(1.46-bend)*.84);
-  w.root.position.y=.846*(Math.cos(bend)*Math.cos(stride)-1)*w.root.scale.y;
+  const length=.846,rest=length*Math.cos(bend)*Math.cos(stride);
+  const spread=rest*Math.tan(offset+stride)*(1-(gait?.step??0))+(gait?.split??0);
+  const height=Math.min(rest,Math.sqrt(Math.max(0,length**2-spread**2)));
+  w.root.position.x=frame.x;
+  w.root.position.y=(height-length)*w.root.scale.y;
   w.chest.rotation.set(0,turn,lean);
   for(const j of [0,1]){
     const swing=stride*(j?-1:1);
-    const stance=(j?-offset:offset)+swing;
-    const flex=Math.acos(Math.min(1,Math.cos(bend)*Math.cos(stride)/Math.cos(stance)));
+    const vertical=height-(gait?(j?gait.right:gait.left):0);
+    const stance=Math.atan2(j?-spread:spread,vertical);
+    const flex=Math.acos(Math.min(1,Math.hypot(vertical,spread)/length));
     w.legs[j]!.rotation.z=flex+stance;
     w.knees[j]!.rotation.z=-2*flex;
     w.boots[j]!.rotation.z=flex-stance;
     const raised=rig.raise-rig.lean+frame.elevation;
     w.arms[j]!.rotation.z=.13*(1-present)+raised*present-.22*bend-.45*swing+.066*recoil;
   }
+  if(!frame.burst)return;
+  // Follow the baked prop through the kick. Smoke stays at its release
+  // point when the figure drops back down. No frame history is needed.
+  const {age,smoke}=frame.burst;
+  const arm=w.arms[1]!;
+  const tip=arm.localToWorld(new T.Vector3(rig.reach,rig.lift,rig.offset-arm.position.z)
+    .applyAxisAngle(new T.Vector3(0,0,1),-rig.raise));
+  const direction=new T.Vector3(Math.cos(rig.raise),-Math.sin(rig.raise),0).transformDirection(arm.matrixWorld);
+  return {tip,direction,light:1-ease((age-.055)/.16),smoke,age};
 }
 
 export interface Cover {owner:number;x:number;z:number;concrete:boolean}

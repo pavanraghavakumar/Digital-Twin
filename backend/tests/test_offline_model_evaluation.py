@@ -136,6 +136,7 @@ def test_reviewer_replays_original_queue_through_auth_api_without_writes(trial, 
     assert x.client.get(saved).json() == before_view
     assert before_view["model"] == row["model"] and before_view["trace"] == row["trace"]
     assert report["overall"]["n"] == 1 and not report["overall"]["sufficient_support"]
+    assert "observed_options" not in report
     assert report["overall"]["score_95"] is None and report["overall"]["improvement_95"] is None
     assert not report["all_reported_slices_supported"] and report["missing_domains"] == []
     assert report["strata"] == {"1": report["overall"]}
@@ -164,11 +165,25 @@ def test_scoped_schedule_baseline_and_training_rate(planning):
     x = planning
     row = x.request("/recommendations", candidates(x))
     p, labels = protocol(row, x.ready["baseline_xt"], x.xid, "owner")
+    p["episodes"][1]["binding"]["option_ordinal"] = 0
     x.client.cookies.set("aimi_session", "owner")
     path = "/recommendations/" + row["id"]
     before = x.request(path)
     report = run(x.client, p, labels)
     assert x.request(path) == before
+    choice = row["recommended_option_version_id"]
+    expected = (
+        "no_recommendation"
+        if not choice
+        else ("recommended" if choice == row["candidates"][0]["option_version_id"] else "other_option")
+    )
+    assert report["observed_options"][expected]["missed"] == 1
+    assert sum(group["n"] for group in report["observed_options"].values()) == 1
+    wrong = deepcopy(p)
+    wrong["episodes"][1]["binding"]["option_ordinal"] = 1
+    raw = json.dumps(wrong).encode()
+    with pytest.raises(ev.Hold, match="OPTION_ORDINAL"):
+        ev.evaluate(x.client, raw, digest(raw), lambda: pytest.fail("remapped candidate opened labels"))
     # The same immutable recommendation can be returned by both wire schemas.
     legacy = deepcopy(before)
     for candidate in legacy["candidates"]:
@@ -275,7 +290,8 @@ def qa():
 
 @pytest.mark.parametrize(
     "code",
-    sorted(path.parent.name for path in (ev.ROOT / "fixtures").glob("EX-*/exercise.json")) + ["ex-trail-01"],
+    sorted(path.parent.name for path in (ev.ROOT / "fixtures").glob("EX-*/exercise.json"))
+    + ["ex-trail-01", "EX-AI-01234567", "ex-ai-abcdef00"],
 )
 def test_bundled_scope_cannot_be_relabelled_as_an_authorised_study(qa, monkeypatch, code):
     # Discover all installed demo sources independently of the evaluator's list.
@@ -657,6 +673,36 @@ def test_future_receipt_or_modified_replay_blocks_labels(trial, monkeypatch):
         )
         with pytest.raises(ev.Hold, match=error):
             ev.evaluate(x.client, raw, digest(raw), lambda: pytest.fail("labels opened before verification"))
+
+
+def test_observed_options_never_credit_another_choice_or_abstention_to_the_model():
+    stats = ev.choice_outcomes([("recommended", "missed"), ("other_option", "met")])
+    assert stats["recommended"]["met_rate"] == 0
+    assert stats["other_option"]["met_rate"] == 1
+    assert stats["no_recommendation"]["met_rate"] is stats["no_recommendation"]["met_rate_95"] is None
+    assert ev.choice_outcomes([("no_recommendation", "met")])["recommended"]["n"] == 0
+
+
+def test_only_utf8_private_files_outside_checkout(tmp_path):
+    with pytest.raises(UnicodeDecodeError):
+        ev.decode('{"key":"test"}'.encode("utf-16"))
+    local = tmp_path / "input.json"
+    local.write_bytes(b"{}")
+    assert ev.private(local) == b"{}"
+    for path in [Path("input.json"), tmp_path / ".." / tmp_path.name / "input.json"]:
+        with pytest.raises(ev.Hold, match="PRIVATE_FILE_REQUIRED"):
+            ev.private(path)
+
+
+def test_model_pins_match_both_active_recipes(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["evaluate", "--model-pins"])
+    assert ev.main() == 0
+    pins = json.loads(capsys.readouterr().out)
+    assert pins["source_sha256"] == ev.source_pin()
+    assert pins["schedule"]["model_version"] == ev.learned.VERSION
+    assert pins["schedule"]["model_sha256"] == ev.advice.MODEL_SHA256
+    assert pins["schedule"]["training_sha256"] == ev.advice.model()["data_sha256"]
+    assert pins["queue"]["model_sha256"] == ev.tree.PINS[ev.tree.ACTIVE_VERSION]
 
 
 def test_cli_does_not_echo_private_data(tmp_path, monkeypatch, capsys):

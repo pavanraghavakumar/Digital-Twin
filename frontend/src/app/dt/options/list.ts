@@ -5,11 +5,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
 import { IconComponent } from '../../shared/icon';
 import { LabelPipe, XtPipe } from '../api';
-import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace, effortChange, timeChange, formatAssumption } from '../planning/state';
+import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace, effortChange, exerciseElapsed, timeChange, formatAssumption } from '../planning/state';
 import type { PlanTotal } from '../planning/totals';
 import { RunInputsComponent } from '../runs/inputs';
 import { Catalog, DtSimulationService, type Inputs, type Objective } from '../runs/service';
-import { type Evaluations, VersionActionsComponent, watchEvaluations } from './evaluation';
+import { type Evaluations, VersionActionsComponent, versionKey, watchEvaluations } from './evaluation';
+import { sequence, simulationChart } from './activity-chart';
 import { DtOptionService, Option, Search, Shortfall } from './service';
 
 @Component({
@@ -136,6 +137,20 @@ export function activityRange(values:readonly (number|null|undefined)[]):string|
   return min===max?String(min):min+'–'+max;
 }
 
+function planTimeline({id,head}:Option,history?:Evaluations,selected='',starts?:ReadonlyMap<string,string>){
+  const latest=history?.state==='ready' && head.option_id===id
+    ?history.versions.get(versionKey(id,head.id,head.version_no))?.latest:undefined;
+  const baseline=head.evidence?.baseline_id || selected;
+  if(latest && (!baseline || latest.baseline_id===baseline)){
+    const saved=simulationChart(head.plan,latest);
+    if(saved)return {...saved,start:latest.baseline_xt,finish:latest.completion_xt,simulated:true};
+  }
+  const planned=sequence(head.plan);
+  if(!planned)return null;
+  const start=head.evidence && starts?.get(head.evidence.baseline_id);
+  return {...planned,start,finish:head.rationale.completion_xt,simulated:false};
+}
+
 @Component({
   selector:'app-option-card',imports:[RouterLink,EffortPipe,XtPipe,BasisLabelComponent,IconComponent,VersionActionsComponent],
   templateUrl:'./card.html',
@@ -146,10 +161,21 @@ export class OptionCardComponent {
   readonly option=input.required<Option>();
   readonly baseline=input('');
   readonly history=input<Evaluations>();
+  readonly names=input<ReadonlyMap<string,string>>();
+  readonly timelines=input<ReadonlyMap<string,ReturnType<typeof planTimeline>>>();
+  readonly scale=input(0);
   readonly ws=new Workspace();
   readonly time=timeChange;
   readonly effort=effortChange;
   readonly expanded=signal(false);
+  readonly chart=computed(()=>this.timelines()?.has(this.option().id)
+    ?this.timelines()!.get(this.option().id)
+    :planTimeline(this.option(),this.ws.can('dt.exercise.read')?this.history():undefined,this.baseline()));
+  readonly factor=computed(()=>{
+    const total=this.chart()?.total??0;
+    return total && this.scale()>total ? total/this.scale() : 1;
+  });
+  readonly elapsed=exerciseElapsed;
   readonly durations=computed(()=>activityRange(this.option().head.plan.map(step=>step.duration_min)));
   readonly staffing=computed(()=>activityRange(this.option().head.plan.map(step=>step.staff)));
 }
@@ -205,6 +231,7 @@ export function optionTotals(rows:readonly Option[]):PlanTotal[]{
             @for(item of totals();track item.label){
               <span><app-icon [name]="item.icon"/>{{item.label}} <strong>{{item.count}}</strong></span>
             }
+            @if(scale()>0){<span><app-icon name="clock"/> Timeline scale <strong>0–{{scale()}} min</strong></span>}
           </div>
         }
       </div>
@@ -216,7 +243,8 @@ export function optionTotals(rows:readonly Option[]):PlanTotal[]{
         }
         <div class="panel saved-options">
           @for(option of values;track option.id){
-            <app-option-card [option]="option" [baseline]="option.head.evidence?.baseline_id || baseline()" [history]="evaluations.snapshot()"/>
+            <app-option-card [option]="option" [baseline]="option.head.evidence?.baseline_id || baseline()" [history]="evaluations.snapshot()"
+              [names]="activityNames()" [timelines]="timelines()" [scale]="scale()"/>
           }
           @empty {
             <section class="plan-empty">
@@ -254,8 +282,19 @@ export class OptionListPageComponent {
   private simulation=inject(DtSimulationService);
   readonly generator=viewChild(OptionGeneratorComponent);
   readonly catalog=new View(()=>this.simulation.catalog(),()=>'',true);
+  readonly starts=computed(()=>new Map(this.catalog.value()?.baselines.map(row=>[row.id,row.baseline_xt])));
+  readonly activityNames=computed(()=>new Map(this.catalog.value()?.templates.map(row=>[row.code,row.name])));
   readonly list=new View(()=>this.service.list(),()=>'',true);
   readonly evaluations=watchEvaluations(this.ws);
+  readonly timelines=computed(()=>{
+    const history=this.ws.can('dt.exercise.read')?this.evaluations.snapshot():undefined;
+    return new Map((this.list.value()??[]).map(item=>[item.id,planTimeline(item,history,this.baseline(),this.starts())]));
+  });
+  readonly scale=computed(()=>{
+    let longest=0;
+    for(const chart of this.timelines().values())longest=Math.max(longest,chart?.total??0);
+    return Math.ceil(longest);
+  });
   readonly totals=computed(()=>optionTotals(this.list.value() ?? []));
   hasReference(options:Option[]){return options.some(o=>o.is_reference);}
   generated(result:Search){

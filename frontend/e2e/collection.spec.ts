@@ -227,6 +227,24 @@ for(const [index,[slug,domain]] of scenarios.entries()){
     await expect.poll(async()=>(await api('/runs/'+alternative.id)).status,{timeout:45_000}).toBe('succeeded');
     const pair=await api('/comparisons',{name:slug+' handover',reference_run_id:run.id,run_ids:[run.id,alternative.id]});
     expect((await api('/decisions')).items).toHaveLength(0);
+    const queue=page.locator('app-update-queue');
+    const controls=page.locator('app-feed-control');
+    const apply=/^Apply update \d+$/;
+    if(slug==='DEPOT'){
+      // The planner advanced one stop too early. Retain the same comparison,
+      // clock and pending reports while the other session records approval.
+      await page.goto(route('/picture'));
+      await button(controls,'Resume').click();
+      await expect(controls).toContainText('Batch 2 confirmed',{timeout:45_000});
+      await expect(button(controls,'Resume')).toBeEnabled();
+      await queue.locator('summary').click();
+      await expect(queue).toContainText('Awaiting approval');
+      await expect(queue.getByRole('button',{name:apply})).toHaveCount(0);
+      await expect(queue.getByRole('link',{name:/Compare results/})).toHaveAttribute('href',route('/comparisons'));
+      await captureScreen(page,'depot-before-approval',page.locator('app-exercise-status-bar'));
+      const pending=(await api('/updates')).items[0];
+      expect(pending).toMatchObject({apply_blocker:'approval_required',applied_at:null});
+    }
     const visit=async(username:string,path:string)=>{
       const actor=await browser.newPage();
       actor.on('pageerror',e=>errors.push(e.message));
@@ -255,10 +273,17 @@ for(const [index,[slug,domain]] of scenarios.entries()){
     }finally{await owner.close();}
     const choice=(await api('/decisions')).items[0];
     expect(choice.primary_run_id).toBe(alternative.id);
-    await api('/feed/start',{},(await api('/feed')).version);
+    if(slug==='DEPOT'){
+      await expect(queue).toContainText('Plan approved',{timeout:30_000});
+      await expect(queue.getByRole('button',{name:apply})).toHaveCount(0);
+      await button(controls,'Resume').click();
+      await button(controls,'Pause').click();
+      await expect(button(controls,'Resume')).toBeEnabled();
+      await expect(queue.getByRole('button',{name:apply})).toBeEnabled();
+      await captureScreen(page,'depot-ready-to-apply',page.locator('app-exercise-status-bar'));
+    }else await api('/feed/start',{},(await api('/feed')).version);
     await expect.poll(async()=>(await api('/feed')).state,{timeout:45_000}).toBe('paused');
     await page.goto(route('/picture'));
-    const queue=page.locator('app-update-queue');
     await queue.locator('summary').click();
     await queue.getByRole('button',{name:/^Apply update \d+$/}).click();
     await expect(dialog(page)).toContainText(code);

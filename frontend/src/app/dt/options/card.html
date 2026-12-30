@@ -2,6 +2,7 @@
 @let version=item.head;
 @let why=version.rationale;
 @let projected=why.completion_xt!=null || why.staff_min!=null;
+@let schedule=chart();
 <article class="option-card" [attr.aria-labelledby]="'plan-name-'+item.id">
   <div class="option-overview">
     <div class="identity">
@@ -12,7 +13,7 @@
       </div>
       <div class="metadata">
         <span>{{version.plan.length}} {{version.plan.length===1?'activity':'activities'}}</span>
-        @if(projected){<app-basis-label basis="projected"/>}
+        @if(projected || schedule?.simulated){<app-basis-label basis="projected"/>}
         @if(why.assumptions.length){
           <span class="warning">{{why.assumptions.length}} {{why.assumptions.length===1?'assumption':'assumptions'}}</span>
         }
@@ -27,6 +28,41 @@
         </a>
       </div>
     </div>
+    @if(schedule){
+      @let span=elapsed(schedule.start,schedule.finish);
+      <section class="sequence" [class.simulated]="schedule.simulated" [attr.aria-label]="item.name+' activity timeline'">
+        <div class="summary">
+          @if(schedule.simulated){
+            <strong><app-icon name="clock"/> {{schedule.start|xt}} → {{schedule.finish|xt}}</strong>
+            <b>{{span}} simulated</b>
+          } @else {
+            <strong><app-icon name="clock"/> Activity order</strong>
+            <b>{{schedule.total}} min before waits</b>
+          }
+        </div>
+        @for(row of schedule.rows.slice(0,expanded()?schedule.rows.length:4);track row.code){
+          @let label=names()?.get(row.code) || row.code;
+          <div class="step" [title]="label+' · '+row.minutes+' min · '+row.staff+' staff'">
+            <span class="activity">{{label}}</span>
+            <span class="track" aria-hidden="true"><i [style.left.%]="row.left*factor()" [style.width.%]="row.width*factor()"></i></span>
+            <span class="cost">{{row.minutes}} min <app-icon name="users"/> {{row.staff}}<span class="sr-only"> staff</span></span>
+          </div>
+        }
+        @if(schedule.rows.length>4 && !expanded()){
+          <span class="more">+{{schedule.rows.length-4}} more in Details</span>
+        }
+        @if(projected && !schedule.simulated){
+          <div class="estimate">
+            <span>@if(span){Estimate {{schedule.start|xt}} → {{schedule.finish|xt}} · {{span}}}
+              @else { {{why.completion_xt|xt}} finish }</span>
+            <span>{{why.staff_min|effort}}</span>
+          </div>
+          @if(why.reference_version_id){
+            <div class="delta"><span>{{time(why.delta_min)}}</span><span>{{effort(why.delta_staff_min)}}</span></div>
+          }
+        }
+      </section>
+    } @else {
     <div class="figures">
       <div>
         <app-icon name="clock"/>
@@ -49,6 +85,7 @@
         }
       </div>
     </div>
+    }
     <app-version-actions [option]="item" [version]="version" [baseline]="baseline()" [history]="history()"/>
   </div>
   <div [id]="'plan-details-'+item.id" [hidden]="!expanded()">
@@ -58,8 +95,10 @@
           <h4>Activities</h4>
           <div class="task-sequence">
             @for(step of version.plan;track step.code){
-              <p><strong>{{step.code}}</strong> · {{step.staff}} staff · {{step.duration_min!=null?step.duration_min+' min':'Mode duration'}}
+              <p><strong>{{step.code}}</strong>@if(names()?.get(step.code);as name){ · {{name}}}
+                · {{step.staff}} staff · {{step.duration_min!=null?step.duration_min+' min':'Mode duration'}}
                 @if(step.predecessors.length){ · After {{step.predecessors.join(', ')}}}
+                @if(step.earliest_xt){ · Earliest start {{step.earliest_xt|xt}}}
               </p>
             } @empty {<p>No activities saved.</p>}
           </div>
@@ -67,9 +106,10 @@
         <div class="reason">
           <h4>Plan rationale</h4>
           <p>{{why.reason}}</p>
+          @if(why.completion_xt){<p>Generation estimate · {{why.completion_xt|xt}} finish</p>}
           @if(why.staff_min!=null){<p>Projected effort · {{why.staff_min|effort:true}}</p>}
           @if(why.reference_version_id){
-            @if(!projected){<p>Compared with the saved reference · {{time(why.delta_min)}} · {{effort(why.delta_staff_min)}}</p>}
+            @if(!projected || schedule?.simulated){<p>Compared with the saved reference · {{time(why.delta_min)}} · {{effort(why.delta_staff_min)}}</p>}
             <p class="small-code">Reference version {{why.reference_version_id}}</p>
           } @else if(!item.is_reference){<p class="muted">No reference was used for this explanation.</p>}
           @if(why.changes.length){

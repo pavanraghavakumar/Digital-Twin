@@ -364,6 +364,11 @@ class TrackPoint(Point):
     basis: Literal["recorded"] = "recorded"
 
 
+class ApplyUpdateRequest(Strict):
+    # Clients that previewed an active attempt can pin it across confirmation.
+    execution_id: str | None = Field(default=None, min_length=1, max_length=128)
+
+
 class PreparedUpdate(Strict):
     id: str
     name: str
@@ -374,6 +379,10 @@ class PreparedUpdate(Strict):
     report_count: int
     summary: str
     validation_status: Literal["verified"]
+    apply_blocker: (
+        Literal["approval_required", "execution_required", "new_attempt_required", "window_passed"] | None
+    ) = None
+    execution_id: str | None = None
 
 
 class AppliedUpdate(PreparedUpdate, PictureMeta):

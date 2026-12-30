@@ -4,13 +4,15 @@ Open [Digital Twin](http://127.0.0.1:8765/login) in Chrome. This walkthrough use
 
 Only use a training workspace. Record the exercise code when you save. Do not reset an existing exercise or approve a live decision for this test. If Pier Watch is already assigned to you, start at step 2 and check its current state first.
 
-| Video | Action | Sign in as |
+The timestamps below refer to the earlier recording. In the current build, the interactive game opens at the final review. During planning and comparison use the saved timeline.
+
+| Earlier video | Action | Sign in as |
 |---|---|---|
 | 00:00 | Create, review and save | Administrator |
 | 00:53 | Verify the feed and freeze the baseline | Planner |
 | 01:32 | Generate and run the two plans | Stay signed in as planner |
 | 02:13 | Read the Monte Carlo and AI results | Planner |
-| 02:39 | Play Harbour Watch in 3D | Planner |
+| 02:39 | Earlier location of Harbour Watch. In the current build play it in step 7. | Planner |
 | 04:09 | Save the comparison, then switch accounts to approve | Planner, then decision owner |
 | 05:03 | Start execution and import the prepared reports | Planner |
 | 05:35 | Review the variance, save a lesson and generate the report | Reviewer |
@@ -99,6 +101,10 @@ Match these values before saving. Use separate entries for each place, activity 
 
 Stay signed in as planner. Open **Plan options → Generate alternatives**. Use the same baseline and the 90-minute safety inspection objective throughout. Keep the exercise date when entering a deadline.
 
+**Read the clock.** If the exercise starts at 08:05 and a plan finishes at 08:30, it takes 25 simulated minutes. You can run it immediately. In the example below, Alternative 1 finishes at 08:31, so its duration is 26 minutes. The 08:45 deadline is the checkpoint used to judge success.
+
+**Read the bars.** Each row represents an activity. Bars starting together show parallel work. The number next to the people icon is the staff count for that activity. The scale is shared across cards. Blue bars show activity order before waits. A completed, matching run shows teal bars and the saved exercise clock, including waits. Select **Details** to read full activity names, dependencies and assumptions.
+
 | Input | Generate options | Evaluate Current plan v1 |
 |---|---|---|
 | Deadline | 09:30 | 08:45 |
@@ -123,11 +129,10 @@ Wait for **Monte Carlo & local AI → Complete**. The browser test used 2,000 pa
 
 The local model suggested Alternative 1 in this run. It saved six minutes for 34 additional staff-minutes. Model score ranges overlapped. Inspect **Method, assumptions and AI scores** before deciding. A model may abstain on other inputs. Never treat the estimated success rate as an approval.
 
-## 5. Play the 3D battle
+## 5. Inspect the calculated plan
 
-1. In the planner's saved result, click **Play 3D battle**, then **Enable battle sound**. The same exercise practice is available on the workspace, plans and saved comparison. Use **Follow** for a close view or **Map & stats** for the wider picture. Full screen, speed, pause and volume are in the player.
-2. Harbour Watch has four phases. When the action pauses for Blue, choose **Guard**, then **Rally**, then **Pressure**. Wait for each new prompt. The recorded playthrough ended 17–13. Other choices and variations can change this score.
-3. Choose **Finish battle**. The selected plan, approved evidence and saved timings must be unchanged. To review calculated activities, choose **Plan timeline**. For a particular Monte Carlo case expand **Choose a sample for 3D replay** and select a saved sample. The game uses its own fictional scoring. An inspection delay does not predict a hit or a loss.
+1. Stay signed in as planner. Open a successful run and select **Plan timeline**. Pause at a handover and inspect the activity, timing and projected status. If a matching run is available, switch plans and verify that the exercise clock stays at the same instant.
+2. Under **Choose a sample for 3D replay**, select an available delayed case. Confirm the sample and plan match the selected timeline. Return to the saved results. No interactive battle should interrupt this step.
 
 ## 6. Compare and approve
 
@@ -144,8 +149,12 @@ The local model suggested Alternative 1 in this run. It saved six minutes for 34
 
 ## 7. Execute and review
 
-1. Sign in again as planner, open the same exercise and go to **Site picture**. With **4×** and story pauses enabled, click **Start** once. At **08:10** check **Decision review** for the active attempt.
-2. Return to **Site picture → Prepared updates → Apply update 2**. Check the exercise code and four synthetic reports. Confirm **Apply update 2** once. Open **Decision review**. The original baseline should still show 08:05. **Sign out**.
+1. Sign in again as planner, open the same exercise and go to **Site picture**. With **4×** and story pauses enabled, click **Resume** once. At **08:10** check **Decision review** for the active attempt. When Batch 2 is confirmed, leave the feed paused and check **Prepared updates**. You do not need to press Resume a second time.
+   - If you reached **08:10 before approval**, keep the feed paused. In **Prepared updates**, follow **Compare results**. Sign out as planner, sign in as decision owner and complete the approval above. Sign out and return as planner. When the update says **Ready for execution**, select **Resume** once, then **Pause** when it appears. Wait for confirmation. Check the active execution before applying reports. Never reset to recover from an early resume.
+2. Return to **Site picture → Prepared updates → Apply update 2**. Check the exercise code and four synthetic reports. Confirm **Apply update 2** once. Open **Decision review**. The original baseline should still show 08:05.
+   - With the **current approved decision** selected, choose **Play 3D battle**. Only the assigned planner with permission to run simulations sees this action. Turn on **Enable battle sound** if wanted. Use **Watch patrol** for a close-up when a land scene has a patrol exchange.
+   - Watch phase 1. In phases 2, 3 and 4 try **Escort**, **Refit** and **Surge** respectively when available. Each card explains its effect. Check the move shown on resuming, the score, and the summary at the end. A disabled move has no effect in the current situation.
+   - Select **Finish battle**. Check the same decision and the recorded finish. The game cannot update either. The older video's 17–13 result belongs to a different set of moves. **Sign out**.
 3. Sign in as reviewer. Open the same exercise and **Decision review**. In this run the approved finish was 08:31. The recorded finish was 08:49, 18 minutes later and four minutes past the checkpoint. Recorded effort was 105 staff-minutes. Open **Report · 08:50**, close it and use **Latest evidence**, **Previous event** and **Next event** to inspect when the result became known.
 4. Click **Add review note**. For the example use `The handover finished at 08:49, four minutes after the checkpoint. Verify staff availability at both piers before the next handover.` Save, reload and verify the note remains. Choose **Generate report** and check the approval, three activity records and lesson. Close the report and **Sign out**.
 5. For the read-only check, sign in as viewer. Verify the note is readable and that approval, feed start and review editing are unavailable. **Sign out**. As auditor, search audit history for action `dt.decision.recorded`, inspect the owner and exercise scope, then **Sign out**.

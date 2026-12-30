@@ -17,7 +17,9 @@
         <div class="compare-row">
           <div class="pair">
             <strong>{{row.plan_name}} v{{run(row.run_id)?.version_no}}</strong>
-            <b>{{row.finish_xt?(row.finish_xt|xt):'No finish'}}</b>
+            @let start=run(row.run_id)?.baseline_xt??baseline(row.baseline_id)?.baseline_xt;
+            <b>@if(elapsed(start,row.finish_xt);as span){ {{start|xt}} → {{row.finish_xt|xt}} · {{span}} }
+              @else { {{row.finish_xt?(row.finish_xt|xt):'No finish'}} }</b>
           </div>
           @if(row.finish_xt){
             <div class="range" aria-hidden="true"><span [style.width.%]="offset(row.finish_xt)"></span></div>

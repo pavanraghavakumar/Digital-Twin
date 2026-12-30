@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Locator, type Browser } from '@playwright/test';
 import { openAssignedExercises, exerciseLink, openExercisePage } from './landing';
-import { openVersions } from './planning-driver';
+import { button, dialog, field, link, openVersions } from './planning-driver';
 import { AxeBuilder } from '@axe-core/playwright';
 import { captureScreen } from './screen-capture';
 import type { Run } from '../src/app/core/openapi';
@@ -9,10 +9,6 @@ test.skip(!!process.env['AIMI_BASE_URL'],'Needs the disposable North Hall exerci
 test.use({trace:'off',screenshot:'off',video:'off',actionTimeout:12_000});
 
 type Role='planner'|'viewer'|'owner'|'reviewer';
-const button=(page:Page|Locator,name:string)=>page.getByRole('button',{name,exact:true});
-const link=(page:Page,name:string)=>page.getByRole('link',{name,exact:true});
-const field=(page:Page|Locator,name:string)=>page.locator('[formcontrolname="'+name+'"]');
-const dialog=(page:Page)=>page.getByRole('dialog');
 const clock=(page:Page)=>page.locator('.status-strip .clock');
 const time=(page:Page,hhmm:string)=>expect(clock(page)).toHaveText(hhmm+':00',{timeout:42_000});
 const assumption='Limitation affects the car park only';
@@ -73,10 +69,11 @@ async function prepare(page:Page){
   // the status stream refreshes. Wait for both before resuming the feed.
   await expect(dialog(page)).toHaveCount(0);
   await expect(button(page,'Revise Availability assumption')).toBeFocused();
-  const start=button(page,'Start');
+  await expect(button(page,'Start')).toHaveCount(0);
+  const start=button(page,'Resume');
   await expect(start).toBeEnabled();
   // The save and its stream notification can each refresh the status strip.
-  // If Start becomes disabled during focus transfer, Enter would otherwise
+  // If Resume becomes disabled during focus transfer, Enter would otherwise
   // reopen the assumption dialog. Retry focus only, never the write.
   await expect.poll(async()=>{
     if (!await start.isEnabled()) return false;
@@ -85,7 +82,7 @@ async function prepare(page:Page){
       await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
       return el.matches(':enabled:focus');
     });
-  },{message:'Start has keyboard focus after the status refresh'}).toBe(true);
+  },{message:'Resume has keyboard focus after the status refresh'}).toBe(true);
   await expect(start).toBeFocused();
   const resumed=page.waitForResponse(r=>r.request().method()==='POST' && r.url().endsWith('/feed/start'));
   await page.keyboard.press('Enter');
@@ -137,6 +134,10 @@ async function generate(page:Page,baseline:string){
   await button(page,'Generate options').click();
   await expect(link(page,'Inspect Fast')).toBeVisible();
   await expect(link(page,'Inspect Lean')).toBeVisible();
+  const chart=page.locator('app-option-card').filter({has:link(page,'Inspect Fast')}).locator('.sequence');
+  await expect(chart.locator('.estimate')).toContainText('09:30');
+  await expect(chart.locator('.summary')).toContainText('before waits');
+  await expect(chart.locator('.step').first()).toBeVisible();
   await captureScreen(page,'generated-options');
 }
 async function project(page:Page,baseline:string,name:string,end:string,effort:number|null){
@@ -480,7 +481,7 @@ async function approveAndExecute(browser:Browser,planner:Page,url:string,primary
       await link(planner,'Open exercise controls').click();
       await expect(planner.locator('.control-toggle')).toHaveAttribute('aria-expanded','true');
     } else await openExercisePage(planner,'Site picture');
-    await button(planner,'Start').click();
+    await button(planner,'Resume').click();
     const end=fast?'09:54':'09:59';
     await expect(review).toContainText(fast?'136 staff-minutes':'83 staff-minutes',{timeout:55_000});
     await expect(review).toContainText(end);

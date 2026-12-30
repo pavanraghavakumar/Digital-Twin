@@ -793,6 +793,10 @@ export type AppliedUpdate = {
      */
     applied_at: string | null;
     /**
+     * Apply Blocker
+     */
+    apply_blocker?: 'approval_required' | 'execution_required' | 'new_attempt_required' | 'window_passed' | null;
+    /**
      * Clock Xt
      */
     clock_xt: string;
@@ -808,6 +812,10 @@ export type AppliedUpdate = {
      * Effective Xt
      */
     effective_xt: string;
+    /**
+     * Execution Id
+     */
+    execution_id?: string | null;
     /**
      * Exercise Xt
      */
@@ -852,6 +860,16 @@ export type AppliedUpdate = {
      * Version
      */
     version: number;
+};
+
+/**
+ * ApplyUpdateRequest
+ */
+export type ApplyUpdateRequest = {
+    /**
+     * Execution Id
+     */
+    execution_id?: string | null;
 };
 
 /**
@@ -7344,9 +7362,17 @@ export type PreparedUpdate = {
      */
     applied_at: string | null;
     /**
+     * Apply Blocker
+     */
+    apply_blocker?: 'approval_required' | 'execution_required' | 'new_attempt_required' | 'window_passed' | null;
+    /**
      * Effective Xt
      */
     effective_xt: string;
+    /**
+     * Execution Id
+     */
+    execution_id?: string | null;
     /**
      * Id
      */
@@ -23843,7 +23869,10 @@ export type ListUpdatesResponses = {
 export type ListUpdatesResponse = ListUpdatesResponses[keyof ListUpdatesResponses];
 
 export type ApplyUpdateData = {
-    body?: never;
+    /**
+     * Body
+     */
+    body?: ApplyUpdateRequest | null;
     headers: {
         /**
          * Quoted current version of the resource being edited.

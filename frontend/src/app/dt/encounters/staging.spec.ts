@@ -6,7 +6,7 @@ import { airborne, battles, extendedBattle, naval, pose, simulate, town, type Ki
 // The measured model envelopes include wheels, barrels, mast tips, flight
 // decks and the swept rotor. Rotate each full box as the viewer does.
 const bounds:Record<Kind,[number,number,number,number,number]>={
-  patrol:[2.2,.6,2,.02,1.9],tank:[3.7,6.2,1.9,0,4.4],rover:[2.6,3.9,1.55,0,3.5],
+  patrol:[2.75,.61,2,.02,1.9],tank:[3.7,6.2,1.9,0,4.4],rover:[2.6,3.9,1.55,0,3.5],
   transport:[3.3,3.5,1.85,0,3.1],helicopter:[5.6,5.6,5.6,1.12,2.1],
   fighter:[5,5.4,3.7,.6,2.2],interceptor:[4.3,4.7,2.7,.53,1.9],bomber:[6.8,7.6,7.5,1.1,3],
   cutter:[4.5,4.5,.9,.56,2.8],frigate:[7.7,7.7,1.6,1,4.9],carrier:[15,13.4,4,1.7,8.4],

@@ -80,11 +80,12 @@ describe('projected inspection evidence',()=>{
   });
 });
 
-function workspace(config:{viewer?:boolean,run?:typeof origin,query?:Record<string,string>,study?:GetRehearsalResponse}={}){
-  const params=convertToParamMap(config.study?{id:config.study.id}:{});
+function workspace(config:{viewer?:boolean,run?:typeof origin,query?:Record<string,string>,study?:GetRehearsalResponse,batch?:GetBatchResponse}={}){
+  const detail=config.study??config.batch;
+  const params=convertToParamMap(detail?{id:detail.id}:{});
   const query=convertToParamMap(config.query??{});
   const route={paramMap:of(params),queryParamMap:of(query),
-    snapshot:{routeConfig:{path:config.study?'rehearsals/:id':'analysis'},paramMap:params,queryParamMap:query}};
+    snapshot:{routeConfig:{path:config.study?'rehearsals/:id':config.batch?'batches/:id':'analysis'},paramMap:params,queryParamMap:query}};
   TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),
     {provide:ActivatedRoute,useValue:route},
     {provide:DtSimulationService,useValue:{catalog:()=>of(catalog),run:()=>of(config.run??origin)}},
@@ -101,6 +102,8 @@ function workspace(config:{viewer?:boolean,run?:typeof origin,query?:Record<stri
     if(path==='/case-sets')return of({items:[{id:'prepared',count:5,method:'fixed',ranges:[],cases:[]}],
       next_cursor:null,total:1,generation:'g'});
     if(path==='/rehearsals/t' && config.study)return of(config.study);
+    if(path==='/batches/t' && config.batch)return of(config.batch);
+    if(path==='/batches/t/analysis')return new Subject<GetBatchAnalysisResponse>();
     return of({items:[],next_cursor:null,total:0,generation:'g'});
   });
   const post=vi.spyOn(api,'post');
@@ -186,9 +189,8 @@ describe('study setup, recovery and access',()=>{
     expect(post).not.toHaveBeenCalled();
   });
   it('checks the selected batch again before cancellation and leaves a completed batch intact',()=>{
-    const {component,post}=workspace({study:rehearsal()});
-    const pending={id:'t',version:1,finished:false} as GetBatchResponse;
-    component.batch.value.set(pending);
+    const pending={id:'t',version:1,finished:false,total:4,pending:2} as GetBatchResponse;
+    const {component,post}=workspace({batch:pending});
     const confirm=vi.spyOn(component.ws,'confirm').mockImplementation(()=>{});
     component.cancellation='short';
     component.cancel(pending);
@@ -202,6 +204,34 @@ describe('study setup, recovery and access',()=>{
     component.batch.value.set({...pending,finished:true});
     expect(valid()).toBe(false);
     expect(post).not.toHaveBeenCalled();
+  });
+  it('shows the cancelled batch immediately while the progress refresh is pending',()=>{
+    const batch={id:'t',version:1,finished:false,total:4,pending:2,evaluated:2,failed:0,cancelled:0,incomplete:0} as GetBatchResponse;
+    const {component,post,get,fixture,host}=workspace({batch});
+    const reply=new Subject<GetBatchResponse>(),refresh=new Subject<GetBatchResponse>();
+    post.mockReturnValueOnce(reply);
+    get.mockReturnValueOnce(refresh);
+    const confirm=vi.spyOn(component.ws,'confirm').mockImplementation((_title,_detail,_action,valid,accept)=>{if(valid())accept();});
+    component.cancellation='Cancel the outstanding cases';
+    const button=host.querySelector<HTMLButtonElement>('.batch-progress .actions button')!;
+    button.click();
+    fixture.detectChanges();
+    expect(button.disabled).toBe(true);
+    expect(host.textContent).toContain('Cancelling outstanding cases');
+    expect(post).toHaveBeenCalledWith('/batches/t/cancel',{reason:component.cancellation},1);
+    const saved={...batch,version:2,finished:true,cancelled_at:time(1),pending:0,cancelled:2};
+    reply.next(saved);
+    fixture.detectChanges();
+    expect(component.batch.state()).toBe('refreshing');
+    expect(host.textContent).toContain('2 cancelled');
+    expect(host.textContent).not.toContain('Cancel batch');
+    expect(document.activeElement).toBe(host.querySelector('[data-progress]'));
+    component.cancellation='Cancel the outstanding cases';
+    component.cancel(batch);
+    refresh.next(saved);
+    component.cancel(batch);
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(post).toHaveBeenCalledOnce();
   });
   it('reloads a failed case after a competing retry and rejects its stale predecessor',()=>{
     const {component,post}=workspace({study:rehearsal()});
@@ -232,6 +262,23 @@ describe('study setup, recovery and access',()=>{
     expect(post).toHaveBeenCalledWith('/rehearsals/t/revision',{option_version_id:'new'},4);
     expect(document.activeElement).toBe(host.querySelector('[data-revision]'));
     expect(get.mock.calls.filter(([path])=>path==='/rehearsals/t')).toHaveLength(2);
+  });
+  it('replaces the revision action with the accepted projection before the next read finishes',()=>{
+    const study=rehearsal();
+    const {component,host,fixture,get,post}=workspace({study});
+    const refresh=new Subject<GetRehearsalResponse>();
+    const saved={...study,version:5,status:'pending',revised:{...study.affected,id:'third',option_version_id:'new',status:'queued'}};
+    post.mockReturnValueOnce(of(saved));
+    get.mockReturnValueOnce(refresh);
+    component.revised='new';
+    component.revise(study);
+    fixture.detectChanges();
+    expect(component.rehearsal.state()).toBe('refreshing');
+    expect(host.textContent).toContain('Revision with identical event');
+    expect(host.textContent).toContain('Projected rehearsal · Pending');
+    expect(host.querySelector('[data-revision]')).toBeNull();
+    component.revise(study);
+    expect(post).toHaveBeenCalledOnce();
   });
   it('retries a failed rehearsal once and never sends an unauthorised or unrelated run',()=>{
     const study=rehearsal('failed');

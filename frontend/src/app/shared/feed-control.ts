@@ -18,9 +18,14 @@ export function contactLost(state:string, last:string|null, since:number, now:nu
 @Component({
   selector:'app-feed-control',imports:[LabelPipe,XtPipe,ProblemPanelComponent,LoadStatusComponent],
   templateUrl:'./feed-control.html',
+  styles:`
+    .feed-progress{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+    .feed-toggle{min-width:6rem}
+    .feed-line.muted strong{color:var(--ink);font-variant-numeric:tabular-nums}
+  `,
 })
 export class FeedControlComponent {
-  readonly target = input.required<Target & {status:string}>();
+  readonly target = input.required<Target & {status:string;clock_state?:string}>();
   readonly snapshot = input<ExerciseStatus['feed'] | null>(null);
   readonly management = input(false);
   readonly available = input(true);
@@ -32,13 +37,37 @@ export class FeedControlComponent {
   private readonly dialogs = inject(MatDialog);
   private readonly destroy = inject(DestroyRef);
   readonly current = new Snapshot<Feed>(this.errors);
+  private readonly receipt=signal<{exercise:string;session:number;value:Feed}|null>(null);
+  readonly command=signal<'start'|'pause'|'pause-points'|'speed'|null>(null);
   readonly feed = computed(() => {
     const feed=this.management() ? this.current.value() : this.snapshot();
     const target=this.target();
     if (!feed || feed.generation!==target.generation) return null;
-    if (this.management()) return this.auth.allowed('dt.feed.control') ? feed : null;
-    const scope=this.auth.store.scope();
-    return scope?.exercise===target.id && scope.generation===target.generation ? feed : null;
+    if (this.management()) {
+      if(!this.auth.allowed('dt.feed.control'))return null;
+    } else {
+      const scope=this.auth.store.scope();
+      if(scope?.exercise!==target.id || scope.generation!==target.generation)return null;
+    }
+    // A command can finish before the previous status GET. Prefer its confirmed
+    // version until the stream catches up. A later batch must always win.
+    const accepted=this.receipt();
+    return accepted?.exercise===target.id && accepted.session===this.auth.store.revision &&
+      accepted.value.generation===feed.generation && accepted.value.version>feed.version
+      ?accepted.value:feed;
+  });
+  readonly started=computed(()=>{
+    const f=this.feed();
+    return !!f && (f.batch_no>0 || !!f.last_contact_at || !!f.pending_id || !!f.last_confirmed_at);
+  });
+  readonly manualClock=computed(()=>this.target().clock_state==='running');
+  readonly actionLabel=computed(()=>{
+    const state=this.feed()?.state;
+    if(this.command()==='start')return this.started() || state==='blocked'?'Resuming…':'Starting…';
+    if(this.command()==='pause' || state==='pausing')return 'Pausing…';
+    if(state==='paused')return this.started()?'Resume':'Start';
+    if(state==='blocked')return 'Resume after repair';
+    return 'Pause';
   });
   readonly busy = signal(false);
   readonly error = signal<Problem|null>(null);
@@ -86,19 +115,42 @@ export class FeedControlComponent {
   }
 
   readonly speeds = [1,2,4] as const;
+  blockRepeat(event:KeyboardEvent){
+    if(event.repeat && (event.key==='Enter' || event.key===' '))event.preventDefault();
+  }
+  toggle(event:MouseEvent){
+    if(event.detail>1)return;
+    const state=this.feed()?.state;
+    this.control(state==='paused'||state==='blocked'?'start':'pause');
+  }
   control(action:'start'|'pause'|'pause-points'|'speed', speed?:1|2|4) {
     const feed = this.feed();
     if (!this.allowed() || !feed || this.disabled() || this.target().status!=='open' ||
         feed.generation!==this.target().generation) return;
-    if (action==='start' && !['paused','blocked'].includes(feed.state)) return;
+    if (action==='start' && (this.manualClock() || !['paused','blocked'].includes(feed.state))) return;
     if (action==='pause' && !['running','awaiting_confirmation'].includes(feed.state)) return;
     if (action==='speed' && (!speed || !this.speeds.includes(speed) || speed===feed.speed)) return;
     this.error.set(null);
+    const {id,generation}=this.target(),session=this.auth.store.revision;
+    const sameTarget=()=>this.target().id===id && this.target().generation===generation &&
+      this.auth.store.revision===session && this.allowed();
+    this.command.set(action);
     this.busy.set(true);
     const body = action==='speed' ? {speed:speed!} : action==='pause-points' ? {enabled:!feed.pause_points_on} : undefined;
     this.api.feed(this.target(),feed.version,action,body).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: () => {this.busy.set(false); this.refresh();},
-      error: (err:unknown) => {this.busy.set(false); this.error.set(this.errors.explain(err)); this.refresh();},
+      next: value => {
+        if(sameTarget())this.receipt.set({exercise:id,session,value});
+        this.command.set(null);
+        this.busy.set(false);
+        if(sameTarget())this.refresh();
+      },
+      error: (err:unknown) => {
+        this.command.set(null);
+        this.busy.set(false);
+        if(!sameTarget())return;
+        this.error.set(this.errors.explain(err));
+        this.refresh();
+      },
     });
   }
 

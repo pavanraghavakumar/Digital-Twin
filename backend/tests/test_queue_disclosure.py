@@ -144,6 +144,7 @@ def test_invalid_disclosures_are_hidden_even_with_signature(monkeypatch, tmp_pat
         ("reviewed_at", "2026-01-01"),
         ("episodes", 119),
         ("min_recall", 0.2),
+        ("min_recall", 0.61),  # Within threshold, impossible with perfect macro F1.
         ("macro_f1_high", 0.1),
         ("improvement", 0.01),
         ("better_baseline", -1.0),

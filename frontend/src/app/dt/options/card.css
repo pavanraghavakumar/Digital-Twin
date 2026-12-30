@@ -1,6 +1,23 @@
 :host {display:block;container-type:inline-size;--icon-size:17px;}
-.option-overview {display:grid;grid-template-columns:minmax(0,1fr) minmax(346px,1.3fr) minmax(320px,1.12fr);
+.option-overview {display:grid;grid-template-columns:minmax(195px,.78fr) minmax(394px,1.65fr) minmax(320px,1.1fr);
   align-items:center;gap:10px 22px;padding:14px 20px;}
+.sequence {display:grid;gap:6px;min-width:0;container:sequence/inline-size;font-variant-numeric:tabular-nums;font-size:13px;line-height:1.35;--icon-size:15px}
+.summary,.summary strong,.estimate,.delta,.cost {display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}
+.summary,.estimate,.delta {justify-content:space-between}
+.summary strong {font-size:14px}
+.summary b {font-weight:600;border-radius:6px;padding:3px 7px;color:var(--blue);background:var(--selected)}
+.simulated .summary b {background:#e2f5ee;color:#075e51}
+.step {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(56px,1fr) 103px;gap:10px;align-items:center}
+.activity {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cost {justify-content:flex-end;gap:4px}
+.cost app-icon {margin-left:6px;color:var(--muted)}
+.track,.track i {height:9px;border-radius:5px}
+.track {position:relative;background:#e4eef8;overflow:hidden}
+.track i {position:absolute;min-width:1px;background:#1776bc}
+.simulated .track i {background:#0c877a}
+.estimate {border-top:1px solid var(--line);padding-top:5px;font-weight:600}
+.more,.delta {color:var(--muted)}
+@media(forced-colors:active){.track{outline:1px solid CanvasText}.track i{background:Highlight;forced-color-adjust:none}}
 .name,.metadata,.plan-links {display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap;}
 .name h3 {margin:0;line-height:1.4;font-size:17px;min-width:0;letter-spacing:-.015em;}
 .name h3 span {font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;}
@@ -28,6 +45,8 @@
 @container (max-width:1000px) {
   .option-overview {grid-template-columns:minmax(0,1fr) minmax(310px,1.15fr);}
   .figures {grid-column:1;grid-row:2;grid-template-columns:1fr 1fr;}
+  .sequence {grid-column:1;grid-row:2}
+  .option-overview:has(.sequence) {grid-template-columns:minmax(0,1fr) minmax(260px,.72fr)}
   app-version-actions {grid-area:1/2/3;}
   .breakdown .evidence {grid-column:1/-1;}
 }
@@ -39,6 +58,10 @@
   .figures span {grid-column:1;}
 }
 @container (max-width:675px) {
-  .option-overview,.breakdown {padding:15px;grid-template-columns:minmax(0,1fr);}
+  .option-overview,.option-overview:has(.sequence),.breakdown {padding:15px;grid-template-columns:minmax(0,1fr);}
   app-version-actions {grid-area:auto;border-top:1px solid var(--line);padding-top:11px;}
+}
+@container sequence (max-width:510px) {
+  .step {grid-template-columns:minmax(0,1fr) auto;gap:3px 6px}
+  .track {grid-area:2/1/3/3;height:6px}
 }

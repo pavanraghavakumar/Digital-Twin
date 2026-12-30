@@ -199,12 +199,6 @@
               } @else if((authored || entry.brief.change) && has(row,'geography')) {
                 <a class="minor" aria-label="Explore in 3D" title="Explore in 3D" [routerLink]="['/dt/exercises',row.id,'geography']" [queryParams]="{generation:row.generation}"><app-icon name="layers"/><span><span class="full-label">Explore in </span>3D</span></a>
               }
-              @if(authored?.combat; as game){
-                <a class="minor practice" [routerLink]="['/dt/exercises',row.id,'combat']"
-                  [queryParams]="{generation:row.generation,mode:'practice'}" [title]="game.name">
-                  <app-icon name="package"/>3D combat practice · {{game.seconds}}s<app-icon name="right"/>
-                </a>
-              }
             }
             @if (canManage && !manageToggle) {
               <div class="exercise-admin">

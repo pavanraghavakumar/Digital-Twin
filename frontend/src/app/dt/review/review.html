@@ -29,8 +29,14 @@
   <div class="plan-stack">
     @if(d.id===id() && review.state()==='ready' && ws.can('dt.exercise.read')){
       <div class="wide-link panel paper">
-        <div><strong>{{d.plan_name}}</strong> · {{d.current?'Approved':'Superseded'}} · {{d.decided_xt|xt}} EX</div>
-        <app-playback-launcher [id]="d.primary_run_id" [name]="d.plan_name" [battleAction]="true"/>
+        <div><strong>{{d.plan_name}}</strong> · {{d.current?'Approved':'Superseded'}} · {{d.decided_xt|xt}} EX
+          @if(d.current && ws.can('dt.run.execute')){<div class="muted">Battle practice is fictional. The approved plan stays unchanged.</div>}
+        </div>
+        @if(d.current){
+          <app-playback-launcher [id]="d.primary_run_id" [name]="d.plan_name" [battleAction]="true"/>
+        }@else{
+          <app-playback-launcher [id]="d.primary_run_id" [name]="d.plan_name" [timelineOnly]="true"/>
+        }
       </div>
     }
     @if(d.id===id() && (!execution() || execution()===r.execution?.id)){

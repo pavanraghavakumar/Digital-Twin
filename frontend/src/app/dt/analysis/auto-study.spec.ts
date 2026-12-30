@@ -1,8 +1,9 @@
 import { Component, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { type Observable, of, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import type { AutomaticStudy } from '../../core/openapi';
 import { ScopedApi } from '../api';
 import { AutoStudyComponent, rankStudies } from './auto-study';
 
@@ -54,7 +55,7 @@ function openPanel(viewer=false,choiceId:string|null='b'){
       score:0.7,score_min:0.6,score_max:0.8,staff_min:75,
     }))};
   const api={current:()=>({generation:'g',exercise:'x'}),store:{revision:1,session:()=>({})},allows:()=>!viewer,
-    get:(path:string)=>of(path.endsWith('/analysis')?report:path.startsWith('/recommendations/')?model:{...status}),
+    get:vi.fn((path:string):Observable<unknown>=>of(path.endsWith('/analysis')?report:path.startsWith('/recommendations/')?model:{...status})),
     post:vi.fn()};
   TestBed.configureTestingModule({providers:[provideRouter([]),{provide:ScopedApi,useValue:api}]});
   const fixture=TestBed.createComponent(StudyHost);
@@ -66,10 +67,59 @@ function openPanel(viewer=false,choiceId:string|null='b'){
   };
   const finish=()=>update({state:'complete',run_ids:['other','ref'],option_version_ids:['a','b'],
     study_key:'study',batch_id:'batch',recommendation_id:'model',case_set_id:'set',total:4,evaluated:4,failed:0,cancelled:0});
-  return {host:fixture.nativeElement as HTMLElement,update,finish,post:api.post};
+  return {host:fixture.nativeElement as HTMLElement,fixture,panel:fixture.componentInstance.panel(),update,finish,get:api.get,post:api.post};
 }
 
 describe('automatic study actions',()=>{
+  it.each([
+    {action:'start',label:'Start paired analysis',state:'ready',advice_status:'idle'},
+    {action:'retry_advice',label:'Retry local AI',state:'partial',advice_status:'failed'},
+  ] as const)('shows accepted progress during the follow-up read for $label',({action,label,state,advice_status})=>{
+    const {host,fixture,panel,update,get,post}=openPanel();
+    update({state,advice_status,run_ids:['ref','other'],study_key:'study'});
+    const before=panel.progress.value()!;
+    const request=new Subject<AutomaticStudy>(),check=new Subject<AutomaticStudy>();
+    post.mockReturnValue(request);
+    get.mockReturnValueOnce(check);
+    const button=host.querySelector<HTMLButtonElement>('button')!;
+    expect(button.textContent).toBe(label);
+    button.click();
+    fixture.detectChanges();
+    expect(button.disabled).toBe(true);
+    expect(post).toHaveBeenCalledWith('/runs/ref/automatic-study',{action,study_key:'study',run_ids:before.run_ids});
+    const accepted:AutomaticStudy={...before,state:'running',advice_status:'queued',total:4,pending:4};
+    request.next(accepted);
+    fixture.detectChanges();
+    expect(panel.progress.state()).toBe('refreshing');
+    expect(host.querySelector('.badge')?.textContent).toBe('Running');
+    expect(host.textContent).toContain('AI queued');
+    expect(host.textContent).not.toContain(label);
+    panel.start(before,action);
+    check.next({...accepted,state:'complete',pending:0,evaluated:4,advice_status:'succeeded'});
+    fixture.detectChanges();
+    expect(host.querySelector('.badge')?.textContent).toBe('Complete');
+    panel.start(before,action);
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+  it('rejects a different pair and waits for verified progress before enabling another start',()=>{
+    const {host,fixture,panel,update,get,post}=openPanel();
+    update({state:'ready',run_ids:['ref','other'],study_key:'study'});
+    const before=panel.progress.value()!;
+    const check=new Subject<AutomaticStudy>();
+    post.mockReturnValue(of({...before,state:'running',run_ids:['ref','unrelated']}));
+    get.mockReturnValueOnce(check);
+    const button=host.querySelector<HTMLButtonElement>('button')!;
+    button.click();
+    fixture.detectChanges();
+    expect(panel.submit.problem()?.code).toBe('INVALID_RESPONSE');
+    expect(panel.progress.value()).toBe(before);
+    expect(button.disabled).toBe(true);
+    panel.start(before);
+    expect(post).toHaveBeenCalledTimes(1);
+    check.next({...before});
+    fixture.detectChanges();
+    expect(button.disabled).toBe(false);
+  });
   it('mounts the additional plan control only for a single, completed reference, then pins both runs',()=>{
     const {host,update,finish,post}=openPanel();
     expect(host.querySelector('.matching-plan')).toBeNull();

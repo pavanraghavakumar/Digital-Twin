@@ -194,7 +194,7 @@ import { BattlePlayerComponent } from './player';
         }
       </div>
     </dialog>
-    <div class="practice" #practiceTitle tabindex="-1" role="region" aria-label="Six-turn practice" [hidden]="!practising()" [inert]="sessions().length>0">
+    <div class="practice" #practiceTitle tabindex="-1" role="region" aria-label="Six-turn practice" [hidden]="!practising()" [attr.inert]="sessions().length ? '' : null">
       @if(practising()){<app-combat/>}
     </div>
   `,

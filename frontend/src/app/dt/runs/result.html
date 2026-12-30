@@ -16,7 +16,7 @@
     <section class="panel paper plan-stack overview">
       <div class="outcome" [class.featured]="featured">
         @if(featured){
-          <app-playback-launcher [battleAction]="true" [previewRun]="run"
+          <app-playback-launcher [timelineOnly]="true" [previewRun]="run"
             [id]="run.id" [name]="run.option_name" [choices]="replayIds()"/>
         }
         <div class="score">
@@ -33,8 +33,11 @@
           @if(run.status==='succeeded'){
             <div class="measure-grid">
               <div class="measure"><span>Projected finish</span>
-                <strong>{{run.completion_xt ? (run.completion_xt|xt) : 'No finish'}}</strong>
-                @if(run.completion_xt){<small>{{margin(run.completion_xt,run.deadline_xt)}}</small>}
+                @let span=elapsed(run.baseline_xt,run.completion_xt);
+                <strong>@if(span){ {{run.baseline_xt|xt}} → }{{run.completion_xt ? (run.completion_xt|xt) : 'No finish'}}</strong>
+                @if(run.completion_xt){
+                  <small>@if(span){<span>{{span}} simulated</span>}{{margin(run.completion_xt,run.deadline_xt)}}</small>
+                }
               </div>
               <div class="measure"><span>Staff effort</span><strong>{{run.staff_min|effort}}</strong>
                 <small>{{run.staff_min | effort:true}}</small>

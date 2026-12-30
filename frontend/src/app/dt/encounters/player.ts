@@ -1,7 +1,8 @@
 import { afterNextRender, ChangeDetectorRef, Component, computed, DestroyRef, ElementRef, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
-import { names, phaseAt, plans, simulate, snapshot, type Battle, type Simulation } from './battles';
+import { chapterMoves, names, phaseAt, plans, simulate, snapshot, validOrder, type Battle, type Simulation } from './battles';
 import { BattleSoundComponent } from '../combat-audio/battle-sound';
 import { scenario } from './custom';
+import { patrolStep } from './patrol-rig';
 import { comparePlans, exchangeAt, exchangeStop, nextExchange, picture, previousExchange, relief, type BlueprintView } from './picture';
 import { sampleScene, selectTrial, type SampleEngine } from './sampling-job';
 import type { SampleRequest, SampleResult } from './sampling';
@@ -19,8 +20,9 @@ export class BattlePlayerComponent {
   readonly timeline=output<void>();
   readonly guided=computed(()=>!!this.context());
   readonly turn=signal<number|null>(null);
+  readonly confirmedPhases=signal<number[]>([]);
   private resumePhase:number|null=null;
-  private choiceButton=viewChild<ElementRef<HTMLButtonElement>>('choiceButton');
+  private choicePanel=viewChild<ElementRef<HTMLElement>>('choicePanel');
   readonly authored=computed(()=>this.battle().practiceSeed!==undefined);
   // A four-phase, odd-second game can start a phase on a quarter second.
   readonly step=computed(()=>this.battle().seconds%2===0?.1:.05);
@@ -76,7 +78,21 @@ export class BattlePlayerComponent {
   readonly chart=computed(()=>picture(this.sim(),this.time(),this.state().hp,this.blueprint()));
   readonly mesh=computed(()=>relief(this.battle(),this.blueprint()));
   readonly index=computed(()=>phaseAt(this.battle(),this.time()));
-  readonly alternatives=computed(()=>comparePlans(this.sim(),this.index()+1));
+  readonly alternatives=computed(()=>{
+    const options=comparePlans(this.sim(),this.index()+1);
+    return options.some(row=>!row.plan.disabled)?options:[];
+  });
+  readonly moves=computed(()=>chapterMoves(this.sim(),this.turn()??0));
+  readonly phaseReport=computed(()=>{
+    const sim=this.sim(),phase=this.turn();
+    if(phase===null)return '';
+    const {hp}=this.state();
+    const key=sim.units.filter(u=>u.side==='Blue'&&u.kind===sim.battle.key);
+    const alive=key.filter(u=>hp[u.id]!>0);
+    const strength=alive.length?Math.round(100*Math.min(...alive.map(u=>hp[u.id]!/u.hull))):0;
+    return names[sim.battle.key]+' · '+(alive.length?
+      (key.length>1?alive.length+'/'+key.length+' active · ':'')+(alive.length>1?'lowest ':'')+strength+'% strength':'out of play');
+  });
   readonly end=computed(()=>this.time()>=this.battle().seconds);
   readonly last=computed(()=>this.state().impacts.at(-1));
   readonly upcoming=computed(()=>nextExchange(this.sim(),this.time()));
@@ -99,7 +115,10 @@ export class BattlePlayerComponent {
     this.setCamera('Follow',cue.source);
     // Use the sampled exchange on the shared clock, including the approach
     // to the standing pose. Reduced motion lands on the paused exchange.
-    this.seek(this.reduced?exchangeStop(cue):Math.floor((cue.at-1.35)*10)/10);
+    // A lead-in across a guided phase boundary would pause for orders
+    // before reaching the exchange the user asked to watch.
+    const start=this.guided()?this.sim().phases[phaseAt(this.battle(),cue.at)]!.at:0;
+    this.seek(this.reduced?exchangeStop(cue):Math.max(start,Math.floor((cue.at-1.35)*10)/10));
     if(!this.reduced)this.toggle();
   }
   readonly exchange=computed(()=>{
@@ -121,13 +140,17 @@ export class BattlePlayerComponent {
   private viewer?:Viewer;
   private frame=0;
   private previous=0;
+  private frameRemainder=0;
   private epoch=0;
 
   constructor(){
     afterNextRender(()=>{this.syncScreen();this.calculate(this.orders(),[]);});
     this.destroy.onDestroy(()=>{
       this.cancelJob?.();
-      this.epoch++;cancelAnimationFrame(this.frame);this.viewer?.dispose();
+      this.epoch++;cancelAnimationFrame(this.frame);
+      // Stop input and drawing now. Let the replacement render its new run
+      // before releasing the retired canvas's queued WebGL work.
+      this.viewer?.dispose(true);
     });
   }
   percent(value:number){return (value*100).toFixed(1)+'%';}
@@ -163,6 +186,7 @@ export class BattlePlayerComponent {
   }
   toggleCinema(){
     this.cinema.update(on=>!on);
+    this.viewer?.invalidate();
     this.expanded.set(false);
     this.ref.detectChanges();
     this.canvas().nativeElement.focus({preventScroll:true});
@@ -294,7 +318,7 @@ export class BattlePlayerComponent {
   }
   private paint(viewer:Viewer){
     const labels=this.labels();
-    const tags=viewer.render(this.sim(),this.time(),this.reduced,undefined,labels);
+    const tags=viewer.render(this.sim(),this.time(),this.reduced,undefined,labels,this.cinema());
     this.adjusted.set(viewer.adjusted);
     if(labels)this.tags.set(tags);
   }
@@ -311,9 +335,15 @@ export class BattlePlayerComponent {
     if(!moving && !viewer.dirty)return;
     const dt=this.previous?now-this.previous:0;
     if(viewer.dirty||!this.previous||dt>=(viewer.software?83:33)){
+      if(!this.previous)this.frameRemainder=0;
       this.previous=now;
       if(moving){
-        this.advance(Math.min(.33,dt*.001)*this.rate());
+        const seconds=Math.min(.33*this.rate(),dt*.001*this.rate()+this.frameRemainder);
+        const step=this.reduced?seconds:patrolStep(this.patrolShots(),this.time(),seconds);
+        // Keep the unspent time for the next paint, within the normal
+        // catch-up limit. Explicit seeks and pauses reset this clock.
+        this.frameRemainder=seconds-step;
+        this.advance(step);
       }
       try {this.paint(viewer);}
       catch {
@@ -329,15 +359,16 @@ export class BattlePlayerComponent {
   advance(seconds:number){
     const next=this.index()+1,now=this.time(),duration=this.battle().seconds;
     const stop=duration*next/4-this.step();
-    if(this.guided() && next<4 && now<stop && now+seconds>=stop){
+    if(this.guided() && next<4 && now<=stop && now+seconds>=stop && chapterMoves(this.sim(),next).some(move=>!move.disabled)){
       this.time.set(stop);
       this.playing.set(false);
       this.turn.set(next);
       if(this.expanded())this.toggleMap();
       this.ref.detectChanges();
-      const button=this.choiceButton()?.nativeElement;
+      const panel=this.choicePanel()?.nativeElement;
+      const button=panel?.querySelector<HTMLButtonElement>('button:enabled');
       button?.focus({preventScroll:true});
-      button?.closest('.turn')?.scrollIntoView({block:'nearest',behavior:'instant'});
+      panel?.scrollIntoView({block:'nearest',behavior:'instant'});
       return;
     }
     this.time.set(Math.min(duration,now+seconds));
@@ -345,12 +376,14 @@ export class BattlePlayerComponent {
   }
   commitChoice(index:number){
     const phase=this.turn();
-    if(phase===null||this.blocked()||!this.ready()||!plans[index]||phase!==this.index()+1)return;
+    if(phase===null||this.blocked()||!this.ready()||phase!==this.index()+1 ||
+       !this.moves().some(move=>move.index===index && !move.disabled))return;
     if(this.orders()[phase]===index){this.continuePhase(phase);return;}
     this.resumePhase=phase;
     this.choose(index);
   }
   private continuePhase(phase:number){
+    this.confirmedPhases.update(previous=>[...previous.filter(index=>index<phase),phase]);
     this.resumePhase=null;
     this.turn.set(null);
     this.time.set(this.battle().seconds*phase/4);
@@ -387,6 +420,7 @@ export class BattlePlayerComponent {
     if(this.playing())this.queueFrame();
   }
   private pauseAt(seconds:number){
+    this.confirmedPhases.update(previous=>previous.filter(index=>this.battle().seconds*index/4<=seconds));
     this.turn.set(null);
     this.resumePhase=null;
     this.playing.set(false);
@@ -405,7 +439,8 @@ export class BattlePlayerComponent {
   }
   choose(index:number){
     const chapter=this.index()+1;
-    if(this.blocked()||chapter>=4||!plans[index]||this.orders()[chapter]===index)return;
+    if(this.blocked()||!validOrder(index,chapter)||this.orders()[chapter]===index||
+       !chapterMoves(this.sim(),chapter).some(move=>move.index===index&&!move.disabled))return;
     const orders=this.orders().map((v,i)=>i===chapter?index:v);
     this.playing.set(false);
     if(this.status()==='classic')this.show(simulate(this.battle(),this.run(),orders),orders);

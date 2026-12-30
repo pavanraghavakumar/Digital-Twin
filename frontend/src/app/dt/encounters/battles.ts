@@ -123,7 +123,16 @@ export const plans=[
   {name:'Pressure',detail:'More exchanges, less protection.'},
   {name:'Guard',detail:'Reduce damage to key units.'},
   {name:'Rally',detail:'Restore strength to damaged units.'},
+  {name:'Escort',detail:'Reduce damage to the most vulnerable objective unit by 75%.'},
+  {name:'Refit',detail:'Restore up to 36 strength to the weakest unit and reduce its damage taken by 25%.'},
+  {name:'Surge',detail:'Three extra exchanges. Blue takes 25% more damage.'},
 ];
+// IDs 0–2 retain their original meaning and random streams. The opening is
+// fixed in guided play. Only the following three phases unlock a new move.
+export function validOrder(order:number,phase:number){
+  return Number.isInteger(order)&&order>=0&&phase>=0&&phase<4&&
+    (order<3||(phase>0&&order===phase+2));
+}
 export const airborne=(kind:Kind)=>['fighter','interceptor','bomber','helicopter'].includes(kind);
 export const naval=(kind:Kind)=>['cutter','frigate','carrier'].includes(kind);
 export const sea=(b:Battle)=>b.domain==='Sea'||['sunset','moon','coast'].includes(b.id);
@@ -141,6 +150,44 @@ export interface Event {at:number; end:number; source:number; target:number; hit
 export interface Phase {at:number; name:string; blue:number; red:number; reason:string; suggestion:number; repaired:number[]}
 export interface Simulation {battle:Battle; run:number; units:Unit[]; events:Event[]; phases:Phase[]; streams?:readonly number[]}
 export const phaseAt=(b:Battle,t:number)=>Math.max(0,Math.min(3,Math.floor(t*4/b.seconds)));
+
+function supportUnit(active:Unit[],hp:number[],key:Kind,escort:boolean){
+  const objective=escort?active.filter(u=>u.kind===key):[];
+  return (objective.length?objective:active).reduce<Unit|undefined>((best,u)=>
+    !best||hp[u.id]!/u.hull<hp[best.id]!/best.hull?u:best,undefined);
+}
+const canFire=(u:Unit)=>u.kind!=='transport'&&u.kind!=='carrier'&&u.kind!=='bomber';
+const repairAmount=(order:number)=>order===4?36:18;
+
+/** Explain the actual rule using only the state at the end of the preceding phase. */
+export function chapterMoves(sim:Simulation,phase:number){
+  if(phase<1||phase>3)return [];
+  const {battle,units}=sim;
+  const {hp}=snapshot(sim,battle.seconds*phase/4-.001);
+  const blue=units.filter(u=>u.side==='Blue'&&hp[u.id]!>0);
+  const red=units.filter(u=>u.side==='Red'&&hp[u.id]!>0);
+  if(!blue.length||!red.length||(!blue.some(canFire)&&!red.some(canFire))){
+    // Retain comparable frozen branches for the replay log, but do not
+    // interrupt playback for an order that can no longer affect the trial.
+    return [0,1,2,phase+2].map(index=>({index,name:plans[index]!.name,detail:'No further exchanges',disabled:true}));
+  }
+  const repair=blue.reduce((sum,u)=>sum+Math.min(18,u.hull-hp[u.id]!),0);
+  const unit=supportUnit(blue,hp,battle.key,phase===1)!;
+  const extra=Math.min(36,unit.hull-hp[unit.id]!);
+  const keyCount=blue.filter(u=>u.kind===battle.key).length;
+  const hasFire=blue.some(canFire),hasOpposition=red.some(canFire);
+  const scale=battle.extended?2:1;
+  const detail=[
+    hasFire?'+'+2*scale+' exchanges · +12% power':'No active firing unit',
+    !hasOpposition?'No incoming fire':keyCount?'−52% to '+names[battle.key].toLowerCase()+' · −25% to others':'−25% damage to all',
+    repair?'+'+repair+' strength across damaged units':'All active units at full strength',
+    hasOpposition?unit.name+' · '+names[unit.kind]+' · −75% damage':'No incoming fire',
+    unit.name+' · +'+extra+' strength · −25% damage',
+    hasFire?'+'+3*scale+' exchanges · +25% damage taken':'No active firing unit',
+  ];
+  const disabled=[!hasFire,!hasOpposition,!repair,!hasOpposition,!extra&&!hasOpposition,!hasFire];
+  return [0,1,2,phase+2].map(index=>({index,name:plans[index]!.name,detail:detail[index]!,disabled:disabled[index]!}));
+}
 
 // Each chapter owns its random stream. Changing a future order never changes past frames.
 export function simulate(battle:Battle,run:number,orders:readonly number[],streams?:readonly number[]):Simulation {
@@ -177,12 +224,17 @@ export function simulate(battle:Battle,run:number,orders:readonly number[],strea
       blue===2?'Blue chose Rally. Red responded with Pressure during the recovery phase.':
       'Red’s preset for this phase is '+plans[red]!.name+'. '+plans[red]!.detail;
     const suggestion=hurt('Blue')>=2?2:living('Blue').some(u=>u.kind===battle.key&&hp[u.id]!<u.hull*.8)?1:0;
-    const repaired=units.filter(u=>(u.side==='Blue'?blue:red)===2&&hp[u.id]!>0&&hp[u.id]!<u.hull).map(u=>u.id);
-    for(const id of repaired)hp[id]=Math.min(units[id]!.hull,hp[id]!+18);
+    const support=(blue===3||blue===4)?supportUnit(living('Blue'),hp,battle.key,blue===3):undefined;
+    const repaired=units.filter(u=>hp[u.id]!>0&&hp[u.id]!<u.hull&&
+      ((u.side==='Blue'?blue:red)===2||(blue===4&&u===support))).map(u=>u.id);
+    for(const id of repaired){
+      const unit=units[id]!;
+      hp[id]=Math.min(unit.hull,hp[id]!+repairAmount(unit.side==='Blue'?blue:red));
+    }
     phases.push({at,name:battle.chapters[chapter]!,blue,red,reason,suggestion,repaired});
     let first=random()<.5;
     const base=battle.domain==='Air'?3:2;
-    let blueLeft=base+(blue===0?2:0)+(first?1:0), redLeft=base+(red===0?2:0)+(first?0:1);
+    let blueLeft=base+(blue===0?2:blue===5?3:0)+(first?1:0), redLeft=base+(red===0?2:0)+(first?0:1);
     // Maintain the same pace in the longer cut. These are additional events
     // in the trial, not an animation loop or a slower clock.
     if(battle.extended){blueLeft*=2;redLeft*=2;}
@@ -192,7 +244,7 @@ export function simulate(battle:Battle,run:number,orders:readonly number[],strea
       const side:Side=(first&&blueLeft>0)||!redLeft?'Blue':'Red';
       if(side==='Blue')blueLeft--;else redLeft--;
       first=side==='Red';
-      const shooters=living(side).filter(u=>u.kind!=='transport'&&u.kind!=='carrier'&&u.kind!=='bomber');
+      const shooters=living(side).filter(canFire);
       const targets=living(side==='Blue'?'Red':'Blue');
       if(!shooters.length||!targets.length)continue;
       let pool=shooters;
@@ -206,7 +258,9 @@ export function simulate(battle:Battle,run:number,orders:readonly number[],strea
       const target=targets[Math.floor(random()*targets.length)]!;
       const shield=(side==='Blue'?red:blue)===1;
       const power=(side==='Blue'?blue:red)===0;
-      const amount=random()<.19?0:Math.round((26+random()*32)*(power?1.12:1)*(shield?(target.kind===battle.key?.48:.75):1));
+      const factor=shield?(target.kind===battle.key?.48:.75):target===support?(blue===3?.25:.75):
+        side==='Red'&&blue===5?1.25:1;
+      const amount=random()<.19?0:Math.round((26+random()*32)*(power?1.12:1)*factor);
       const hit=Math.min(battle.extended?Math.round(amount/2):amount,hp[target.id]!);
       const end=fire+.56+random()*.52;
       hp[target.id]=hp[target.id]!-hit;
@@ -225,7 +279,10 @@ export function snapshot(sim:Simulation,time:number) {
   const impacts:Event[]=[];
   for(const phase of sim.phases){
     if(phase.at>time)break;
-    for(const id of phase.repaired)hp[id]=Math.min(sim.units[id]!.hull,hp[id]!+18);
+    for(const id of phase.repaired){
+      const unit=sim.units[id]!;
+      hp[id]=Math.min(unit.hull,hp[id]!+repairAmount(unit.side==='Blue'?phase.blue:phase.red));
+    }
     for(const e of sim.events){
       if(e.at<phase.at||e.at>=phase.at+sim.battle.seconds/4||e.end>time)continue;
       impacts.push(e);hp[e.target]=hp[e.target]!-e.hit;

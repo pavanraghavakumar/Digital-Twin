@@ -1,0 +1,399 @@
+{
+  "origin": "synthetic_qa",
+  "validation_status": "Unvalidated",
+  "independent_validation": false,
+  "release": "hold",
+  "model_version": "schedule-logit-3",
+  "model_sha256": "656cf211d3455dda222cbe90feb80075bcd935e9ceac0abb55ca9b298b260649",
+  "engine": "readiness-1",
+  "case_digests": {
+    "11830001": "04f7819820c65b42773a02c8b91aa025b2aa6cfb723f5e1a62ffa9e54cf174b6",
+    "11830002": "aa18ab9e17df9169bb00fb11b42b2bd5e93378ed8ab812a03f38705778c88e95",
+    "11830003": "0941c2d16010c3b9e93f590c0953726594e87bd6517687299b631a4e25c47f1a",
+    "11830004": "cc5c4417acb7b60ffeecdd6acae41cd957674d662f45450d42a9817aba276cc1",
+    "11830005": "cafdfec653371a8c4aa0edefffb1446228ef90ae7690180406e247583c6f1ef7",
+    "11830006": "191d83d2043594ca3b0039744654be9b84804be137f6bcdadfd6d23cc90463b3",
+    "11830007": "733a0b69a36b90620e8f9413f1a5592683b9e3495693aa245c7badccd397bb3d",
+    "11830008": "d765a29af5dcb7c203d3aadc13738e470e6922dea6deed3e58b523ff5f146b8d",
+    "11830009": "2cfe1a06d4bb1ce19b2c12165a4f83ae3ae11b08cd22f459af605a9ad967db3a",
+    "11830010": "1a7cd868d08671e0df81d6853bd7de7a01e113a543cadd7009ec2e0adce82de3",
+    "11830011": "ddc67f30fd526047a4cf0aa27cefef8080b6e908bda1b9788b10379e90d47acd",
+    "11830012": "d8512b689518d62dd3f4fc358bdd780b9e8acba9e253154fa37e00d317dac946"
+  },
+  "scope": "Reused synthetic cohorts and simulator. No historical observations or human decisions.",
+  "method": "Rank one nominal case per pair before applying the same hidden delays to both plans. A score of 0.5 partitions issued recommendations for description only. Compare with minimum nominal staff-minutes, then submission order, when both are eligible. An avoidable miss means the other eligible plan met the objective on this draw.",
+  "uncertainty": "Pointwise Wilson 95% intervals per group proportion. Paired gain is the difference in attainment fractions. Its 95% percentile interval uses 1,000 paired group resamples with seed 118109 and is omitted for constant differences. Sparse disagreements limit precision.",
+  "results": {
+    "all": {
+      "groups": 4320,
+      "zero_eligible": 2769,
+      "one_eligible": 417,
+      "two_eligible": 1134,
+      "abstained_with_success": 0,
+      "coverage": {
+        "issued": 1551,
+        "n": 4320,
+        "fraction": 0.3590277777777778,
+        "wilson_95": [
+          0.3448537647294806,
+          0.37345228057769325
+        ]
+      },
+      "recommended": {
+        "met": 1257,
+        "missed": 294,
+        "n": 1551,
+        "fraction": 0.8104448742746615,
+        "wilson_95": [
+          0.7901807384013804,
+          0.8291750129756186
+        ]
+      },
+      "one_eligible_attainment": {
+        "met": 195,
+        "missed": 222,
+        "n": 417,
+        "fraction": 0.4676258992805755,
+        "wilson_95": [
+          0.42025033982668264,
+          0.5155924830842041
+        ]
+      },
+      "below_0_5_share_of_issued": {
+        "n": 1551,
+        "fraction": 0.19729206963249515,
+        "wilson_95": [
+          0.17824525769733138,
+          0.21783464828085983
+        ]
+      },
+      "below_0_5": {
+        "met": 70,
+        "missed": 236,
+        "n": 306,
+        "fraction": 0.22875816993464052,
+        "wilson_95": [
+          0.18523090527868483,
+          0.2790112247712368
+        ]
+      },
+      "at_least_0_5": {
+        "met": 1187,
+        "missed": 58,
+        "n": 1245,
+        "fraction": 0.9534136546184739,
+        "wilson_95": [
+          0.9402473783638967,
+          0.9637905137366246
+        ]
+      },
+      "misses_neither_plan_met": 293,
+      "misses_ineligible_alternative_met": 0,
+      "avoidable_misses": 1,
+      "two_eligible_different_outcomes": {
+        "met": 145,
+        "missed": 1,
+        "n": 146,
+        "fraction": 0.9931506849315068,
+        "wilson_95": [
+          0.9622258343645365,
+          0.998789902757429
+        ]
+      },
+      "two_eligible_comparison": {
+        "n": 1134,
+        "model_met": 1062,
+        "least_effort_met": 1023,
+        "model_only_met": 40,
+        "least_effort_only_met": 1,
+        "paired_gain": 0.03439153439153439,
+        "paired_gain_95": [
+          0.024691358024691357,
+          0.04497354497354497
+        ]
+      }
+    },
+    "readiness": {
+      "groups": 1440,
+      "zero_eligible": 907,
+      "one_eligible": 134,
+      "two_eligible": 399,
+      "abstained_with_success": 0,
+      "coverage": {
+        "issued": 533,
+        "n": 1440,
+        "fraction": 0.3701388888888889,
+        "wilson_95": [
+          0.3455766231602616,
+          0.3953921669273447
+        ]
+      },
+      "recommended": {
+        "met": 432,
+        "missed": 101,
+        "n": 533,
+        "fraction": 0.8105065666041276,
+        "wilson_95": [
+          0.7750590214501285,
+          0.8415103484475018
+        ]
+      },
+      "one_eligible_attainment": {
+        "met": 64,
+        "missed": 70,
+        "n": 134,
+        "fraction": 0.47761194029850745,
+        "wilson_95": [
+          0.39484767990661,
+          0.561624051810878
+        ]
+      },
+      "below_0_5_share_of_issued": {
+        "n": 533,
+        "fraction": 0.1801125703564728,
+        "wilson_95": [
+          0.14981428823950313,
+          0.21498886845206208
+        ]
+      },
+      "below_0_5": {
+        "met": 23,
+        "missed": 73,
+        "n": 96,
+        "fraction": 0.23958333333333334,
+        "wilson_95": [
+          0.16528221215855413,
+          0.3339238231839852
+        ]
+      },
+      "at_least_0_5": {
+        "met": 409,
+        "missed": 28,
+        "n": 437,
+        "fraction": 0.9359267734553776,
+        "wilson_95": [
+          0.9089552070191894,
+          0.9553010746364028
+        ]
+      },
+      "misses_neither_plan_met": 101,
+      "misses_ineligible_alternative_met": 0,
+      "avoidable_misses": 0,
+      "two_eligible_different_outcomes": {
+        "met": 54,
+        "missed": 0,
+        "n": 54,
+        "fraction": 1.0,
+        "wilson_95": [
+          0.9335864119091036,
+          1.0
+        ]
+      },
+      "two_eligible_comparison": {
+        "n": 399,
+        "model_met": 368,
+        "least_effort_met": 358,
+        "model_only_met": 10,
+        "least_effort_only_met": 0,
+        "paired_gain": 0.02506265664160401,
+        "paired_gain_95": [
+          0.010025062656641603,
+          0.042606516290726815
+        ]
+      }
+    },
+    "allocation": {
+      "groups": 1440,
+      "zero_eligible": 824,
+      "one_eligible": 129,
+      "two_eligible": 487,
+      "abstained_with_success": 0,
+      "coverage": {
+        "issued": 616,
+        "n": 1440,
+        "fraction": 0.42777777777777776,
+        "wilson_95": [
+          0.40244925825819167,
+          0.45349060360871235
+        ]
+      },
+      "recommended": {
+        "met": 524,
+        "missed": 92,
+        "n": 616,
+        "fraction": 0.8506493506493507,
+        "wilson_95": [
+          0.8203322480070354,
+          0.8766201643435678
+        ]
+      },
+      "one_eligible_attainment": {
+        "met": 66,
+        "missed": 63,
+        "n": 129,
+        "fraction": 0.5116279069767442,
+        "wilson_95": [
+          0.4262880782790561,
+          0.5962952328847374
+        ]
+      },
+      "below_0_5_share_of_issued": {
+        "n": 616,
+        "fraction": 0.16233766233766234,
+        "wilson_95": [
+          0.13532466643996197,
+          0.19353597351871618
+        ]
+      },
+      "below_0_5": {
+        "met": 22,
+        "missed": 78,
+        "n": 100,
+        "fraction": 0.22,
+        "wilson_95": [
+          0.150012823846054,
+          0.31070353514985793
+        ]
+      },
+      "at_least_0_5": {
+        "met": 502,
+        "missed": 14,
+        "n": 516,
+        "fraction": 0.9728682170542635,
+        "wilson_95": [
+          0.9549771511002059,
+          0.9837705992371195
+        ]
+      },
+      "misses_neither_plan_met": 91,
+      "misses_ineligible_alternative_met": 0,
+      "avoidable_misses": 1,
+      "two_eligible_different_outcomes": {
+        "met": 51,
+        "missed": 1,
+        "n": 52,
+        "fraction": 0.9807692307692307,
+        "wilson_95": [
+          0.8987948887210776,
+          0.9965971919290549
+        ]
+      },
+      "two_eligible_comparison": {
+        "n": 487,
+        "model_met": 458,
+        "least_effort_met": 458,
+        "model_only_met": 1,
+        "least_effort_only_met": 1,
+        "paired_gain": 0.0,
+        "paired_gain_95": [
+          -0.006160164271047228,
+          0.006160164271047228
+        ]
+      }
+    },
+    "service": {
+      "groups": 1440,
+      "zero_eligible": 1038,
+      "one_eligible": 154,
+      "two_eligible": 248,
+      "abstained_with_success": 0,
+      "coverage": {
+        "issued": 402,
+        "n": 1440,
+        "fraction": 0.2791666666666667,
+        "wilson_95": [
+          0.2566081284761956,
+          0.30290029530914564
+        ]
+      },
+      "recommended": {
+        "met": 301,
+        "missed": 101,
+        "n": 402,
+        "fraction": 0.7487562189054726,
+        "wilson_95": [
+          0.7041383953415189,
+          0.7886648795657955
+        ]
+      },
+      "one_eligible_attainment": {
+        "met": 65,
+        "missed": 89,
+        "n": 154,
+        "fraction": 0.42207792207792205,
+        "wilson_95": [
+          0.3469017453809921,
+          0.5010469483315787
+        ]
+      },
+      "below_0_5_share_of_issued": {
+        "n": 402,
+        "fraction": 0.2736318407960199,
+        "wilson_95": [
+          0.2323474063377379,
+          0.31920161349660603
+        ]
+      },
+      "below_0_5": {
+        "met": 25,
+        "missed": 85,
+        "n": 110,
+        "fraction": 0.22727272727272727,
+        "wilson_95": [
+          0.1589462852335009,
+          0.31400495220186136
+        ]
+      },
+      "at_least_0_5": {
+        "met": 276,
+        "missed": 16,
+        "n": 292,
+        "fraction": 0.9452054794520548,
+        "wilson_95": [
+          0.9128551718577795,
+          0.9659939287261342
+        ]
+      },
+      "misses_neither_plan_met": 101,
+      "misses_ineligible_alternative_met": 0,
+      "avoidable_misses": 0,
+      "two_eligible_different_outcomes": {
+        "met": 40,
+        "missed": 0,
+        "n": 40,
+        "fraction": 1.0,
+        "wilson_95": [
+          0.9123783988027134,
+          1.0
+        ]
+      },
+      "two_eligible_comparison": {
+        "n": 248,
+        "model_met": 236,
+        "least_effort_met": 207,
+        "model_only_met": 29,
+        "least_effort_only_met": 0,
+        "paired_gain": 0.11693548387096774,
+        "paired_gain_95": [
+          0.07661290322580645,
+          0.16129032258064516
+        ]
+      }
+    }
+  },
+  "diagnostic": {
+    "seed": 11830012,
+    "group": 223,
+    "method": "Post hoc example only. All combinations of three independent draws from [0, 0, 1, 2, 4] minutes.",
+    "winner_index": 1,
+    "scores": [
+      0.040025088525137587,
+      0.1328474199918569
+    ],
+    "draws": 125,
+    "met": [
+      50,
+      32
+    ]
+  }
+}

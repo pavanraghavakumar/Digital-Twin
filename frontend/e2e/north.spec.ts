@@ -209,7 +209,8 @@ test('North Hall through 09:30, live report latency, selection, evidence and the
   await expect(dialog).toContainText('TF-02');
   await button(page,'Close').click();
   await expect(button(page,'Open source report').first()).toBeFocused();
-  await button(page,'Start').click();
+  await expect(button(page,'Start')).toHaveCount(0);
+  await button(page,'Resume').click();
   await expect(clock(page)).toHaveText('09:30:00');
   await expect(controls(page)).toContainText('Feed Paused');
   await expect(assumption).toContainText(note);

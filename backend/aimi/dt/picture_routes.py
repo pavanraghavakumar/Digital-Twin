@@ -566,7 +566,42 @@ def scene_tracks(
     )
 
 
-def _updates(db, g):
+_UPDATE_HOLDS = {
+    "approval_required": "A decision owner must approve a saved comparison before execution.",
+    "execution_required": "Resume the feed to start the approved attempt, then pause before applying.",
+    "new_attempt_required": "Start another authorised attempt from Decisions before applying.",
+    "window_passed": "The reports precede the attempt. Review the execution history before continuing.",
+}
+
+
+def _update_binding(db, g, at, row):
+    """Describe only prerequisites, without disclosing the contents of future observations."""
+    if row["applied_at"] is not None or not row["outcomes"]:
+        return {}
+    bound = [o for o in json.loads(row["outcomes"]) if o.get("binding") == "active"]
+    if not bound:
+        return {}
+    attempt = db.execute(
+        """SELECT x.id,x.state,x.started_xt FROM dt_execution x
+           JOIN core_feed f ON f.exercise_id=x.exercise_id
+           WHERE x.exercise_id=? AND f.scenario_code!='EX-NORTH-01'
+           ORDER BY x.rowid DESC LIMIT 1""",
+        (g,),
+    ).fetchone()
+    active = attempt and attempt["state"] == "active"
+    # An authorised late receipt can move its receipt time, never its completion time.
+    if any(instant(o["completed_xt"]) < (attempt["started_xt"] if active else at) for o in bound):
+        return {"apply_blocker": "window_passed"}
+    if active:
+        return {"execution_id": attempt["id"]}
+    if attempt:
+        return {"apply_blocker": "new_attempt_required"}
+    from .decisions.comparison import head
+
+    return {"apply_blocker": "execution_required" if head(db, g, at) else "approval_required"}
+
+
+def _updates(db, g, at):
     return [
         dict(
             id=r["id"],
@@ -578,10 +613,15 @@ def _updates(db, g):
             report_count=r["report_count"],
             summary=f"{r['name']} · {r['report_count']} prepared reports",
             validation_status="verified",
+            **_update_binding(db, g, at, r),
         )
         for r in db.execute(
             """
-        SELECT *,json_array_length(payload_json,'$.reports') report_count FROM dt_package_update WHERE exercise_id=? AND coalesce(json_extract(payload_json,'$.mode'),'prepared')='prepared'
+        SELECT id,name,sequence_no,effective_xt,applied_at,version,
+               json_array_length(payload_json,'$.reports') report_count,
+               json_extract(payload_json,'$.outcomes') outcomes
+        FROM dt_package_update WHERE exercise_id=?
+            AND coalesce(json_extract(payload_json,'$.mode'),'prepared')='prepared'
         ORDER BY sequence_no""",
             (g,),
         )
@@ -590,12 +630,17 @@ def _updates(db, g):
 
 @router.get("/updates", operation_id="listUpdates")
 def updates(request: Request, xid: str, paging: Paging) -> m.PicturePage[m.PreparedUpdate]:
-    return _read(request, xid, lambda db, g, t: _page(request, db, g, _updates(db, g), paging))
+    return _read(request, xid, lambda db, g, t: _page(request, db, g, _updates(db, g, t), paging))
 
 
 @router.post("/updates/{uid}/apply", operation_id="applyUpdate")
 def apply_update(
-    request: Request, response: Response, xid: str, uid: str, if_match: Match = None
+    request: Request,
+    response: Response,
+    xid: str,
+    uid: str,
+    if_match: Match = None,
+    body: m.ApplyUpdateRequest | None = None,
 ) -> m.AppliedUpdate:
     def apply(db, scope, at, now):
         g = scope.generation
@@ -606,13 +651,17 @@ def apply_update(
             raise Problem(
                 409, "PENDING_WORK", "Wait for pending projections to finish before applying an update."
             )
-        updates = _updates(db, g)
+        updates = _updates(db, g, at)
         item = next((u for u in updates if u["id"] == uid), None)
         if not item:
             raise missing()
         match_version(if_match, item["version"])
         if item != next((u for u in updates if u["applied_at"] is None), None):
             raise Problem(409, "UPDATE_ORDER", "Apply the next pending update.")
+        if body and body.execution_id and body.execution_id != item.get("execution_id"):
+            raise Problem(409, "UPDATE_ATTEMPT_CHANGED", "Refresh and check the execution attempt again.")
+        if blocker := item.get("apply_blocker"):
+            raise Problem(409, "UPDATE_" + blocker.upper(), _UPDATE_HOLDS[blocker])
         payload = json.loads(
             db.execute(
                 "SELECT payload_json FROM dt_package_update WHERE id=? AND exercise_id=?", (uid, g)
@@ -688,6 +737,7 @@ def apply_update(
             imported_count=len(payload["reports"]),
         )
 
-    result = _write(request, xid, "dt.update.apply", "dt.update.applied", {}, apply)
+    intent = body.model_dump(exclude_none=True) if body else {}
+    result = _write(request, xid, "dt.update.apply", "dt.update.applied", intent, apply)
     response.headers["ETag"] = f'"{result["version"]}"'
     return result

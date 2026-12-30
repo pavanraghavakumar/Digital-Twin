@@ -1357,6 +1357,23 @@
             ],
             "title": "Applied At"
           },
+          "apply_blocker": {
+            "anyOf": [
+              {
+                "enum": [
+                  "approval_required",
+                  "execution_required",
+                  "new_attempt_required",
+                  "window_passed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Blocker"
+          },
           "clock_xt": {
             "title": "Clock Xt",
             "type": "string"
@@ -1374,6 +1391,17 @@
           "effective_xt": {
             "title": "Effective Xt",
             "type": "string"
+          },
+          "execution_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Id"
           },
           "exercise_xt": {
             "title": "Exercise Xt",
@@ -1439,6 +1467,26 @@
           "imported_count"
         ],
         "title": "AppliedUpdate",
+        "type": "object"
+      },
+      "ApplyUpdateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "execution_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Id"
+          }
+        },
+        "title": "ApplyUpdateRequest",
         "type": "object"
       },
       "Approval": {
@@ -12974,9 +13022,37 @@
             ],
             "title": "Applied At"
           },
+          "apply_blocker": {
+            "anyOf": [
+              {
+                "enum": [
+                  "approval_required",
+                  "execution_required",
+                  "new_attempt_required",
+                  "window_passed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Blocker"
+          },
           "effective_xt": {
             "title": "Effective Xt",
             "type": "string"
+          },
+          "execution_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Id"
           },
           "id": {
             "title": "Id",
@@ -48687,6 +48763,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ApplyUpdateRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
