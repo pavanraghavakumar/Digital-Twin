@@ -1,4 +1,3 @@
-import { ExerciseArenaComponent } from '../run-playback/exercise-arena';
 import { NgTemplateOutlet } from '@angular/common';
 import { WorkflowHeader } from '../../core/workflow-header';
 import { ObjectiveOutcomePipe } from '../runs/objective';
@@ -25,7 +24,7 @@ import { BusinessBridgeComponent } from '../information/business-bridge';
 
 @Component({
   selector:'app-digital-twin', host:{class:'planning'},
-  imports:[ExerciseArenaComponent,NgTemplateOutlet,RouterLink, IconComponent, ObjectiveOutcomePipe,XtPipe, LabelPipe, EffortPipe, BasisLabelComponent, LoadStatusComponent, QueryStatusComponent, PlaybackLauncherComponent, AvailabilityChartComponent,AutoStudyComponent,BusinessBridgeComponent],
+  imports:[NgTemplateOutlet,RouterLink, IconComponent, ObjectiveOutcomePipe,XtPipe, LabelPipe, EffortPipe, BasisLabelComponent, LoadStatusComponent, QueryStatusComponent, PlaybackLauncherComponent, AvailabilityChartComponent,AutoStudyComponent,BusinessBridgeComponent],
   templateUrl:'./twin.html', styleUrl:'./twin.css',
 })
 export class DigitalTwinPageComponent {

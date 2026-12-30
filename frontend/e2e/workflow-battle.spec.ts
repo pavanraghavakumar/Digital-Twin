@@ -115,9 +115,12 @@ test('match a plan once, save the pair and play three turns only in the approved
   await expect(page.locator('.scores .compare-row b').first()).toContainText('min');
   await captureScreen(page,'elapsed-comparison',page.locator('app-comparison .overview'));
   await timelineOnly(page,'Lean');
-  for(const route of ['/twin','/options','/comparisons']){
+  for(const [route,content] of [['/twin','app-digital-twin .steps'],['/options','app-option-list .saved'],
+    ['/comparisons','app-comparison-list .plan-grid']] as const){
     await page.goto(url(route));
-    await previewOnly(page);
+    await expect(page.locator(content)).toBeVisible();
+    await expect(page.locator('app-exercise-arena,app-battle-preview')).toHaveCount(0);
+    await noBattle(page);
     if(route==='/options'){
       const card=page.locator('app-option-card').filter({has:link(page,'View results for Lean v'+saved.version_no)});
       await expect(card.locator('.sequence.simulated .step')).toHaveCount(saved.activities.length);

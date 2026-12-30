@@ -201,7 +201,27 @@ test('exercise selection stays on Exercises and each sidebar page opens its own 
     await expect(nav.locator('[aria-current=page]')).toHaveCount(1);
     await expect(title).toHaveText('North Hall garrison readiness');
     await expect.poll(()=>page.locator('main h1').evaluate(el=>el.getBoundingClientRect().top)).toBeLessThan(450);
-    if(path==='unresolved') await captureScreen(page,'report-conflicts');
+    if(path==='twin'||path==='options'||path==='comparisons'){
+      await expect(page.locator('main app-exercise-arena,main app-battle-preview')).toHaveCount(0);
+    }
+    if(path==='unresolved'){
+      const tools=page.locator('app-unresolved .toolbar');
+      const field=tools.getByRole('searchbox',{name:'Filter this page'});
+      const clear=tools.getByRole('button',{name:'Clear',exact:true});
+      const refresh=tools.getByRole('button',{name:'Refresh',exact:true});
+      await field.fill('no-such-report-98765');
+      await expect(page.locator('app-unresolved table')).toContainText('No matches on this page.');
+      await expect(refresh).toBeEnabled();
+      const response=page.waitForResponse(r=>r.url().includes('/reports?')&&r.url().includes('association=unresolved')&&r.ok());
+      await refresh.click();
+      await response;
+      await expect(field).toHaveValue('no-such-report-98765');
+      await clear.click();
+      await expect(field).toHaveValue('');
+      await expect(field).toBeFocused();
+      await expect(page.locator('app-unresolved table')).not.toContainText('No matches on this page.');
+      await captureScreen(page,'report-conflicts');
+    }
     if(path==='review') {
       await page.setViewportSize({width:390,height:640});
       await button(page,'Open navigation').click();

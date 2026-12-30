@@ -1,4 +1,3 @@
-import { ExerciseArenaComponent } from '../run-playback/exercise-arena';
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { SelectionPickerComponent, type PickerSettings } from '../planning/selection-picker';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -56,7 +55,7 @@ export function comparisonSummary(rows:readonly Comparison[]){
 @Component({
   selector:'app-comparison-list',host:{class:'planning'},
   styleUrls:['./list.css','../planning/picker-choice.css'],
-  imports:[ExerciseArenaComponent,DatePipe,NgTemplateOutlet,RouterLink,SelectionPickerComponent,IconComponent,XtPipe,LabelPipe,ReactiveFormsModule,
+  imports:[DatePipe,NgTemplateOutlet,RouterLink,SelectionPickerComponent,IconComponent,XtPipe,LabelPipe,ReactiveFormsModule,
     QueryStatusComponent,SubmitProblemComponent,FieldErrorComponent,PlanTotalsComponent],
   template:`
     <div class="intro">
@@ -65,7 +64,6 @@ export function comparisonSummary(rows:readonly Comparison[]){
       <a [routerLink]="ws.link('runs')" [queryParams]="ws.query">All runs</a>
     </div>
     @if(initial && ws.can('dt.run.execute')){<ng-container [ngTemplateOutlet]="composer"/>}
-    @if(!initial){<app-exercise-arena/>}
     <app-query-status [view]="list" label="comparisons"/>
     @if(list.value();as rows){
       @if(rows.length){<app-plan-totals [items]="summary().totals"/>}

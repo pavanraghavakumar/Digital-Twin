@@ -1,4 +1,3 @@
-import { ExerciseArenaComponent } from '../run-playback/exercise-arena';
 import { AfterViewInit, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -191,7 +190,7 @@ export function optionTotals(rows:readonly Option[]):PlanTotal[]{
 
 @Component({
   selector:'app-option-list',host:{class:'planning'},
-  imports:[ExerciseArenaComponent,RouterLink,OptionGeneratorComponent,OptionCardComponent,QueryStatusComponent,IconComponent],
+  imports:[RouterLink,OptionGeneratorComponent,OptionCardComponent,QueryStatusComponent,IconComponent],
   styles:`
     .saved {display:grid;gap:10px;}
     .saved h2 {scroll-margin-top:120px;}
@@ -214,7 +213,6 @@ export function optionTotals(rows:readonly Option[]):PlanTotal[]{
       }
     </div>
     <div class="plan-stack">
-      <app-exercise-arena/>
       <div class="saved">
         <div class="wide-link">
           <h2 #heading tabindex="-1">Saved options @if(list.value();as values){<span class="view-count">{{values.length}}</span>}</h2>
