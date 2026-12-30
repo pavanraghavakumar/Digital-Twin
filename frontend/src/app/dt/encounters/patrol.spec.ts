@@ -1,13 +1,76 @@
-import { Box3, Mesh } from 'three';
+import { Box3, Mesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { airborne, battles, extendedBattle, pose, simulate, trajectory, type Simulation } from './battles';
 import { craft } from './models';
 import { animateWalker, coverLayout, coverMesh, patrolPose, patrolSize } from './patrol';
+import { nextExchange } from './picture';
 
 const orchard=battles.find(b=>b.id==='orchard')!;
 const trial=simulate(orchard,1,[0,1,2,0]);
 
 describe('Foot patrol animation',()=>{
+  it('holds the firing stance at every patrol exchange stop in both library lengths',()=>{
+    let observed=0;
+    for(const b of battles.filter(b=>b.domain==='Land'))for(const game of [b,extendedBattle(b)]){
+      const sim=simulate(game,1,[0,1,2,0]);
+      for(const event of sim.events){
+        const u=sim.units[event.source]!;
+        if(u.kind!=='patrol')continue;
+        const stop=nextExchange(sim,event.at)!;
+        const state=(t:number,reduced=false)=>patrolPose(sim,u,t,pose(sim,u,t).pace,0,reduced);
+        expect(state(event.at).present).toBe(1);
+        expect(state(event.at+.1).recoil).toBeGreaterThan(.5);
+        expect(state(event.at+.1,true).recoil).toBe(0);
+        expect(state(stop).present).toBe(1);
+        expect(state(stop).recoil).toBe(0);
+        expect(state(event.at+1).present).toBe(0);
+        expect(state(event.at+1).bend).toBeGreaterThan(1.2);
+        observed++;
+      }
+    }
+    expect(observed).toBeGreaterThan(20);
+  });
+
+  it('leaves the top of a kneeling figure visible through the middle and clears the weapon when raised',()=>{
+    for(const wall of coverLayout(trial)){
+      const actor=trial.units[wall.owner]!;
+      const team=craft(actor,patrolSize(trial,actor));
+      const lead=team.walkers[0]!;
+      const cover=coverMesh([wall],false,()=>0);
+      const vertices=cover.geometry.getAttribute('position');
+      let middle=0;
+      for(let i=0;i<vertices.count;i++){
+        if(Math.abs(vertices.getZ(i)-wall.z)<1.6)middle=Math.max(middle,vertices.getY(i));
+      }
+      expect(middle).toBeGreaterThan(.95);
+      expect(middle).toBeLessThan(1.1);
+      const idle={...trial,events:[]};
+      animateWalker(lead,patrolPose(idle,actor,4,0,0,false));
+      const kneeling=new Box3().setFromObject(lead.root,true).max.y;
+      expect(kneeling).toBeGreaterThan(middle+.16);
+      const first=trial.events.find(e=>e.source===actor.id)!;
+      animateWalker(lead,patrolPose(trial,actor,first.at,0,0,false));
+      const standing=new Box3().setFromObject(lead.root,true).max.y;
+      expect(standing).toBeGreaterThan(middle+.68);
+      expect(standing).toBeGreaterThan(kneeling+.22);
+      const point=pose(trial,actor,first.at);
+      team.group.position.set(point.x,point.y,point.z);
+      team.group.rotation.set(point.bank,point.yaw,point.pitch,'YZX');
+      team.group.updateMatrixWorld();
+      const forward=lead.arms[1]!.children[0] as Mesh;
+      const positions=forward.geometry.getAttribute('position');
+      const tip=trajectory(trial,first,0);
+      let error=Infinity;
+      for(let j=0;j<positions.count;j++){
+        const v=forward.localToWorld(new Vector3().fromBufferAttribute(positions,j));
+        error=Math.min(error,Math.hypot(v.x-tip.x,v.y-tip.y,v.z-tip.z));
+      }
+      expect(error).toBeLessThan(.032);
+      for(const root of [cover,team.group])root.traverse(node=>{
+        if(node instanceof Mesh){node.geometry.dispose();node.material.dispose();}
+      });
+    }
+  });
   it('bends the knees independently, plants feet and returns to the same pose after seeking',()=>{
     const actor=trial.units[0]!,size=patrolSize(trial,actor);
     expect(size).toBe(5);

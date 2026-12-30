@@ -41,7 +41,7 @@
         <li><b>Follow the objective.</b> {{battle().objective}} The caption names the current phase. The map and model share one clock.</li>
         <li><b>Watch an exchange.</b> Next exchange pauses during the next shot. Use the back arrow to revisit the previous exchange. Press Play to see the result. The gold track on the blueprint follows the same shot.</li>
         @if(battle().blue.includes('patrol') || battle().red.includes('patrol')){
-          <li><b>See the ground team.</b> Choose a Foot patrol in Follow unit. Each marker represents one group. Watch the group crouch behind the sandbags, rise for an exchange and duck again. The barriers are scenery and do not change the score.</li>
+          <li><b>See the ground team.</b> When a patrol fires, Watch patrol jumps to its exchange. Choose a Foot patrol in Follow unit to follow that group. Each marker represents one group. The sandbags do not change the score.</li>
         }
         @if(battle().extended){
           <li><b>Extended practice.</b> Each phase lasts twice as long, with twice as many exchange opportunities and half damage per hit, rounded to the nearest point. Compare scores within this mode.</li>
@@ -69,6 +69,10 @@
           <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 4v5h5M3 9a7 7 0 1 1 1.7 5"/></svg>
         </button>
       </div>
+      @if(patrolCue();as cue){
+        <button type="button" [disabled]="!ready()||blocked()" (click)="watchPatrol()"
+          [title]="(reduced?'Pause on ':'Follow ')+sim().units[cue.source]!.name+' at '+clock(cue.at)">Watch patrol</button>
+      }
       <select aria-label="Follow unit" [value]="follow()" (change)="setCamera('Follow',+$any($event.target).value)">
         @for(v of chart().units;track v.unit.id){
           <option [value]="v.unit.id">{{v.unit.name}} · {{names[v.unit.kind]}} {{v.alive?'':'(out)'}}</option>

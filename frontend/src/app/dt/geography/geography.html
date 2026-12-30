@@ -161,6 +161,7 @@
         }
         @if(!graphics() && snapshot() && (!scene() || graphicsError())) {
           <app-area-relief [items]="placed()" [boundary]="snapshot()!.boundary" [selected]="selection()"
+            [emptyArea]="emptyArea()" (recover)="recoverRecords()"
             [records]="!scene()" [total]="filtered().length" [area]="selectedArea()" (picked)="select($event)"/>
         }
       </div>
@@ -302,7 +303,7 @@
                 <small>Position not reported</small>
               }
             </button>
-          } @empty {<p>No matching items in this area.</p>}
+          } @empty {<p>{{rows().length?'No matching items in this area.':'No records are linked to this area.'}}</p>}
         </div>
       </div>
       @if (selected();as row) {

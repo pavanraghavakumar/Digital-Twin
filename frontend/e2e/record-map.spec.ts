@@ -223,7 +223,9 @@ test('a shared record position can be inspected, reframed and filtered without i
   for(const name of ['Mumbai','New Delhi','Chennai','Kolkata','Hyderabad','Bengaluru','Shimla']){
     await button('Open '+name+' demo camp').click();
     await expect(surface).toHaveAttribute('data-view','streets');
+    await expect(map.locator('.zoom-level')).toHaveText('6/8');
     await expect(map.locator('.street-caption')).toContainText(name);
+    if(name==='Chennai')await expect(map.locator('.street-caption')).toContainText('Army motor pool');
     await expect(map.locator('.position')).toContainText(/\d+ buildings · \d+ road segments/);
     await expect(map.locator('.attribution')).toContainText('OpenStreetMap');
     await captureScreen(page,'streets-'+name.replace(' ',''),map);
@@ -270,6 +272,10 @@ test('a shared record position can be inspected, reframed and filtered without i
   await search.fill('no such place');
   await expect(map.locator('.empty')).toContainText('No matching records');
   await expect(map.locator('.marker')).toHaveCount(0);
+  await button('Show all records').click();
+  await expect(search).toHaveValue('');
+  await expect(map.locator('.marker')).toHaveCount(1);
+  await search.fill('no such place');
   await area.getByRole('button',{name:'Clear search'}).click();
   await expect(map.locator('.marker')).toHaveCount(1);
   await expect(map.locator('.co-located button')).toHaveCount(4);

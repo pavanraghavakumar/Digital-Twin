@@ -18,6 +18,28 @@ async function enter(page:Page){
   await expect(page.locator('.library .scene')).toHaveCount(8);
 }
 
+test('Watch patrol follows a real exchange and respects reduced motion',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await enter(page);
+  await page.getByRole('button',{name:'Open Orchard line',exact:true}).click();
+  const player=page.locator('app-battle-player');
+  const button=(name:string)=>player.getByRole('button',{name,exact:true});
+  const slider=player.getByLabel('Simulation time');
+  await button('Watch patrol').click();
+  await expect(button('Follow')).toHaveAttribute('aria-pressed','true');
+  await expect(button('Play')).toBeVisible();
+  const selected=player.getByLabel('Follow unit').locator('option:checked');
+  await expect(selected).toContainText('Foot patrol');
+  const name=(await selected.innerText()).split(' · ')[0]!;
+  await expect(player.locator('.scene-caption .exchange b').first()).toHaveText(name);
+  const at=Number(await slider.inputValue());
+  expect(at).toBeGreaterThan(0);
+  await slider.press('Home');
+  await button('Watch patrol').click();
+  await expect(slider).toHaveValue(String(at));
+  await button('Close battle').click();
+});
+
 test('Extended samples a longer game, follows a patrol and leaves Standard intact',async({page})=>{
   test.setTimeout(100_000);
   await enter(page);
@@ -61,7 +83,7 @@ test('library, two synchronized views, order previews and in-tab replay',async({
   const player=page.locator('app-battle-player');
   const button=(name:string)=>player.getByRole('button',{name,exact:true});
   const time=player.getByLabel('Simulation time');
-  for(const [d,b] of [['Land','Dust ridge'],['Sea','Carrier strait'],['Air','Canyon pursuit']]){
+  for(const [d,b] of [['Land','Dust ridge'],['Sea','Carrier strait'],['Air','Canyon pursuit']] as const){
     await page.locator('.filters button').filter({hasText:d}).click();
     await expect(page.locator('.scene img')).toHaveCount(8);
     await expect.poll(()=>page.locator('.scene img').evaluateAll(els=>els.every(el=>(el as HTMLImageElement).naturalWidth>0))).toBe(true);

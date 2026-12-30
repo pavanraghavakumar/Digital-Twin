@@ -86,12 +86,13 @@ function barrel(k:Kit,x:number,z:number,y:number,w:number,h:number,length:number
   k.part('drum',x,z,h,w,length,y-length/2,color,crosswise,crosswise);
 }
 
-function waterTank(k:Kit){
-  barrel(k,0,1.01,1.76,2.28,1.85,3.91,light);
-  for(const z of [-.65,1.01,2.67])barrel(k,0,z,1.76,2.35,1.92,.14,orange);
+function waterTank(k:Kit,field:boolean){
+  const straps=field?forest:orange;
+  barrel(k,0,1.01,1.76,2.28,1.85,3.91,field?sage:light);
+  for(const z of [-.65,1.01,2.67])barrel(k,0,z,1.76,2.35,1.92,.14,straps);
   k.post(0,1.01,.7,.15,2.69,charcoal);
   for(const side of [-1,1]){
-    k.box(side*1.14,1.02,.26,3.96,.43,1.06,orange);
+    k.box(side*1.14,1.02,.26,3.96,.43,1.06,straps);
     k.box(side*1.26,1.02,.06,3.81,.14,1.21,white);
     barrel(k,side*1.14,1.02,1.61,.17,.17,3.85,charcoal);
   }
@@ -141,7 +142,7 @@ function utilityBed(k:Kit){
   }
 }
 
-export function vehicle(k:Kit,type:'shuttle'|'rescue'|'tanker'|'van'|'truck'){
+export function vehicle(k:Kit,type:'shuttle'|'rescue'|'tanker'|'fieldTanker'|'van'|'truck'){
   const short=type==='shuttle'||type==='rescue',service=type==='tanker';
   const width=short?2.07:2.51,length=short?4.16:6.12;
   const front=-length/2,cab=front+1.06,body=service?0xb8482c:olive;
@@ -171,7 +172,7 @@ export function vehicle(k:Kit,type:'shuttle'|'rescue'|'tanker'|'van'|'truck'){
   }else k.post(0,cab,.73,.11,2.4,forest);
   switch(type){
     case 'rescue':utilityBed(k);return 2.66;
-    case 'tanker':waterTank(k);return 2.85;
+    case 'tanker':case 'fieldTanker':waterTank(k,type==='fieldTanker');return 2.85;
     case 'van':storesBody(k);return 2.95;
     case 'shuttle':
       k.box(0,.97,2.06,2.19,.86,.86,olive);

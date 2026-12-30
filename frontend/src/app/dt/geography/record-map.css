@@ -284,7 +284,21 @@
   padding:1rem;
   text-align:center;
   font-size:.86rem;
+  overflow-wrap:anywhere;
+  max-height:92%;
+  overflow:auto;
 }
+.empty strong { color:#fff; font-size:1rem; }
+.empty button {
+  margin-top:.45rem;
+  justify-self:center;
+  background:#82eadd;
+  color:#08263a;
+  padding:.45rem .85rem;
+  max-width:100%;
+  white-space:normal;
+}
+.empty button:hover { background:#b3f6ed; color:#08263a; }
 @container location-map (max-width:40rem) {
   .co-located span { display:none; }
   .co-located button { padding:.32rem .45rem; }

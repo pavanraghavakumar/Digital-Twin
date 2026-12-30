@@ -58,6 +58,12 @@ export class Geography {
   readonly areas=signal<Area[]>([]);
   readonly snapshot=signal<AreaSnapshot|null>(null);
   readonly selectedArea=signal('');
+  readonly emptyArea=computed(()=>{
+    if(this.rows().length)return null;
+    const area=this.areas().find(a=>a.id===this.selectedArea());
+    const next=this.areas().find(a=>a.id!==area?.id&&a.record_count>0);
+    return area?{name:area.name,next}:null;
+  });
   readonly selection=signal<string|null>(null);
   readonly mode=signal<Mode>('live');
   readonly query=signal('');
@@ -299,16 +305,26 @@ export class Geography {
       next:({exercises,areas})=>{
         this.exercises.set(exercises.items);this.areas.set(areas);
         const bookmark=this.service.recall(),params=this.route.snapshot.queryParamMap;
-        const id=params.get('area_id')??bookmark?.area;
-        this.selection.set(params.get('selected')??bookmark?.selected??null);
-        this.query.set(bookmark?.query??'');this.hidden.set(bookmark?.layers??[]);
-        this.mode.set(bookmark?.mode??'live');this.time.set(bookmark?.cursor??0);
+        // Keep explicit links, including an intentional visit to an empty area.
+        // Do not reopen an empty placeholder or carry filters into another area.
+        const requested=areas.find(a=>a.id===params.get('area_id'));
+        const saved=areas.find(a=>a.id===bookmark?.area&&a.record_count>0);
+        const area=requested??saved??areas.find(a=>a.record_count>0)??areas[0];
+        const state=bookmark?.area===area?.id?bookmark:null;
+        this.selection.set(params.get('selected')??state?.selected??null);
+        this.query.set(state?.query??'');this.hidden.set(state?.layers??[]);
+        this.mode.set(state?.mode??'live');this.time.set(state?.cursor??0);
         this.preset.set(bookmark?.preset==='Low'?'Low':'Medium');
-        this.selectedArea.set(areas.find(a=>a.id===id)?.id??areas[0]?.id??'');
+        this.selectedArea.set(area?.id??'');
         if(!this.selectedArea()){this.loading.set(false);return;}
         this.reload();
       },error:err=>this.failure(err)
     });
+  }
+  recoverRecords(){
+    const next=this.emptyArea()?.next;
+    if(next)this.changeArea(next.id);
+    else {this.query.set('');this.hidden.set([]);this.redraw=true;}
   }
   changeArea(id:string){
     if(!this.areas().some(a=>a.id===id))return;

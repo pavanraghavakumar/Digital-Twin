@@ -2,7 +2,7 @@ import { afterNextRender, ChangeDetectorRef, Component, computed, DestroyRef, El
 import { names, phaseAt, plans, simulate, snapshot, type Battle, type Simulation } from './battles';
 import { BattleSoundComponent } from '../combat-audio/battle-sound';
 import { scenario } from './custom';
-import { comparePlans, exchangeAt, nextExchange, picture, previousExchange, relief, type BlueprintView } from './picture';
+import { comparePlans, exchangeAt, exchangeStop, nextExchange, picture, previousExchange, relief, type BlueprintView } from './picture';
 import { sampleScene, selectTrial, type SampleEngine } from './sampling-job';
 import type { SampleRequest, SampleResult } from './sampling';
 import type { Camera, Tag, Viewer } from './viewer';
@@ -74,6 +74,27 @@ export class BattlePlayerComponent {
   readonly last=computed(()=>this.state().impacts.at(-1));
   readonly upcoming=computed(()=>nextExchange(this.sim(),this.time()));
   readonly preceding=computed(()=>previousExchange(this.sim(),this.time()));
+  readonly patrolShots=computed(()=>{
+    const sim=this.sim();
+    const shots=sim.events.filter(event=>sim.units[event.source]?.kind==='patrol');
+    if(this.camera()!=='Follow')return shots;
+    const selected=shots.filter(event=>event.source===this.follow());
+    return selected.length?selected:shots;
+  });
+  readonly patrolCue=computed(()=>{
+    const shots=this.patrolShots(),time=this.time();
+    return shots.find(e=>e.at>time)??shots[0];
+  });
+  watchPatrol(){
+    if(!this.ready()||this.blocked()||!this.scene())return;
+    const cue=this.patrolCue();
+    if(!cue)return;
+    this.setCamera('Follow',cue.source);
+    // Use the sampled exchange on the shared clock, including the approach
+    // to the standing pose. Reduced motion lands on the paused exchange.
+    this.seek(this.reduced?exchangeStop(cue):Math.floor((cue.at-1.35)*10)/10);
+    if(!this.reduced)this.toggle();
+  }
   readonly exchange=computed(()=>{
     const t=this.time(),sim=this.sim();
     const event=exchangeAt(sim,t);

@@ -432,22 +432,30 @@ export class Viewer {
         const flight=(p:number)=>vec(trajectory(sim,e,p));
         const a=flight(0),end=flight(1);
         const f=(t-e.at)/(e.end-e.at);
+        const kind=sim.units[e.source]!.kind;
+        const patrol=kind==='patrol';
         if(reduced){
           // A steady route instead of flashes, particles and camera cuts.
-          if(f<1)for(let i=0;i<8;i++)this.beam(flight(i/8),flight((i+1)/8),.22,'#ffdc8c',.96);
+          if(f<1)for(let i=0;i<8;i++)this.beam(flight(i/8),flight((i+1)/8),patrol?.066:.22,'#ffdc8c',.96);
           continue;
         }
         if(f<1) {
           const head=flight(f);
-          this.beam(flight(Math.max(0,f-.17)),head,.30,'#ff9b40',.97);
-          this.beam(flight(Math.max(0,f-.09)),head,.19,'#fff5bd',1);
-          this.puff(head,3.4,'#ffba4c',1);
+          // Tank-sized tracers can hide the entire pose in a patrol close-up.
+          this.beam(flight(Math.max(0,f-(patrol?.095:.17))),head,patrol?.065:.30,'#ff9b40',.97);
+          this.beam(flight(Math.max(0,f-(patrol?.05:.09))),head,patrol?.033:.19,'#fff5bd',1);
+          this.puff(head,patrol?.56:3.4,'#ffba4c',1);
           if(e.effect==='trail')for(let i=0;i<9;i++){
             const k=f-i*.064;if(k<.064)break;
             this.beam(flight(k-.064),flight(k),.16+.046*i,'#e5e2d8',.62-.06*i);
           }
-          if(f<.24)this.puff(a,5.2,'#fff2aa',1-f*4);
-          if(!airborne(sim.units[e.source]!.kind)){
+          if(patrol){
+            // Keep the hands and shoulders visible through the shot.
+            if(f<.24)this.puff(a,.84,'#fff2aa',1-f*4);
+            const plume=a.clone();plume.y+=f*.54;plume.x+=f*.4*Math.sign(end.x-a.x);
+            this.puff(plume,.34+f*.79,'#dad2c1',.34*(1-f));
+          }else if(f<.24)this.puff(a,5.2,'#fff2aa',1-f*4);
+          if(!patrol&&!airborne(kind)){
             const plume=a.clone();plume.y+=f*1.6;plume.x+=f;
             this.puff(plume,2.2+f*4,'#dad2c1',.6*(1-f));
           }

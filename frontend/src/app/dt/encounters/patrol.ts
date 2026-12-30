@@ -15,40 +15,56 @@ const ease=(t:number)=>t<=0?0:t>=1?1:t*t*(3-2*t);
 // actors move on different beats, returning to cover between exchanges.
 export function patrolPose(sim:Simulation,u:Unit,t:number,pace:number,index:number,reduced:boolean){
   const phase=u.id*1.89+index*2.4+sim.run*.74;
-  let present=0,shelter=0;
+  let present=0,shelter=0,recoil=0;
   for(const event of sim.events){
-    if(event.at>t+.72)break;
-    if(event.end<t-.55)continue;
+    if(event.at>t+.94)break;
+    if(event.end<t-1.7)continue;
     if(event.source===u.id){
-      const lead=index===0;
+      const age=t-event.at;
+      // The whole group settles after its exchange. Only the lead and
+      // alternating supporting figures stand. Keep the full pose through
+      // the actual Next exchange stop, including the tenth-second rounding.
+      shelter=Math.max(shelter,ease((age-.51)/.43)*ease((1.69-age)/.47));
       const offset=(index+Math.floor(event.at)+u.id)%4;
-      if(!lead&&offset>1)continue;
-      const start=event.at+(lead?0:.12+.19*offset);
-      present=Math.max(present,ease((t-start+.37)/.34)*ease((start+.65-t)/.44));
+      if(index!==0&&offset>1)continue;
+      const lag=index===0?0:.16+.16*offset;
+      const hold=.62*(event.end-event.at)+.05;
+      present=Math.max(present,ease((age+.94-lag)/.64)*(1-ease((age-hold)/(.99-hold))));
+      if(index===0&&!reduced&&age>0&&age<.28){
+        recoil=Math.sin(Math.sqrt(age/.28)*Math.PI);
+      }
     }else if(event.target===u.id){
-      shelter=Math.max(shelter,ease((t-event.at+.12)/.37)*ease((event.end+.55-t)/.48));
+      shelter=Math.max(shelter,ease((t-event.at+.18)/.43)*ease((event.end+.71-t)/.54));
     }
   }
-  const breathing=reduced?0:.032*(1+Math.sin(phase+t*(1.23+.12*index)));
+  // Rest with a knee down and a visible helmet. Stagger small changes of
+  // weight between actors without inventing firing events during quiet gaps.
+  const scan=reduced?0:ease((Math.sin(phase+t*(.94+.09*index))-.42)/.58);
+  const breathing=reduced?0:.024*Math.sin(phase+t*(1.23+.12*index));
   const stride=reduced?0:Math.sin(t*(5.35+.18*index)+phase)*.34*pace;
   const duck=(1-ease(pace*1.54))*(1-present);
-  const bend=(1.32-breathing*(1-shelter))*duck;
-  return {stride,bend,present,lean:-.07-(.29+breathing*.4)*duck-.1*pace,
-    turn:reduced?0:.13*Math.sin(t*1.8+phase)*(1-present)};
+  const rest=1.05-.25*scan;
+  const bend=(rest+(1.31-rest)*shelter)*duck;
+  return {stride,bend,present,recoil,lean:-.07-(.23+.19*shelter-.07*scan+breathing)*duck-.1*pace+.065*recoil,
+    turn:reduced?0:.17*Math.sin(t*1.8+phase)*(1-present)};
 }
 
 export function animateWalker(w:Walker,frame:ReturnType<typeof patrolPose>){
-  const {stride,bend,present,lean,turn}=frame;
-  // Two equal leg segments. Lower the pelvis by the exact loss in vertical
-  // reach, flex each knee and counter-rotate the boot to plant its sole.
+  const {stride,bend,present,lean,turn,recoil}=frame;
+  // Stagger the feet so the rear knee drops while the forward knee stays
+  // upright. Solve the flexion of two equal segments for the same hip
+  // height on either side. Both soles remain on the floor.
+  const offset=Math.min(bend*.54,(1.46-bend)*.84);
   w.root.position.y=.846*(Math.cos(bend)*Math.cos(stride)-1)*w.root.scale.y;
   w.chest.rotation.set(0,turn,lean);
   for(const j of [0,1]){
     const swing=stride*(j?-1:1);
-    w.legs[j]!.rotation.z=bend+swing;
-    w.knees[j]!.rotation.z=-2*bend;
-    w.boots[j]!.rotation.z=bend-swing;
-    w.arms[j]!.rotation.z=.13+.36*present-.22*bend-.45*swing;
+    const stance=(j?-offset:offset)+swing;
+    const flex=Math.acos(Math.min(1,Math.cos(bend)*Math.cos(stride)/Math.cos(stance)));
+    w.legs[j]!.rotation.z=flex+stance;
+    w.knees[j]!.rotation.z=-2*flex;
+    w.boots[j]!.rotation.z=flex-stance;
+    w.arms[j]!.rotation.z=.13+.36*present-.22*bend-.45*swing+.085*recoil;
   }
 }
 
@@ -100,7 +116,9 @@ export function coverMesh(pieces:readonly Cover[],snow:boolean,height:(x:number,
         }
       }
     }
-    for(let row=concrete?2:0;row<5;row++){
+    // Four low courses across the actors, with short caps on the two
+    // outside ends. Leave the central sightline clear when kneeling.
+    for(let row=concrete?2:0;row<4;row++){
       const stagger=row%2;
       for(let k=0;k<5+stagger;k++){
         const end=stagger&&(k===0||k===5);
@@ -109,9 +127,14 @@ export function coverMesh(pieces:readonly Cover[],snow:boolean,height:(x:number,
         const y=height(x,z+offset)+.105+row*.258;
         const sack=bag.clone();
         if(end)sack.scale(1,1,.5);
-        p.put(sack,snow&&row===4?'#e4e7df':shades[seed%4]!,
+        p.put(sack,snow&&row===3?'#e4e7df':shades[seed%4]!,
           x+.023*Math.sin(seed),y,z+offset,.04*Math.cos(seed),.045*Math.sin(seed),.05*Math.cos(seed*2));
       }
+    }
+    for(const sign of [-1,1]){
+      const edge=z+1.94*sign;
+      p.put(bag.clone().scale(1,.7,.58),snow?'#e4e7df':shades[(i+1)%4]!,
+        x,height(x,edge)+1.09,edge,.045*sign,.04*sign);
     }
   });
   bag.dispose();

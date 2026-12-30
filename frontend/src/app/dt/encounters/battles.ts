@@ -338,6 +338,15 @@ function trace(sim:Simulation,e:Event):Trace {
   const actor=sim.units[e.source]!,from=pose(sim,actor,e.at),to=pose(sim,sim.units[e.target]!,e.end);
   to.y+=e.hit?1.25:.3;
   if(!e.hit){to.x+=5;to.z+=5;}
+  // Match the rendered group's YZX rotation on sloping ground.
+  const localTip=(x:number,y:number,z:number)=>{
+    const up=y*Math.cos(from.bank)-z*Math.sin(from.bank);
+    const depth=y*Math.sin(from.bank)+z*Math.cos(from.bank);
+    const forward=x*Math.cos(from.pitch)-up*Math.sin(from.pitch);
+    from.x+=forward*Math.cos(from.yaw)+depth*Math.sin(from.yaw);
+    from.y+=x*Math.sin(from.pitch)+up*Math.cos(from.pitch);
+    from.z+=depth*Math.cos(from.yaw)-forward*Math.sin(from.yaw);
+  };
   let swivel=0;
   if(actor.kind==='tank'||actor.kind==='rover'){
     const relative=Math.atan2(from.z-to.z,to.x-from.x)-from.yaw;
@@ -345,20 +354,11 @@ function trace(sim:Simulation,e:Event):Trace {
     swivel=Math.max(-.27,Math.min(.27,Math.atan2(Math.sin(relative),Math.cos(relative))));
     const scale=actor.kind==='tank'?1:.79;
     const nose=(actor.kind==='tank'?6.186:4.9)*scale;
-    // Local +X barrel tip, transformed in the renderer's YZX Euler order.
-    const x=nose*Math.cos(swivel),y=2.16*scale,z=-nose*Math.sin(swivel);
-    const up=y*Math.cos(from.bank)-z*Math.sin(from.bank);
-    const depth=y*Math.sin(from.bank)+z*Math.cos(from.bank);
-    const forward=x*Math.cos(from.pitch)-up*Math.sin(from.pitch);
-    from.x+=forward*Math.cos(from.yaw)+depth*Math.sin(from.yaw);
-    from.y+=x*Math.sin(from.pitch)+up*Math.cos(from.pitch);
-    from.z+=depth*Math.cos(from.yaw)-forward*Math.sin(from.yaw);
+    localTip(nose*Math.cos(swivel),2.16*scale,-nose*Math.sin(swivel));
   }else if(actor.kind==='patrol'){
     // The gesture reaches its high point at event.at, above the bag line.
     // Heights also follow the local slope on the two sides of the valley.
-    from.x+=.47*Math.cos(from.yaw);
-    from.y+=1.5+.47*Math.sin(from.pitch);
-    from.z+=.09*Math.cos(from.yaw);
+    localTip(.47,1.5,.09);
   }else from.y+=airborne(actor.kind)?0:1.8;
   const result={from,to,swivel};
   cache.set(e,result);

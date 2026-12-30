@@ -241,7 +241,8 @@ export function craft(unit:Unit,teamSize:3|4|5=3) {
         const positions=[ [-.11,0],[-.23,-1.46],[-.18,1.46],[-.82,-.73],[-.73,.72] ] as const;
         const [x,z]=positions[index]!;
         root.position.set(x,0,z);
-        root.scale.setScalar(1-(index*3+unit.id)%5*.012);
+        // The lead figure carries the group's shared trace origin.
+        root.scale.setScalar(index===0?1:1-(index*3+unit.id)%5*.012);
       }else root.position.set(index===0?0:-1.68,0,index===0?0:index===1?-1.57:1.57);
       // The chest rotates at the hip. The feet stay on the ground as the
       // knees bend. Saved activity models retain their original three figures.
@@ -273,15 +274,38 @@ export function craft(unit:Unit,teamSize:3|4|5=3) {
       for(const sign of [-1,1]){
         const arm=new T.Group(),leg=new T.Group(),a=new Parts(),l=new Parts();
         arm.position.set(0,1.399-.91,.267*sign);
-        a.put(new T.CapsuleGeometry(.081,.182,2,6),cloth,.044,-.156,0,0,0,.25);
-        a.put(new T.CapsuleGeometry(.063,.209,2,6),cloth,.209,-.264,-sign*.069,sign*.5,0,1.38);
-        a.box(gear,.36,-.22,-sign*.134,.115,.103,.118);
-        a.box(trim,.043,-.087,sign*.078,.122,.078,.015);
-        if(practice&&sign===1){
-          a.box('#252822',.31,-.169,-.175,.34,.083,.075);
-          a.box('#484937',.41,-.158,-.177,.17,.068,.084);
-          a.box('#171c1b',.503,-.151,-.177,.142,.032,.038);
-          a.box('#2d302c',.318,-.234,-.175,.068,.093,.036);
+        if(practice){
+          // Both hands meet the same prop. Bake its fittings into the
+          // right sleeve so recoil and lowering it cost no extra draw calls.
+          const elbow=sign===1?new T.Vector3(.066,-.265,-.025):new T.Vector3(.18,-.2,.102);
+          const hand=sign===1?new T.Vector3(.235,-.095,-.177):new T.Vector3(.388,-.128,.31);
+          const sleeve=(start:T.Vector3,end:T.Vector3,r:number)=>{
+            const mid=start.clone().lerp(end,.5),axis=end.clone().sub(start);
+            const part=new T.CapsuleGeometry(r,axis.length()-.06,2,6);
+            part.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize()));
+            a.put(part,cloth,mid.x,mid.y,mid.z);
+          };
+          sleeve(new T.Vector3(),elbow,.079);sleeve(elbow,hand,.064);
+          a.box(gear,hand.x,hand.y,hand.z,.119,.111,.109);
+          a.box(trim,elbow.x*.42,elbow.y*.42,elbow.z*.42+sign*.072,.119,.067,.018);
+          if(sign===1){
+            // Cancel the raised shoulder angle so the tip sits level with
+            // the exchange at local (.47, 1.5, .09), above the bag line.
+            const c=Math.cos(.42),s=Math.sin(.42);
+            const fitting=(colour:string,x:number,y:number,length:number,h:number,w:number)=>
+              a.box(colour,c*x+s*y,c*y-s*x,-.177,length,h,w,0,0,-.42);
+            fitting('#3f4436',.102,.09,.20,.084,.068);
+            fitting('#202420',.291,.102,.239,.082,.077);
+            fitting('#484937',.419,.102,.105,.065,.081);
+            fitting('#161b19',.499,.102,.094,.035,.04);
+            fitting('#24271f',.296,.024,.067,.111,.05);
+            fitting('#161b19',.26,.157,.094,.035,.042);
+          }
+        }else{
+          a.put(new T.CapsuleGeometry(.081,.182,2,6),cloth,.044,-.156,0,0,0,.25);
+          a.put(new T.CapsuleGeometry(.063,.209,2,6),cloth,.209,-.264,-sign*.069,sign*.5,0,1.38);
+          a.box(gear,.36,-.22,-sign*.134,.115,.103,.118);
+          a.box(trim,.043,-.087,sign*.078,.122,.078,.015);
         }
         arm.add(a.mesh('fabric'));chest.add(arm);arms.push(arm);
         leg.position.set(0,.91,sign*.117);

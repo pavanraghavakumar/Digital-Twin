@@ -187,14 +187,24 @@ describe('offline districts',()=>{
     const sites=camps.map(layoutFor);
     expect(new Set(sites.map(l=>JSON.stringify(l.lanes))).size).toBe(7);
     for(const types of [
-      ['clinic','depot','terminal','hall','bungalow','tower','hangar','garage','lodge','chalet','tents'],
-      ['bus','tanker','truck','rescue','boat','shuttle','van','ambulance','pickup','car'],
+      ['hq','depot','terminal','hall','barracks','tower','hangar','garage','ridge','tents'],
+      ['tanker','truck','rescue','boat','shuttle','van'],
     ]){
       const arrangements=sites.map(layout=>layout.plots.filter(([type,x,z])=>
         types.includes(type)&&Math.hypot(x,z)>10));
       expect(arrangements.every(a=>a.length>=2)).toBe(true);
       expect(new Set(arrangements.map(a=>JSON.stringify(a))).size).toBe(7);
     }
+  });
+  it('gives each pin a distinct training compound and vehicle fleet',()=>{
+    for(const site of camps){
+      const kinds=layoutFor(site).plots.map(([kind])=>kind);
+      expect(kinds,site.city).toContain('tower');
+      expect(kinds,site.city).toContain('barrier');
+      expect(kinds,site.city).toContain('truck');
+      expect(kinds,site.city).toContain('van');
+    }
+    expect(layoutFor(camps.find(c=>c.key==='chennai')!).plots.filter(([k])=>k==='hangar')).toHaveLength(2);
   });
   for(const camp of camps)it('separates solid buildings and vehicles in '+camp.city,()=>{
     const palette=new Materials();

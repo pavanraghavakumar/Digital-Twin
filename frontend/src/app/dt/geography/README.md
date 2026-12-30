@@ -6,6 +6,11 @@ package. The **India globe** is an independent geographic reference.
 
 ## Inspect a record
 
+- The map opens a populated area when possible. An explicit area link still
+  opens that area. **Unspecified** groups records without an assigned area.
+  If it has no records, use **View** followed by the suggested area's name.
+  **Show all records** clears a search that hid everything. A record without
+  a position remains in Linked items without an invented marker.
 - **Fit positions** frames all reported locations. With one location the
   camera shows a 3D camp. In North Hall, choose **OP-01** for the coordination
   office, **OP-02** for the shelter, **OP-03** for the mobile observation post
@@ -47,7 +52,9 @@ stories are viewed.
 
 ## Explore Earth
 
-1. Choose **India globe**. The WebGL camera initially faces 21° N, 78° E.
+1. Choose **India globe** in the local 3D scene or record map. The WebGL
+   camera initially faces 21° N, 78° E. **Exercise scene** brings you back
+   to your selected depot or site without switching to an empty area.
 2. Select **7 camps**, **India** or **Focus on India**. Choose a label or type in the focused
    place dropdown to jump to a locality. Coordinates distinguish duplicate names.
    Drag to turn Earth or select a point on the surface to centre it.
@@ -55,7 +62,8 @@ stories are viewed.
    overlap. **Labels** hides them while the place picker and coordinates remain
    available. The scale on wider screens approximates distance at sea level at
    the centre. Perspective changes the scale near the edge.
-4. Select a gold tent pin or use **7 demo camps** to open a 3D district.
+4. Select a gold shield pin or use **7 demo camps** to open the fictional
+   training compound at level 6 of 8. Use **District** to see the surrounding streets.
    At 22×, another zoom step also opens the district if the centre is near a
    pin (within 0.2° using longitude corrected for latitude). Outside these
    seven areas the globe stops at 22×.
@@ -81,13 +89,13 @@ street vehicles and vegetation are illustrative and never write to records.
 
 | Pin | What to look for at Camp close-up |
 | --- | --- |
-| Bengaluru | Garden lodge, circular drop-off, fountain and passenger bus |
-| Chennai | Medical pavilion, palm-lined drive and ambulance bays |
-| Hyderabad | Water storage towers, service road and filling yard with tankers |
-| Kolkata | Airlift apron, helicopter, tents and field tower |
-| Mumbai | Workshop, boat trailers, crane and rescue vehicles |
-| New Delhi | Loading docks, freight bays, container stacks and trucks |
-| Shimla | Ridge lodge, switchback drive, pines and shuttle stop |
+| Bengaluru | Garrison headquarters, barracks and a circular parade ground with a unit pennant |
+| Chennai | Army motor pool with two maintenance sheds, service trucks and field tents |
+| Hyderabad | Army field logistics yard with water stores, tankers and a tent detachment |
+| Kolkata | Air Force staging camp with an airlift apron, parked helicopter and tents |
+| Mumbai | Naval workshop with boat trailers, a crane and rescue vehicles |
+| New Delhi | Defence supply depot with convoy loading bays, container stacks and trucks |
+| Shimla | Mountain training camp with ridge barracks, a switchback road and tents |
 
 Rotate the view or zoom one more step for a closer look. To compare sites,
 return to the globe and choose another pin. The camera resets for each site.

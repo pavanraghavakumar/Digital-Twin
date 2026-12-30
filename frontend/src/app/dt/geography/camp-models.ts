@@ -4,7 +4,7 @@ import { crane, pad, tower, warehouse } from '../exercise-scene/models';
 import { transportModel, vehicle } from '../exercise-scene/transport';
 import type { Feature, Layout, Placement } from './camp-layouts';
 
-const stone=0xa59882,glass=0x254357,cream=0xf2e4c5,timber=0x75442b,tyre=0x1c2226;
+const stone=0xa59882,glass=0x254357,cream=0xf2e4c5,tyre=0x1c2226;
 const sides=[-1,1];
 
 // A pitched, seamed roof. The slopes meet over the ridge. All horizontal
@@ -20,71 +20,97 @@ function roof(k:Kit,w:number,d:number,y:number,angle:number,paint:number){
   k.box(0,0,w+1,.31,.2,y+rise,charcoal);
 }
 
-function pavilion(k:Kit,type:'lodge'|'bungalow'|'clinic'|'hall'|'chalet'){
-  const small=type==='bungalow',alpine=type==='chalet',medical=type==='clinic';
-  const w=small?9:medical?21:alpine?15:19,d=small?5.5:8;
-  const floors=small?1:2,h=floors*3.18+.24;
-  const trim=medical?0x167b89:alpine?timber:type==='hall'?0x215677:0xa95532;
-  k.box(0,0,w+.6,d+.6,.24,0,0xa69e8e);
-  k.box(0,0,w,d,h-.24,.24,medical?white:alpine?0xd6b389:cream);
-  for(let level=0;level<floors;level++){
-    const y=level*3.18+.24;
+const olive=0x50593f,canvas=0x8b865e,field=0x343e32,slate=0x46535a;
+
+// Prefabricated modules on concrete footings, with louvres, sun hoods
+// and folded steel seams. The mountain huts use a steeper roof.
+function quarters(k:Kit,type:'barracks'|'ridge'|'hq'|'hall'){
+  const short=type==='barracks',alpine=type==='ridge',hq=type==='hq',navy=type==='hall';
+  const w=short?9:alpine?15:19,d=short?5.5:8,h=short?2.84:alpine?3.36:4.2;
+  const trim=navy?0x264458:field,wall=navy?0x899797:alpine?0x716849:0x86896a;
+  k.box(0,0,w+.76,d+.76,.24,0,stone);
+  k.box(0,0,w,d,h-.24,.24,wall);
+  for(const s of sides)k.at(0,0,0,s<0?Math.PI:0,()=>{
+    k.box(0,d/2,w+.16,.14,.42,.24,trim);
+    for(let i=-w/2;i<=w/2;i++)k.box(i,d/2,.066,.085,h-.27,.26,trim);
+    for(let i=-d/2;i<=d/2;i++)k.box(w/2,i,.1,.075,h-.27,.26,trim);
+    for(const side of sides){
+      k.box(side*(w/2-.1),d/2,.26,.2,h-.24,.24,trim);
+      const n=short?1:3;
+      for(let i=1;i<=n;i++){
+        const x=side*(i*(w/2-1)/(n+.2)),y=short?1.21:1.5;
+        k.box(x,d/2+.07,1.86,.14,1.04,y,trim);
+        k.box(x,d/2+.14,1.64,.06,.85,y+.1,glass);
+        k.box(x,d/2+.18,.074,.08,.9,y+.08,light);
+        k.box(x,d/2+.32,2,.8,.12,y+1.07,trim);
+      }
+    }
+    k.box(0,d/2+.11,1.61,.21,2.25,.24,trim);
+    k.box(0,d/2+.24,1.22,.09,2.03,.24,slate);
+    k.box(0,d/2+.3,.83,.055,.46,1.56,glass);
+    k.box(0,d/2+.48,2.07,1.17,.14,2.48,trim);
+    k.box(0,d/2+.49,1.96,.91,.14,0,stone);
+    for(let i=0;i<6;i++)k.box(w/2+.06,0,.13,1.7,.086,1.47+i*.14,trim);
+  });
+  if(hq||navy){
+    k.box(0,0,w+.76,d+.74,.27,h,trim);
+    k.box(0,0,w+.4,d+.41,.12,h+.26,navy?0x7a8686:0x6d7458);
     for(const s of sides){
-      k.at(0,0,y,s<0?Math.PI:0,()=>{
-        k.box(0,d/2,w+.16,.21,.26,2.88,trim);
-        const count=small?1:3;
-        for(let i=-count;i<=count;i++){
-          const x=i*w/(count*2+1),door=!i&&!level;
-          k.box(x,d/2+.04,1.76,.13,door?2.58:1.74,door?0:.79,trim);
-          k.box(x,d/2+.125,1.55,.08,door?2.43:1.56,door?.03:.88,glass);
-          k.box(x,d/2+.18,1.59,.06,.27,2.08,0x7295a0);
-          k.box(x,d/2+.21,.07,.04,door?2.43:1.56,door?.03:.88,light);
-          if(!door)k.box(x,d/2+.17,1.93,.41,.12,.76,white);
-        }
-        for(const z of [-d*.27,0,d*.27]){
-          k.box(w/2,z,.13,1.5,1.64,.86,glass);
-          k.box(w/2+.06,z,.43,1.72,.14,2.48,white);
-        }
-      });
+      k.box(s*w*.35,-1,3.72,2.25,.77,h+.38,slate);
+      for(const u of [-.84,.84])k.post(s*w*.35+u,-1,1.32,.1,h+1.15,charcoal);
     }
-  }
-  if(medical||type==='hall'){
-    k.box(0,0,w+.76,d+.74,.29,h,trim);
-    k.box(0,0,w+.4,d+.41,.18,h+.28,white);
-    for(const s of sides){
-      k.box(s*w*.36,-1,3.72,2.25,.77,h+.46,light);
-      for(const u of [-.84,.84])k.post(s*w*.36+u,-1,1.32,.1,h+1.23,charcoal);
-    }
-    if(medical){
-      k.box(0,0,5,1.22,.05,h+.47,trim);
-      k.box(0,0,1.22,5,.05,h+.47,trim);
-    }else{
-      for(let i=-3;i<=3;i++)k.box(i*1.47,1.63,1.4,2.28,.19,h+.47,glass);
-    }
-    k.box(0,d/2+1,6,2.25,.21,3.02,trim);
-    for(const x of [-2.6,2.6])k.post(x,d/2+1.83,.17,3.02,0,steel);
+    if(hq){
+      k.box(0,0,7.3,5,1.18,h+.38,wall);
+      k.box(0,0,7.33,5.05,1.22,h+1.56,glass);
+      for(const s of sides)for(let i=-3;i<=3;i++)k.box(i*1.2,s*2.53,.105,.13,1.3,h+1.52,trim);
+      k.box(0,0,7.92,5.6,.28,h+2.78,trim);
+      k.post(0,0,1.29,.44,h+3.06,slate);
+      k.post(0,0,.18,3.61,h+3.5,light);
+      for(const y of [4.1,5.4,6.7])k.box(0,0,2.24,.11,.11,h+y,slate);
+      k.post(0,0,.21,.24,h+7.1,orange);
+    }else for(let i=-3;i<=3;i++)k.box(i*1.47,1.63,1.4,2.28,.19,h+.4,glass);
   }else{
-    const pitch=alpine?.58:.32;
-    const rise=Math.tan(pitch)*(d/2+.5);
-    for(let i=0;i<18;i++)k.box(0,0,w,d*(1-i/18),rise/18+.02,h+i*rise/18,alpine?timber:cream);
-    roof(k,w,d,h,pitch,alpine?0x914331:small?0x4b6258:0xb95c36);
-    const z=d/2+.8;
-    k.box(0,z,w+.5,1.8,.24,0,0xb7a995);
-    k.box(0,z,w+.76,2,.2,3.18,trim);
-    for(const f of [-.47,-.24,-.1,.1,.24,.47])k.box(w*f,z+.74,.18,.18,3.04,.2,trim);
-    if(!small){
-      for(let i=-9;i<=9;i++)k.box(w*i/18,z+.78,.065,.06,1.06,3.35,trim);
-      k.box(0,z+.78,w+.2,.15,.14,4.34,trim);
-      k.box(-w*.32,-1,.94,.84,3.4,h,0x8e755c);
-      k.box(-w*.32,-1,1.16,1,.17,h+3.33,steel);
+    const pitch=alpine?.56:.22, rise=Math.tan(pitch)*(d/2+.5);
+    for(let i=0;i<18;i++)k.box(0,0,w,d*(1-i/18),rise/18+.02,h+i*rise/18,wall);
+    roof(k,w,d,h,pitch,alpine?slate:olive);
+    if(alpine){
+      k.post(-4,-1,.67,3.68,h,slate);
+      k.post(-4,-1,.92,.18,h+3.68,light);
     }
   }
 }
 
+// Striped edge blocks, equipment cases and a fictional unit pennant.
+function parade(k:Kit){
+  k.post(0,0,6.2,.22,0,stone);
+  k.part('ring',0,0,5.8,5.8,.01,.23,white);
+  k.post(0,0,1.92,.43,.23,olive);
+  k.post(0,0,.15,8.22,.66,steel);
+  k.post(0,0,.21,.21,8.88,amber);
+  for(let i=0;i<12;i++){
+    const z=.16*Math.sin(i*.54);
+    k.box(.13+i*.23,z,.25,.14,1.49,7.23+.035*z,field);
+    k.box(.13+i*.23,z,.25,.15,.21,7.66+Math.abs(5-i)*.076,amber);
+  }
+  for(const s of sides)for(let i=-3;i<=3;i++){
+    k.box(s*3.73,i*1.13,.52,1.12,.43,0,i%2?stone:field);
+  }
+}
+
+function barrier(k:Kit){
+  for(let i=-3;i<=3;i++){
+    const x=i*1.34;
+    k.box(x,0,1.3,.82,.4,0,0x99896c);
+    k.box(x,0,1.3,.57,.53,.4,0x9c957d);
+    k.box(x,0,1.3,.58,.12,.81,i%2?field:canvas);
+  }
+  for(const s of sides)k.post(s*4.54,0,.14,1.4,0,slate);
+}
+
 function freight(k:Kit,large:boolean){
   const w=large?34:15,d=large?9:10,h=large?6:5;
-  const trim=large?0xb04d2d:0x287581;
-  k.box(0,0,w,d,h,0,0xd7d5c9);
+  const trim=large?field:olive;
+  k.box(0,0,w,d,h,0,0x999b84);
   for(const s of sides){
     k.box(0,s*d/2,w,.18,.74,h-1.1,trim);
     k.box(s*w/2,0,.28,d+.4,h,0,steel);
@@ -96,7 +122,7 @@ function freight(k:Kit,large:boolean){
     k.box(x,d/2+.68,3.95,1.41,.19,4.12,trim);
     for(const s of sides)k.post(x+s*1.83,d/2+.52,.21,1.18,0,amber);
   }
-  roof(k,w,d,h,.14,large?0x617385:0xb3c2bf);
+  roof(k,w,d,h,.14,large?olive:slate);
   for(const x of large?[-12,-4,4,12]:[-4,4])k.box(x,0,1.8,.89,.42,h+.66,0xe0e6e6);
 }
 
@@ -107,44 +133,20 @@ function wheels(k:Kit,z:number,width:number,r:number){
   }
 }
 
-export function passenger(k:Kit,kind:'bus'|'ambulance'|'car'|'pickup',paint:number){
-  const bus=kind==='bus',medical=kind==='ambulance',pickup=kind==='pickup';
-  const w=bus?2.49:medical?2.18:1.83,d=bus?9:medical?5.8:pickup?4.86:4.34;
-  const top=bus?3.1:medical?2.47:pickup?1.87:1.53;
-  const stripe=medical?0xe1792d:0x247b8b;
+export function streetCar(k:Kit,paint:number){
+  const w=1.83,d=4.34,top=1.53;
   k.box(0,0,w-.06,d,.39,.34,charcoal);
   k.box(0,0,w,d,top*.48,.42,paint);
+  k.box(0,-d/2-.05,w*.49,.07,.23,.63,charcoal);
+  k.box(0,.13,w-.19,2.53,top*.47,top*.49,glass);
+  k.box(0,.13,w-.18,2.25,.13,top-.1,paint);
   for(const s of sides){
-    wheels(k,s*d*.325,w/2-.105,bus?.49:medical?.4:.34);
+    wheels(k,s*d*.325,w/2-.105,.34);
     k.box(0,s*d/2,w+.07,.16,.2,.39,steel);
     for(const x of sides)k.box(x*w*.32,s*(d/2+.04),w*.22,.09,.18,.74,s===1?0xc7361f:white);
-    k.box(s*(w/2+.087),bus?-4:-.89,.23,.32,.15,bus?2.03:1.13,charcoal);
-  }
-  k.box(0,-d/2-.05,w*.49,.07,.23,.63,charcoal);
-  if(bus||medical){
-    k.box(0,0,w-.11,d-.09,top*.51,top*.48,glass);
-    k.box(0,0,w+.03,d,.19,top-.19,paint);
-    k.box(0,.74,w*.72,1.72,.23,top,light);
-    for(const s of sides){
-      k.box(s*w/2,0,.065,d,.29,top*.44,stripe);
-      const n=bus?7:4;
-      for(let i=0;i<=n;i++)k.box(s*(w/2-.05),-d/2+i*d/n,.1,.13,top*.45,top*.5,paint);
-      if(medical){
-        k.box(s*w/2,1,.09,3.56,1.31,.93,paint);
-        k.box(s*(w/2+.06),1,.06,1.16,.26,1.63,stripe);
-        k.box(s*(w/2+.06),1,.06,.26,1.16,1.18,stripe);
-        k.box(s*.57,-2,.77,.34,.21,top,0x3889cd);
-      }
-    }
-  }else{
-    const z=pickup?-.44:.13,len=pickup?2.08:2.53;
-    k.box(0,z,w-.19,len,top*.47,top*.49,glass);
-    k.box(0,z,w-.18,len-.28,.13,top-.1,paint);
-    for(const s of sides){
-      k.box(s*(w/2-.09),z,.08,.14,.6,top-.63,charcoal);
-      k.box(s*(w/2-.16),z,.16,len-.27,.18,top,steel);
-    }
-    if(pickup)k.box(0,1.49,w-.21,1.58,.18,1.2,charcoal);
+    k.box(s*(w/2+.087),-.89,.23,.32,.15,1.13,charcoal);
+    k.box(s*(w/2-.09),.13,.08,.14,.6,top-.63,charcoal);
+    k.box(s*(w/2-.16),.13,.16,2.26,.18,top,steel);
   }
 }
 
@@ -193,20 +195,17 @@ export function placeFeature(k:Kit,[kind,x,z,angle=0]:Placement){
 }
 function build(k:Kit,type:Feature){
   switch(type){
-    case 'lodge':case 'clinic':case 'hall':case 'chalet':case 'bungalow':return pavilion(k,type);
+    case 'hq':case 'hall':case 'ridge':case 'barracks':return quarters(k,type);
     case 'depot':case 'terminal':return freight(k,type==='terminal');
     case 'shade':case 'palm':case 'pines':return plant(k,type,1,true);
     case 'booth':return guardPost(k);
     case 'canopy':
       for(const x of [-2.91,2.91])for(const z of [-1.34,1.34])k.post(x,z,.16,3.23,0,steel);
-      for(let i=-4;i<=4;i++)k.box(i*.76,0,.78,3.48,.18,3.14,i%2?0x238c96:white);
+      for(let i=-4;i<=4;i++)k.box(i*.76,0,.78,3.48,.18,3.14,i%2?canvas:olive);
       break;
-    case 'fountain':
-      k.post(0,0,6,.48,0,cream);k.post(0,0,5.47,.12,.4,0x3d9eaa);
-      k.post(0,0,.73,1.04,.52,stone);k.post(0,0,2.43,.25,1.49,cream);
-      k.post(0,0,.34,.71,1.73,light);
-      break;
-    case 'garage':warehouse(k,0,0,0x378695);break;
+    case 'parade':return parade(k);
+    case 'barrier':return barrier(k);
+    case 'garage':warehouse(k,0,0,olive);break;
     case 'tanks':return waterStore(k);
     case 'silo':
       k.post(0,0,7.44,.42,0,steel);k.post(0,0,6.9,7.21,.42,light);
@@ -227,10 +226,10 @@ function build(k:Kit,type:Feature){
     case 'hangar':return hangar(k,0x445c74);
     case 'crates':case 'cases':
       for(let i=-1;i<=1;i++)for(let level=0;level<(i?2:1);level++)
-        k.at(i*5.03,0,level*1.8,0,()=>cargo(k,[0xab563f,0xb8a371,0x456680,0x46746e][i+1+level]!));
+        k.at(i*5.03,0,level*1.8,0,()=>cargo(k,[olive,canvas,slate,field][i+1+level]!));
       break;
     case 'boat':return trailer(k);
-    case 'car':case 'bus':case 'ambulance':case 'pickup':return passenger(k,type,type==='pickup'?0xe4b855:white);
-    case 'van':case 'shuttle':case 'truck':case 'rescue':case 'tanker':vehicle(k,type);break;
+    case 'tanker':vehicle(k,'fieldTanker');break;
+    case 'van':case 'shuttle':case 'truck':case 'rescue':vehicle(k,type);break;
   }
 }

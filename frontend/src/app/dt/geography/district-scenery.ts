@@ -2,7 +2,7 @@ import * as T from 'three';
 import { Kit, type Materials, randomFor, type Spot } from '../exercise-scene/kit';
 import { type Camp, type District } from './camps';
 import { layoutFor, type Layout } from './camp-layouts';
-import { passenger, placeFeature, plant } from './camp-models';
+import { placeFeature, plant, streetCar } from './camp-models';
 
 // A separate, finer surface keeps kerbs and paint legible in the closest
 // view. It covers only the fictional clearing, leaving the mapped roads intact.
@@ -106,7 +106,7 @@ function populate(k:Kit,data:District,layout:Layout,seed:string){
       const u=x+dx/2+dz*offset,v=z+dz/2-dx*offset;
       if(!free(u,v))continue;
       reserve(u,v,7);cars++;
-      k.at(u,v,.03,Math.atan2(-s*dx,-s*dz),()=>passenger(k,'car',paint[Math.floor(random()*paint.length)]!));
+      k.at(u,v,.03,Math.atan2(-s*dx,-s*dz),()=>streetCar(k,paint[Math.floor(random()*paint.length)]!));
     }
   }
   for(const [w,,points] of data.roads)

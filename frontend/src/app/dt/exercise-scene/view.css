@@ -14,8 +14,10 @@ button:not(.pin):hover:enabled{background:#215475;border-color:#a4ede9}
 .controls .mirror {transform:scaleX(-1)}
 button:focus-visible,canvas:focus-visible{outline:3px solid #ffe58f;outline-offset:1px}
 .view{position:relative;isolation:isolate;height:clamp(320px,55cqi,590px);background:#18354b;overflow:hidden}
+.view.reference {height:clamp(29rem,55cqi,590px)}
 :host(.projected) .view{height:var(--replay-map-height,clamp(240px,46cqi,410px))}
-.controls .markers{display:flex;align-items:center;justify-content:center;gap:.4rem;margin-left:auto}
+.controls :is(.markers,.globe){display:flex;align-items:center;justify-content:center;gap:.4rem}
+.controls .markers{margin-left:auto}
 .controls .markers[aria-pressed=true]{color:#affaf1;background:#104555;border-color:#479eaa}
 .controls .markers svg{flex-shrink:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y pinch-zoom;cursor:grab}
@@ -51,4 +53,5 @@ canvas:active{cursor:grabbing}
   .controls:not(:has([role=status])) button {grid-column:span 3;min-width:0;padding-inline:4px}
   .controls:not(:has([role=status])) button:nth-child(-n+3) {grid-column:span 4}
   .controls:not(:has([role=status])) .markers{grid-column:1/-1;margin:0}
+  .controls:not(:has([role=status])) :is(.globe,.globe + .markers){grid-column:span 6}
 }

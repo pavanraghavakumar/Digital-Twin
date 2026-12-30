@@ -76,6 +76,10 @@ test('an explicit live status affects a sealed projection, then offers a separat
   const baseline_id=await save();
   const first=await get('/baselines/'+baseline_id);
   await expect(page.locator('app-baselines')).toContainText('Frozen live status');
+  const availability=page.locator('app-baselines app-business-bridge');
+  await expect(availability).toBeVisible();
+  expect(await availability.evaluate(el=>el.nextElementSibling!.getBoundingClientRect().top-el.getBoundingClientRect().bottom))
+    .toBeGreaterThanOrEqual(16);
   expect(JSON.stringify(first)).not.toContain('STAFF-TEAM');
   const original=await project(plans[0]!.option_version_id,{baseline_id});
   expect(original.completion_xt).toBeTruthy();

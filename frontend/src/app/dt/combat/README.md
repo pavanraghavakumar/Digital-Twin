@@ -47,11 +47,17 @@ available participants and samples its own trials. Compare scores within
 one mode. **Standard** keeps the original duration and scoring. Saved
 exercise games, six-turn practice and projected results keep their own clocks.
 
-Try **Land → Orchard line**, then choose **A1 · Foot patrol** in the camera
-menu. Each patrol marker represents four or five figures. The group steps
-up to a fixed row of sandbags across its front and crouches. Figures rise
-briefly for the group's exchanges and duck again while vehicles continue on
-their own paths. Drag to orbit around the group. **Overhead** shows both
+Try **Land → Orchard line → Watch patrol**. The camera follows a group
+from just before its next shot. With reduced motion, the player pauses
+on the exchange. Select **A1 · Foot patrol** in **Follow unit** first to
+prioritise that group's exchanges. If no shots remain the control wraps to
+the first one. It only appears in runs where a patrol fires.
+
+Each patrol marker represents four or five figures. They kneel behind
+the lower sandbag wall. The lead figure and some companions stand, aim
+and duck again while vehicles continue on their own paths. The muzzle
+flash and recoil follow the simulated shot. Drag to orbit around the group.
+**Overhead** shows both
 teams and the space between the barriers and the vehicle lanes.
 **Station square** uses concrete bases and **White valley** has
 snow-covered bags. Cover and individual poses are visual details in a

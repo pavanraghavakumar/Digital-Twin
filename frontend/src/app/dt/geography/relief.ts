@@ -99,8 +99,12 @@ export function reliefProjection(
     <div class="lens" role="group" aria-label="Area camera">
       @if(records()){
         <div class="framing" role="group" aria-label="Map framing">
+          @if(globeOnly()){
+          <button type="button" (click)="backToExercise()"><app-icon name="location"/>Exercise scene</button>
+          }@else{
           <button type="button" [attr.aria-pressed]="!earth() && !full() && scale()===1" (click)="frame(false)"><app-icon name="location"/>Fit positions</button>
           <button type="button" [attr.aria-pressed]="!earth() && full() && scale()===1" (click)="frame(true)"><app-icon name="bounds"/>Full area</button>
+          }
           <button type="button" [attr.aria-pressed]="earth()" (click)="openGlobe()">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.3" ry="10"/><path d="M2 12h20"/></svg>
             India globe
@@ -196,7 +200,7 @@ export function reliefProjection(
                 [title]="pin.site?pin.site.city+' · '+pin.site.name+' · Fictional camp':'Zoom to demo camps'"
                 [style.left.px]="pin.x" [style.top.px]="pin.y"
                 (click)="pin.site?openCamp(pin.site):focusIndia()">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 14 4M22 19 10 4M4 18h16M9 18l3-5 3 5"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 5v6c0 5-4 9-9 11-5-2-9-6-9-11V5Z M7 11l5-3 5 3M7 15l5-3 5 3"/></svg>
                 @if(!pin.site){<span>{{camps.length}} camps</span>}
               </button>
             }
@@ -213,8 +217,25 @@ export function reliefProjection(
           }
         }@else if(!locations().points.length){
           <div class="empty" role="status">
-            <strong>{{total()?'No reported positions':'No matching records'}}</strong>
-            <span>{{total()?'Select a linked record to see its status and history.':'Check the selected area and search filters.'}}</span>
+            @if(total()){
+              <strong>No reported positions</strong>
+              <span>Select a linked record to see its status and history.</span>
+            }@else if(emptyArea();as area){
+              <strong>No records in {{area.name}}</strong>
+              @if(area.next;as other){
+                <span>{{other.name}} has {{other.record_count}} linked {{other.record_count===1?'record':'records'}}.</span>
+                <button type="button" (click)="recover.emit()">View {{other.name}} <app-icon name="right"/></button>
+              }@else{
+                <span>Positions will appear here when records are assigned to this area.</span>
+              }
+            }@else if(emptyArea()===null){
+              <strong>No matching records</strong>
+              <span>Your filters hide all linked items.</span>
+              <button type="button" (click)="recover.emit()">Show all records</button>
+            }@else{
+              <strong>No reported positions</strong>
+              <span>Check the linked records and search filters.</span>
+            }
           </div>
         }@else{
           @if(lens().focused){
@@ -273,7 +294,7 @@ export function reliefProjection(
         <button type="button" (click)="focusIndia()">Focus on India</button>
         <button type="button" (click)="backToExercise()">Back to exercise</button>
       </div>
-    }@else if(records()){
+    }@else if(records()&&total()){
       <div class="record-summary" aria-live="polite">
         <div class="position">
           @if(locations().here[0];as row){
@@ -316,6 +337,10 @@ export class AreaReliefComponent {
   readonly photo=input<HTMLImageElement>();
   readonly records=input(false);
   readonly total=input(0);
+  readonly emptyArea=input<{name:string;next?:{name:string;record_count:number}}|null>();
+  readonly recover=output<void>();
+  readonly globeOnly=input(false);
+  readonly resumeScene=output<void>();
   readonly area=input('');
   readonly full=signal(false);
   readonly locations=computed(()=>recordedLocations(this.items(),this.selected()));
@@ -379,8 +404,10 @@ export class AreaReliefComponent {
     if(this.earthStatus()==='failed')this.reload.update(v=>v+1);
   }
   focusIndia(){this.leaveStreets();this.centre.set(india);this.earthZoom.set(4);}
-  openCamp(site:Camp){
-    this.streetFrame.set(null);this.orbit.set(openingOrbit());
+  openCamp(site:Camp,fromDistrictZoom=false){
+    this.streetFrame.set(null);
+    // A pin selects the compound. Continuous zoom enters at street scale.
+    this.orbit.set(fromDistrictZoom?openingOrbit():{...openingOrbit(),level:6,pitch:.84});
     this.district.set(site);
   }
   chooseCamp(field:HTMLSelectElement){
@@ -394,7 +421,10 @@ export class AreaReliefComponent {
     this.district.set(null);this.streetFrame.set(null);
     this.renderer()?.closeStreets();
   }
-  backToExercise(){this.leaveStreets();this.earth.set(false);}
+  backToExercise(){
+    if(this.globeOnly()){this.resumeScene.emit();return;}
+    this.leaveStreets();this.earth.set(false);
+  }
   focusPlace(place:Place){
     if(place.name==='India'){this.focusIndia();return;}
     this.centre.set({latitude:place.latitude,longitude:place.longitude});
@@ -422,7 +452,7 @@ export class AreaReliefComponent {
       return;
     }
     const site=this.nextCamp();
-    if(site&&direction>0){this.openCamp(site);return;}
+    if(site&&direction>0){this.openCamp(site,true);return;}
     const step=this.earth()?Math.max(1,Math.round(this.earthZoom()/5)):1;
     (this.earth()?this.earthZoom:this.scale).update(s=>Math.min(this.maxZoom(),Math.max(1,s+direction*step)));
   }
@@ -517,8 +547,13 @@ export class AreaReliefComponent {
 
   constructor() {
     // Reset only on an area switch, never in response to a renderer loading.
-    effect(()=>{this.area();untracked(()=>this.reset());});
     effect(()=>{
+      this.area();
+      const globe=this.globeOnly();
+      untracked(()=>globe?this.openGlobe():this.reset());
+    });
+    effect(()=>{
+      if(this.globeOnly())return;
       this.selected();
       untracked(()=>{if(this.earth())this.backToExercise();});
     });

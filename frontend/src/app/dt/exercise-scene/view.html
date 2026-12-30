@@ -1,3 +1,10 @@
+@if(globe()&&!projected()){
+  <div class="view reference">
+    <app-area-relief [items]="[]" [boundary]="[]" [area]="area()" [records]="true"
+      [globeOnly]="true" (resumeScene)="globe.set(false)"/>
+  </div>
+  <p class="guide">These defence training camps are fictional. Choose Exercise scene to return to the recorded positions.</p>
+}@else{
 <div class="controls" role="group" aria-label="Exercise camera">
   @if(state()==='fallback'){
     <span role="status">3D is unavailable. Showing the local grid.</span>
@@ -16,6 +23,12 @@
             @if(item.name==='closer'){<path d="M10 7v6"/>}
           </svg>
         }@else{ {{item.label}} }
+      </button>
+    }
+    @if(!projected()){
+      <button class="globe" type="button" (click)="globe.set(true)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.3" ry="10"/><path d="M2 12h20"/></svg>
+        India globe
       </button>
     }
     <button class="markers" type="button" (click)="toggleMarkers()" [disabled]="state()!=='ready'"
@@ -68,3 +81,4 @@
     Positions follow confirmed reports. Terrain and model sizes are illustrative. Drag to orbit. Select a model, then choose Focus.
   }
 </p>
+}

@@ -67,6 +67,7 @@
 .planning h3 { font-size:16px; font-weight:600; }
 .planning .paper { padding:18px 20px; }
 .planning .plan-stack { display:grid; gap:16px; grid-template-columns:minmax(0,1fr); align-items:start; }
+.planning > app-business-bridge:not(:empty) + .panel { margin-block-start:16px; }
 .planning .plan-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(286px,100%),1fr)); gap:16px; align-items:start; }
 .planning .plan-form { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(min(198px,100%),1fr)); align-items:start; }
 .planning .full { grid-column:1/-1; }

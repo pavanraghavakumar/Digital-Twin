@@ -19,6 +19,7 @@ export class ExerciseScene {
   readonly sites=input.required<Site[]>();
   readonly selected=input<string|null>(null);
   readonly projected=input(false);
+  readonly globe=signal(false);
   readonly picked=output<string>();
   readonly suspended=output<void>();
   readonly state=signal<'loading'|'ready'|'fallback'>('loading');
@@ -63,6 +64,9 @@ export class ExerciseScene {
       }).catch(failure);
       clear(()=>{retired=true;this.painter?.dispose();this.painter=undefined;});
     });
+    // Choosing a linked record returns from the independent globe. A feed
+    // refresh with the same selection must not interrupt a camp visit.
+    effect(()=>{this.area();this.selected();this.globe.set(false);});
     effect(()=>{this.sites();this.selected();untracked(()=>this.paint());});
   }
   private paint(){

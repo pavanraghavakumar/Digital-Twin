@@ -45,6 +45,39 @@ test('A numbered scene pin can be found by its visible name and operated by keyb
   expect(report.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
 });
 
+test('Depot opens the globe from the populated scene and recovers from an empty area',async({page})=>{
+  test.setTimeout(100_000);
+  await page.goto('/login');
+  await page.getByLabel('Username').fill('story-viewer');
+  await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
+  await button(page,'Sign in').click();
+  await openAssignedExercises(page);
+  await link(page.locator('[data-exercise="EX-DEPOT-01"]'),'Explore in 3D').click();
+  const area=page.locator('app-geography');
+  const scene=area.locator('app-exercise-scene[data-area="DEPOT"]');
+  const pin=scene.locator('.pin[data-key="DEPOT-05"]');
+  await expect(pin).toBeVisible({timeout:30_000});
+  await pin.press('Enter');
+  await expect(page).toHaveURL(/[?&]selected=/);
+  const address=page.url();
+  await button(scene,'India globe').click();
+  await button(scene,'Show 7 demo camps').click();
+  await button(scene,'Open Chennai demo camp').click();
+  await expect(scene.locator('.street-caption')).toContainText('Army motor pool');
+  await captureScreen(page,'depot-globe',scene);
+  await button(scene,'Exercise scene').click();
+  await expect(pin).toHaveAttribute('aria-pressed','true',{timeout:30_000});
+  await expect(page).toHaveURL(address);
+  await area.locator('.areas button').filter({hasText:'Unspecified'}).click();
+  const empty=area.locator('app-area-relief .empty');
+  await expect(empty).toContainText('No records in Unspecified');
+  await expect(area.locator('.marker')).toHaveCount(0);
+  await captureScreen(page,'depot-empty',area.locator('app-area-relief'));
+  await empty.getByRole('button',{name:/^View /}).click();
+  await expect(pin).toBeVisible({timeout:30_000});
+  await expect(area.locator('.areas button[aria-pressed=true]')).not.toContainText('Unspecified');
+});
+
 test('Directory, open instructions and all ten areas reflow and support keyboard inspection',async({page})=>{
   test.setTimeout(300_000);
   const errors:string[]=[];
