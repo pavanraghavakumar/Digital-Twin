@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AuditEvent } from '../api';
-import { accessSubject, groupEvents, initialQuery, pageCounts, pageEvents, queryFilters } from './evidence';
+import { accessReason, accessSubject, actionLabel, groupEvents, initialQuery, objectLabel, pageCounts, pageEvents, queryFilters } from './evidence';
 
 function event(seq:number, fields:Partial<AuditEvent>={}):AuditEvent {
   return {
@@ -12,6 +12,28 @@ function event(seq:number, fields:Partial<AuditEvent>={}):AuditEvent {
 }
 
 describe('Audit review views', () => {
+  it('labels initial provisioning in summaries while keeping exact identifiers for inspection',()=>{
+    const setup=event(1,{action:'provision.demo.completed',object_type:'provision',object_id:'demo'});
+    const [group]=groupEvents('activity',[setup],true);
+    expect(group?.title).toBe('Initial accounts created');
+    expect(group?.key).toBe('provision.demo.completed');
+    expect(actionLabel(setup.action)).toBe(group?.title);
+    expect(objectLabel(setup)).toBe('Initial setup');
+    expect(setup.object_id).toBe('demo');
+    expect(objectLabel(event(2,{object_id:'demo'}))).toBe('demo');
+    expect(actionLabel('user.created')).toBe('user.created');
+  });
+
+  it('summarises installer role grants without modifying the evidence or free-form notes',()=>{
+    const reason='Match existing demo exercise role on newly installed defence training package EX-PORT-01';
+    const grant=event(1,{reason,object_type:'role_assignment'});
+    expect(accessReason(grant)).toBe('Match existing exercise role on training package EX-PORT-01');
+    expect(grant.reason).toBe(reason);
+    expect(accessReason(event(2,{reason}))).toBe(reason);
+    expect(accessReason({...grant,reason:'Authorised by demo-operator'})).toBe('Authorised by demo-operator');
+    expect(accessReason({...grant,reason:null})).toBe('No reason recorded');
+  });
+
   it('submits exact, trimmed server filters for the current view only', () => {
     const values={...initialQuery, actor:' owner ', action:'auth.failed', scope:'north', generation:'v1',
       object:' subject ', operation:' op '};
@@ -64,6 +86,14 @@ describe('Audit review views', () => {
     expect(groupEvents('exercises',scoped)).toHaveLength(4);
     expect(pageCounts('exercises',scoped).map(c=>c.value)).toEqual([4,1,2,1]);
     expect(pageEvents('activity',rows)).toHaveLength(5);
+  });
+
+  it('labels the installer without changing the actor used for drilldown or inspection',()=>{
+    const id='demo-package-installer';
+    const [group]=groupEvents('actors',[event(1,{actor_user_id:id})]);
+    expect(group?.title).toBe('Offline package installer');
+    expect(group?.key).toBe(id);
+    expect(group?.events[0]?.actor_user_id).toBe(id);
   });
 
   it('groups roles by actor without treating missing IDs as identified actors', () => {

@@ -1,3 +1,5 @@
+import { accountReference } from './account-label';
+import { actionLabel, objectLabel } from './audit-views/evidence';
 import { IconComponent } from '../shared/icon';
 import { Component, inject, signal } from '@angular/core';
 import { DatePipe, JsonPipe } from '@angular/common';
@@ -53,6 +55,9 @@ export class AuditEventDialogComponent { readonly event = inject<AuditEvent>(MAT
   styleUrls: ['./page-heading.css', './audit.css'],
 })
 export class AuditPageComponent {
+  readonly accountReference = accountReference;
+  readonly actionLabel = actionLabel;
+  readonly objectLabel = objectLabel;
   private readonly api = inject(AdminApi);
   private readonly dialogs = inject(MatDialog);
   private readonly fb = inject(FormBuilder).nonNullable;

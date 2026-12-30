@@ -14,7 +14,7 @@ The narrated film runs for 4 minutes 11.68 seconds. The application was operated
 
 | Film time | Role and action | What to check |
 |---|---|---|
-| 00:00 | Administrator · Sign in, open Demo management and select **Create Exercise with AI**. Choose the offline Qwen model. | Enter the brief below. Review each field. A generated draft is editable and has no participants until it is confirmed and saved. |
+| 00:00 | Administrator · Sign in, open Scenario management and select **Create Exercise with AI**. Choose the offline Qwen model. | Enter the brief below. Review each field. A generated draft is editable and has no participants until it is confirmed and saved. |
 | 00:28 | Administrator · Name the exercise **Winter Stores · Three Depot Handover** and review the three activities, guidance and events. | Use a 60-minute deadline, a 10-minute inspection delay and a limit of 10 concurrent staff. Review the proposed 180 staff-minutes and the assignments. Confirm and save once. Assigned users sign in again. |
 | 00:54 | Planner · Open Exercises from the dashboard. Search for Winter Stores, filter by Logistics, read **How to run** and open the digital twin. | The directory, instructions and workspace agree on the approved brief. Inspect a depot on the 3D map and open the site picture. |
 | 01:21 | Planner · Start the feed with story pauses enabled. At 08:05 capture the baseline, generate alternatives and choose two staffing plans. | Five reports arrived. The baseline held 11 records with no evidence gaps. Five new alternatives appeared alongside Current plan and Additional staff. Keep the same inputs for both runs. |

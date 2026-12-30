@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectDashboard } from './landing';
+import { expectDashboard, openPlatformRecords } from './landing';
 import { captureScreen } from './screen-capture';
 
 test.skip(!!process.env['AIMI_BASE_URL'],'Use the disposable local database only.');
@@ -10,7 +10,7 @@ async function enter(page:Page,user='planner-a') {
   await page.getByLabel('Username').fill(user);
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
-  if(user==='manager')await expect(page).toHaveURL(/\/admin\/users$/);
+  if(user==='manager')await openPlatformRecords(page,'manager');
   else {
     await expectDashboard(page);
     // Wait for the assignment before using the scoped gallery link in the sidebar.

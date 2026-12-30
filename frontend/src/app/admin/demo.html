@@ -66,7 +66,7 @@
 }
 @if (resetAllowed()) {
   <section class="panel panel-heading archives reset">
-    <div><h2 class="section-heading"><app-icon name="alertCircle"/>Entire demo</h2><p>Reset every exercise to its starting state and sign everyone out.</p></div>
-    <button type="button" class="danger" [disabled]="!!pending() || !available()" (click)="reset()">Reset entire demo</button>
+    <div><h2 class="section-heading"><app-icon name="alertCircle"/>All scenarios</h2><p>Reset every exercise to its starting state and sign everyone out.</p></div>
+    <button type="button" class="danger" [disabled]="!!pending() || !available()" (click)="reset()">Reset all scenarios</button>
   </section>
 }

@@ -1,0 +1,115 @@
+@if (permitted()) {
+  @let admin = view==='administration';
+  @let data = records.value();
+  <header class="banner intro service-heading">
+    <div>
+      <p class="eyebrow">{{admin ? 'Platform administration' : 'Security audit'}}</p>
+      <h1>Dashboard</h1>
+      <p class="subtitle">
+        @if (data && data.view==='administration') {
+          Account readiness and role coverage for {{data.sample | number}} of {{data.total | number}} accounts.
+        } @else if (data && data.view==='audit') {
+          Activity in the 24 hours ending {{data.end | date:'dd MMM y · HH:mm:ss':'UTC'}} UTC.
+        } @else {
+          {{admin ? 'Account readiness and role coverage.' : 'Sign-ins and recorded activity over the last 24 hours.'}}
+        }
+      </p>
+    </div>
+    <div class="controls">
+      @if (records.state()==='ready') {
+        <span><app-icon name="clock"/>Last verified {{records.checked() | date:'HH:mm:ss':'UTC'}} UTC</span>
+      }
+      <button type="button" [disabled]="records.busy()" (click)="refresh()">
+        <app-icon name="refresh"/>{{records.problem() ? 'Retry' : 'Refresh'}}
+      </button>
+    </div>
+  </header>
+
+  @if (records.state()!=='ready') { <app-load-status [state]="records"/> }
+  @if (data) {
+    <ul class="metrics" [attr.aria-label]="admin ? 'Checked accounts' : 'Past 24 hours'">
+      @for (metric of data.metrics; track metric.label) {
+        <li class="panel">
+          <app-icon [name]="metric.icon"/>
+          <span>{{metric.label}}</span>
+          <strong>{{metric.value | number}}</strong>
+        </li>
+      }
+    </ul>
+
+    <div class="dashboard-grid">
+      <section class="panel activity" aria-labelledby="activity-title">
+        <div class="panel-heading">
+          <h2 id="activity-title">{{admin ? 'Account readiness' : 'Recent events'}}</h2>
+          @if (admin) { <a routerLink="/admin/users">View users <app-icon name="arrow"/></a> }
+          @else { <a routerLink="/admin/audit">View history <app-icon name="arrow"/></a> }
+        </div>
+        @if (data.view==='administration') {
+          <ul>
+            @for (row of data.rows; track row.id) {
+              <li class="row">
+                <span class="avatar" aria-hidden="true">{{initials(row.name)}}</span>
+                <div><strong>{{row.name}}</strong><small>{{row.handle}}</small></div>
+                <span class="badge" [class.attention]="row.attention" [class.ready]="row.ready">{{row.status}}</span>
+              </li>
+            } @empty { <li class="empty">No accounts are available for review.</li> }
+          </ul>
+          <div class="foot">
+            <p>Accounts needing a password change or role appear first.</p>
+            <a routerLink="/admin/account-readiness">Review accounts <app-icon name="arrow"/></a>
+          </div>
+        } @else {
+          <ol>
+            @for (event of data.rows; track event.seq) {
+              <li class="row">
+                <span class="avatar" [class.attention]="event.warning">
+                  <app-icon [name]="event.warning ? 'alertCircle' : 'history'"/>
+                </span>
+                <div><strong>{{event.label}}</strong><small>{{event.role}} · #{{event.seq}}</small></div>
+                <time [attr.datetime]="event.time">{{event.time | date:'dd MMM · HH:mm:ss':'UTC'}} UTC</time>
+              </li>
+            } @empty { <li class="empty">No events recorded in this 24-hour window.</li> }
+          </ol>
+          <div class="foot">
+            <p>Newest events first. Times are in UTC.</p>
+            <a routerLink="/admin/audit/authentication">Review sign-ins <app-icon name="arrow"/></a>
+          </div>
+        }
+      </section>
+
+      <div class="summary">
+        <section class="panel chart-card" aria-labelledby="breakdown-title">
+          <div class="panel-heading">
+            <h2 id="breakdown-title">{{admin ? 'Accounts by role' : 'Activity by action'}}</h2>
+            @if (admin) { <a routerLink="/admin/role-assignments">View assignments <app-icon name="arrow"/></a> }
+            @else { <a routerLink="/admin/audit/activity">View trends <app-icon name="arrow"/></a> }
+          </div>
+          @if (data.groups.length) {
+            <dl>
+              @for (group of data.groups; track group.key) {
+                <div>
+                  <dt>{{group.label}}</dt>
+                  <dd><span>{{group.count | number}}</span><app-depth-bar [value]="group.count" [max]="data.sample"/></dd>
+                </div>
+              }
+            </dl>
+            <p class="caption">
+              @if (admin) { Each checked account counts once per role, even across several exercises. }
+              @else { Most frequent actions in the latest {{data.sample | number}} of {{data.total | number}} events. }
+            </p>
+          } @else {
+            <p class="empty">{{admin ? 'No roles assigned to the checked accounts.' : 'No actions to summarise.'}}</p>
+          }
+        </section>
+        @if (canManageFeeds()) {
+          <section class="panel tools" aria-label="Exercise administration">
+            <a routerLink="/admin/exercise-operations"><app-icon name="pulse"/>Check feeds</a>
+            <a routerLink="/admin/settings/scenarios"><app-icon name="layers"/>Manage scenarios</a>
+          </section>
+        }
+      </div>
+    </div>
+  }
+} @else {
+  <p role="status">This dashboard is unavailable for your account.</p>
+}

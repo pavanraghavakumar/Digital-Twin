@@ -2,12 +2,15 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { button,dialog,field } from './planning-driver';
 import { captureScreen } from './screen-capture';
+import { expectPlatformDashboard } from './landing';
 import type { Draft } from '../src/app/core/openapi';
 
 // Real model only. Use a fresh test store so no user's assignments or sessions change.
 test.skip(process.env['AIMI_CREATOR_E2E']!=='1'||!!process.env['AIMI_BASE_URL'],
   'Needs local weights and a disposable server, run as the dedicated creator suite.');
-test.use({trace:'off',screenshot:'off',video:'off'});
+// Model generation has its own long response budget. A missing control should fail
+// at the interaction that caused it instead of waiting for the whole model run.
+test.use({trace:'off',screenshot:'off',video:'off',actionTimeout:30_000});
 
 const cases=[
   {domain:'equipment',teams:2,vehicles:5,sites:3,
@@ -29,8 +32,9 @@ for(const example of cases){
       await expect(target.getByRole('button',{name:/Profile menu for/})).toBeVisible();
     };
     await login(page,'manager');
+    await expectPlatformDashboard(page,'manager');
     const before=(await (await page.request.get('/api/v1/admin/exercises')).json()).items;
-    await page.getByRole('link',{name:'Demo management',exact:true}).click();
+    await page.locator('nav.areas').getByRole('link',{name:'Scenario management',exact:true}).click();
     await button(page,'Create Exercise with AI').click();
     const panel=dialog(page);
     const provider=panel.locator('#creator-provider');
@@ -136,7 +140,8 @@ for(const example of cases){
       await planner.goto(route('runs/'+ids[0]));
       const study=planner.getByRole('region',{name:'Automatic analysis'});
       await expect(study).toContainText('2,000 paired draws per plan',{timeout:120_000});
-      await planner.getByRole('button',{name:/^Play in 3D/}).first().click();
+      const openReplay=planner.getByRole('button',{name:/^Play in 3D/}).first();
+      await openReplay.click();
       const replay=dialog(planner);
       await expect(replay.getByRole('combobox',{name:'3D scene',exact:true})).toHaveValue('area');
       expect(errors).toEqual([]);
@@ -168,8 +173,15 @@ for(const example of cases){
       await expect(area).toHaveAttribute('data-state','ready',{timeout:40_000});
       await expect(slider).toHaveValue(advanced);
       await button(replay,'Return to results').click();
-      await study.getByText('Choose a sample for 3D replay').click();
-      const typical=study.getByRole('button',{name:/Typical/});
+      // The dialog returns focus and scroll position on the next animation frame.
+      // Wait for that handoff before scrolling to the sample disclosure.
+      await expect(replay).toHaveCount(0);
+      await expect(openReplay).toBeFocused();
+      await study.getByText('Choose a sample for 3D replay',{exact:true}).click();
+      const samples=study.getByRole('region',{name:'Sample replay'});
+      await expect(samples).toBeVisible();
+      const typical=samples.getByRole('button',{name:/Typical/});
+      await expect(typical).toBeVisible();
       await typical.click();
       await expect(typical).toHaveAttribute('aria-pressed','true');
       await expect(study.getByLabel('Saved sample')).toHaveValue(/\S+/);

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { openAssignedExercises, exerciseLink } from './landing';
+import { openAssignedExercises, exerciseLink, openPlatformRecords } from './landing';
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { Run } from '../src/app/core/openapi';
 
@@ -28,7 +28,7 @@ export async function login(page:Page,username:string){
   await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
   await press(button(page,'Sign in'));
   await expect(page.getByRole('button',{name:/Profile menu for/})).toBeVisible();
-  if(username==='manager')await expect(page.getByRole('heading',{name:'Users',exact:true})).toBeVisible();
+  if(username==='manager')await openPlatformRecords(page,'manager');
   else {
     await openAssignedExercises(page);
     await press(link(page,'Open picture'));

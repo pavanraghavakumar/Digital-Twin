@@ -9,7 +9,7 @@ import type { ConnectedPosition } from '@angular/cdk/overlay';
 import { IconComponent, initials } from './shared/icon';
 import { timeout, type Observable, type Subscription } from 'rxjs';
 import { AuthService } from './core/session';
-import { accountPages, auditPages, managementPages } from './core/pages';
+import { accountPages, auditPages, managementPages, platformDashboards } from './core/pages';
 import { ExerciseMenu } from './core/exercise-menu';
 import { WorkspaceTools } from './core/workspace-tools';
 import { WorkflowHeader } from './core/workflow-header';
@@ -48,6 +48,8 @@ export class AppComponent {
     return segment==='batches'||segment==='rehearsals'?'analysis':segment;
   });
   readonly workspaceTitle = computed(() =>
+    this.route().startsWith('/admin/audit/dashboard') ? 'Audit overview' :
+    this.route().startsWith('/admin/dashboard') ? 'Administration overview' :
     this.dashboard() ? 'Workspace overview' :
     this.exerciseLibrary() ? 'Exercise library' : this.workspaceExercise()?.name || 'Tactical Digital Twin');
   readonly initials = initials;
@@ -60,20 +62,27 @@ export class AppComponent {
   readonly mobile = signal(this.narrow.matches);
   readonly drawer = viewChild<ElementRef<HTMLDialogElement>>('drawer');
   readonly navigation = [
+    ...platformDashboards.map(page=>({...page,url:'/admin/'+page.path})),
     {url:'/', label:'System overview', group:'Workspace', icon:'overview', permission:'core.config.manage'},
     {url:'/dt/dashboard', label:'Dashboard', group:'Workspace', icon:'overview', permission:'dt.exercise.read'},
     {url:'/dt/exercises', label:'Exercises', group:'Workspace', icon:'layers', permission:'dt.exercise.read'},
     {url:'/dt/combat', label:'3D Combat', group:'Workspace', icon:'package', permission:'dt.exercise.read'},
     {url:'/admin/users', label:'Users', group:'Administration', icon:'users', permission:'core.user.manage'},
     ...managementPages.map(page=>({...page,url:'/admin/'+page.path})),
-    {url:'/admin/settings/demo', label:'Demo management', group:'Administration', icon:'package', permission:'core.config.manage'},
+    {url:'/admin/settings/scenarios', label:'Scenario management', group:'Administration', icon:'package', permission:'core.config.manage'},
     {url:'/admin/settings', label:'Settings', group:'Administration', icon:'settings', permission:'core.config.manage'},
     {url:'/admin/audit', label:'Audit history', group:'Audit', icon:'history', permission:'core.audit.read'},
     ...auditPages.map(page=>({...page,url:'/admin/'+page.path})),
     ...accountPages.map(page=>({...page,url:'/account/'+page.path})),
   ] as const;
-  readonly areas = computed(() => this.auth.store.session()?.forced ? [] :
-    this.navigation.filter(link => this.auth.allowed(link.permission)));
+  readonly areas = computed(() => {
+    if (this.auth.store.session()?.forced) return [];
+    const pages=this.navigation.filter(link => this.auth.allowed(link.permission));
+    if (pages.filter(link=>link.label==='Dashboard').length<2) return pages;
+    return pages.map(link=>link.label!=='Dashboard' ? link : {...link,
+      label:link.url==='/dt/dashboard'?'Exercise dashboard':
+        link.url==='/admin/dashboard'?'Admin dashboard':'Audit dashboard'});
+  });
   readonly shortcuts = computed(()=>this.workspaceExercise() ?
     this.auth.store.links().filter(link=>link.label==='Compare' || link.label==='Run replay') : []);
   private readonly navigationList=viewChild<ElementRef<HTMLElement>>('navigationList');

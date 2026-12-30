@@ -158,6 +158,21 @@ try {
         "document.querySelector('button[aria-label=\"Open navigation\"]').click()");
       await waitFor("document.querySelector('nav.areas')?.getBoundingClientRect().width > 0");
     };
+    const current = "document.querySelector('nav.areas a.selected[aria-current=page]')";
+    const openFromDashboard = async (dashboard, destination) => {
+      await waitFor("location.pathname === " + JSON.stringify(dashboard) +
+        " && document.querySelectorAll('app-role-dashboard .metrics > li').length === 4");
+      await waitFor(current + "?.getAttribute('href') === " + JSON.stringify(dashboard));
+      assert.equal(await run("return document.querySelectorAll('nav.areas a[aria-current=page]').length"), 1);
+      await checkLayout();
+      await openNavigation();
+      const link = "document.querySelector('nav.areas a[href=\"" + destination + "\"]')";
+      await waitFor(link + '?.getClientRects().length');
+      await run(link + '.focus()');
+      assert(await run('return document.activeElement === ' + link), 'Keyboard focus did not reach ' + destination);
+      await press('\uE007');
+      await waitFor(current + "?.getAttribute('href') === " + JSON.stringify(destination));
+    };
     const signOut = async () => {
       await openNavigation();
       await run("document.querySelector('nav.areas .sign-out').click()");
@@ -166,6 +181,7 @@ try {
     };
     await run("document.querySelector('.sign-in').click()");
     await signIn('admin', adminPassword);
+    await openFromDashboard('/admin/dashboard', '/admin/users');
     await waitFor("document.querySelector('.directory tbody tr')");
     assert(await run("return !document.querySelector('nav a[href*=audit]')"));
     await checkLayout();
@@ -182,6 +198,7 @@ try {
     await checkLayout();
     await signOut();
     await signIn('auditor', auditorPassword);
+    await openFromDashboard('/admin/audit/dashboard', '/admin/audit');
     await waitFor("document.querySelector('.audit tbody tr')");
     assert(await run("return !document.querySelector('nav a[href*=users], nav a[href*=settings]')"));
     await checkLayout();
@@ -191,11 +208,10 @@ try {
     await press('\uE00C');
     await waitFor("!document.querySelector('[role=dialog]')");
     await signOut();
-    console.log('PASS Firefox ESR 200% zoom, keyboard sign-in, role visibility, users, settings, audit detail and sign-out.');
+    console.log('PASS Firefox ESR 200% zoom, keyboard sign-in, role dashboards, users, settings, audit detail and sign-out.');
     if (plannerPassword) {
       await signIn('demo-planner', plannerPassword);
       await waitFor("location.pathname === '/dt/dashboard' && document.querySelector('app-exercise-dashboard')");
-      const current = "document.querySelector('nav.areas a.selected[aria-current=page]')";
       await waitFor(current + "?.getAttribute('href') === '/dt/dashboard'");
       assert.equal(await run("return document.querySelectorAll('nav.areas a[aria-current=page]').length"), 1);
       const directory = "document.querySelector('app-exercise-dashboard a[href=\"/dt/exercises\"]')";

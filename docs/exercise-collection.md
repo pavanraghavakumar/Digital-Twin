@@ -24,15 +24,15 @@ Use the sidebar to move between exercise pages. On a small screen, use **Open na
 
 ## Explore saved examples
 
-Open **Willow engineer school**, then **Baselines**. The snapshot named **Demo · Willow engineer school snapshot** contains the reports available at capture time. **Plan options** shows the reference and alternative. **Simulation runs** shows whether each job succeeded and whether it met its objective. Those are separate measurements. The summary cards show totals and do not filter the list.
+Open **Willow engineer school**, then **Baselines**. The snapshot named **Training · Willow engineer school snapshot** contains the reports available at capture time. **Plan options** shows the reference and alternative. **Simulation runs** shows whether each job succeeded and whether it met its objective. Those are separate measurements. The summary cards show totals and do not filter the list.
 
 Open **Compare results** to inspect the two projections on the same snapshot. Under **Scenario analysis**, open a saved batch, recommendation or rehearsal. Each example batch uses the same 12 seeded delay draws for both options. This small sample illustrates the workflow and cannot establish model accuracy. The **Adversary model** shows a separate local queue simulation with its own validation status.
 
 **Decisions** links to the available comparisons before an owner records the first decision. **Decision review** lets you inspect the timeline and counts at the selected exercise time. Approvals, execution and observed outcomes require actual actions. **Live records** keeps the authorised business journal separate from the labelled training snapshot. **Report conflicts** distinguishes conflicting evidence attached to a record from reports that could not be linked.
 
-### Prepare examples on a local demo
+### Prepare examples locally
 
-With the API and worker running on the local demo at port 8765, use the backend virtual environment from the repository root. The tool prompts privately for the planner password. The default command inspects eligibility without creating examples.
+With the API and worker running locally at port 8765, use the backend virtual environment from the repository root. The tool prompts privately for the planner password. The default command inspects eligibility without creating examples. New series use the **Training** prefix. Existing series keep the names of their saved snapshots so a retry can reuse the original receipts without creating duplicate plans.
 
 ```powershell
 .\backend\.venv\Scripts\python.exe tools\prepare_examples.py --username planner

@@ -43,8 +43,9 @@
 .planning .measure strong.miss {color:var(--coral);}
 .planning .measure > span:first-child {color:var(--muted);font-size:14px;}
 .planning .measure > strong {margin-block:2px;font-size:clamp(20px,2vw,24px);}
-.planning .measure-grid {display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));}
-.planning .measure-grid > * {min-width:0;}
+.planning .measure-grid {display:flex;flex-wrap:wrap;gap:12px;}
+.planning .measure-grid > .measure {min-width:0;flex:1 1 205px;container-type:inline-size;}
+.planning .measure-grid .measure > strong {font-size:clamp(17px,10cqi,23px);text-wrap:balance;}
 .planning .run-row:is(:hover,:focus-within) {background:var(--hover);}
 .planning .run-row > .wide-link:first-child a {font-weight:600;}
 .planning .run-row > .wide-link:first-child > span {font-size:14px;color:var(--muted);}

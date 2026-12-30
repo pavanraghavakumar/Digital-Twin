@@ -169,7 +169,7 @@ export function reliefProjection(
               }
               @if(currentZoom()<6&&area.pin;as pin){
                 <button type="button" class="camp-jump" [style.left.px]="pin.x" [style.top.px]="pin.y"
-                  (click)="inspectCamp()" aria-label="Inspect 3D camp">Demo camp</button>
+                  (click)="inspectCamp()" aria-label="Inspect 3D camp">Fictional camp</button>
               }
             }
             <span class="street-caption"><b>{{site.city}} · {{site.name}} · {{layoutFor(site).description}}</b>Fictional camp · Heights may be estimated</span>
@@ -195,9 +195,9 @@ export function reliefProjection(
             @for(pin of frame.pins;track pin.site?.key){
               <button type="button" class="camp-pin" [class.cluster]="!pin.site"
                 [style.--bearing]="pin.angle+'deg'" [class.long]="frame.place"
-                [attr.aria-label]="pin.site?'Open '+pin.site.city+' demo camp':'Show '+camps.length+' demo camps'"
+                [attr.aria-label]="pin.site?'Open '+pin.site.city+' fictional camp':'Show '+camps.length+' fictional camps'"
                 [attr.aria-description]="pin.site?pin.site.name+' · Fictional defence training camp':null"
-                [title]="pin.site?pin.site.city+' · '+pin.site.name+' · Fictional camp':'Zoom to demo camps'"
+                [title]="pin.site?pin.site.city+' · '+pin.site.name+' · Fictional camp':'Zoom to fictional camps'"
                 [style.left.px]="pin.x" [style.top.px]="pin.y"
                 (click)="pin.site?openCamp(pin.site):focusIndia()">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 5v6c0 5-4 9-9 11-5-2-9-6-9-11V5Z M7 11l5-3 5 3M7 15l5-3 5 3"/></svg>
@@ -285,8 +285,8 @@ export function reliefProjection(
             <option [value]="$index">{{place.name}} · {{coordinates(place)}}</option>
           }
         </select>
-        <select class="camp-select" #destinations aria-label="Open a demo camp" [disabled]="!earthFrame() || unavailable()" (change)="chooseCamp(destinations)">
-          <option value="">{{camps.length}} demo camps</option>
+        <select class="camp-select" #destinations aria-label="Open a fictional camp" [disabled]="!earthFrame() || unavailable()" (change)="chooseCamp(destinations)">
+          <option value="">{{camps.length}} fictional camps</option>
           @for(camp of camps;track camp.key){
             <option [value]="camp.key">{{camp.city}} · {{camp.name}}</option>
           }

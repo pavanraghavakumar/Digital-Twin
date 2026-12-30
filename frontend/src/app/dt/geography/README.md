@@ -62,7 +62,7 @@ stories are viewed.
    overlap. **Labels** hides them while the place picker and coordinates remain
    available. The scale on wider screens approximates distance at sea level at
    the centre. Perspective changes the scale near the edge.
-4. Select a gold shield pin or use **7 demo camps** to open the fictional
+4. Select a gold shield pin or use **7 fictional camps** to open the fictional
    training compound at level 6 of 8. Use **District** to see the surrounding streets.
    At 22×, another zoom step also opens the district if the centre is near a
    pin (within 0.2° using longitude corrected for latitude). Outside these
@@ -133,7 +133,7 @@ and south. Building rings may have holes. Positive height values are metres.
 Negative values encode storey counts at an estimated 3.2 m per storey.
 Zero selects an estimated 6.4 m. This snapshot has 50 explicit heights,
 259 storey counts and 5,579 default heights. Road widths are estimated by category.
-Façades and the buildings inside each demonstration camp are illustrative.
+Façades and the buildings inside each fictional camp are illustrative.
 
 The GIBS archive stores 64 JPEGs in row-major order, rows 11–18 and columns
 54–61 inclusive. Each original 512 × 512 JPEG has an unsigned little-endian

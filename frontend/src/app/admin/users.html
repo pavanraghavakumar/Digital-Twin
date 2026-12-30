@@ -64,7 +64,7 @@
               @if (auth.allowed('core.role.manage')) {
                 <button class="icon-button revoke" type="button" [disabled]="records.state() !== 'ready'"
                   [matTooltip]="'Revoke ' + (labels[grant.role_code] ?? grant.role_code) + ' for ' + scope"
-                  [attr.aria-label]="'Revoke ' + grant.role_code + ' for ' + user.username + ' in ' + scope"
+                  [attr.aria-label]="'Revoke ' + grant.role_code + ' for ' + accountLabel(user) + ' in ' + scope"
                   (click)="open('revoke', user, grant)"><app-icon name="close"/></button>
               }
             </ng-template>
@@ -76,7 +76,7 @@
                     <span class="avatar" [attr.data-tone]="user.username.charCodeAt(0) % 5" aria-hidden="true">
                       @if (user.service_account) { <app-icon name="server"/> } @else { {{ initials(user.display_name) }} }
                     </span>
-                    <span class="identity"><strong>{{ user.display_name }}</strong><span>{{ '@' + user.username }}</span></span>
+                    <span class="identity"><strong>{{ user.display_name }}</strong><span>{{ accountLabel(user,'@') }}</span></span>
                     <app-icon name="right"/>
                   </summary>
                   <div class="code">ID {{ user.id }}<br>Version {{ user.version }}
@@ -99,7 +99,7 @@
                         (click)="showAccess(user.id,role,toggle)" (keydown.escape)="active && closeAccess()">
                         <app-icon name="layers"/>
                         {{role.grants.length}} {{role.exercises?'exercises':'assignments'}}
-                        <span class="sr-only"> for {{user.username}} · {{role.name}}</span>
+                        <span class="sr-only"> for {{accountLabel(user)}} · {{role.name}}</span>
                         <app-icon name="up"/>
                       </button>
                     } @else if (role.grants[0]; as grant) {
@@ -115,17 +115,17 @@
               <td>
                 <div class="actions">
                   <button type="button" class="icon-button" [disabled]="records.state() !== 'ready'"
-                    matTooltip="Edit user" [attr.aria-label]="'Edit ' + user.username" (click)="open('edit',user)"><app-icon name="edit"/><span>Edit</span></button>
+                    matTooltip="Edit user" [attr.aria-label]="'Edit ' + accountLabel(user)" (click)="open('edit',user)"><app-icon name="edit"/><span>Edit</span></button>
                   @if (auth.allowed('core.role.manage') && user.status === 'active') {
                     <button type="button" class="icon-button" [disabled]="records.state() !== 'ready'"
-                      matTooltip="Grant role" [attr.aria-label]="'Grant role to ' + user.username" (click)="open('grant',user)"><app-icon name="grant"/><span>Grant role</span></button>
+                      matTooltip="Grant role" [attr.aria-label]="'Grant role to ' + accountLabel(user)" (click)="open('grant',user)"><app-icon name="grant"/><span>Grant role</span></button>
                   }
                   @if (user.status === 'active') {
                     <button type="button" class="icon-button danger" [disabled]="records.state() !== 'ready'"
-                      matTooltip="Disable user" [attr.aria-label]="'Disable ' + user.username" (click)="open('disable',user)"><app-icon name="disabled"/><span>Disable</span></button>
+                      matTooltip="Disable user" [attr.aria-label]="'Disable ' + accountLabel(user)" (click)="open('disable',user)"><app-icon name="disabled"/><span>Disable</span></button>
                   } @else {
                     <button type="button" class="icon-button enable" [disabled]="records.state() !== 'ready'"
-                      matTooltip="Enable user" [attr.aria-label]="'Enable ' + user.username" (click)="open('enable',user)"><app-icon name="active"/><span>Enable</span></button>
+                      matTooltip="Enable user" [attr.aria-label]="'Enable ' + accountLabel(user)" (click)="open('enable',user)"><app-icon name="active"/><span>Enable</span></button>
                   }
                 </div>
               </td>
@@ -133,10 +133,10 @@
             @if (access && access.userId===user.id) {
               <tr class="assignment-row">
                 <td colspan="4">
-                  <section id="user-assignments" [attr.aria-label]="'Assignments for '+user.username"
+                  <section id="user-assignments" [attr.aria-label]="'Assignments for '+accountLabel(user)"
                     (keydown.escape)="closeAccess()">
                     <div class="access-toolbar">
-                      <div class="access-title"><strong>{{access.role.name}} · {{'@'+user.username}}</strong>
+                      <div class="access-title"><strong>{{access.role.name}} · {{accountLabel(user,'@')}}</strong>
                         <span role="status">{{matches().length}} of {{assignments().length}} assignments</span>
                       </div>
                       <label class="access-lookup">

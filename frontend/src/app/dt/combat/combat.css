@@ -68,6 +68,12 @@ meter::-moz-meter-bar { background:var(--energy); }
 .choice span:last-child { font-size:13px; font-variant-numeric:tabular-nums; padding:4px 7px; background:#061f36; border-radius:6px; }
 .history { margin-top:16px; flex-wrap:wrap; padding:14px; }
 .history button { font-size:13px; }
+/* The initial command panel shares the scene height. Only the three move
+   buttons grow to fill spare room, never the text or the history states. */
+@container (min-width:931px) {
+  .command:has(.moves) { align-self:stretch; display:flex; flex-direction:column; }
+  .command .moves { flex:1; }
+}
 @container (max-width: 930px) {
   .combat-layout { grid-template-columns:minmax(0,1fr); }
   .stage { height:clamp(310px,60vw,520px); }

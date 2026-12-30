@@ -10,13 +10,13 @@ import { ProblemHandler, type Problem } from '../api';
 import { ExerciseMenu } from '../exercise-menu';
 import { AuthService } from '../session';
 
-// Labels describe permissions already granted by the server. The codes remain
-// visible so an operator can identify an exact permission when asking for help.
+// Labels describe permissions already granted by the server. The legacy
+// platform reset permission is shown by its scope in the account view.
 const actions = new Map([
   ['core.archive.manage','Manage backups and recovery'],
   ['core.audit.read','Read audit history'],
   ['core.config.manage','Manage system settings'],
-  ['core.demo.reset','Reset demo data'],
+  ['core.demo.reset','Reset all scenarios'],
   ['core.role.manage','Manage role assignments'],
   ['core.user.manage','Manage user accounts'],
   ['dt.assumption.record','Record assumptions'],

@@ -68,7 +68,7 @@ export class FictionalEntryComponent {
         // Focus the heading on mount. Waiting for the opening animation can
         // pull focus back from a story button the user has already reached.
         autoFocus:'first-heading',delayFocusTrap:false,restoreFocus:true,
-        closeOnNavigation:true,ariaLabel:'Lantern Basin fictional demonstration'
+        closeOnNavigation:true,ariaLabel:'Lantern Basin fictional exercise'
       });
       ref.afterClosed().pipe(takeUntilDestroyed(this.destroy)).subscribe(()=>this.opening.set(false));
       this.opening.set(false);

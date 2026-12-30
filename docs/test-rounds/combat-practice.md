@@ -2,6 +2,12 @@
 
 29 December 2026 · #107, #119, #121, #122, #124, #125 · Waves 6–7
 
+## Check a patrol in the battle library
+
+From **3D Combat**, choose **Land → Orchard line**, pause the scene and select **Watch patrol**. Use **Follow** and rotate to a side view. Advance through the exchanges or move the time slider. The front figures rise from cover, turn, fire at staggered times and settle again. Check the muzzle flashes against the rifle tips. Scrub backwards and confirm that the same poses reappear. The sequence represents one scored exchange, even when two figures animate. Reduced motion still permits inspection at a fixed time.
+
+Practice scenes and saved readiness projections have different timelines. A saved plan does not acquire fictional combat events when its 3D scenery changes.
+
 ## Present the saved exercise
 
 The recorded walkthrough shows the earlier navigation. In the current build, use the numbered button in the top header to see all eight steps and the saved selection. On the combat page it shows **5/8 Simulation**. Close the menu with **Escape** before starting playback.
@@ -16,7 +22,7 @@ Open the local sign-in page on port 8765. Use an assigned planner account. Selec
 
 ## Create a new exercise
 
-A permitted administrator opens **Demo management → Create Exercise with AI → Use Army example**. The description alone requests a game. The same creator is available from the exercise directory where authorised.
+A permitted administrator opens **Scenario management → Create Exercise with AI → Use Army example**. The description alone requests a game. The same creator is available from the exercise directory where authorised.
 
 > Create a fictional Army readiness drill at two training depots with two teams, four trucks and limited supplies. Hand over winter kits within 60 minutes. Snow delays inspection by 10 minutes. Add a 72-second 3D combat game in a snowy valley at dusk. Blue has two tanks and a rover. Red has a tank and two rovers. Award 3 points for each active Blue tank.
 

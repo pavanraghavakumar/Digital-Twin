@@ -132,6 +132,15 @@
 .plan-source app-icon {color:var(--accent)}
 .gaps {font-weight:600; font-size:12px; color:#0b6a53; background:#e5f7ef; padding:4px 9px; border-radius:7px}
 .decision-grid {gap:14px}
+.decision-grid:has(.decision-status:not(.recorded)) {grid-template-columns:minmax(0,1fr)}
+.decision-grid:has(.decision-status:not(.recorded)) .decision-tools {
+  grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));align-items:center;gap:16px;
+}
+@container twin (min-width:800px) {
+  .decision-grid:has(.decision-status:not(.recorded)) .comparison+.assessment {
+    border-top:0;border-inline-start:1px solid var(--line);margin:0;padding:4px 0 4px 18px;
+  }
+}
 .decision-status,.decision-tools {display:grid; align-content:center; gap:9px; padding:16px 18px; border:1px solid #e1e8f1; border-radius:12px}
 .decision-status {background:#fff9ef; border-color:#efdfbd; --tone:#96510c}
 .decision-status.recorded {background:#effaf6; border-color:#caeadd; --tone:#04664e}

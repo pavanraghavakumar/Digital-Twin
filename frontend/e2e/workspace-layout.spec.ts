@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { captureScreen } from './screen-capture';
-import { openAssignedExercises } from './landing';
+import { expectPlatformDashboard, openAssignedExercises } from './landing';
 import type { ListRunsResponse } from '../src/app/core/openapi';
 
 test.skip(!!process.env['AIMI_BASE_URL'], 'Requires disposable identities and exercise packages.');
@@ -76,7 +76,7 @@ async function inspect(page:Page, name:string) {
   if(name==='information') await expect(page.locator('[data-information-seq]')).toBeVisible();
   await expect(page.locator('main app-load-status .loading')).toHaveCount(0);
   if(name==='analysis') await expect(page.getByRole('button',{name:'Refresh history'})).toBeEnabled();
-  if(name==='admin-settings-demo') {
+  if(name==='admin-settings-scenarios') {
     await expect(page.locator('app-exercises .exercise-row').first()).toBeVisible();
     await expect(page.locator('.archives table')).toBeVisible();
   }
@@ -106,6 +106,7 @@ async function inspect(page:Page, name:string) {
   expect.soft(styles,name+' uses the sign-in typography and primary button colour')
     .toEqual({fonts:['"IBM Plex Sans"'],otherFills:[],underlinedLinks:[]});
   await expect(page.locator('.page > footer')).toHaveCount(0);
+  await expect(page.locator('main h1, nav.areas').filter({hasText:/\bdemo(?:nstration)?s?\b/i})).toHaveCount(0);
   await expect(page.locator('app-exercise-shell .exercise-tabs')).toHaveCount(0);
   await expect(page.locator('app-exercise-status-bar')).toHaveCount(name==='picture' ? 1 : 0);
   await expect(page.locator('.status-strip')).toHaveCount(name==='picture' ? 1 : 0);
@@ -176,7 +177,7 @@ async function inspect(page:Page, name:string) {
 
 for(const [actor, screens] of [
   ['north-planner', ['picture','unresolved','baselines','options','runs','comparisons','decisions','review','analysis','adversary','information']],
-  ['manager',['/','/admin/users','/admin/settings','/admin/settings/demo']],
+  ['manager',['/','/admin/users','/admin/settings','/admin/settings/scenarios']],
   ['auditor',['/admin/audit']],
 ] as const) {
   test('R5 · accessible responsive workspace · '+actor,async({page})=>{
@@ -207,6 +208,9 @@ for(const [actor, screens] of [
       await inspect(page,'exercises');
       await page.getByRole('link',{name:'Open picture',exact:true}).click();
       await expect(page.locator('.picture-table tbody tr')).toHaveCount(10);
+    }else{
+      await expectPlatformDashboard(page,actor);
+      await inspect(page,actor+'-dashboard');
     }
     for(const path of screens) {
       if(path.startsWith('/')) await page.goto(path);
@@ -228,6 +232,12 @@ for(const [actor, screens] of [
         await expect(page.locator('app-feed-control')).not.toBeVisible();
         await page.setViewportSize({width:1366,height:768});
       }
+    }
+    if(actor==='manager'){
+      await page.goto('/admin/settings/demo');
+      await expect(page).toHaveURL('/admin/settings/scenarios');
+      await expect(page.locator('app-exercises .exercise-row').first()).toBeVisible();
+      await expect(page.locator('nav.areas a[aria-current=page]')).toHaveText('Scenario management');
     }
     expect(errors).toEqual([]);
   });

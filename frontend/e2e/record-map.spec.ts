@@ -153,7 +153,7 @@ test('a shared record position can be inspected, reframed and filtered without i
   },image.toString('base64'));
   expect(varied).toBeGreaterThan(200);
   await surface.press('Home');
-  await expect(button('Show 7 demo camps')).toBeVisible();
+  await expect(button('Show 7 fictional camps')).toBeVisible();
   await surface.click({position:{x:Math.round(bounds.width/2)-58,y:Math.round(bounds.height/2)}});
   await expect(readout).not.toContainText('78.00° E');
   await button('Focus on India').click();
@@ -216,12 +216,12 @@ test('a shared record position can be inspected, reframed and filtered without i
   await expect(button('India')).toBeVisible();
   await expect(button('Zoom out of selection')).toBeDisabled();
   await captureScreen(page,'india-globe',map);
-  await button('Show 7 demo camps').click();
+  await button('Show 7 fictional camps').click();
   await expect(map.locator('.zoom-level')).toHaveText('4×');
   await captureScreen(page,'india-pins',map);
   const environments=new Map<string,number[]>();
   for(const name of ['Mumbai','New Delhi','Chennai','Kolkata','Hyderabad','Bengaluru','Shimla']){
-    await button('Open '+name+' demo camp').click();
+    await button('Open '+name+' fictional camp').click();
     await expect(surface).toHaveAttribute('data-view','streets');
     await expect(map.locator('.zoom-level')).toHaveText('6/8');
     await expect(map.locator('.street-caption')).toContainText(name);
@@ -309,7 +309,7 @@ test('a shared record position can be inspected, reframed and filtered without i
           tags.slice(0,i).every(other=>tag.right<=other.x||tag.x>=other.right||tag.bottom<=other.y||tag.top>=other.bottom));
     })).toBe(true);
     await captureScreen(page,'india-places',map);
-    await map.getByLabel('Open a demo camp').selectOption('kolkata');
+    await map.getByLabel('Open a fictional camp').selectOption('kolkata');
     await expect(map.locator('.street-caption')).toContainText('Kolkata');
     await expect.poll(()=>map.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1)).toBe(true);
     await captureScreen(page,'district',map);

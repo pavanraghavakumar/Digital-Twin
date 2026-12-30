@@ -67,6 +67,7 @@ export function minutesRemaining(value:number|null) {
     .review-rows .receipt {font-size:13px;color:var(--muted)}
     .review-rows button.quiet {text-align:left;justify-content:flex-start;padding-inline:6px}
     .review-rows details {margin-block-start:8px}
+    .review-rows + details {margin-block-start:14px}
     .provenance {margin:0 0 8px;border-top:1px solid var(--line);padding-top:8px}
     .provenance dt {font-size:13px;color:var(--muted)}
     .provenance dd {margin:0}

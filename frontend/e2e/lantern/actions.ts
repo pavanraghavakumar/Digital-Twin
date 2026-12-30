@@ -52,9 +52,9 @@ export async function start(page:Page,origin:Origin,username='story-viewer'){
 export async function launch(page:Page) {
   await trigger(page).press('Enter');
   const player=dialog(page);
-  await expect(player.locator('header')).toContainText('Fictional demonstration · 100% synthetic data');
+  await expect(player.locator('header')).toContainText('Fictional exercise · 100% synthetic data');
   await expect(player.locator('header')).toContainText('SYNTHETIC DATA · FICTIONAL SCENARIO');
-  await expect(player.locator('header')).toContainText('SYNTHETIC DATA · DEMONSTRATION');
+  await expect(player.locator('header')).toContainText('SYNTHETIC DATA · TRAINING ONLY');
   await expect(player.locator('header')).toContainText('Scenario playback');
   await expect(btn(player,'Story A')).toBeVisible();
   await expect(btn(player,'Story B')).toBeVisible();

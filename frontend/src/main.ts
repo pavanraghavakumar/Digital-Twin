@@ -11,5 +11,5 @@ bootstrapApplication(AppComponent, {
   providers: [provideAppInitializer(() => inject(AuthService).restore()), provideRouter(routes), provideHttpClient(withXhr(), withInterceptors([apiHeaders]))],
 }).catch(() => {
   const host = document.querySelector('app-root');
-  if (host) host.textContent = 'SYNTHETIC DATA · DEMONSTRATION — Unable to open the workspace. Check the local installation and reload.';
+  if (host) host.textContent = 'SYNTHETIC DATA · TRAINING ONLY — Unable to open the workspace. Check the local installation and reload.';
 });

@@ -30,6 +30,12 @@ export class AdversaryPageComponent {
     arrivals_per_minute:[1,positive(0,100)],duration_min:[8,positive(1,60)]
   });
   readonly names=actionNames;
+
+  // Keep the signed package intact. Other rights statements are shown verbatim.
+  usageRights(statement:string) {
+    return statement==='Local synthetic demonstration. Independent rights review pending.'
+      ? 'Local synthetic preview only. Independent rights review pending.' : statement;
+  }
   readonly selected=signal('');
   readonly replaying=signal(false);
   readonly minute=signal(0);

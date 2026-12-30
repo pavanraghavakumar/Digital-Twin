@@ -1,3 +1,4 @@
+import { placeInPatrol, rig } from './patrol-rig';
 import { bakeSkyOcclusion } from './sky-occlusion';
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -238,15 +239,13 @@ export function craft(unit:Unit,teamSize:3|4|5=3) {
       const root=new T.Group(),chest=new T.Group(),suit=new Parts(),legs:T.Group[]=[],knees:T.Group[]=[],boots:T.Group[]=[],arms:T.Group[]=[];
       if(practice){
         // Two shallow, offset ranks, all within the width of the front row.
-        const positions=[ [-.11,0],[-.23,-1.46],[-.18,1.46],[-.82,-.73],[-.73,.72] ] as const;
-        const [x,z]=positions[index]!;
+        const {x,z,scale}=placeInPatrol(unit.id,index);
         root.position.set(x,0,z);
-        // The lead figure carries the group's shared trace origin.
-        root.scale.setScalar(index===0?1:1-(index*3+unit.id)%5*.012);
+        root.scale.setScalar(scale);
       }else root.position.set(index===0?0:-1.68,0,index===0?0:index===1?-1.57:1.57);
       // The chest rotates at the hip. The feet stay on the ground as the
       // knees bend. Saved activity models retain their original three figures.
-      chest.position.y=.91;root.add(chest);
+      chest.position.y=rig.hip;root.add(chest);
       suit.put(new T.CapsuleGeometry(.225,.31,2,7).scale(.8,1,1.1),cloth,0,1.16,0);
       suit.soft(gear,.018,1.19,0,.365,.49,.462,.076);
       suit.soft('#424634',-.216,1.219,0,.21,.436,.386,.074);
@@ -273,7 +272,7 @@ export function craft(unit:Unit,teamSize:3|4|5=3) {
       for(let i=0;i<4;i++)suit.box(cloth,.246,1.15,-.177+i*.117,.076,.19,.098);
       for(const sign of [-1,1]){
         const arm=new T.Group(),leg=new T.Group(),a=new Parts(),l=new Parts();
-        arm.position.set(0,1.399-.91,.267*sign);
+        arm.position.set(0,rig.shoulder,.267*sign);
         if(practice){
           // Both hands meet the same prop. Bake its fittings into the
           // right sleeve so recoil and lowering it cost no extra draw calls.
@@ -289,15 +288,16 @@ export function craft(unit:Unit,teamSize:3|4|5=3) {
           a.box(gear,hand.x,hand.y,hand.z,.119,.111,.109);
           a.box(trim,elbow.x*.42,elbow.y*.42,elbow.z*.42+sign*.072,.119,.067,.018);
           if(sign===1){
-            // Cancel the raised shoulder angle so the tip sits level with
-            // the exchange at local (.47, 1.5, .09), above the bag line.
-            const c=Math.cos(.42),s=Math.sin(.42);
+            // Both sleeves share one hinge. Bake the raised pose into the
+            // prop so the runtime angles are the same as the trace angles.
+            const c=Math.cos(rig.raise),s=Math.sin(rig.raise);
             const fitting=(colour:string,x:number,y:number,length:number,h:number,w:number)=>
-              a.box(colour,c*x+s*y,c*y-s*x,-.177,length,h,w,0,0,-.42);
+              a.box(colour,c*x+s*y,c*y-s*x,rig.offset-.267,length,h,w,0,0,-rig.raise);
             fitting('#3f4436',.102,.09,.20,.084,.068);
             fitting('#202420',.291,.102,.239,.082,.077);
             fitting('#484937',.419,.102,.105,.065,.081);
-            fitting('#161b19',.499,.102,.094,.035,.04);
+            fitting('#161b19',.509,rig.lift,.085,.031,.034);
+            fitting('#343731',rig.reach-.023,rig.lift,.046,.043,.042);
             fitting('#24271f',.296,.024,.067,.111,.05);
             fitting('#161b19',.26,.157,.094,.035,.042);
           }

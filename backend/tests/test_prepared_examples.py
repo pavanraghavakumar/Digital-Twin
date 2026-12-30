@@ -46,6 +46,8 @@ def test_prepared_comparison_is_visible_and_idempotent(library, code):
     assert example.prepare(apply=True) == "prepared"
     viewer = Examples(demo.client("viewer"), rows[code])
     assert len(viewer.items("baselines")) == len(viewer.items("comparisons")) == 1
+    assert viewer.items("baselines")[0]["name"] == "Training · " + rows[code]["name"] + " snapshot"
+    assert viewer.items("comparisons")[0]["name"] == "Training · " + rows[code]["name"] + " comparison"
     assert len(viewer.items("batches")) == len(viewer.items("recommendations")) == 1
     assert len(viewer.items("adversary/runs")) == 1
     if code == "EX-BRIDGE-01":
@@ -75,6 +77,18 @@ def test_prepared_comparison_is_visible_and_idempotent(library, code):
     assert len(viewer.items("baselines")) == 1
     assert not viewer.items("decisions")
     assert viewer.get("status")["clock_xt"] == rows[code]["clock_xt"]
+
+
+def test_existing_series_keeps_original_receipts_and_names(library, monkeypatch):
+    demo, rows, builder = library
+    row = rows["EX-FLOOD-01"]
+    example = builder(demo.http, row)
+    with monkeypatch.context() as old_version:
+        old_version.setitem(builder.prepare.__globals__, "PREFIX", "Demo · ")
+        assert example.prepare(apply=True) == "prepared"
+    before = example.items("baselines"), example.items("comparisons"), example.items("runs")
+    assert builder(demo.http, row).prepare(apply=True) == "already prepared"
+    assert before == (example.items("baselines"), example.items("comparisons"), example.items("runs"))
 
 
 def test_skips_unrelated_or_edited_work_and_respects_authorisation(library):

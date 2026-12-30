@@ -52,19 +52,28 @@
 .trace details {margin-block:10px;}
 .workspace {display:grid;gap:1rem;grid-template-columns:minmax(17rem,1fr) minmax(0,2fr);align-items:start}
 .workspace>* {min-width:0}
-/* While no run is selected the form and history can share a row.
-   Return the full trace column as soon as a saved run opens. */
+/* Keep the empty history below the inputs. When a trace opens, the
+   controls and history return to the side column alongside the result. */
 .workspace:has(.trace-prompt) {grid-template-columns:minmax(0,1fr);}
 .workspace:has(.trace-prompt) .trace {display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;}
 .workspace:has(.trace-prompt) .trace h2 {margin:0;}
 .workspace .trace-prompt {flex:1 1 280px;margin:0;text-align:start;padding:12px 16px;}
-@media(min-width:841px){
-  .workspace:has(.trace-prompt) > .plan-stack:has(form) {
-    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;
-  }
-  .workspace:has(.trace-prompt) > .plan-stack:has(form) > section:last-child {
-    max-block-size:38rem;overflow:auto;scrollbar-gutter:stable;
-  }
+.workspace:has(.trace-prompt) > .plan-stack {container:setup / inline-size;}
+.workspace form + a {display:inline-flex;margin-top:12px;}
+.workspace:has(.trace-prompt) .history-list {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));
+  gap:12px;max-block-size:26rem;overflow:auto;
+}
+.workspace:has(.trace-prompt) .history-row {margin:0;}
+@container setup (min-width:550px) {
+  .workspace form.plan-stack {grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;}
+  .workspace form p {grid-column:1/-1;}
+  .workspace form button {justify-self:start;min-width:146px;}
+}
+@container setup (min-width:920px) {
+  .workspace form.plan-stack {grid-template-columns:minmax(0,1.65fr) repeat(3,minmax(0,1fr));}
+  .workspace form p.secondary {grid-column:1/4;align-self:center;}
+  .workspace form button {grid-column:4;justify-self:stretch;}
 }
 .workspace :is(label,select,input,.small-code,.history-row code,.decision .actions > button) {
   min-inline-size:0;

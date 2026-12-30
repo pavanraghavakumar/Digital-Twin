@@ -6,10 +6,11 @@ import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { IconComponent } from '../../shared/icon';
 import { AdminApi, type AuditEvent } from '../api';
+import { accountReference } from '../account-label';
 import { AuditEventDialogComponent } from '../audit';
 import { LoadStatusComponent, Results } from '../results';
 import {
-  accessSubject, accessTypes, authenticationActions, groupEvents, initialQuery, pageCounts,
+  accessReason, accessSubject, accessTypes, actionLabel, authenticationActions, groupEvents, initialQuery, objectLabel, pageCounts,
   pageEvents, queryFilters, views, type AuditView,
 } from './evidence';
 
@@ -26,7 +27,11 @@ export class AuditViewComponent {
   readonly heading=views[this.view];
   readonly authenticationActions=authenticationActions;
   readonly accessTypes=accessTypes;
+  readonly accountReference=accountReference;
+  readonly actionLabel=actionLabel;
+  readonly objectLabel=objectLabel;
   readonly accessSubject=accessSubject;
+  readonly accessReason=accessReason;
   readonly form=inject(FormBuilder).nonNullable.group(initialQuery);
   readonly events=new Results(filters=>this.api.audit(filters));
   readonly records=this.events.snapshot;

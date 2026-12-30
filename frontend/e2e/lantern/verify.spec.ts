@@ -73,8 +73,8 @@ test('DR-14.T2 · Director cuts and the deadline reconstruct on seek, WebGL loss
   await expect(btn(player,'Exit full screen')).toBeVisible();
   const notices=player.locator('header');
   await expect(notices).toBeVisible();
-  await expect(notices).toContainText('Fictional demonstration · 100% synthetic data');
-  await expect(notices).toContainText('SYNTHETIC DATA · DEMONSTRATION');
+  await expect(notices).toContainText('Fictional exercise · 100% synthetic data');
+  await expect(notices).toContainText('SYNTHETIC DATA · TRAINING ONLY');
   await expect(notices).toContainText('SYNTHETIC DATA · FICTIONAL SCENARIO');
   await btn(player,'Exit full screen').click();
   await expect(slider).toHaveValue(paused);

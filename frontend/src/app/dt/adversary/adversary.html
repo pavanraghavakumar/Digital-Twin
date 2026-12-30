@@ -1,6 +1,6 @@
 <header class="intro">
   <div>
-    <div class="eyebrow">AI-01 · SYNTHETIC DATA · DEMONSTRATION</div>
+    <div class="eyebrow">AI-01 · SYNTHETIC DATA · TRAINING ONLY</div>
     <h1>Adversary model</h1>
     <p>See how a fictional queue competes for service slots using a saved exercise baseline.</p>
   </div>
@@ -16,7 +16,7 @@
       </div>
       <dl class="model-context">
         <div><dt>Origin</dt><dd>{{model.origin}}</dd></div>
-        <div><dt>Usage rights</dt><dd>{{model.usage_rights}}</dd></div>
+        <div><dt>Usage rights</dt><dd>{{usageRights(model.usage_rights)}}</dd></div>
         <div><dt>Limitations</dt><dd>{{model.limitations}}</dd></div>
       </dl>
       <p class="secondary">Engine {{model.engine_version}} · Deterministic · No random seed</p>
@@ -74,7 +74,7 @@
     <summary>How to check historical outcomes</summary>
     @if(catalogue.value()?.model;as model){
       <p role="note" aria-label="Model validation and use">
-        Model {{model.model_version}} · {{model.validation_status}}. For demonstration only.
+        Model {{model.model_version}} · {{model.validation_status}}. For training only.
         A reviewer must independently assess the model against historical data before separate release approval.
         Simulations leave reports, schedules, approvals and recorded outcomes unchanged.
       </p>
@@ -129,6 +129,7 @@
       <h2>Simulation history</h2>
       <app-query-status [view]="history" label="simulation history" stamp="Last refreshed"/>
       @if(history.value();as rows){
+        <div class="history-list">
         @for(saved of rows;track saved.id){
           <button class="history-row" (click)="open(saved.id)" [attr.aria-pressed]="selected()===saved.id">
             <strong>{{saved.status|label}} · Model {{saved.model_version}}</strong>
@@ -136,6 +137,7 @@
             <code>{{saved.id}}</code>
           </button>
         }@empty{<p class="secondary">No simulations have been saved in this exercise.</p>}
+        </div>
       }
     </section>
   </div>
@@ -183,7 +185,7 @@
     @if (trace();as data){
       <p class="small-code">Trace SHA-256 {{data.result_sha256}}</p>
       <p><strong>{{replaying()?'Read-only replay':'Published result'}}</strong> · {{data.model.name}} {{data.model.model_version}}</p>
-      <p>{{data.model.origin}} {{data.model.usage_rights}}</p>
+      <p>{{data.model.origin}} {{usageRights(data.model.usage_rights)}}</p>
       <p>{{data.model.limitations}}</p>
       <p class="secondary">Start with {{data.config.waiting}} requests. Add {{data.config.arrivals_per_minute}} after each minute for {{data.config.duration_min}} simulated minutes.</p>
       @if(frame();as step){

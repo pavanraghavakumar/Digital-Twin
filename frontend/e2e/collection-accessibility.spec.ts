@@ -61,8 +61,8 @@ test('Depot opens the globe from the populated scene and recovers from an empty 
   await expect(page).toHaveURL(/[?&]selected=/);
   const address=page.url();
   await button(scene,'India globe').click();
-  await button(scene,'Show 7 demo camps').click();
-  await button(scene,'Open Chennai demo camp').click();
+  await button(scene,'Show 7 fictional camps').click();
+  await button(scene,'Open Chennai fictional camp').click();
   await expect(scene.locator('.street-caption')).toContainText('Army motor pool');
   await captureScreen(page,'depot-globe',scene);
   await button(scene,'Exercise scene').click();

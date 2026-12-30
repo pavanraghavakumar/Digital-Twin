@@ -11,6 +11,7 @@ import { FeedControlComponent } from '../../shared/feed-control';
 import { IconComponent, initials } from '../../shared/icon';
 import { AdminApi, Grant, User } from '../api';
 import { LoadStatusComponent, PagerComponent, Results } from '../results';
+import { accountLabel } from '../account-label';
 import { RoleAssignmentDialogComponent, UserActionData, roleLabels, scopeName } from '../user-dialog';
 import { assignments, groupByRole, operations, readiness, resolveView, type RoleHolder, selectOperations, views } from './model';
 
@@ -42,6 +43,7 @@ export class ManagementViewComponent {
   readonly query = signal('');
   readonly roleLabels = roleLabels;
   readonly scopeName = scopeName;
+  readonly accountLabel = accountLabel;
   readonly initials = initials;
 
   readonly users = computed(() => this.directory.snapshot.value()?.items ?? []);
@@ -139,7 +141,7 @@ export class ManagementViewComponent {
         this.auth.accessChanged();
         return;
       }
-      this.message.set('Saved '+updated.username+' · Version '+updated.version+'.');
+      this.message.set('Saved '+accountLabel(updated)+' · Version '+updated.version+'.');
       this.directory.refresh();
     });
   }

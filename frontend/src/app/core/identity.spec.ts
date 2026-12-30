@@ -111,8 +111,8 @@ it('rejects malformed or contradictory identities before exposing navigation', (
 
 describe('role-specific authentication lifetime', () => {
   const paths = [
-    ['PLATFORM_ADMIN','core.user.manage','/admin/users'],
-    ['SECURITY_AUDITOR','core.audit.read','/admin/audit'],
+    ['PLATFORM_ADMIN','core.user.manage','/admin/dashboard'],
+    ['SECURITY_AUDITOR','core.audit.read','/admin/audit/dashboard'],
     ['DT_PLANNER','dt.exercise.read','/dt/dashboard'],
     ['DT_REVIEWER','dt.exercise.read','/dt/dashboard'],
     ['DT_DECISION_OWNER','dt.exercise.read','/dt/dashboard'],

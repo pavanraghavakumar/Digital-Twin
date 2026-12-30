@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { randomBytes } from 'node:crypto';
 import { captureScreen } from './screen-capture';
-import { openAssignedExercises } from './landing';
+import { expectPlatformDashboard, openAssignedExercises, openPlatformRecords } from './landing';
 
 // Only the bundled, isolated webServer receives these temporary accounts.
 // Traces and screenshots must never capture authentication request bodies.
@@ -23,6 +23,7 @@ async function enter(page: Page, name: string, password = secret) {
 async function login(page:Page, name:string, title:string) {
   await page.goto('/login');
   await enter(page,name);
+  if (title==='Users') await openPlatformRecords(page,'manager');
   await expect(heading(page,title)).toBeVisible();
   await expect(page.locator('.topbar .crumbs, nav.areas select')).toHaveCount(0);
   await expect(page.getByRole('button',{name:/Profile menu for/})).toBeVisible();
@@ -68,7 +69,7 @@ test('sidebar, mobile drawer and local directory filters keep account actions ac
   await login(page,'manager','Users');
   await expect(link(page,'Change password')).toHaveCount(0);
   await page.goto('/account/password');
-  await expect(page).toHaveURL(/\/admin\/users$/);
+  await openPlatformRecords(page,'manager');
   await expect(heading(page,'Change password')).toHaveCount(0);
   const rows = page.locator('.directory tbody tr');
   await expect(rows.first()).toBeVisible();
@@ -402,6 +403,9 @@ test('first-use password gate, field errors, keyboard change, reload and sign ou
   await expect(page.locator('nav.areas a')).toHaveCount(0);
   await captureScreen(page,'change-password');
   await expect(link(page,'Users')).toHaveCount(0);
+  await page.goto('/admin/dashboard');
+  await expect(page).toHaveURL(/account\/password$/);
+  await expect(page.locator('app-role-dashboard')).toHaveCount(0);
   await page.goto('/admin/users');
   await expect(page).toHaveURL(/account\/password$/);
   await narrow(page);
@@ -420,7 +424,7 @@ test('first-use password gate, field errors, keyboard change, reload and sign ou
   await page.getByLabel('Confirm new password').press('Enter');
   await expect(heading(page,'Sign in')).toBeVisible();
   await enter(page,'first-use',next);
-  await expect(heading(page,'Users')).toBeVisible();
+  await openPlatformRecords(page,'manager');
   await page.goto('/account/security');
   await expect(heading(page,'Session security')).toBeVisible();
   const renewed=randomBytes(18).toString('hex');
@@ -430,7 +434,7 @@ test('first-use password gate, field errors, keyboard change, reload and sign ou
   await button(page,'Save password and sign out').click();
   await expect(heading(page,'Sign in')).toBeVisible();
   await enter(page,'first-use',renewed);
-  await expect(heading(page,'Users')).toBeVisible();
+  await openPlatformRecords(page,'manager');
   await page.reload();
   await expect(page.locator('.directory')).toBeVisible();
   await page.getByRole('button',{name:/Profile menu for/}).click();
@@ -457,6 +461,7 @@ test('a different administrator or a changed grant cannot recover a prior settin
   const saved = await size.inputValue();
   await expireDraft();
   await enter(page, 'second-manager');
+  await expectPlatformDashboard(page,'manager');
   await link(page, 'Settings').click();
   await expect(size).toHaveValue(saved);
   await expect(page.getByText(/Unsaved entry recovered/)).toHaveCount(0);
@@ -479,6 +484,7 @@ test('a different administrator or a changed grant cannot recover a prior settin
     await independent.close();
   }
   await enter(page, 'second-manager');
+  await expectPlatformDashboard(page,'manager');
   await expect(link(page, 'Exercises')).toBeVisible();
   await link(page, 'Settings').click();
   await expect(size).toHaveValue(saved);
@@ -495,7 +501,7 @@ async function expectAssignment(page:Page,code:string,label:string) {
 for (const [username,role,label] of [
   ['planner-a','DT_PLANNER','Planner'],['decision-owner','DT_DECISION_OWNER','Decision Owner'],
   ['reviewer','DT_REVIEWER','Reviewer'],['viewer','DT_VIEWER','Viewer'],
-]) {
+] as const) {
   test(username + ' has only its allowed assignments and no administrative data', async ({page}) => {
     const calls: string[] = [];
     page.on('request',req => {if (req.url().includes('/api/v1/admin/')) calls.push(req.url());});
@@ -520,6 +526,12 @@ for (const [username,role,label] of [
       }
     }
     for (const name of ['Users','Audit history','Settings']) await expect(link(page,name)).toHaveCount(0);
+    for(const path of ['/admin/dashboard','/admin/audit/dashboard']){
+      await expect(page.locator('nav.areas a[href="'+path+'"]')).toHaveCount(0);
+      await page.goto(path);
+      await expect(page).toHaveURL('/denied');
+      await expect(page.locator('app-role-dashboard')).toHaveCount(0);
+    }
     await page.goto('/admin/users');
     await expect(heading(page,'Access unavailable')).toBeVisible();
     expect(calls).toEqual([]);
@@ -625,7 +637,7 @@ test('grant and revoke affect live sessions and produce searchable immutable evi
   await other.close();
   await button(page,'Sign out').click();
   await enter(page,'auditor');
-  await expect(heading(page,'Audit history')).toBeVisible();
+  await openPlatformRecords(page,'auditor');
   await expect(link(page,'Settings')).toHaveCount(0);
   await expect(link(page,'Users')).toHaveCount(0);
   await page.getByLabel('Actor ID').fill('manager');
@@ -718,13 +730,14 @@ test('warning, expiry and same-user recovery protect drafts in memory only', asy
   await expect(page.locator('body')).not.toContainText('Test manager');
   await page.clock.setFixedTime(new Date());
   await enter(page,'manager');
-  await expect(heading(page,'Users')).toBeVisible();
+  await openPlatformRecords(page,'manager');
   await link(page,'Settings').click();
   await expect(audit).toHaveValue('47');
   await expect(page.getByText(/Unsaved entry recovered/)).toBeVisible();
   await button(page,'Sign out').click();
   await expect(heading(page,'Sign in')).toBeVisible();
   await enter(page,'manager');
+  await expectPlatformDashboard(page,'manager');
   await link(page,'Settings').click();
   await expect(audit).toHaveValue(original);
   expect(await page.evaluate(() => Object.keys(localStorage).concat(Object.keys(sessionStorage)))).toEqual([]);
@@ -739,7 +752,7 @@ test('cross-tab sign-in removes credentials typed into another open form', async
   await expect(page.getByText(/sign-in changed in another tab/)).toBeVisible();
   await expect(page.locator('.welcome input')).toHaveCount(0);
   await link(page,'Reload sign-in').click();
-  await expect(heading(page,'Users')).toBeVisible();
+  await openPlatformRecords(page,'manager');
   await button(other,'Sign out').click();
   await expect(heading(page,'Sign in')).toBeVisible();
   await expect(page.locator('.directory,nav.areas')).toHaveCount(0);
@@ -767,6 +780,7 @@ test('self grant invalidates other tabs and clears their unsaved setting and aut
   await expect(other.locator('body')).not.toContainText('Test tab-manager');
   await other.reload();
   await enter(other,'tab-manager');
+  await expectPlatformDashboard(other,'manager');
   await link(other,'Settings').click();
   await expect(input).toHaveValue(original);
   await expect(other.getByText(/Unsaved entry recovered/)).toHaveCount(0);

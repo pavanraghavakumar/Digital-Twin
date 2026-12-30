@@ -1,3 +1,4 @@
+import { accountReference } from '../account-label';
 import type { AuditEvent, Filters } from '../api';
 import type { IconName } from '../../shared/icon';
 
@@ -79,6 +80,28 @@ export function pageCounts(view:AuditView, rows:AuditEvent[]) {
   }
 }
 
+// Summarise known installation messages in the list. Inspect always shows
+// the original audit event, including its verbatim reason and object IDs.
+export function actionLabel(action:string) {
+  return action==='provision.demo.completed' ? 'Initial accounts created' : action;
+}
+
+export function objectLabel(event:AuditEvent) {
+  if(event.action==='provision.demo.completed' && event.object_type==='provision' && event.object_id==='demo')
+    return 'Initial setup';
+  return accountReference(event.object_id);
+}
+
+export function accessReason(event:AuditEvent) {
+  const reason=event.reason || 'No reason recorded';
+  if (event.object_type!=='role_assignment') return reason;
+  if (reason==='Extend the original demo role to a new bundled exercise' ||
+      reason==='Extend original demo access to a newly installed bundled exercise')
+    return 'Extend existing access to a new bundled exercise';
+  return reason.replace(/^Match existing demo exercise role on newly installed defence training package /i,
+    'Match existing exercise role on training package ');
+}
+
 function textField(value:unknown, key:string):string|undefined {
   if (!value || typeof value!=='object') return;
   const field=(value as Record<string,unknown>)[key];
@@ -108,7 +131,9 @@ export function groupEvents(view:AuditView, rows:AuditEvent[], byAction=false) {
     const first=events[0]!;
     const roles=distinct(events.map(r=>r.actor_role_code));
     const actions=distinct(events.map(r=>r.action));
-    const title=view==='exercises' ? first.scope_id || 'Scope unavailable' : key ?? 'Unattributed events';
+    const title=view==='activity' && byAction ? actionLabel(first.action) :
+      view==='exercises' ? first.scope_id || 'Scope unavailable' :
+      view==='actors' && key ? accountReference(key) : key ?? 'Unattributed events';
     if (view==='operations') events.sort((a,b)=>a.seq-b.seq);
     return {key,title,events,roles,actions,generation:first.exercise_id,
       correlations:distinct(events.map(r=>r.correlation_id))};

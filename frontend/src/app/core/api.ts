@@ -135,7 +135,7 @@ export class ProblemHandler {
     };
     return {
       code, message: (Object.hasOwn(recovery, code) ? recovery[code] : undefined) ?? messages[status] ??
-        'Cannot reach the local service. Check that the demo is running.',
+        'Cannot reach the local service. Check that the application is running.',
       reference: body?.correlation_id ?? http?.headers.get('X-Correlation-ID') ?? undefined,
       version: body?.current_version,
       fields: ([400, 409, 413, 415, 422, 503, 507].includes(status) || code === 'CURRENT_PASSWORD_INVALID') && Array.isArray(body?.errors)

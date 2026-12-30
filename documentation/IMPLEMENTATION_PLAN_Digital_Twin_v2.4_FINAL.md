@@ -73,7 +73,7 @@ Independent Wave 7 gates are unchanged. The offline path has no external endpoin
 - **Working application.** Reports, projections and outcomes come through the API. The local package supplies the artwork and scripted cues. The browser animates these inputs without inventing observations. Every control performs its stated action.
 - **Real process.** Reports are received, combined, checked for conflicts, simulated, compared, decided on and reviewed by the same code that would handle any other source.
 - **Synthetic data.** A feed program sends invented reports through the normal APIs every few seconds. All names, places and figures are fictional.
-- **Always labelled.** Every screen shows **SYNTHETIC DATA · DEMONSTRATION**. All 3D presentations, including their selectors, comparisons and accessible alternatives, also show **SYNTHETIC DATA · FICTIONAL SCENARIO**. Section 3.4 defines provenance for data and files.
+- **Always labelled.** Every screen shows **SYNTHETIC DATA · TRAINING ONLY**. All 3D presentations, including their selectors, comparisons and accessible alternatives, also show **SYNTHETIC DATA · FICTIONAL SCENARIO**. Section 3.4 defines provenance for data and files.
 - **Complete.** All 11 features, 36 requirements and 20 acceptance criteria of the specification stay in scope.
 - **Scope.** Sections 5.14 and 6.6 define equipment and animation. Section 7 supplies the v2.4 schema and migration rules. Section 8.6 contains the four screen designs. Section 12.4 gives a provisional staffing estimate. Section 13.2 documents limits.
 
@@ -373,7 +373,7 @@ Users may have several roles with independent exercise scopes. Check the effecti
 | `core.demo.reset`, `core.archive.manage` | `PLATFORM_ADMIN` only |
 | `dt.feed.run` | `INGEST_SERVICE` for assigned exercises only |
 
-The administrator uses **Settings → Demo management** to list manageable exercises, start or pause a feed, import, open or close an exercise, and inspect archive metadata. Granting management rights alone does not grant operational evidence access. A planner may import into an assigned exercise. Creating an unassigned exercise and granting its first membership requires the administrator.
+The administrator uses **Scenario management** to list manageable exercises, start or pause a feed, import, open or close an exercise, and inspect archive metadata. Granting management rights alone does not grant operational evidence access. A planner may import into an assigned exercise. Creating an unassigned exercise and granting its first membership requires the administrator.
 
 The matrix is seeded into `core_permission` and `core_role_permission` by migration, so a change to it is reviewed like code.
 
@@ -2187,6 +2187,9 @@ This data dictionary is part of the implementation plan. Each relationship must 
 | Route | Page | Permission | Features |
 | --- | --- | --- | --- |
 | `/login`, `/account/password` | Sign-in, password change | none / signed in | Platform |
+| `/admin/dashboard` | Administration dashboard with account readiness and distinct accounts per role | `core.user.manage` | Platform |
+| `/admin/audit/dashboard` | Audit dashboard with a shared 24-hour window and recent activity | `core.audit.read` | Platform |
+| `/admin/settings/scenarios` | Scenario management and recovery | `core.config.manage` | Platform |
 | `/dt/dashboard` | `ExerciseDashboardComponent` (exercise role landing page) | `dt.exercise.read` | DT-F08 |
 | `/dt/exercises` | `ExerciseListPageComponent` | `dt.exercise.read` | DT-F08 |
 | `/dt/exercises/:xid/picture` | `PicturePageComponent` | `dt.exercise.read` | DT-F01, F02, F11 |
@@ -2328,7 +2331,7 @@ Objective met. The 09:26 report was received at 09:40.
 Use the existing Geography route. Show the selected exercise and generation beside its clock. A right-hand panel switches between the equipment record, report history and playback. The layout below uses illustrative states. On a narrow screen put the panel below the selected area.
 
 ```text
-SYNTHETIC DATA · DEMONSTRATION       SYNTHETIC DATA · FICTIONAL SCENARIO
+SYNTHETIC DATA · TRAINING ONLY       SYNTHETIC DATA · FICTIONAL SCENARIO
 Training areas              Mode [Live]     Quality [Medium]     [Pause]
 ----------------------------------------------------------------------
 Glass Yard   Running       |  Active site view       | GY-GEN-01

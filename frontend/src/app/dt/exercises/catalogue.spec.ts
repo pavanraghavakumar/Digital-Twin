@@ -403,7 +403,7 @@ describe('authorised exercise catalogue',()=>{
 
   it('keeps management actions separate from the exercise directory',()=>{
     const {host,cards}=screen([rows[0]!],['dt.exercise.manage','dt.feed.control'],true);
-    expect(host.textContent).toContain('Demo management');
+    expect(host.textContent).toContain('Scenario management');
     expect(host.querySelector('.layout-switch')).toBeNull();
     expect(host.querySelector('option[value=review]')).toBeNull();
     expect(cards()[0]!.textContent).toContain('Replace package');

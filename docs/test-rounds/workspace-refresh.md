@@ -4,13 +4,23 @@ This review covers the Angular workspace and the local 3D renderer. It uses synt
 
 ## Navigation and permissions
 
-The six demo roles share the same local sign-in. A forced password update must finish before workspace routes open. Each menu contains only permitted links. An unassigned account can inspect its own account and receives an access message for restricted pages. A service identity cannot sign in to the browser.
+The six roles share the same local sign-in. A forced password update must finish before workspace routes open. Each menu contains only permitted links. An unassigned account can inspect its own account and receives an access message for restricted pages. A service identity cannot sign in to the browser.
 
 | Assignment | Pages in the sidebar | Scope |
 | --- | --- | --- |
-| Platform administrator | 10 | System overview, Users, Role assignments, Account readiness, Exercise operations, Demo management, Settings and three personal account views |
-| Security auditor | 10 | Audit history, Activity trends, Authentication, Access changes, Exercise events, Actor activity, Operation trace and three personal account views |
+| Platform administrator | 11 | Dashboard, System overview, Users, Role assignments, Account readiness, Exercise operations, Scenario management, Settings and three personal account views |
+| Security auditor | 11 | Dashboard, Audit history, Activity trends, Authentication, Access changes, Exercise events, Actor activity, Operation trace and three personal account views |
 | Planner, decision owner, reviewer or viewer | 19 on North Hall | Dashboard, Exercises, 3D Combat, 13 exercise pages and three personal account views. Read and write actions depend on the current generation and server grants. |
+
+When signing in, all six roles start on **Dashboard** after any mandatory password change. The brand link returns to the same page. A user with several roles sees distinct dashboard names. The app checks administrative access first, followed by audit access and then exercise access.
+
+| Dashboard | Scope of the figures |
+| --- | --- |
+| `/admin/dashboard` | Shows account readiness for up to 200 accounts and identifies a partial sample. Each role counts a user once even when the role spans multiple exercises. |
+| `/admin/audit/dashboard` | Shows totals for the same rolling 24-hour window. The activity chart uses up to 100 recent events. Open Audit history for original events. |
+| `/dt/dashboard` | Shows the signed-in user's authorised exercise assignments and their report status. Changing an exercise takes place in Exercises. |
+
+The user directory and access lists use a friendly name for the built-in installer. Technical identifiers, editable usernames, original audit reasons and signed model packages remain intact. Inspect the original event for its precise identifier and reason. Scenario management is available at `/admin/settings/scenarios`. The previous address redirects there.
 
 Open **Exercises** to change exercise. The menu stays in the same order within that selection. An exercise can offer an Area map or a 3D scene. Lantern Basin has a smaller feature set. The current route stays highlighted for details, batch histories and rehearsal pages. Saved comparisons and replays appear inside the exercise page. Collapsing the sidebar preserves its actions and accessible names. Browser tab titles use the page name and product branding.
 
@@ -57,7 +67,7 @@ The management and audit totals describe the retrieved page before local filteri
 | System overview | Check service state, runtime fields, table, chart and sample detail. At phone width each runtime value has its own row. |
 | Users and roles | Read totals for the loaded accounts. Use the separate search and account status controls. Check create, role, scope, reason, revoke and disabled-account flows. |
 | Settings | Check current values and version, input bounds, unsaved changes and update conflict handling. |
-| Demo management | Check package import, exercise controls, recovery and archive actions with an administrator. |
+| Scenario management | Check package import, exercise controls, recovery and archive actions with an administrator. |
 | Audit history | Check actor, time and event filters, pagination, immutable event details and auditor-only access. |
 
 ## Reading the graphs
@@ -80,9 +90,17 @@ The responsive checks cover 1920×1080, 1536×864, 1366×768, 1280×720, 1024×7
 
 ## Dashboard and exercise guides
 
-After any required password update, planners, decision owners, reviewers and viewers start on the [Dashboard](screens/workspace/dashboard-domains-1440.png). The brand returns them there. Choose **View exercises** to open the directory. The administrator and auditor keep their respective Users and Audit history destinations. Stale exercise links still return to the directory for a fresh selection.
+After any required password update, planners, decision owners, reviewers and viewers start on the [Dashboard](screens/workspace/dashboard-domains-1440.png). The brand returns them there. Choose **View exercises** to open the directory. Administrators start on **Dashboard** with account readiness and role coverage. Each account counts once per role across exercises. For large directories the screen states how many accounts were checked. Auditors start on **Dashboard** with sign-ins, failed sign-ins, lockouts and events over the previous 24 hours. The action breakdown uses the most recent 100 events at most. Both roles retain direct access to their own worklists. The brand returns to the same dashboard as sign-in. Stale exercise links still return to the directory for a fresh selection.
 
 **How to run** opens a [side panel](screens/workspace/exercise-directions-1440.png). On [small screens](screens/workspace/assignment-guide-390.png) the panel uses the available width. The steps scroll independently. Each step opens the exercise and generation shown in the guide. The **Manage** menu appears only for an authorised manager of an open exercise. Choosing **Close** still requires confirmation.
+
+### Local verification on 30 December 2026
+
+- All six interactive roles reached **Dashboard** after signing in through Chrome. A mandatory password change still takes precedence. The administrator and auditor dashboards use separate permissions and queries.
+- On the local installation, Chrome checked 96 combinations of page, state and role at widths of 1536, 1280, 768 and 390 CSS pixels. This gave 384 layout checks. The review included desktop and phone captures, visible labels, accessible names and horizontal overflow. The reviewed pages showed no horizontal overflow or obsolete demonstration labels. Original identifiers and verbatim historical evidence remain available for inspection.
+- The production build, lint, strict TypeScript checks, 778 frontend unit tests and four example preparation tests passed. Across this revision cycle, 93 distinct repository browser tests passed in Chrome, counting repeat runs once. The affected administration and audit views were checked again after the last wording changes.
+- The offline creator completed equipment and air exercises on a disposable store with the installed local model. The tests covered scheduled updates, paired analysis, 3D replay, graphics recovery, approval and recorded review. An earlier equipment run timed out waiting for the **Typical** sample after closing the replay. The isolated repeat and both creator tests passed. The browser test now checks the focus handoff and the open sample panel before selecting a result. A separate 30-second UI action timeout distinguishes stalled controls from model generation.
+- The checks used synthetic exercises. Independent model validation, security review, other browser configurations and performance gates require separate evidence.
 
 ### Local verification on 28 December 2026
 

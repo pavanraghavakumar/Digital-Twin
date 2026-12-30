@@ -124,7 +124,7 @@ The original service exposed 59 paths. After the controlled restart the register
 
 To use the operator’s existing data, open [the registered installation](http://127.0.0.1:8765/login). Use an existing authorised account and its current password. The owner-only initial credential file is in `%USERPROFILE%\.aimi\credentials.json`. Rotated passwords take precedence. Never attach credentials or the runtime store to a ticket. Run `backend\.venv\Scripts\python.exe tools/verify_runtime.py` from the repository root to compare the served routes, entry pages and static assets against local files.
 
-The existing installation had two exercises, North Hall and Glass Yard. The local upgrade kept the original accounts, grants, paused feeds and evidence and retained a protected rollback copy. It did not replace the installation with the disposable browser test data. Verified local exercise packages are in `artifacts/verified-exercises`. An authorised administrator can import additional exercises through Demo management and assign scoped access. Import only the desired missing packages. Do not reset the store to obtain sample data.
+The existing installation had two exercises, North Hall and Glass Yard. The local upgrade kept the original accounts, grants, paused feeds and evidence and retained a protected rollback copy. It did not replace the installation with the disposable browser test data. Verified local exercise packages are in `artifacts/verified-exercises`. An authorised administrator can import additional exercises through Scenario management and assign scoped access. Import only the desired missing packages. Do not reset the store to obtain sample data.
 
 ### Reviewed five-exercise installation
 

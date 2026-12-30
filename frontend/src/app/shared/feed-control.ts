@@ -128,7 +128,7 @@ export class FeedControlComponent {
         this.busy.set(true);
         this.error.set(null);
         this.api.reset(target,management).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-          next: () => window.location.replace(management ? '/admin/settings/demo' : '/dt/exercises'),
+          next: () => window.location.replace(management ? '/admin/settings/scenarios' : '/dt/exercises'),
           error: (err:unknown) => {this.busy.set(false); this.error.set(this.errors.explain(err)); this.updated.emit();},
         });
       });

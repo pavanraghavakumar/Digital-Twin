@@ -1,7 +1,7 @@
 import {test, expect, type Page} from '@playwright/test';
 import {AxeBuilder} from '@axe-core/playwright';
 import {captureScreen} from './screen-capture';
-import {openExercisePage} from './landing';
+import {expectPlatformDashboard,openExercisePage} from './landing';
 
 test.skip(!!process.env['AIMI_BASE_URL'],'Only use accounts in the disposable browser database.');
 test.use({reducedMotion:'reduce',trace:'off',screenshot:'off',video:'off'});
@@ -73,13 +73,14 @@ test('Search uses authorised destinations, selected generation and keyboard navi
   await expect(matches).toHaveCount(0);
 });
 
-for(const user of ['north-planner','manager','auditor']){
+for(const user of ['north-planner','manager','auditor'] as const){
   test('Notifications and search are scoped to '+user,async({page})=>{
     const requests:string[]=[];
     page.on('request',request=>requests.push(new URL(request.url()).pathname));
     await signIn(page,user);
     const operator=user==='north-planner';
     if(operator)await expect(page.locator('app-exercise-dashboard .metrics li')).toHaveCount(4);
+    else await expectPlatformDashboard(page,user);
     await search(page).click();
     const list=page.getByRole('listbox',{name:'Workspace results'});
     await expect(list).toContainText(user==='manager'?'Users':operator?'North Hall':'Audit history');
@@ -138,7 +139,7 @@ test('An interrupted notification refresh preserves the last review and recovers
   await expect(page).toHaveURL(/[?&]selected=[^&]+/);
   const selected=new URL(page.url()).searchParams.get('selected');
   await page.setViewportSize({width:390,height:800});
-  for(const [label,path] of [['Report conflicts','unresolved'],['Site picture','picture']]) {
+  for(const [label,path] of [['Report conflicts','unresolved'],['Site picture','picture']] as const) {
     await openExercisePage(page,label);
     await expect(page).toHaveURL(new RegExp('/'+path+'[?]'));
     expect(new URL(page.url()).searchParams.get('selected')).toBe(selected);

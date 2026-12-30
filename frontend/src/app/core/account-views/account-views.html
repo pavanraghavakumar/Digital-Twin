@@ -110,7 +110,9 @@
               @for (code of inspected()?.permissions; track code) {
                 <li>
                   <span><app-icon name="checkCircle"/>{{ actions.get(code) || 'Granted permission' }}</span>
-                  <code>{{ code }}</code>
+                  @if (code==='core.demo.reset') {
+                    <small class="muted">Platform-wide reset</small>
+                  } @else { <code>{{ code }}</code> }
                 </li>
               } @empty {
                 <li class="muted">No permissions are available for this scope.</li>

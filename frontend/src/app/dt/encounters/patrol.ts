@@ -1,6 +1,7 @@
 import * as T from 'three';
-import { type Simulation, type Unit, pose, town } from './battles';
+import { type Simulation, type Unit, patrolExchange, pose, town } from './battles';
 import { type craft, Parts } from './models';
+import { rig, supportBeat } from './patrol-rig';
 import { markFor } from './staging';
 
 type Walker=ReturnType<typeof craft>['walkers'][number];
@@ -15,24 +16,28 @@ const ease=(t:number)=>t<=0?0:t>=1?1:t*t*(3-2*t);
 // actors move on different beats, returning to cover between exchanges.
 export function patrolPose(sim:Simulation,u:Unit,t:number,pace:number,index:number,reduced:boolean){
   const phase=u.id*1.89+index*2.4+sim.run*.74;
-  let present=0,shelter=0,recoil=0;
+  let present=0,shelter=0,recoil=0,heading=0,elevation=0;
   for(const event of sim.events){
     if(event.at>t+.94)break;
     if(event.end<t-1.7)continue;
     if(event.source===u.id){
       const age=t-event.at;
-      // The whole group settles after its exchange. Only the lead and
-      // alternating supporting figures stand. Keep the full pose through
-      // the actual Next exchange stop, including the tenth-second rounding.
       shelter=Math.max(shelter,ease((age-.51)/.43)*ease((1.69-age)/.47));
-      const offset=(index+Math.floor(event.at)+u.id)%4;
-      if(index!==0&&offset>1)continue;
-      const lag=index===0?0:.16+.16*offset;
+      const frames=patrolExchange(sim,event);
+      if(!frames)continue;
+      const support=supportBeat(frames[0]!.turn);
+      if(index!==0&&index!==support.index)continue;
+      const lag=index===0?0:support.delay;
+      // Keep both poses through Next exchange, including rounding to 0.1s.
       const hold=.62*(event.end-event.at)+.05;
-      present=Math.max(present,ease((age+.94-lag)/.64)*(1-ease((age-hold)/(.99-hold))));
-      if(index===0&&!reduced&&age>0&&age<.28){
-        recoil=Math.sin(Math.sqrt(age/.28)*Math.PI);
+      const raised=ease((age+.94-lag)/.64)*(1-ease((age-hold)/(.99-hold)));
+      if(raised>present){
+        present=raised;
+        heading=frames[index]!.turn;
+        elevation=frames[index]!.elevation;
       }
+      const kick=(age-lag)/(index===0?.28:.20);
+      if(!reduced&&kick>0&&kick<1)recoil=Math.sin(Math.sqrt(kick)*Math.PI);
     }else if(event.target===u.id){
       shelter=Math.max(shelter,ease((t-event.at+.18)/.43)*ease((event.end+.71-t)/.54));
     }
@@ -45,8 +50,9 @@ export function patrolPose(sim:Simulation,u:Unit,t:number,pace:number,index:numb
   const duck=(1-ease(pace*1.54))*(1-present);
   const rest=1.05-.25*scan;
   const bend=(rest+(1.31-rest)*shelter)*duck;
-  return {stride,bend,present,recoil,lean:-.07-(.23+.19*shelter-.07*scan+breathing)*duck-.1*pace+.065*recoil,
-    turn:reduced?0:.17*Math.sin(t*1.8+phase)*(1-present)};
+  return {stride,bend,present,recoil,elevation:elevation*present,
+    lean:rig.lean-(.23+.19*shelter-.07*scan+breathing)*duck-.1*pace+.096*recoil,
+    turn:heading*present+(reduced?0:.17*Math.sin(t*1.8+phase)*(1-present))};
 }
 
 export function animateWalker(w:Walker,frame:ReturnType<typeof patrolPose>){
@@ -64,7 +70,8 @@ export function animateWalker(w:Walker,frame:ReturnType<typeof patrolPose>){
     w.legs[j]!.rotation.z=flex+stance;
     w.knees[j]!.rotation.z=-2*flex;
     w.boots[j]!.rotation.z=flex-stance;
-    w.arms[j]!.rotation.z=.13+.36*present-.22*bend-.45*swing+.085*recoil;
+    const raised=rig.raise-rig.lean+frame.elevation;
+    w.arms[j]!.rotation.z=.13*(1-present)+raised*present-.22*bend-.45*swing+.066*recoil;
   }
 }
 

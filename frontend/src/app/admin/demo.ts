@@ -113,7 +113,7 @@ export class DemoManagementComponent {
         if (!yes || !current()) return;
         this.perform('Activating verified archive',this.restore(preview.id,{confirm:true,operation_id:crypto.randomUUID(),
           expected_generations:preview.current_generations}),result=>{
-          if (result.confirmed) window.location.replace('/admin/settings/demo');
+          if (result.confirmed) window.location.replace('/admin/settings/scenarios');
         });
       });
   }
@@ -124,10 +124,10 @@ export class DemoManagementComponent {
     const signature=this.signature();
     const current=computed(()=>this.available() && this.signature()===signature && !this.pending());
     const summary=targets.map(t=>t.name+' · '+t.generation).join('\n');
-    confirmTarget(this.dialogs,{title:'Reset the entire demo?',action:'Reset entire demo',current,
+    confirmTarget(this.dialogs,{title:'Reset all scenarios?',action:'Reset all scenarios',current,
       detail:summary+'\nThis archives the full state, restores the starting exercises and ends all sessions. Accounts, assignments, audit history and archives remain.'})
       .pipe(takeUntilDestroyed(this.destroy)).subscribe(yes=>{
-        if (yes && current()) this.perform('Archiving and resetting the demo',this.service.resetDemo(targets),()=>{
+        if (yes && current()) this.perform('Archiving and resetting all scenarios',this.service.resetDemo(targets),()=>{
           this.auth.accessChanged();
           window.location.replace('/login');
         });

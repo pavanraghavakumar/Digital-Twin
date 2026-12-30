@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { verifiedIdentity, InvalidPayload } from './identity';
+import { platformDashboards } from './pages';
 import type {
   BootstrapData, BootstrapResponse, LoginData, LoginResponse, GetCurrentUserData, GetCurrentUserResponse,
   ChangePasswordData, LogoutData,
@@ -291,8 +292,9 @@ export class AuthService {
   landing() {
     if (!this.store.session()) return '/login';
     if (this.store.session()?.forced) return '/account/password';
-    if (this.allowed('core.user.manage')) return '/admin/users';
-    if (this.allowed('core.audit.read')) return '/admin/audit';
+    for (const page of platformDashboards) {
+      if (this.allowed(page.permission)) return '/admin/' + page.path;
+    }
     if (this.allowed('core.config.manage')) return '/admin/settings';
     if (this.allowed('dt.exercise.read')) return '/dt/dashboard';
     return '/denied';

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import {captureScreen} from './screen-capture';
-import { expectDashboard, openAssignedExercises } from './landing';
+import { expectDashboard, openAssignedExercises, openPlatformRecords } from './landing';
 import type { ListExercisesResponse } from '../src/app/core/openapi';
 
 test.skip(!!process.env['AIMI_BASE_URL'], 'Only use the disposable Playwright accounts.');
@@ -192,10 +192,11 @@ test('Exercise library is an explicit choice, with package controls only for the
   await expect(page.locator('nav.areas [aria-current=page]')).toHaveText('Dashboard');
 });
 
-test('Management access alone does not grant permission to open the Dashboard', async ({page}) => {
+test('Management access opens the admin dashboard and cannot open the exercise dashboard', async ({page}) => {
   await signIn(page,'manager');
-  await expect(page.getByRole('heading',{name:'Users',exact:true})).toBeVisible();
-  await expect(page.getByRole('link',{name:'Dashboard',exact:true})).toHaveCount(0);
+  await openPlatformRecords(page,'manager');
+  await expect(page.getByRole('link',{name:'Dashboard',exact:true})).toHaveAttribute('href','/admin/dashboard');
+  await expect(page.locator('a[href="/dt/dashboard"]')).toHaveCount(0);
   await page.goto('/dt/dashboard');
   await expect(page).toHaveURL(/\/denied$/);
   await expect(page.locator('app-exercise-dashboard')).toHaveCount(0);

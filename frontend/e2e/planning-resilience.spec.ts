@@ -110,7 +110,7 @@ test('Owner keeps a draft across live results and replay, reconciles and reopens
     const rows=owner.locator('app-comparison .run-row');
     for(const [name,finish,margin,effort] of [
       ['Current plan','10:15','15 min late','75'],['Fast','09:50','10 min early','120'],['Lean','09:55','5 min early','75'],
-    ]){
+    ] as const){
       const row=rows.filter({hasText:name});
       for(const value of [finish,margin,effort+' staff-minutes'])await expect(row).toContainText(value);
     }
@@ -404,6 +404,11 @@ test('Review keeps two attempts separate through a live update and restores keyb
     await expect(recorded).toContainText('No outcome observed');
     await expect(area.locator('.cursor')).toContainText('09:30');
     await expect(tf).toContainText('Known Limited');
+    const known=area.getByRole('region',{name:'Known picture'});
+    const notes=area.locator('details').filter({has:review.locator('summary').filter({hasText:'Assumptions, decisions, outcomes and notes'})});
+    await expect(notes).toBeVisible();
+    const [listBox,notesBox]=await Promise.all([known.boundingBox(),notes.boundingBox()]);
+    expect(notesBox!.y-(listBox!.y+listBox!.height)).toBeGreaterThanOrEqual(12);
     await expect(tf).not.toContainText('09:26');
     await press(add);
     await field(box,'kind').selectOption('follow_up');

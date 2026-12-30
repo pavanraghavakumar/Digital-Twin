@@ -10,6 +10,11 @@ interface Destination {
 }
 
 // The menu and route guards use the same permission for each destination.
+export const platformDashboards = [
+  {path:'dashboard',label:'Dashboard',group:'Workspace',icon:'overview',permission:'core.user.manage',view:'administration'},
+  {path:'audit/dashboard',label:'Dashboard',group:'Workspace',icon:'overview',permission:'core.audit.read',view:'audit'},
+] as const satisfies readonly Destination[];
+
 export const managementPages = [
   {path:'role-assignments',label:'Role assignments',group:'Administration',icon:'grant',permission:'core.user.manage',view:'role-assignments'},
   {path:'account-readiness',label:'Account readiness',group:'Administration',icon:'active',permission:'core.user.manage',view:'account-readiness'},

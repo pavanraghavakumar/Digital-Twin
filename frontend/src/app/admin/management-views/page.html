@@ -36,7 +36,7 @@
     <div class="bar">
       @if (isOperations) {
         <h2><app-icon name="pulse"/>Feed monitor</h2>
-        <a routerLink="/admin/settings/demo">Manage packages <app-icon name="arrow"/></a>
+        <a routerLink="/admin/settings/scenarios">Manage packages <app-icon name="arrow"/></a>
       } @else {
         <h2><app-icon name="users"/>{{view==='role-assignments' ? 'Access by role' : 'Account checks'}}</h2>
         <a routerLink="/admin/users">Open user directory <app-icon name="arrow"/></a>
@@ -111,13 +111,13 @@
                 <div><strong>{{place}}</strong><small>Granted {{grant.granted_at | date:'dd MMM y, HH:mm':'UTC'}} UTC</small></div>
                 @if(canGrant()) {
                   <button type="button" class="quiet revoke" [disabled]="snapshot.state()!=='ready'" (click)="open('revoke',user,grant)"
-                    [attr.aria-label]="'Revoke '+group.code+' for '+user.username+' in '+place">Revoke</button>
+                    [attr.aria-label]="'Revoke '+group.code+' for '+accountLabel(user)+' in '+place">Revoke</button>
                 }
               </ng-template>
               <div class="row" [class.showing]="active">
                 <div class="identity">
                   <span aria-hidden="true" class="initials">{{initials(user.display_name)}}</span>
-                  <div><strong>{{user.display_name}}</strong><small>{{user.username}} · {{user.status==='active' ? 'Active' : 'Disabled'}}</small></div>
+                  <div><strong>{{user.display_name}}</strong><small>{{accountLabel(user)}} · {{user.status==='active' ? 'Active' : 'Disabled'}}</small></div>
                 </div>
                 @if(person.grants.length>1) {
                   <button #toggle type="button" class="access-toggle" [attr.aria-expanded]="active"
@@ -125,7 +125,7 @@
                     (click)="showAccess(person,toggle)" (keydown.escape)="active && closeAccess()">
                     <app-icon name="layers"/>
                     {{person.grants.length}} {{person.exercises ? 'exercises' : 'assignments'}}
-                    <span class="sr-only"> for {{user.username}} · {{roleName}}</span>
+                    <span class="sr-only"> for {{accountLabel(user)}} · {{roleName}}</span>
                     <app-icon name="up"/>
                   </button>
                 } @else if(person.grants[0]; as grant) {
@@ -135,10 +135,10 @@
                 }
               </div>
               @if(active) {
-                <section id="role-assignments" [attr.aria-label]="roleName+' assignments for '+user.username"
+                <section id="role-assignments" [attr.aria-label]="roleName+' assignments for '+accountLabel(user)"
                   (keydown.escape)="closeAccess()">
                   <div class="access-toolbar directory-fields">
-                    <div><strong>{{roleName}} · {{'@'+user.username}}</strong>
+                    <div><strong>{{roleName}} · {{accountLabel(user,'@')}}</strong>
                       <small role="status">{{matches().length}} of {{person.grants.length}} assignments</small>
                     </div>
                     <label class="access-lookup">
@@ -176,7 +176,7 @@
           <div class="row">
             <div class="identity">
               <span aria-hidden="true" class="initials">{{initials(user.display_name)}}</span>
-              <div><strong>{{user.display_name}}</strong><small>{{user.username}} · {{user.grants.length}} {{user.grants.length===1 ? 'grant' : 'grants'}}</small></div>
+              <div><strong>{{user.display_name}}</strong><small>{{accountLabel(user)}} · {{user.grants.length}} {{user.grants.length===1 ? 'grant' : 'grants'}}</small></div>
             </div>
             <div class="checks">
               @if(item.disabled){<span class="badge">Disabled</span>}
@@ -187,13 +187,13 @@
             </div>
             <div class="actions">
               @if(item.disabled) {
-                <button type="button" class="quiet" [disabled]="snapshot.state()!=='ready'" [attr.aria-label]="'Enable '+user.username"
+                <button type="button" class="quiet" [disabled]="snapshot.state()!=='ready'" [attr.aria-label]="'Enable '+accountLabel(user)"
                   (click)="open('enable',user)"><app-icon name="active"/>Enable</button>
               } @else if(canGrant()) {
-                <button type="button" class="quiet" [disabled]="snapshot.state()!=='ready'" [attr.aria-label]="'Grant role to '+user.username"
+                <button type="button" class="quiet" [disabled]="snapshot.state()!=='ready'" [attr.aria-label]="'Grant role to '+accountLabel(user)"
                   (click)="open('grant',user)"><app-icon name="grant"/>Grant role</button>
               }
-              <button type="button" class="quiet" [disabled]="snapshot.state()!=='ready'" [attr.aria-label]="'Edit '+user.username"
+              <button type="button" class="quiet" [disabled]="snapshot.state()!=='ready'" [attr.aria-label]="'Edit '+accountLabel(user)"
                 (click)="open('edit',user)"><app-icon name="edit"/>Edit</button>
             </div>
           </div>

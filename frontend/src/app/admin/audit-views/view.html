@@ -166,25 +166,25 @@
 <ng-template #entry let-event>
   <div class="record">
     <div>
-      <strong [class.warning]="event.action==='auth.failed' || event.action==='auth.locked'">{{ event.action }}</strong>
+      <strong [class.warning]="event.action==='auth.failed' || event.action==='auth.locked'">{{ actionLabel(event.action) }}</strong>
       <time [attr.datetime]="event.occurred_at">{{ event.occurred_at | date:'dd MMM y · HH:mm:ss':'UTC' }} UTC</time>
       <span>Event {{ event.seq }}</span>
     </div>
     <div>
       <strong>{{ event.actor_role_code || 'No recorded role' }}</strong>
-      <span>Actor · {{ event.actor_user_id || 'Unattributed' }}</span>
+      <span>Actor · {{ accountReference(event.actor_user_id || 'Unattributed') }}</span>
     </div>
     <div>
       @if (view==='access') {
         @let subject=accessSubject(event);
-        <strong>Affected user · {{ subject.id || 'Not recorded' }}</strong>
+        <strong>Affected user · {{ accountReference(subject.id || 'Not recorded') }}</strong>
         @if (subject.label) { <span>{{ event.object_type==='role_assignment' ? 'Role' : 'Name' }} · {{ subject.label }}</span> }
         @if (subject.context) { <span>{{ event.object_type==='role_assignment' ? 'Scope' : 'Status' }} · {{ subject.context }}</span> }
-        <span class="reason">Reason · {{ event.reason || 'No reason recorded' }}</span>
+        <span class="reason">Reason · {{ accessReason(event) }}</span>
       } @else if (view==='operations') {
         <strong>Correlation ID</strong><span>{{ event.correlation_id }}</span>
       } @else {
-        <strong>{{ event.object_type }}</strong><span>{{ event.object_id }}</span>
+        <strong>{{ event.object_type }}</strong><span>{{ objectLabel(event) }}</span>
         @if (view==='exercises' && event.exercise_xt) {
           <span>Exercise time · {{ event.exercise_xt | date:'dd MMM y · HH:mm:ss':'UTC' }} UTC</span>
         }

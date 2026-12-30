@@ -2,9 +2,10 @@ import * as T from 'three';
 import {canvasViewport} from '../../shared/webgl-viewport';
 import { renderContext } from '../render-context';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { airborne, mountPose, naval, pose, sea, seedOf, terrain, town, trajectory, water, type Simulation } from './battles';
+import { airborne, mountPose, naval, patrolExchange, pose, sea, seedOf, terrain, town, trajectory, water, type Simulation } from './battles';
 import { craft, wingTip } from './models';
 import { animateWalker, coverLayout, coverMesh, patrolPose, patrolSize } from './patrol';
+import { supportBeat } from './patrol-rig';
 import { directorFrame } from './action-view';
 import { eyeHeight } from './scenery';
 import { riverHalfWidth, streetCentres, streetEnd, streetHalfWidth } from './street-layout';
@@ -305,6 +306,18 @@ export class Viewer {
     beam.scale.set(width,width,Math.max(.01,a.distanceTo(b)));beam.lookAt(b);
     const m=beam.material as T.MeshBasicMaterial;m.color.set(c);m.opacity=opacity;
   }
+  private patrolFlash(tip:T.Vector3,end:T.Vector3,age:number){
+    if(age<0||age>.48)return;
+    const direction=end.clone().sub(tip).normalize();
+    if(age<.115){
+      const light=1-age/.115;
+      this.beam(tip,tip.clone().addScaledVector(direction,.27*light),.073,'#ffdc82',light);
+      this.puff(tip.clone().addScaledVector(direction,.085),.65,'#ffe090',light);
+    }
+    const drift=tip.clone().addScaledVector(direction,.08+age*.86);
+    drift.y+=age*.52;
+    this.puff(drift,.18+age*.94,'#d9d7cd',.38*(1-age/.48));
+  }
   private smoke(base:T.Vector3,t:number,water:boolean,scale=1) {
     for(let i=0;i<12;i++){
       const p=(i/12+t*.28)%1;
@@ -450,10 +463,12 @@ export class Viewer {
             this.beam(flight(k-.064),flight(k),.16+.046*i,'#e5e2d8',.62-.06*i);
           }
           if(patrol){
-            // Keep the hands and shoulders visible through the shot.
-            if(f<.24)this.puff(a,.84,'#fff2aa',1-f*4);
-            const plume=a.clone();plume.y+=f*.54;plume.x+=f*.4*Math.sign(end.x-a.x);
-            this.puff(plume,.34+f*.79,'#dad2c1',.34*(1-f));
+            // One shared path and impact. Local light and recoil follow
+            // the two figures' individual clocks, even after a seek.
+            const frames=patrolExchange(sim,e)!;
+            const support=supportBeat(frames[0]!.turn);
+            this.patrolFlash(a,end,t-e.at);
+            this.patrolFlash(vec(frames[support.index]!.tip),end,t-e.at-support.delay);
           }else if(f<.24)this.puff(a,5.2,'#fff2aa',1-f*4);
           if(!patrol&&!airborne(kind)){
             const plume=a.clone();plume.y+=f*1.6;plume.x+=f;
@@ -462,7 +477,7 @@ export class Viewer {
         }else{
           const age=t-e.end, splash=!e.hit&&sea(b)&&end.y<2;
           if(age<.72){
-            const size=(e.lost?18:10)*(1-age/.72);
+            const size=(patrol&&!e.lost?2.3:e.lost?18:10)*(1-age/.72);
             this.puff(end,size,splash?'#d4f4ff':e.hit?'#ff7219':'#d2b693',1.0);
             this.puff(end,size*.5,splash?'#f2fdff':'#fff2b7',1);
             // Each trial leaves the same short-lived spray or falling embers

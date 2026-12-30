@@ -1,4 +1,4 @@
-"""Opt-in, additive planning examples for the local synthetic demo. Use the running API and worker."""
+"""Opt-in, additive planning examples for the local training collection. Use the running API and worker."""
 
 import argparse
 import getpass
@@ -16,7 +16,8 @@ from aimi.feed.__main__ import sign_in
 NORTH = "EX-NORTH-01"
 SUPPORTED = (*CODES, NORTH)
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
-PREFIX = "Demo · "
+PREFIX = "Training · "
+LEGACY_PREFIX = "Demo · "
 
 
 class PreparationError(Exception):
@@ -106,10 +107,16 @@ class Examples:
             return "skipped · package differs from the bundled example"
         if row["feed"]["state"] != "paused":
             return "skipped · feed is not paused"
-        baseline_name = PREFIX + row["name"] + " snapshot"
-        original = PREFIX + row["name"] + " comparison"
-        stress = PREFIX + row["name"] + " staffing stress test"
-        recovery_name = PREFIX + row["name"] + " delayed handover"
+        # Existing snapshots pin the original request bodies and idempotency receipts.
+        # Resume those series without renaming any evidence or starting a second series.
+        snapshots = self.items("baselines")
+        series = row["name"] + " snapshot"
+        legacy = len(snapshots) == 1 and snapshots[0]["name"] == LEGACY_PREFIX + series
+        prefix = LEGACY_PREFIX if legacy else PREFIX
+        baseline_name = prefix + series
+        original = prefix + row["name"] + " comparison"
+        stress = prefix + row["name"] + " staffing stress test"
+        recovery_name = prefix + row["name"] + " delayed handover"
         comparison_name = recovery_name if recovery else stress if extended else original
         comparisons = self.items("comparisons")
         if any(item["name"] == comparison_name for item in comparisons):
@@ -117,7 +124,6 @@ class Examples:
         first = next((item for item in comparisons if item["name"] == original), None)
         if (extended or recovery) and not first:
             return "skipped · prepare the original example first"
-        snapshots = self.items("baselines")
         if (extended or recovery) and (not snapshots or self.items("decisions")):
             return "skipped · missing original snapshot or decision already made"
         if (
@@ -149,7 +155,7 @@ class Examples:
                 return "skipped · original comparison inputs changed"
         if code == NORTH:
             if len(options) != 1 and not (
-                snapshots and len(options) == 2 and options[1]["name"] == PREFIX + "Parallel checks"
+                snapshots and len(options) == 2 and options[1]["name"] == prefix + "Parallel checks"
             ):
                 return "skipped · existing alternatives"
         elif len(options) != 2:
@@ -193,7 +199,7 @@ class Examples:
                 self.add(
                     "options",
                     dict(
-                        name=PREFIX + "Parallel checks",
+                        name=prefix + "Parallel checks",
                         plan=plan,
                         reason="Compare concurrent inspection and equipment checks using the original recorded availability.",
                     ),
@@ -211,7 +217,7 @@ class Examples:
             self.wait("runs/" + rid)
         activity = options[0]["head"]["plan"][-1 if recovery else 1 if extended else 0]["code"]
         self.analyse(
-            conditions, versions, meta["scenario_seed"] + (2 if recovery else int(extended)), activity
+            conditions, versions, meta["scenario_seed"] + (2 if recovery else int(extended)), activity, prefix
         )
         self.rehearse(conditions, versions, start)
         model = self.get("adversary/model")["model"]
@@ -236,7 +242,7 @@ class Examples:
         self.get("comparisons/" + pair["id"])
         return "prepared" if model else "prepared · contention model unavailable"
 
-    def analyse(self, conditions, versions, seed, activity):
+    def analyse(self, conditions, versions, seed, activity, prefix):
         ranges = [dict(kind="duration", code=activity, unit="min", distribution="uniform", low=0, high=12)]
         if self.recovery:
             ranges = [
@@ -263,7 +269,7 @@ class Examples:
         cases = self.add(
             "case-sets/sample",
             dict(
-                name=PREFIX + activity + (" staffing and delay" if self.extended else " delay"),
+                name=prefix + activity + (" staffing and delay" if self.extended else " delay"),
                 seed=seed,
                 count=12,
                 ranges=ranges,
@@ -328,7 +334,7 @@ def main():
     )
     args = parser.parse_args()
     with httpx.Client(base_url="http://127.0.0.1:8765/api/v1/", trust_env=False, timeout=30) as client:
-        password = getpass.getpass("Local demo planner password: ")
+        password = getpass.getpass("Local planner password: ")
         client.headers["X-CSRF-Token"] = sign_in(client, dict(username=args.username, password=password))
         try:
             rows = pages(lambda params: checked(client.get("dt/exercises", params=params)))

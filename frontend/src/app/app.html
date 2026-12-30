@@ -1,7 +1,7 @@
 <a class="skip" href="#workspace" (click)="skipToContent($event, workspace)">Skip to content</a>
 <ng-template #navigationPanel>
   <div class="brand-row">
-    <a class="brand" [routerLink]="operator() ? '/dt/dashboard' : '/'" [attr.aria-label]="compact() && !mobile() ? 'AIMI Labs Digital Twin' : null" (click)="closeMenu()">
+    <a class="brand" [routerLink]="auth.landing()" [attr.aria-label]="compact() && !mobile() ? 'AIMI Labs Digital Twin' : null" (click)="closeMenu()">
       <img src="/brand.svg" alt="" width="36" height="36">
       <span><strong>AIMI Labs</strong>{{ ' Digital Twin' }}</span>
     </a>
@@ -91,7 +91,7 @@
                 <span>Digital Twin</span>
               } @else {
                 <app-icon name="overview"/>
-                <span>{{ route().startsWith('/admin/') ? 'Administration' : route().startsWith('/account/') ? 'Account' : 'Workspace' }}</span>
+                <span>{{ route().startsWith('/admin/audit') ? 'Audit' : route().startsWith('/admin/') ? 'Administration' : route().startsWith('/account/') ? 'Account' : 'Workspace' }}</span>
               }
             </div>
             <span class="workspace-title" [title]="workspaceTitle()">{{ workspaceTitle() }}</span>

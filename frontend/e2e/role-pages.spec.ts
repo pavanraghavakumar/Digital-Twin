@@ -1,6 +1,8 @@
 import {test, expect, type Page} from '@playwright/test';
 import {AxeBuilder} from '@axe-core/playwright';
 import {captureScreen} from './screen-capture';
+import {openPlatformRecords} from './landing';
+import type {ListAuditResponse, ListUsersResponse} from '../src/app/core/openapi';
 
 test.skip(!!process.env['AIMI_BASE_URL'],'Only use the disposable browser database.');
 test.use({reducedMotion:'reduce',trace:'off',screenshot:'off',video:'off',actionTimeout:20_000});
@@ -18,6 +20,43 @@ async function settle(page:Page){
     await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
   });
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(0);
+  const tight=await page.locator('app-role-dashboard .panel, .columns > .panel').evaluateAll(panels=>{
+    const boxes=panels.map(p=>p.getBoundingClientRect()).filter(r=>r.width && r.height);
+    return boxes.some((a,i)=>boxes.slice(i+1).some(b=>{
+      const x=Math.max(a.left,b.left)-Math.min(a.right,b.right);
+      const y=Math.max(a.top,b.top)-Math.min(a.bottom,b.bottom);
+      return Math.max(x,y)<12;
+    }));
+  });
+  expect(tight,'Adjacent account and dashboard panels need at least 12px of space').toBe(false);
+}
+
+async function checkDashboardRecovery(page:Page,role:'manager'|'auditor'){
+  const home=page.locator('app-role-dashboard');
+  const metrics=home.locator('.metrics strong');
+  await expect(metrics).toHaveCount(4);
+  const before=await metrics.allTextContents();
+  const refresh=home.getByRole('button',{name:'Refresh',exact:true});
+  await page.context().setOffline(true);
+  try{
+    await refresh.click();
+    await expect(home.getByRole('alert')).toContainText('Last verified snapshot');
+    await expect(metrics).toHaveText(before);
+  }finally{await page.context().setOffline(false);}
+  const endpoint=role==='manager'?'/api/v1/admin/users':'/api/v1/admin/audit';
+  const response=page.waitForResponse(res=>{
+    const url=new URL(res.url());
+    return url.pathname===endpoint && !url.searchParams.has('action');
+  });
+  await home.getByRole('button',{name:'Retry',exact:true}).click();
+  const result=await response;
+  expect(result.status()).toBe(200);
+  const records:ListUsersResponse|ListAuditResponse=await result.json();
+  await expect(refresh).toBeEnabled();
+  await expect(home.getByRole('alert')).toHaveCount(0);
+  const first=role==='manager'?records.items.length:records.total;
+  await expect(metrics.first()).toHaveText(first.toLocaleString('en-US'));
+  await expect(home.locator('.activity .row')).toHaveCount(Math.min(6,records.items.length));
 }
 
 for (const role of ['manager','auditor'] as const) {
@@ -37,14 +76,15 @@ for (const role of ['manager','auditor'] as const) {
     await page.getByLabel('Password').fill(process.env['AIMI_E2E_SECRET']!);
     await page.getByLabel('Password').press('Enter');
     await expect(menu(page).first()).toBeVisible();
-    const landing=role==='manager'?'/admin/users':'/admin/audit';
-    await expect(page).toHaveURL(landing);
-    await expect(page.locator('nav.areas a[aria-current=page]')).toHaveAttribute('href',landing);
+    const landing=role==='manager'?'/admin/dashboard':'/admin/audit/dashboard';
+    const forbidden=role==='manager'?'/admin/audit/dashboard':'/admin/dashboard';
+    await openPlatformRecords(page,role);
     await expect(page.locator('nav.areas a[href="/dt/dashboard"]')).toHaveCount(0);
     const initial=await destinations(page);
-    expect(new Set(initial).size).toBeGreaterThanOrEqual(10);
-    expect(initial).toEqual(expect.arrayContaining([...tasks[role],...account]));
-    for(const path of tasks[role]){
+    expect(new Set(initial).size).toBeGreaterThanOrEqual(11);
+    expect(initial).toEqual(expect.arrayContaining([landing,...tasks[role],...account]));
+    expect(initial).not.toContain(forbidden);
+    for(const path of [landing,...tasks[role]]){
       const item=page.locator('nav.areas a[href="'+path+'"]');
       const title=await item.getAttribute('aria-label');
       await item.click();
@@ -71,6 +111,7 @@ for (const role of ['manager','auditor'] as const) {
       await captureScreen(page,file);
       await page.setViewportSize(desktop);
       await expect(item).toBeVisible();
+      if(path===landing)await checkDashboardRecovery(page,role);
       if(path==='/admin/role-assignments'){
         const field=page.getByPlaceholder('Name, username or ID');
         await field.focus();
@@ -131,6 +172,14 @@ for (const role of ['manager','auditor'] as const) {
     await page.reload();
     await expect(page.locator('main h1')).toBeVisible();
     expect(await destinations(page)).toEqual(initial);
+    await page.goto(forbidden);
+    await expect(page).toHaveURL('/denied');
+    await expect(page.locator('app-role-dashboard')).toHaveCount(0);
+    if(role==='auditor'){
+      await page.goto('/admin/settings/demo');
+      await expect(page).toHaveURL('/denied');
+      await expect(page.locator('app-exercises')).toHaveCount(0);
+    }
     await page.goto(role==='manager'?'/admin/audit/operations':'/admin/role-assignments');
     await expect(page.getByRole('heading',{name:'Access unavailable'})).toBeVisible();
     await expect(page.locator('main .metrics')).toHaveCount(0);

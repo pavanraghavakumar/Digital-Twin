@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openAssignedExercises, openExercisePage } from './landing';
+import { expectPlatformDashboard, openAssignedExercises, openExercisePage } from './landing';
 import { AxeBuilder } from '@axe-core/playwright';
 import { captureScreen } from './screen-capture';
 import { randomUUID } from 'node:crypto';
@@ -386,8 +386,10 @@ test('metadata-only administration verifies local imports, archives and global r
   const reads:string[]=[];
   page.on('request',r=>{if (/\/(?:records|summary|areas|reports)(?:[?/]|$)/.test(r.url())) reads.push(r.url());});
   await login(page,'manager');
+  await expectPlatformDashboard(page,'manager');
   await link(page,'Settings').click();
-  await link(page,'Demo management').click();
+  await link(page,'Scenario management').click();
+  await expect(page).toHaveURL('/admin/settings/scenarios');
   const north=page.locator('.exercise-row').filter({hasText:'EX-NORTH-01'});
   await expect(north).toContainText('North Hall garrison readiness');
   const original=await north.locator('dt').textContent();
@@ -448,22 +450,22 @@ test('metadata-only administration verifies local imports, archives and global r
   await button(page,'Cancel preview').click();
   let writes=0;
   page.on('request',req=>{if (req.url().endsWith('/demo/reset')) writes++;});
-  await button(page,'Reset entire demo').click();
+  await button(page,'Reset all scenarios').click();
   await expect(dialog).toContainText('North Hall garrison readiness');
   await expect(dialog).toContainText('Verification exercise');
   await expect(dialog).toContainText('ends all sessions');
   await button(page,'Cancel').click();
   await expect(dialog).toHaveCount(0);
-  await expect(button(page,'Reset entire demo')).toBeFocused();
+  await expect(button(page,'Reset all scenarios')).toBeFocused();
   expect(writes).toBe(0);
-  await button(page,'Reset entire demo').click();
+  await button(page,'Reset all scenarios').click();
   await page.route('**/api/v1/admin/exercises',async route=>{
     const response=await route.fetch();
     const json=await response.json();
     json.items[0].version++;
     await route.fulfill({response,json});
   },{times:1});
-  await dialog.getByRole('button',{name:'Reset entire demo'}).click();
+  await dialog.getByRole('button',{name:'Reset all scenarios'}).click();
   await expect(page.getByText(/No reset was requested/)).toBeVisible();
   expect(writes).toBe(0);
   expect(reads).toEqual([]);

@@ -20,7 +20,7 @@ export const musterReview = {
 export function reviewedInventory(version:string){
   return version==='1.1.0'?musterReview:version==='1.0.0'?reviewed:null;
 }
-export const label='Fictional demonstration · 100% synthetic data';
+export const label='Fictional exercise · 100% synthetic data';
 const hash=/^[0-9a-f]{64}$/;
 const baseline=Date.parse('2026-01-01T09:00:00Z');
 // The wire format is UTC with millisecond precision. Date.parse and RegExp.test

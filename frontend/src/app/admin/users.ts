@@ -6,6 +6,7 @@ import { IconComponent, initials } from '../shared/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../core/session';
+import { accountLabel } from './account-label';
 import { AdminApi, Grant, User } from './api';
 import { ProblemPanelComponent } from '../shared/primitives';
 import { PagerComponent, Results } from './results';
@@ -55,6 +56,7 @@ export class UserAdminPageComponent {
   readonly message = signal('');
   readonly labels = roleLabels;
   readonly scopeName = scopeName;
+  readonly accountLabel = accountLabel;
   readonly initials = initials;
   readonly segments = segments;
   // Status filters apply to the current server page. A new query or cursor starts with every row.
@@ -141,7 +143,7 @@ export class UserAdminPageComponent {
         this.auth.accessChanged();
         return;
       }
-      this.message.set('Saved ' + updated.username + ' · Version ' + updated.version + '.');
+      this.message.set('Saved ' + accountLabel(updated) + ' · Version ' + updated.version + '.');
       if (action === 'create') {
         this.search.setValue(updated.username);
         this.directory.search({q:updated.username});

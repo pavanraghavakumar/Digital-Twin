@@ -33,7 +33,7 @@ export class ElapsedPipe implements PipeTransform {
 
 @Component({
   selector: 'app-synthetic-banner', imports:[IconComponent],
-  template: `<span><app-icon name="flask"/>SYNTHETIC DATA · DEMONSTRATION</span>
+  template: `<span><app-icon name="flask"/>SYNTHETIC DATA · TRAINING ONLY</span>
     @if (fictional()) { <span>SYNTHETIC DATA · FICTIONAL SCENARIO</span> }`,
 })
 export class SyntheticBannerComponent { readonly fictional = input(false); }

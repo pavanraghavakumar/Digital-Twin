@@ -1,3 +1,4 @@
+import { patrolFrames } from './patrol-rig';
 import { advanceAt, flightPath, markFor, rotorPath } from './staging';
 
 /** All coordinates, timings, effects and points are local to a fictional game. */
@@ -212,7 +213,7 @@ export function simulate(battle:Battle,run:number,orders:readonly number[],strea
       const lost=hp[target.id]===0;
       if(lost)target.lost=end;
       events.push({at:fire,end,source:shooter.id,target:target.id,hit,lost,
-        effect:airborne(shooter.kind)||n%3===0?'trail':naval(shooter.kind)?'spray':'burst'});
+        effect:airborne(shooter.kind)||(shooter.kind!=='patrol'&&n%3===0)?'trail':naval(shooter.kind)?'spray':'burst'});
     }
   }
   return {battle,run,units,events,phases,...(streams?{streams:[...streams]}:{})};
@@ -326,7 +327,7 @@ export function pose(sim:Simulation,u:Unit,time:number):Pose {
   return {x,y,z,yaw,bank,pitch,pace:time>=u.lost?0:pace};
 }
 
-interface Trace {from:Pose; to:Pose; swivel:number}
+interface Trace {from:Pose; to:Pose; swivel:number; patrol?:ReturnType<typeof patrolFrames>}
 const traces=new WeakMap<Simulation,Map<Event,Trace>>();
 // The camera, the 3D effects and the blueprint use one immutable pair of
 // endpoints for each fictional exchange. The sample already decides its result.
@@ -348,6 +349,7 @@ function trace(sim:Simulation,e:Event):Trace {
     from.z+=depth*Math.cos(from.yaw)-forward*Math.sin(from.yaw);
   };
   let swivel=0;
+  let patrol:Trace['patrol'];
   if(actor.kind==='tank'||actor.kind==='rover'){
     const relative=Math.atan2(from.z-to.z,to.x-from.x)-from.yaw;
     // Keep the turning detail inside the model's reserved footprint.
@@ -356,13 +358,16 @@ function trace(sim:Simulation,e:Event):Trace {
     const nose=(actor.kind==='tank'?6.186:4.9)*scale;
     localTip(nose*Math.cos(swivel),2.16*scale,-nose*Math.sin(swivel));
   }else if(actor.kind==='patrol'){
-    // The gesture reaches its high point at event.at, above the bag line.
-    // Heights also follow the local slope on the two sides of the valley.
-    localTip(.47,1.5,.09);
+    patrol=patrolFrames(actor.id,from,to);
+    Object.assign(from,patrol[0]!.tip);
   }else from.y+=airborne(actor.kind)?0:1.8;
-  const result={from,to,swivel};
+  const result={from,to,swivel,patrol};
   cache.set(e,result);
   return result;
+}
+
+export function patrolExchange(sim:Simulation,e:Event){
+  return trace(sim,e).patrol;
 }
 
 export function mountPose(sim:Simulation,u:Unit,t:number){

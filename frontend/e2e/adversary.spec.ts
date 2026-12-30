@@ -46,16 +46,36 @@ test('AI-01 • local queue, decision branch, sealed repeat and read-only replay
   const instructions=evaluation.locator('summary').filter({hasText:'How to check historical outcomes'});
   await instructions.press('Enter');
   await expect(scope).toContainText('Unvalidated');
-  await expect(scope).toContainText('For demonstration only');
+  await expect(scope).toContainText('For training only');
   await expect(scope).toContainText('independently assess the model against historical data');
   await expect(evaluation.getByText('tools/evaluate_offline_models.py')).toBeVisible();
   await instructions.press('Enter');
   await expect(page.locator('app-adversary app-query-status').first()).toContainText('Last refreshed');
   await click(page,'Refresh model and runs');
   await expect(evaluation).toContainText('Historical validation is pending');
+  await expect(page.locator('.model-context')).toContainText('Independent rights review pending');
+  await expect(page.locator('.model-context')).not.toContainText(/\bdemo(?:nstration)?\b/i);
   await expect(scope).toBeHidden();
   const picker=page.getByLabel('Sealed baseline');
   await expect(picker).toBeEnabled();
+  // Empty history belongs below the form, with no column-sized gap.
+  const size=page.viewportSize()!;
+  for(const width of [1536,1024,390]){
+    await page.setViewportSize({width,height:845});
+    const history=page.locator('app-adversary .history-list');
+    await expect(history).toBeVisible();
+    const spacing=await page.locator('app-adversary .workspace > .plan-stack > section').evaluateAll(items=>{
+      const [form,saved]=items.map(item=>item.getBoundingClientRect());
+      if(!form||!saved) throw Error('Simulation form or history unavailable');
+      return {gap:saved.top-form.bottom,widthDifference:Math.abs(form.width-saved.width),
+        overflow:document.documentElement.scrollWidth-innerWidth};
+    });
+    expect(spacing.gap).toBeGreaterThanOrEqual(12);
+    expect(spacing.gap).toBeLessThanOrEqual(24);
+    expect(spacing.widthDifference).toBeLessThan(2);
+    expect(spacing.overflow).toBe(0);
+  }
+  await page.setViewportSize(size);
   const customizable=await page.evaluate(()=>CSS.supports('appearance: base-select') &&
     CSS.supports('selector(select::picker(select))') && !matchMedia('(forced-colors: active)').matches);
   if(customizable){
@@ -94,6 +114,8 @@ test('AI-01 • local queue, decision branch, sealed repeat and read-only replay
   const heading=page.locator('.decision h3');
   await expect(heading).toContainText('Idle',{timeout:20000});
   await expect(page.locator('.trace .panel-heading')).toContainText('Run · Succeeded');
+  await expect(page.locator('.trace')).toContainText('Independent rights review pending');
+  await expect(page.locator('.trace')).not.toContainText(/\bdemo(?:nstration)?\b/i);
   await expect(page.locator('.trace .panel-heading')).not.toContainText('Unvalidated');
   const evidence=page.locator('.run-evidence');
   await evidence.locator('summary').press('Enter');
