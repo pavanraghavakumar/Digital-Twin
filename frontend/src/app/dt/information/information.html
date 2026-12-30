@@ -52,9 +52,14 @@
       <div class="wide-link">
         <div><h2>{{data.total}} matching {{data.total===1?'record':'records'}}</h2>
           <p class="soft">Receipt {{data.as_of_seq}} · As of {{data.as_of_at|date:'yyyy-MM-dd HH:mm:ss':'UTC'}} UTC</p></div>
-        <form class="actions" (ngSubmit)="review(sequence)">
-          <label>Receipt to replay<input type="number" name="seq" min="0" step="1" [max]="data.seq" [(ngModel)]="sequence" required/></label>
-          <button class="quiet" type="submit" [disabled]="sequence==null || sequence%1!==0 || sequence<0 || sequence>data.seq">Replay receipt</button>
+        @let invalidReceipt = sequence!=null && (sequence%1!==0 || sequence<0 || sequence>data.seq);
+        <form class="actions receipt-picker" (ngSubmit)="review(sequence)">
+          <label>Receipt to replay<input type="number" name="seq" min="0" step="1" [max]="data.seq" [(ngModel)]="sequence"
+            [attr.aria-describedby]="invalidReceipt?'receipt-hint':null" [attr.aria-invalid]="invalidReceipt?'true':null" required/></label>
+          <button class="quiet" type="submit" [disabled]="sequence==null || invalidReceipt">Replay receipt</button>
+          @if(invalidReceipt){
+            <span id="receipt-hint" role="status">@if(data.seq===0){Only the initial receipt (0) is available.}@else{Enter a whole number from 0 to {{data.seq}}.}</span>
+          }
         </form>
       </div>
       @if(!emptyJournal()){

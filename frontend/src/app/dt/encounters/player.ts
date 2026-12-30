@@ -1,5 +1,5 @@
 import { afterNextRender, ChangeDetectorRef, Component, computed, DestroyRef, ElementRef, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
-import { chapterMoves, names, phaseAt, plans, simulate, snapshot, validOrder, type Battle, type Simulation } from './battles';
+import { airImpact, airborne, chapterMoves, names, phaseAt, plans, simulate, snapshot, validOrder, type Battle, type Simulation } from './battles';
 import { BattleSoundComponent } from '../combat-audio/battle-sound';
 import { scenario } from './custom';
 import { patrolStep } from './patrol-rig';
@@ -107,6 +107,33 @@ export class BattlePlayerComponent {
   readonly patrolCue=computed(()=>{
     const shots=this.patrolShots(),time=this.time();
     return shots.find(e=>e.at>time)??shots[0];
+  });
+  readonly falls=computed(()=>{
+    const sim=this.sim();
+    return sim.units.filter(u=>airborne(u.kind)&&Number.isFinite(u.lost)).sort((a,b)=>a.lost-b.lost);
+  });
+  readonly descentCue=computed(()=>{
+    const falls=this.falls();
+    return falls.find(u=>u.lost>this.time()+.05)??falls[0];
+  });
+  watchDescent(){
+    if(!this.ready()||this.blocked()||!this.scene())return;
+    const u=this.descentCue();
+    if(!u)return;
+    const sim=this.sim(),landing=airImpact(sim,u);
+    if(!landing)return;
+    const start=this.guided()?sim.phases[phaseAt(this.battle(),u.lost)]!.at:0;
+    this.setCamera('Follow',u.id);
+    this.seek(this.reduced?landing.at:Math.max(start,u.lost-.94));
+    if(!this.reduced)this.toggle();
+  }
+  readonly descentCaption=computed(()=>{
+    if(this.camera()!=='Follow')return;
+    const u=this.current().unit;
+    if(this.time()<u.lost)return;
+    const landing=airImpact(this.sim(),u);
+    if(!landing)return;
+    return this.time()<landing.at?'Descending':landing.water?'Water impact':'Ground impact';
   });
   watchPatrol(){
     if(!this.ready()||this.blocked()||!this.scene())return;
@@ -372,6 +399,15 @@ export class BattlePlayerComponent {
       return;
     }
     this.time.set(Math.min(duration,now+seconds));
+    // The followed model is gone once its impact fades. Resume the action
+    // unless the viewer has taken control of the camera or requested less motion.
+    if(this.camera()==='Follow'&&!this.reduced&&!this.adjusted()){
+      const actor=this.sim().units[this.follow()];
+      if(actor&&this.time()>actor.lost){
+        const landing=airImpact(this.sim(),actor);
+        if(landing&&this.time()>=landing.at+2.4)this.setCamera('Director');
+      }
+    }
     if(this.end())this.playing.set(false);
   }
   commitChoice(index:number){

@@ -10,7 +10,7 @@ const orchard=battles.find(b=>b.id==='orchard')!;
 const trial=simulate(orchard,1,[0,1,2,0]);
 
 describe('Foot patrol animation',()=>{
-  it('shows both gestures even when one slow 4Ã— frame would skip the whole exchange',()=>{
+  it('shows both gestures even when one slow 4× frame would skip the whole exchange',()=>{
     let checked=0;
     for(const b of battles.filter(b=>b.domain==='Land'))for(const game of [b,extendedBattle(b)]){
       const sim=simulate(game,1,[0,1,2,0]);
@@ -40,6 +40,25 @@ describe('Foot patrol animation',()=>{
     expect(patrolStep([],0,1.32)).toBe(1.32);
   });
 
+  it('keeps both glove anchors attached during a stride, recoil and a return to cover',()=>{
+    const actor=trial.units[0]!;
+    const event=trial.events.find(e=>e.source===actor.id)!;
+    for(const detailed of [false,true]){
+      const model=craft(actor,patrolSize(trial,actor,detailed));
+      const walker=model.walkers[0]!;
+      const [left,right]=walker.arms;
+      const grip=new Vector3(.393,.046,rig.offset).applyAxisAngle(new Vector3(0,0,1),-rig.raise);
+      const anchor=(arm:typeof left)=>arm!.localToWorld(grip.clone().sub(new Vector3(0,0,arm!.position.z)));
+      for(const offset of [-1,-.8,-.4,0,.06,.25,1,2]){
+        const t=event.at+offset;
+        animateWalker(walker,patrolPose(trial,actor,t,offset<-.4?1:0,0,false,detailed));
+        expect(anchor(left).distanceTo(anchor(right))).toBeLessThan(1e-6);
+      }
+      model.group.traverse(node=>{
+        if(node instanceof Mesh){node.geometry.dispose();node.material.dispose();}
+      });
+    }
+  });
   it('holds the firing stance at every patrol exchange stop in both library lengths',()=>{
     let observed=0;
     for(const b of battles.filter(b=>b.domain==='Land'))for(const game of [b,extendedBattle(b)]){
@@ -62,24 +81,39 @@ describe('Foot patrol animation',()=>{
     expect(observed).toBeGreaterThan(20);
   });
 
-  it('aligns both visible barrels to their exchange in the rotated scene without a second impact',()=>{
+  const footScenes=battles.filter(b=>b.domain==='Land'&&(b.blue.includes('patrol')||b.red.includes('patrol')));
+  it('exercises both teams, diagonal turns and elevation across the foot patrol scenes',()=>{
     const directions=new Set<string>();
     let diagonal=0,elevated=0;
-    for(const b of battles.filter(b=>b.domain==='Land')){
+    for(const b of footScenes){
       const sim=simulate(b,1,[0,1,2,0]);
-      const actors=new Map<number,ReturnType<typeof craft>>();
       for(const shot of sim.events){
         const actor=sim.units[shot.source]!;
         if(actor.kind!=='patrol')continue;
         directions.add(actor.side);
+        const frame=patrolExchange(sim,shot)![0]!;
+        if(Math.abs(frame.turn)>.1)diagonal++;
+        if(Math.abs(frame.elevation)>.06)elevated++;
+      }
+    }
+    expect(directions.size).toBe(2);
+    expect(diagonal).toBeGreaterThan(0);
+    expect(elevated).toBeGreaterThan(0);
+  });
+
+  it.each(footScenes)('$name aligns both visible barrels to their exchange in the rotated scene without a second impact',b=>{
+    const sim=simulate(b,1,[0,1,2,0]);
+    const actors=new Map<number,ReturnType<typeof craft>>();
+    try{
+      for(const shot of sim.events){
+        const actor=sim.units[shot.source]!;
+        if(actor.kind!=='patrol')continue;
         expect(shot.effect).toBe('burst');
         const frames=patrolExchange(sim,shot)!;
         const support=supportBeat(frames[0]!.turn,shot.end-shot.at);
         const model=actors.get(actor.id)??craft(actor,patrolSize(sim,actor));
         actors.set(actor.id,model);
         const target=trajectory(sim,shot,1);
-        if(Math.abs(frames[0]!.turn)>.1)diagonal++;
-        if(Math.abs(frames[0]!.elevation)>.06)elevated++;
         for(const i of [0,support.index]){
           const time=shot.at+(i?support.delay:0);
           const unit=pose(sim,actor,time);
@@ -115,13 +149,12 @@ describe('Foot patrol animation',()=>{
         expect(snapshot(sim,shot.end-.001).impacts).not.toContain(shot);
         expect(snapshot(sim,shot.end).impacts.filter(s=>s===shot)).toHaveLength(1);
       }
+      expect(actors.size).toBeGreaterThan(0);
+    }finally{
       for(const model of actors.values())model.group.traverse(node=>{
         if(node instanceof Mesh){node.geometry.dispose();node.material.dispose();}
       });
     }
-    expect(directions.size).toBe(2);
-    expect(diagonal).toBeGreaterThan(0);
-    expect(elevated).toBeGreaterThan(0);
   });
 
   it('leaves the top of a kneeling figure visible through the middle and clears the weapon when raised',()=>{

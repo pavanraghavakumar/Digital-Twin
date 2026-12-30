@@ -1,7 +1,7 @@
 :host {display:block; color:var(--ink); min-width:0}
 .library {container:gallery / inline-size; margin:0 0 1.5rem; --pad:clamp(16px,1.5vw,24px)}
 .library * {min-width:0; overflow-wrap:anywhere}
-.library header,.filters,.details strong {
+.library header,.filters {
   display:flex; align-items:center; gap:8px; flex-wrap:wrap;
 }
 .library header {
@@ -12,11 +12,21 @@
 .library header small {font:650 11px/1.4 var(--font); letter-spacing:.12em; color:#88edff}
 .library h1 {font-size:var(--page-title); color:white; letter-spacing:-.03em; margin:3px 0 4px}
 .mode {font-size:14px; color:#ecf8ff}
-.length {display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap; margin:0 0 14px}
-.length span {font-size:14px; line-height:1.45; color:var(--muted); flex:1 1 310px}
-.switch {display:inline-flex; border-radius:12px; padding:3px; background:var(--surface); border:1px solid var(--line)}
-.switch button {font-size:14px; font-weight:650; min-height:36px; padding:6px 14px; background:transparent; border-color:transparent}
-.switch button[aria-pressed=true] {background:var(--nav); color:white}
+.length {display:flex; align-items:center; justify-content:space-between; gap:10px 20px; margin:0 0 14px}
+.collection {display:flex; align-items:baseline; gap:3px 14px; flex-wrap:wrap}
+.collection h2 {margin:0; padding:0; font-size:19px; font-weight:680; letter-spacing:-.025em; line-height:1.4}
+.summary {font-size:13px; line-height:1.55; color:var(--muted); font-variant-numeric:tabular-nums}
+.summary span {display:block}
+.switch {display:flex; padding:4px; gap:3px; border-radius:12px; background:#e8edf3; flex-shrink:0}
+.switch button {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:36px;
+  font-size:13px; font-weight:620; padding:6px 13px; color:#405971; background:transparent; border:0; border-radius:9px;
+}
+.switch svg {width:15px; height:15px; fill:currentColor}
+.switch span {font-size:12px; font-weight:650}
+.switch button:hover {background:#ffffff88}
+.switch button[aria-pressed=true] {background:#0d314e; color:white; box-shadow:0 2px 4px #0e284521}
+.switch button[aria-pressed=true] :is(svg,span) {color:#74e8ec}
 .switch button:focus-visible {outline:2px solid currentColor; outline-offset:-4px}
 button {font:inherit; color:inherit; cursor:pointer; background:var(--surface); border:1px solid var(--line); border-radius:9px; padding:8px 14px}
 button:hover,button:focus-visible {border-color:var(--aqua); outline-offset:3px}
@@ -36,10 +46,10 @@ p[role=alert] {color:var(--amber); font-weight:550}
   padding:12px 14px; margin-bottom:18px; background:var(--surface);
   border:1px solid var(--line); border-radius:14px; box-shadow:var(--panel-shadow);
 }
-.source-bar,.picker,.library-links,.projection,.meta,.light,.teams,.teams span,.duration {
+.source-bar,.picker,.library-links,.projection {
   display:flex; align-items:center; gap:8px;
 }
-.source-bar,.projection,.meta {justify-content:space-between; gap:14px}
+.source-bar,.projection {justify-content:space-between; gap:14px}
 .picker {flex:1 1 420px}
 .exercise-summary {
   display:flex; flex:0 1 25%; gap:11px; align-items:center; margin-inline-start:4px;
@@ -102,36 +112,55 @@ p[role=alert] {color:var(--amber); font-weight:550}
 .cards {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px}
 .scene {
   display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:0; width:100%;
-  color:var(--ink); border-radius:15px; box-shadow:0 2px 6px #092b4b08,0 6px 16px #092b4b05;
-  overflow:hidden; text-align:left; padding:0; border-color:#d6e1ed; background:var(--surface);
+  padding:0; border:1px solid #d9e2e9; border-radius:15px; overflow:hidden; background:var(--surface);
+  box-shadow:0 3px 10px #132e4509,0 1px 3px #132e4505; text-align:left; --inset:clamp(13px,1.24cqw,20px);
 }
-.cover {display:block; position:relative; overflow:hidden; background:#1e3043}
-.scene img {width:100%; height:auto; object-fit:cover; display:block; aspect-ratio:2}
-.duration {
-  position:absolute; right:11px; top:11px; gap:5px; padding:4px 8px; border-radius:8px;
-  background:#061629db; color:white; font-size:12px; font-weight:600; --icon-size:14px;
+.cover {position:relative; display:grid; overflow:hidden; isolation:isolate; background:#102943; color:#fff}
+.cover::after {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(0deg,#04172cfa,#061a30cc 12%,#061a3040 35%,transparent 56%);
+}
+.scene img {grid-area:1/1; align-self:stretch; display:block; width:100%; height:100%; object-fit:cover; aspect-ratio:16/9; z-index:-2}
+.conditions,.scene-title {grid-area:1/1; display:flex; align-items:center}
+.conditions {
+  align-self:start; justify-self:start; margin:11px; gap:9px; padding:5px 9px; border-radius:7px;
+  background:#04172cdb; color:white; font-size:12px; line-height:1.2; font-weight:560;
   font-variant-numeric:tabular-nums; border:1px solid #ffffff36;
 }
-.details {display:flex; flex:1; flex-direction:column; align-items:stretch; padding:12px 16px; width:100%}
-.details strong {font-weight:650; letter-spacing:-.02em; font-size:18px; justify-content:space-between; gap:6px; line-height:1.3}
-.play {flex:0 0 32px; width:32px; height:32px; display:grid; place-items:center; border-radius:50%; background:#ebf3fb; color:#145781}
-.play svg {width:16px; height:16px; fill:currentColor}
-.mission {font-size:14px; font-weight:400; line-height:1.45; color:var(--muted); text-wrap:pretty; padding:3px 0 12px}
-.meta {margin-top:auto; gap:6px 10px; flex-wrap:wrap; font-size:13px; color:var(--muted); line-height:1.5; font-weight:500}
-.mission+.meta {border-top:1px solid #e2eaf1; padding-top:10px}
-.light {gap:6px}
-.light svg {width:16px; height:16px; stroke:currentColor; stroke-width:1.85; stroke-linecap:round; fill:none}
-.teams {gap:12px}
-.teams span {gap:6px; color:#254361}
-.teams span::before {content:''; width:8px; height:8px; border-radius:50%; background:#2875cf}
-.teams span+span::before {background:#d65049}
-.scene:is(:enabled:hover,:focus-visible) {background:var(--surface); border-color:#9ab9d2; box-shadow:0 6px 18px #0a416619}
-.scene:is(:enabled:hover,:focus-visible) .play {background:#0b395a; color:white}
+.duration,.light {display:flex; align-items:center; gap:5px; --icon-size:14px}
+.duration {border-inline-start:1px solid #ffffff54; padding-inline-start:9px}
+.light svg {width:15px; height:15px; stroke:currentColor; stroke-width:1.85; stroke-linecap:round; fill:none}
+.scene-title {align-self:end; justify-content:space-between; gap:8px; padding:0 var(--inset) 12px; margin-top:54px}
+.scene-title strong {font-size:clamp(18px,1.65cqw,24px); letter-spacing:-.022em; line-height:1.22; color:white; text-shadow:0 1px 6px #051529be}
+.play {
+  display:inline-flex; align-items:center; justify-content:center; flex:none; gap:5px;
+  min-height:32px; padding:6px 11px 6px 8px; border:1px solid #8aebe686; border-radius:8px;
+  background:#073143ed; color:#fff; font-size:13px; line-height:1.2; font-weight:640;
+}
+.play svg {width:15px; height:15px; fill:#88f5e8}
+.details {display:flex; flex:1; flex-direction:column; align-items:stretch; gap:14px; padding:13px var(--inset) 15px}
+.mission,.replay {font-size:14px; font-weight:450; color:#304964; line-height:1.45; text-wrap:pretty}
+.teams {display:flex; align-items:center; gap:12px; margin-top:auto; font-size:13px; line-height:1.3; font-weight:650; font-variant-numeric:tabular-nums}
+.teams .blue {color:#1358a3}
+.teams .red {color:#ad3940}
+.roster {display:flex; gap:3px; flex:1; height:7px; transform:skewX(-14deg)}
+.roster i {flex:1; border-radius:1.5px; background:#498ad5}
+.roster .opponent {background:#d76a68}
+.roster i:not(.opponent)+.opponent {margin-left:3px}
+.scene:is(:enabled:hover,:focus-visible) {border-color:#abbdca; background:var(--surface); box-shadow:0 5px 15px #0e37561f}
+.scene:focus-visible {outline:3px solid #087194; outline-offset:3px}
+.scene:is(:enabled:hover,:focus-visible) .play {background:#8cf2e6; color:#032638; border-color:#8cf2e6}
+.scene:is(:enabled:hover,:focus-visible) .play svg {fill:currentColor}
 .scene:disabled {cursor:default; opacity:.65}
 @media (prefers-reduced-motion:no-preference) {
-  .scene img {transition:transform .3s ease}
-  .scene:enabled:hover img {transform:scale(1.045)}
+  .scene img {transition:transform .35s ease}
+  .scene:enabled:hover img {transform:scale(1.035)}
   .scene,.play {transition:box-shadow .2s ease,border-color .2s ease,background-color .2s ease}
+}
+@media (forced-colors:active) {
+  .scene-title strong,.conditions,.play {color:ButtonText; background:ButtonFace}
+  .roster i {background:Highlight; forced-color-adjust:none}
+  .roster .opponent {background:ButtonText}
 }
 dialog,.stage {
   width:100vw; height:100dvh; max-width:none; max-height:none; box-sizing:border-box;
@@ -144,11 +173,11 @@ dialog[open] {position:fixed; inset:0}
   .exercise-summary {flex-basis:21%; padding-inline-start:14px; font-size:12px}
   .exercise-summary app-icon {display:none}
   .cards {gap:14px}
-  .details {padding:10px 12px}
-  .details strong {font-size:16px}
+  .details {gap:11px; padding-block:12px}
   .mission {font-size:13px}
-  .teams {gap:8px}
-  .meta {font-size:12px}
+  .teams {gap:8px; font-size:12px}
+  .roster {gap:2px}
+  .conditions {margin:9px}
 }
 @container gallery (max-width:990px) {
   .cards {grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -173,8 +202,12 @@ dialog[open] {position:fixed; inset:0}
   .source {padding:10px; margin-bottom:12px}
   .source :is(a,button) {font-size:13px; gap:6px}
   .cards {gap:12px}
-  .details strong {font-size:16px}
-  .play {width:28px; height:28px; flex-basis:28px}
+  .length {align-items:stretch; flex-direction:column; margin:18px 0 12px}
+  .collection {justify-content:space-between}
+  .collection h2 {font-size:17px}
+  .switch button {flex:1; padding:6px; gap:5px}
+  .scene-title {gap:5px; padding-bottom:10px}
+  .play {min-height:30px; padding:5px 8px 5px 6px; gap:3px; font-size:12px}
 }
 @container gallery (max-width:495px) {
   .cards {grid-template-columns:minmax(0,1fr)}
@@ -182,9 +215,9 @@ dialog[open] {position:fixed; inset:0}
   .library-links > * {flex:1 0 auto}
   .library-links .practice-link {flex-basis:100%}
   .mission {font-size:14px}
-  .details {padding:12px 15px}
-  .details strong {font-size:18px}
-  .meta {font-size:13px}
+  .scene {--inset:16px}
+  .scene-title strong {font-size:20px}
+  .teams {font-size:13px; gap:12px}
 }
 @container gallery (max-width:375px) {
   .filters svg {display:none}

@@ -145,12 +145,12 @@
             <p>{{entry.brief.objective}}</p>
             @if (authored) {
               <div class="limits" aria-label="Exercise limits">
-                <span><app-icon name="clock"/>{{authored.deadline_minutes}} min deadline</span>
-                <span><app-icon name="users"/>{{authored.staff_limit}} concurrent staff</span>
+                <span title="Exercise deadline"><app-icon name="clock"/>{{authored.deadline_minutes}} min deadline</span>
+                <span title="Maximum concurrent staff"><app-icon name="users"/>{{authored.staff_limit}} concurrent staff</span>
               </div>
             } @else if (entry.brief.training?.schedule; as schedule) {
               <div class="limits" aria-label="Exercise limits">
-                <span><app-icon name="clock"/>{{schedule.deadline}} min deadline</span>
+                <span title="Exercise deadline"><app-icon name="clock"/>{{schedule.deadline}} min deadline</span>
                 <span><app-icon name="users"/>{{schedule.effort}} staff-min</span>
               </div>
             }

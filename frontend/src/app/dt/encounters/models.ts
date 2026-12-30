@@ -284,8 +284,18 @@ export function craft(unit:Unit,teamSize:3|4|5|7|8=3) {
         if(practice){
           // Both hands meet the same prop. Bake its fittings into the
           // right sleeve so recoil and lowering it cost no extra draw calls.
-          const elbow=sign===1?new T.Vector3(.066,-.265,-.025):new T.Vector3(.18,-.2,.102);
-          const hand=sign===1?new T.Vector3(.235,-.095,-.177):new T.Vector3(.388,-.128,.31);
+          const detailed=teamSize>5;
+          const elbow=sign===1?new T.Vector3(.066,-.265,-.025):new T.Vector3(.214,-.182,.134);
+          // Build gloves and prop in the same raised frame, then bake each
+          // into its sleeve. Both shoulders rotate around the same axis.
+          const c=Math.cos(rig.raise),s=Math.sin(rig.raise);
+          const wrist=sign===1?.205:.393,level=sign===1?.015:.046;
+          const at=(x:number,y:number,z=0)=>new T.Vector3(c*x+s*y,c*y-s*x,rig.offset+z-arm.position.z);
+          const hand=at(wrist,level,sign*.018);
+          const fitting=(colour:string,x:number,y:number,length:number,h:number,w:number,z=0,angle=0)=>{
+            const p=at(x,y,z);
+            a.box(colour,p.x,p.y,p.z,length,h,w,0,0,angle-rig.raise);
+          };
           const sleeve=(start:T.Vector3,end:T.Vector3,r:number)=>{
             const mid=start.clone().lerp(end,.5),axis=end.clone().sub(start);
             const part=new T.CapsuleGeometry(r,axis.length()-.06,2,6);
@@ -293,21 +303,60 @@ export function craft(unit:Unit,teamSize:3|4|5|7|8=3) {
             a.put(part,cloth,mid.x,mid.y,mid.z);
           };
           sleeve(new T.Vector3(),elbow,.079);sleeve(elbow,hand,.064);
-          a.box(gear,hand.x,hand.y,hand.z,.119,.111,.109);
+          if(detailed){
+            const glove=kit===1?'#594f3d':'#343931';
+            const pad=kit===1?'#35362f':'#1c2323';
+            const cuff=hand.clone().lerp(elbow,.33);
+            a.put(new T.IcosahedronGeometry(.074,0),pad,cuff.x,cuff.y,cuff.z);
+            a.soft(glove,hand.x,hand.y,hand.z,.124,.106,.106,.028);
+            fitting(pad,wrist-.01,level,.081,.069,.017,sign*.069);
+            // Fold the fingers around the opposite side of the grip.
+            for(let j=0;j<4;j++){
+              const dx=sign===1?.04:(j-1.5)*.024;
+              const dy=sign===1?(1.5-j)*.021:.028;
+              fitting(glove,wrist+dx,level+dy,sign===1?.039:.02,sign===1?.018:.074,.049,-sign*.038);
+            }
+            fitting(glove,wrist-.012,level+.048,.078,.033,.035,sign*.04,.39);
+            fitting(pad,wrist-.053,level-.011,.024,.112,.104,sign*.018);
+          }else a.box(gear,hand.x,hand.y,hand.z,.119,.111,.109);
           a.box(trim,elbow.x*.42,elbow.y*.42,elbow.z*.42+sign*.072,.119,.067,.018);
           if(sign===1){
-            // Both sleeves share one hinge. Bake the raised pose into the
-            // prop so the runtime angles are the same as the trace angles.
-            const c=Math.cos(rig.raise),s=Math.sin(rig.raise);
-            const fitting=(colour:string,x:number,y:number,length:number,h:number,w:number)=>
-              a.box(colour,c*x+s*y,c*y-s*x,rig.offset-.267,length,h,w,0,0,-rig.raise);
-            fitting('#3f4436',.102,.09,.20,.084,.068);
-            fitting('#202420',.291,.102,.239,.082,.077);
-            fitting('#484937',.419,.102,.105,.065,.081);
-            fitting('#161b19',.509,rig.lift,.085,.031,.034);
-            fitting('#343731',rig.reach-.023,rig.lift,.046,.043,.042);
-            fitting('#24271f',.296,.024,.067,.111,.05);
-            fitting('#161b19',.26,.157,.094,.035,.042);
+            const graphite='#20292c',edge='#596062',black='#101719';
+            const panel=kit===1?'#74684d':'#404a3f';
+            fitting(panel,.079,.087,.209,.084,.068);
+            fitting(graphite,.247,.099,.206,.093,.077);
+            fitting(panel,.414,.101,.171,.068,.076);
+            fitting(black,.292,.005,.066,.14,.051,0,.14);
+            fitting(graphite,.214,.014,.044,.096,.049,0,.22);
+            if(detailed){
+              // Low facets and narrow highlights preserve the silhouette
+              // in a tracking shot without another mesh per accessory.
+              const round=(colour:string,x:number,y:number,r:number,width:number)=>{
+                const p=at(x,y);
+                a.put(new T.CylinderGeometry(r,r,width,8),colour,p.x,p.y,p.z,0,0,-rig.raise-Math.PI/2);
+              };
+              fitting(black,-.021,.073,.022,.127,.078);
+              fitting(edge,.088,.113,.123,.014,.073);
+              fitting(black,.318,.15,.346,.014,.062);
+              fitting(graphite,.26,.17,.095,.035,.04);
+              round(black,.262,.201,.039,.123);
+              round(edge,.209,.201,.043,.014);
+              round('#4a8b9a',.323,.201,.029,.006);
+              fitting(edge,.305,-.058,.075,.018,.058,0,.14);
+              for(const side of [-1,1]){
+                fitting(edge,.257,.129,.148,.009,.006,side*.039);
+                fitting(black,.255,.101,.074,.021,.006,side*.04);
+                for(let j=0;j<5;j++)fitting(black,.348+j*.032,.117,.019,.014,.006,side*.039);
+              }
+              round(black,.54,rig.lift,.017,.093);
+              round(edge,.501,rig.lift,.024,.024);
+              round(graphite,rig.reach-.027,rig.lift,.023,.054);
+              round(black,rig.reach-.003,rig.lift,.018,.006);
+            }else{
+              fitting(black,.545,rig.lift,.094,.031,.034);
+              fitting(graphite,rig.reach-.023,rig.lift,.046,.043,.042);
+              fitting(black,.26,.157,.094,.035,.042);
+            }
           }
         }else{
           a.put(new T.CapsuleGeometry(.081,.182,2,6),cloth,.044,-.156,0,0,0,.25);

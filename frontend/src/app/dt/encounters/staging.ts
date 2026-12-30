@@ -191,10 +191,92 @@ export function rotorPath(sim:Simulation,u:Unit,t:number,phase:number){
   return {x,y,z,yaw,bank,pitch,pace};
 }
 
-// Different bends, climb cycles and turn rates within a formation. Bounded
-// phase offsets keep neighbours apart, with separate heights for the two teams.
+const flightTempo={
+  canyon:{speed:.175,swing:.16},escort:{speed:.103,swing:.055},
+  sunset:{speed:.137,swing:.11},glacier:{speed:.154,swing:.11},
+  runway:{speed:.168,swing:.11},moon:{speed:.121,swing:.11},
+  coast:{speed:.143,swing:.11},breakaway:{speed:.132,swing:.038},
+};
+
+// A loop is a sum of circular or elliptical sweeps. Each term contributes
+// its tangent and curvature too, so seeking never needs a previous frame.
+function libraryFlight(id:keyof typeof flightTempo,sim:Simulation,u:Unit,t:number,deck:number,phase:number){
+  const {rank,count}=markFor(sim,u),side=u.side==='Blue'?1:-1;
+  const heavy=u.kind==='bomber',fast=u.kind==='interceptor';
+  const seed=phase+rank*1.72+side*.6;
+  // Leave a gap on the figure eight. Opposite slots would reach the
+  // crossing simultaneously, even with the two teams at separate heights.
+  const slots=id==='breakaway'?5:count;
+  const {speed,swing}=flightTempo[id];
+  const beat=heavy?.12:fast?.29:.21;
+  const a=t*speed*side+phase*.39+side*.57+rank*2*Math.PI/slots+swing*Math.sin(t*beat+seed);
+  const rate=speed*side+swing*beat*Math.cos(t*beat+seed);
+  const spread=(heavy?2:fast?-1:0)+Math.cos(seed);
+  let x=-side*6,z=1.4*Math.sin(seed),dx=0,dz=0,ddx=0,ddz=0;
+  function sweep(n:number,xCos:number,zSin:number,xSin=0,zCos=0){
+    const c=Math.cos(n*a),s=Math.sin(n*a);
+    const along=xCos*c+xSin*s,across=zSin*s+zCos*c;
+    x+=along; z+=across;
+    dx+=n*(xSin*c-xCos*s); dz+=n*(zSin*c-zCos*s);
+    ddx-=n*n*along; ddz-=n*n*across;
+  }
+  let climb:number,cycles:number;
+  switch(id){
+    case 'canyon': // Weave through the valley and rise out of each bend.
+      sweep(1,43+spread,21);
+      sweep(3,0,0,0,7*side);
+      cycles=2; climb=cycles*a+seed*.35;
+      break;
+    case 'escort': // Long, shallow arcs across the clouds.
+      sweep(1,48+spread,30,0,6*side);
+      cycles=.68; climb=cycles*a+seed;
+      break;
+    case 'sunset': // Two diagonal circuits, rising towards opposite horizons.
+      sweep(1,43+spread,23,-11*side,19*side);
+      cycles=1; climb=a+side*Math.PI/2;
+      break;
+    case 'glacier': // Rounded triangle with a climb at each of three peaks.
+      sweep(1,35+spread,29);
+      sweep(2,7,-7);
+      cycles=3; climb=cycles*a+Math.PI/2;
+      break;
+    case 'runway': // Straighten the long passes and lift at both ends.
+      sweep(1,45+spread,17);
+      sweep(3,-3,2);
+      cycles=2; climb=cycles*a+Math.PI/2;
+      break;
+    case 'moon': // A slow orbit whose centre drifts between laps.
+      sweep(1,32+spread,28);
+      sweep(.44,10,8);
+      cycles=1.45; climb=cycles*a+seed;
+      break;
+    case 'coast': // Follow the shoreline, then bow out over the water.
+      sweep(1,24+spread,34);
+      sweep(2,9*side,0);
+      cycles=1.75; climb=cycles*a+seed;
+      break;
+    case 'breakaway': // Reverse bank between the lobes of a figure eight.
+      sweep(1,41+spread,0);
+      sweep(2,0,26);
+      cycles=1; climb=a;
+  }
+  const lift=heavy?1.8:fast?4.1:3.4;
+  const y=deck+(side<0?21:0)+lift*Math.sin(climb);
+  const yaw=Math.atan2(-dz*rate,dx*rate);
+  const horizontal=Math.hypot(dx,dz)*Math.abs(rate);
+  const pitch=Math.atan2(lift*cycles*rate*Math.cos(climb),horizontal);
+  const turn=(dx*ddz-dz*ddx)*rate**3/horizontal;
+  const bank=.64*Math.tanh(turn/(heavy?4.2:2.6));
+  return {x,y,z,yaw,pitch,bank};
+}
+
 export function flightPath(sim:Simulation,u:Unit,t:number,deck:number,phase:number){
-  const b=sim.battle,{rank:k,count}=markFor(sim,u);
+  const b=sim.battle;
+  if(b.domain==='Air'&&b.practiceSeed===undefined&&b.id in flightTempo){
+    return libraryFlight(b.id as keyof typeof flightTempo,sim,u,t,deck,phase);
+  }
+  // Preserve authored practice and carrier scene motion.
+  const {rank:k,count}=markFor(sim,u);
   const side=u.side==='Blue'?1:-1;
   const heavy=u.kind==='bomber',fast=u.kind==='interceptor';
   const speed=(b.id==='canyon'?.171:b.id==='escort'?.11:b.id==='moon'?.123:

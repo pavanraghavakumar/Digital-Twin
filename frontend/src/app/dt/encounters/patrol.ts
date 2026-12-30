@@ -129,7 +129,6 @@ export function animateWalker(w:Walker,frame:ReturnType<typeof patrolPose>):Patr
   w.root.position.y=(height-length)*w.root.scale.y;
   w.chest.rotation.set(0,turn,lean);
   for(const j of [0,1]){
-    const swing=stride*(j?-1:1);
     const vertical=height-(gait?(j?gait.right:gait.left):0);
     const stance=Math.atan2(j?-spread:spread,vertical);
     const flex=Math.acos(Math.min(1,Math.hypot(vertical,spread)/length));
@@ -137,7 +136,8 @@ export function animateWalker(w:Walker,frame:ReturnType<typeof patrolPose>):Patr
     w.knees[j]!.rotation.z=-2*flex;
     w.boots[j]!.rotation.z=flex-stance;
     const raised=rig.raise-rig.lean+frame.elevation;
-    w.arms[j]!.rotation.z=.13*(1-present)+raised*present-.22*bend-.45*swing+.066*recoil;
+    // Both gloves hold the same prop. Only the legs swing in opposition.
+    w.arms[j]!.rotation.z=.13*(1-present)+raised*present-.22*bend-.27*stride+.066*recoil;
   }
   if(!frame.burst)return;
   // Follow the baked prop through the kick. Smoke stays at its release

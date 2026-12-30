@@ -40,6 +40,91 @@ test('Watch patrol follows a real exchange and respects reduced motion',async({p
   await button('Close battle').click();
 });
 
+test('practice cards show all 24 local scenes, with accurate duration and teams at every width',async({page})=>{
+  test.setTimeout(135_000);
+  await enter(page);
+  const library=page.locator('.library');
+  const cards=library.locator('button.scene');
+  const choose=(name:string)=>library.getByRole('group',{name:'Library battle length'}).getByRole('button',{name,exact:true});
+  const preview=new Set<string>();
+  for(const domain of ['Land','Sea','Air']){
+    await library.locator('.filters button').filter({hasText:domain}).click();
+    await expect(cards).toHaveCount(8);
+    await expect(library.locator('.collection h2')).toHaveText(domain+' scenarios');
+    await expect.poll(()=>cards.locator('img').evaluateAll(els=>els.every(el=>(el as HTMLImageElement).naturalWidth>0))).toBe(true);
+    for(const card of await cards.all()){
+      const src=await card.locator('img').getAttribute('src');
+      expect(src).toMatch(/^\/battle-library\/[a-z]+\.webp$/);
+      preview.add(src!);
+      await expect(card.locator('.play')).toHaveText('Play');
+      const count=async(team:string)=>parseInt(await card.locator('.teams .'+team).innerText(),10);
+      await expect(card.locator('.roster i:not(.opponent)')).toHaveCount(await count('blue'));
+      await expect(card.locator('.roster .opponent')).toHaveCount(await count('red'));
+    }
+    const durations=library.locator('.scene .duration');
+    const initial=await durations.allTextContents();
+    await captureScreen(page,'library-'+domain,library.locator('.cards'));
+    await choose('Extended').click();
+    await expect(durations).toHaveText(initial.map(s=>(2*parseInt(s,10))+'s'));
+    for(const width of [1536,1280,880,640,390,320]){
+      await page.setViewportSize({width,height:900});
+      await expect.poll(()=>library.evaluate(el=>{
+        const elements=[el,...el.querySelectorAll('.scene,.cover,.scene-title,.conditions,.teams,.switch,.length')];
+        return elements.every(n=>n.scrollWidth<=n.clientWidth+1);
+      })).toBe(true);
+      if(domain==='Land'&&[1280,390].includes(width)){
+        await captureScreen(page,'length-'+domain,library.locator('.length'));
+        await captureScreen(page,'card-'+domain,cards.first());
+      }
+    }
+    await page.setViewportSize({width:1440,height:900});
+    await choose('Standard').click();
+    await expect(durations).toHaveText(initial);
+  }
+  expect(preview.size).toBe(24);
+});
+
+test('descent follows an actual loss through ground and water contact and rewinds',async({page})=>{
+  test.setTimeout(140_000);
+  await enter(page);
+  await page.locator('.library .filters button').filter({hasText:'Air'}).click();
+  for(const [name,surface,at] of [['Glacier run','Ground',10.4],['Crimson horizon','Water',24.8]] as const){
+    await page.getByRole('button',{name:'Open '+name,exact:true}).click();
+    const player=page.locator('app-battle-player');
+    const button=(name:string)=>player.getByRole('button',{name,exact:true});
+    await expect(button('Next exchange')).toBeEnabled({timeout:35000});
+    const panel=player.locator('.sampling');
+    if(!await panel.evaluate((element:HTMLDetailsElement)=>element.open))await panel.locator('summary').click();
+    await button('Use single run').click();
+    await button('Cinema').click();
+    await player.getByLabel('Playback speed').selectOption('0.5');
+    await button('Watch descent').click();
+    await expect(button('Follow')).toHaveAttribute('aria-pressed','true');
+    await button('Pause').click();
+    const time=player.getByLabel('Simulation time');
+    const position=async(t:number)=>time.evaluate((element:HTMLInputElement,value:number)=>{
+      element.value=String(value);
+      element.dispatchEvent(new Event('input',{bubbles:true}));
+    },t);
+    const caption=player.locator('.scene-caption');
+    await position(at-.7);
+    await expect(caption).toContainText('Descending');
+    await captureScreen(page,'fall-'+surface,player.locator('.view'));
+    await position(at+.3);
+    await expect(caption).toContainText(surface+' impact');
+    await captureScreen(page,'contact-'+surface,player.locator('.view'));
+    await position(at-.7);
+    await expect(caption).toContainText('Descending');
+    await time.press('Home');
+    await expect(caption).not.toContainText('Descending');
+    await expect(caption).not.toContainText(surface+' impact');
+    await position(at+2.2);
+    await button('Play').click();
+    await expect(button('Director')).toHaveAttribute('aria-pressed','true');
+    await button('Close battle').click();
+  }
+});
+
 test('White valley shows both firing gestures in the paused patrol exchange',async({page})=>{
   test.setTimeout(90_000);
   await enter(page);

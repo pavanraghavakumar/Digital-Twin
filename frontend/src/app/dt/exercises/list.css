@@ -125,8 +125,8 @@
 .domain-tag { flex-wrap:wrap; }
 .edition { display:inline-flex; align-items:center; gap:6px; font-size:12px; }
 .edition::before { content:""; height:12px; width:1px; background:currentColor; opacity:.55; }
-.limits { display:flex; flex-wrap:wrap; gap:5px 13px; margin-top:9px; font-size:12px; font-weight:550; color:#425d71; }
-.limits span { display:inline-flex; align-items:center; gap:5px; --icon-size:15px; }
+.limits { display:flex; flex-wrap:wrap; align-items:center; gap:5px 13px; margin-top:9px; font-size:12px; font-weight:550; color:#425d71; }
+.limits > span { display:inline-flex; align-items:center; gap:5px; --icon-size:15px; }
 .limits app-icon { color:#0b6b63; }
 .exercise-row[data-training] { --accent:#1e6256; }
 .exercise-row[data-training="air"] { --accent:#165d84; }
@@ -134,24 +134,41 @@
 .exercise-row[data-training="equipment"] { --accent:#845821; }
 .exercise-row[data-training="logistics"] { --accent:#526335; }
 .exercise-row[data-training="multi-domain"] { --accent:#565a8c; }
-.exercise-row[data-training] .exercise-identity { border-bottom:3px solid var(--accent); }
-.exercise-row[data-training] .preview-frame app-exercise-preview { filter:saturate(.87); }
-/* The title sets the cover height and stays on the shaded side of the photo. */
-.cover-view .exercise-identity { background:linear-gradient(120deg,#183241,#0c1b27 72%); }
-.cover-view .exercise-row[data-training] .exercise-identity {
-  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 60%,#071828),#071a2a 78%);
-}
-.cover-view .preview-frame app-exercise-preview {
-  left:26%; mask-image:linear-gradient(90deg,transparent,#0002 24%,#0004 48%,#000d 72%,#000);
+/* Let the brief absorb extra height and keep actions flush with each card's bottom. */
+.cover-view .exercise-row .card-controls { align-self:end; }
+.cover-view .exercise-identity { background:#092035; }
+.cover-view .preview-frame app-exercise-preview::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(0deg,#04182cfa 0%,#051a30cc 31%,#041a3008 82%),
+             linear-gradient(105deg,#041b3266,transparent 82%);
 }
 .cover-view .card-heading {
-  grid-area:photo; position:relative; flex-direction:column; justify-content:center; align-items:flex-start;
-  min-height:122px; margin-right:34%; padding:16px 0 16px var(--inset);
+  grid-area:photo; position:relative; flex-direction:column; align-items:flex-start;
+  min-height:clamp(142px,40cqi,176px); margin-right:48px; padding:12px 0 13px var(--inset);
+  gap:4px; pointer-events:none;
 }
-.cover-view .card-heading h3 { color:white; font-size:clamp(21px,6.3cqi,25px); text-shadow:0 1px 4px #00183099; }
-.cover-view .domain-tag { color:#a0f0eb; }
-.cover-view .card-meta { color:#dce6e9; min-height:21px; }
-.cover-view .selected-exercise { color:#84f4d8; border-left-color:#b2d8fc88; }
+.cover-view .card-heading h3 {
+  color:white; font-size:clamp(19px,5.5cqi,22px); line-height:1.16; margin-top:auto;
+  text-wrap:balance; text-shadow:0 1px 5px #001830; pointer-events:auto;
+}
+.cover-view .domain-tag {
+  color:white; background:color-mix(in srgb,var(--accent,#12425f) 30%,#03192fe8);
+  border:1px solid #ffffff42; padding:4px 9px; border-radius:8px; margin-bottom:9px;
+  --icon-size:15px; font-size:12px; font-weight:600;
+}
+.cover-view .domain-tag app-icon,.cover-view .edition { color:#adf6ed; }
+.cover-view .card-meta { color:#dfebf3; min-height:19px; pointer-events:auto; }
+.cover-view .exercise-code { font-size:11px; letter-spacing:.08em; }
+.cover-view .selected-exercise { color:#8cf9d7; border-left-color:#b2d8fc88; }
+.cover-view .exercise-row .brief {
+  display:flex; flex-direction:column; justify-content:space-between; padding-top:12px;
+}
+.cover-view .brief p { font-size:14px; color:#263f54; line-height:1.48; }
+.cover-view .limits { min-height:30px; margin-top:6px; gap:5px 12px; font-variant-numeric:tabular-nums; }
+.cover-view .exercise-facts { padding-block:3px 7px; }
+.cover-view .card-controls .actions:not(:empty) { border-color:#e3e9ef; background:#f8fafc; }
+.cover-view .card-controls .cta { box-shadow:none; }
+.cover-view .card-controls .minor { border-color:#cfdae5; }
 .directory-cards .exercise-row .brief { grid-area:brief; min-width:0; padding:14px var(--inset) 0; color:#334d66; }
 .brief p { margin:0; font-size:15px; line-height:1.45; text-wrap:pretty; overflow-wrap:anywhere; }
 .directory-cards .attention {
@@ -218,7 +235,9 @@
 }
 @container card (max-width:355px) {
   .brief p { font-size:14px; }
-  .cover-view .card-heading { min-height:112px; }
+  .cover-view .card-heading { min-height:136px; }
+  .cover-view .limits { column-gap:8px; }
+  .cover-view .limits > span { gap:3px; }
 }
 @container card (max-width:342px) {
   .exercise-facts .assignment app-icon { display:none; }

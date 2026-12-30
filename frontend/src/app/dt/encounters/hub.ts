@@ -148,27 +148,39 @@ import { BattlePlayerComponent } from './player';
       } @else if(authored()){
         <p role="alert">The exercise battle could not be verified. Review the saved exercise brief.</p>
       }
-      @if(practising()){
-        <div class="length">
-          <div class="switch" role="group" aria-label="Library battle length">
-            <button type="button" [attr.aria-pressed]="!extended()" (click)="extended.set(false)">Standard</button>
-            <button type="button" [attr.aria-pressed]="extended()" (click)="extended.set(true)">Extended</button>
-          </div>
-          <span aria-live="polite">{{extended()?'Double duration at normal speed. More exchanges, half damage per hit. Scores are separate.':'Four phases per battle. Choose Extended for longer play with more exchanges.'}}</span>
+      <div class="length">
+        <div class="collection">
+          <h2>{{domain()}} {{practising()?'scenarios':'environments'}}</h2>
+          @if(practising()){
+            <span class="summary" aria-live="polite">
+              {{durationRange()}} · 4 phases
+              @if(extended()){<span>More exchanges, half damage per hit. Scores are separate.</span>}
+            </span>
+          }
         </div>
-      }
+        @if(practising()){
+          <div class="switch" role="group" aria-label="Library battle length">
+            <button type="button" [attr.aria-pressed]="!extended()" (click)="extended.set(false)">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4.5 15 10l-9 5.5Z"/></svg>
+              Standard
+            </button>
+            <button type="button" [attr.aria-pressed]="extended()" (click)="extended.set(true)"
+              aria-label="Extended" title="Double the duration with more exchanges at normal speed">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4.5 10 10l-8 5.5Zm8 0 8 5.5-8 5.5Z"/></svg>
+              Extended <span aria-hidden="true">2×</span>
+            </button>
+          </div>
+        }
+      </div>
       <div class="cards">
         @for (b of visible(); track b.id) {
           <button #card type="button" class="scene" [disabled]="(!practising() && !selected()) || player.opening()"
-            [attr.aria-label]="selected()?'Replay '+selected()?.option_name+' in '+b.name:'Open '+b.name" (click)="launch(b,card)">
+            [attr.aria-label]="selected()?'Replay '+selected()?.option_name+' in '+b.name:'Open '+b.name"
+            [attr.aria-describedby]="'conditions-'+b.id+' brief-'+b.id" (click)="launch(b,card)">
             <span class="cover">
-              <img [src]="'/battles/'+b.id+'.webp'" alt="" width="840" height="420">
-              <span class="duration"><app-icon name="clock"/>{{practising()?b.seconds+'s':'Replay'}}</span>
-            </span>
-            <span class="details">
-              <strong>{{b.name}} <span class="play" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5 3.9Q5 2.1 6.6 3L17 9Q18.5 10 17 11L6.6 17Q5 17.9 5 16.1Z"/></svg></span></strong>
-              @if(practising()){<span class="mission">{{b.objective.split('.')[0]}}.</span>}
-              <span class="meta">
+              <img [src]="(practising()?'/battle-library/':'/battles/')+b.id+'.webp'" alt="" width="864" height="486"
+                (error)="fallback($event,b.id)">
+              <span class="conditions" [id]="'conditions-'+b.id">
                 <span class="light">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     @switch(b.light){
@@ -178,9 +190,30 @@ import { BattlePlayerComponent } from './player';
                     }
                   </svg>{{b.light}}
                 </span>
-                @if(practising()){<span class="teams"><span>{{b.blue.length}} Blue</span><span>{{b.red.length}} Red</span></span>}
-                @else {<span>{{b.domain}} · {{selected()?.option_name}}</span>}
+                <span class="duration"><app-icon name="clock"/>{{practising()?b.seconds+'s':'Replay'}}</span>
               </span>
+              <span class="scene-title">
+                <strong>{{b.name}}</strong>
+                <span class="play" aria-hidden="true">
+                  <svg viewBox="0 0 20 20"><path d="M4 3.9Q4 2.1 5.6 3L17 9Q18.5 10 17 11L5.6 17Q4 17.9 4 16.1Z"/></svg>
+                  {{practising()?'Play':'Replay'}}
+                </span>
+              </span>
+            </span>
+            <span class="details" [id]="'brief-'+b.id">
+              @if(practising()){
+                <span class="mission">{{b.objective.split('.')[0]}}.</span>
+                <span class="teams">
+                  <span class="blue">{{b.blue.length}} Blue</span>
+                  <span class="roster" aria-hidden="true">
+                    @for(unit of b.blue;track $index){<i></i>}
+                    @for(unit of b.red;track $index){<i class="opponent"></i>}
+                  </span>
+                  <span class="red">{{b.red.length}} Red</span>
+                </span>
+              } @else {
+                <span class="replay">{{selected()?.option_name ?? 'Awaiting a saved run'}}</span>
+              }
             </span>
           </button>
         }
@@ -246,6 +279,15 @@ export class BattleHubComponent {
     return untracked(()=>this.generated()?.domain??defaultScene(this.selected()?.scene_id??null).domain);
   });
   readonly extended=signal(false);
+  readonly durationRange=computed(()=>{
+    const seconds=this.visible().map(scene=>scene.seconds);
+    return Math.min(...seconds)+'–'+Math.max(...seconds)+'s';
+  });
+  fallback(event:Event,id:string){
+    const image=event.target as HTMLImageElement;
+    // Keep the card usable when a library still is missing from an older installation.
+    if(image.getAttribute('src')==='/battle-library/'+id+'.webp')image.src='/battles/'+id+'.webp';
+  }
   readonly visible=computed(()=>{
     const originals=battles.filter(b=>b.domain===this.domain());
     return this.practising()&&this.extended()?originals.map(extendedBattle):originals;

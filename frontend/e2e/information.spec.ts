@@ -159,6 +159,25 @@ test('operational reports reconcile across sessions, replay at receipt, respect 
     await expect(viewer.locator('.info-detail')).toContainText('Confirmed directly with the office');
     await expect(row(viewer)).toHaveAttribute('data-status','available');
     await field(viewer,'Receipt to replay').fill(first);
+    const receiptField=field(viewer,'Receipt to replay'),submit=button(viewer,'Replay receipt');
+    const originalSize=viewer.viewportSize();
+    for(const width of [1280,390,320]){
+      await viewer.setViewportSize({width,height:840});
+      const fieldBox=await receiptField.boundingBox(),buttonBox=await submit.boundingBox();
+      expect(fieldBox).not.toBeNull();
+      expect(buttonBox).not.toBeNull();
+      const a=fieldBox!,b=buttonBox!;
+      if(width===1280||b.x>a.x+1){
+        expect(Math.abs(a.y-b.y)).toBeLessThanOrEqual(1);
+        expect(Math.abs(a.height-b.height)).toBeLessThanOrEqual(1);
+        expect(b.x).toBeGreaterThan(a.x+a.width);
+      }else{
+        expect(b.y).toBeGreaterThan(a.y+a.height);
+        expect(Math.abs(a.width-b.width)).toBeLessThanOrEqual(1);
+      }
+      expect(b.x+b.width).toBeLessThanOrEqual(width);
+    }
+    if(originalSize)await viewer.setViewportSize(originalSize);
     await button(viewer,'Replay receipt').click();
     await expect(viewer.locator('.info-stream')).toHaveText('Replay');
     await row(viewer).click();await expect(viewer.locator('.info-detail')).toContainText('A-001');

@@ -95,4 +95,39 @@ describe('Account pages', () => {
     expect(go).toHaveBeenCalledWith('/login', {replaceUrl:true});
     go.mockRestore();
   });
+
+  it('filters granted actions by name and code, then clears search on a workspace change', async () => {
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/account/access', AccountViewsComponent);
+    page.inspect('A');
+    page.search.set(' EDIT PLAN ');
+    expect(page.visiblePermissions()).toEqual(['dt.option.edit']);
+    page.search.set('dt.exercise');
+    expect(page.visiblePermissions()).toEqual(['dt.exercise.read']);
+    page.search.set('audit');
+    expect(page.visiblePermissions()).toEqual([]);
+    page.inspect('B');
+    expect(page.search()).toBe('');
+    expect(page.visiblePermissions()).toEqual(['dt.exercise.read']);
+    page.inspect('C');
+    expect(page.visiblePermissions()).toEqual([]);
+  });
+
+  it('shows only the requested password field and hides it on an invalid submit', async () => {
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/account/security', AccountViewsComponent);
+    const root = harness.routeNativeElement!;
+    const buttons = root.querySelectorAll<HTMLButtonElement>('.reveal');
+    expect(buttons.length).toBe(3);
+    for (const button of buttons) {
+      button.click();
+      harness.detectChanges();
+      expect(root.querySelectorAll('.secret input[type=text]')).toHaveLength(1);
+      expect(button.parentElement!.querySelector('input')?.type).toBe('text');
+    }
+    page.savePassword();
+    harness.detectChanges();
+    expect(root.querySelectorAll('.secret input[type=password]')).toHaveLength(3);
+    TestBed.inject(HttpTestingController).expectNone('/api/v1/auth/password');
+  });
 });

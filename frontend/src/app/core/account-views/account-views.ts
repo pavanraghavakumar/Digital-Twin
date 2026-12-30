@@ -66,6 +66,8 @@ export class AccountViewsComponent {
   readonly problem = signal<Problem | null>(null);
   readonly checkedAt = signal<number | null>(null);
   readonly selected = signal<string | null>(null);
+  readonly search = signal('');
+  readonly visiblePassword = signal<'current' | 'new' | 'confirm' | null>(null);
   readonly platformRoles = computed(() => (this.account()?.platformRoles ?? []).map(roleName));
 
   // This selector only inspects a grant. Selecting it must never switch the
@@ -96,6 +98,18 @@ export class AccountViewsComponent {
     const id = this.selected() ?? this.auth.store.scope()?.exercise;
     return this.scopes().find(scope => scope.id === id) ?? this.scopes()[0];
   });
+  readonly visiblePermissions = computed(() => {
+    const query = this.search().trim().toLowerCase();
+    return (this.inspected()?.permissions ?? []).filter(code => {
+      const label = actions.get(code) || 'Granted permission';
+      const reference = code === 'core.demo.reset' ? 'Platform-wide reset' : code;
+      return !query || (label + ' ' + reference).toLowerCase().includes(query);
+    });
+  });
+  inspect(id: string) {
+    this.selected.set(id);
+    this.search.set('');
+  }
   readonly responsibilities = computed(() => {
     const counts = new Map<string, number>();
     for (const scope of this.scopes()) {
@@ -111,12 +125,16 @@ export class AccountViewsComponent {
   });
 
   constructor() {
-    this.auth.store.accessLost.pipe(takeUntilDestroyed()).subscribe(() => this.password.reset());
+    this.auth.store.accessLost.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.visiblePassword.set(null);
+      this.password.reset();
+    });
     this.destroy.onDestroy(() => this.password.reset());
   }
 
   verify() {
     if (this.busy() || !this.account()) return;
+    this.visiblePassword.set(null);
     this.busy.set('verify');
     this.checkedAt.set(null);
     this.problem.set(null);
@@ -131,6 +149,7 @@ export class AccountViewsComponent {
 
   savePassword() {
     if (this.view !== 'security' || this.busy() || !this.account()) return;
+    this.visiblePassword.set(null);
     this.password.markAllAsTouched();
     const { current_password, new_password, confirm } = this.password.getRawValue();
     if (this.password.invalid || new_password !== confirm || new_password === current_password) return;

@@ -1,7 +1,7 @@
 import { Euler, Matrix3, Matrix4, Vector3 } from 'three';
 import { OBB } from 'three/examples/jsm/math/OBB.js';
 import { describe, expect, it } from 'vitest';
-import { airborne, battles, extendedBattle, naval, pose, simulate, town, type Kind, type Simulation } from './battles';
+import { airImpact, airborne, battles, extendedBattle, naval, pose, simulate, town, type Kind, type Simulation } from './battles';
 
 // The measured model envelopes include wheels, barrels, mast tips, flight
 // decks and the swept rotor. Rotate each full box as the viewer does.
@@ -16,7 +16,7 @@ function verify(sim:Simulation,clock:(id:number)=>number){
   const boxes:OBB[]=[];
   for(const u of sim.units){
     const t=clock(u.id),age=t-u.lost;
-    if(age>=0 && (u.kind==='patrol'||(airborne(u.kind)&&age>.72)||(naval(u.kind)&&age>13)))continue;
+    if(age>=0 && (u.kind==='patrol'||(airborne(u.kind)&&t>=(airImpact(sim,u)?.at??Infinity))||(naval(u.kind)&&age>13)))continue;
     const p=pose(sim,u,t);
     const [rear,front,width,bottom,top]=bounds[u.kind];
     const rotation=new Matrix3().setFromMatrix4(new Matrix4().makeRotationFromEuler(new Euler(p.bank,p.yaw,p.pitch,'YZX')));

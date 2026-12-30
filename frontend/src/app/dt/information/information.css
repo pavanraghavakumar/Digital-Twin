@@ -36,6 +36,19 @@
 }
 .information [data-information-seq] .wide-link .soft {margin-top:5px;font-size:13px;}
 .information [data-information-seq] .actions .quiet {border:1px solid var(--line);font-size:14px;}
+.information [data-information-seq] .receipt-picker {
+  display:grid; align-items:end; gap:6px 10px; grid-template-columns:minmax(0,1fr) auto;
+  width:min(100%,302px); max-width:100%;
+}
+.information .receipt-picker label {min-width:0; margin:0; font-size:14px; gap:6px;}
+.information .receipt-picker input,.information [data-information-seq] .receipt-picker .quiet {
+  min-height:44px; width:100%; margin:0; border-radius:10px;
+}
+.information .receipt-picker #receipt-hint {grid-column:1/-1; color:var(--coral); font-size:13px;}
+.information [data-information-seq] > .wide-link {container:receipt / inline-size;}
+@container receipt (max-width:285px) {
+  .information [data-information-seq] .receipt-picker {grid-template-columns:minmax(0,1fr);}
+}
 .information .info-empty {padding:24px 12px;text-align:center;border:1px dashed #b2c8dc;border-radius:10px;color:var(--muted);}
 .information .info-empty strong {color:var(--ink);}
 .information .info-empty p {margin-top:4px;}

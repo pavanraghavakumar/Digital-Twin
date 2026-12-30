@@ -1,4 +1,5 @@
 import { patrolFrames } from './patrol-rig';
+import { envelope, overlaps, type Bounds } from './flight-clearance';
 import { advanceAt, flightPath, markFor, rotorPath } from './staging';
 
 /** All coordinates, timings, effects and points are local to a fictional game. */
@@ -314,7 +315,80 @@ export function terrain(b:Battle,x:number,z:number) {
   return .24*Math.sin(x*.115+z*.12)+.18*Math.sin(z*.28-x*.15)+ridge*ridge*height*
     (1+.22*Math.sin(x*.12)+.23*Math.sin(z*.24+x*.053)+.19*Math.cos(x*.036+z*.073)+crest);
 }
+// Aircraft losses affect the score at the sampled hit. The subsequent fall
+// is a replay effect only. Sample the same track for the map and renderer.
+interface Landing {
+  start:Pose; at:number; x:number; y:number; z:number; water:boolean; roll:number;
+  bendX:number; bendZ:number;
+}
+const landings=new WeakMap<Simulation,Map<number,Landing>>();
+export function airImpact(sim:Simulation,u:Unit){
+  if(!airborne(u.kind)||!Number.isFinite(u.lost)||markFor(sim,u).independent)return;
+  let cache=landings.get(sim);
+  if(!cache){cache=new Map();landings.set(sim,cache);}
+  const previous=cache.get(u.id);
+  if(previous)return previous;
+  const start=pose(sim,u,u.lost),b=sim.battle;
+  const wet=sea(b),rotor=u.kind==='helicopter';
+  const duration=Math.max(.1,Math.min(b.seconds-u.lost-.68,Math.sqrt(Math.max(1,start.y)/5.4)));
+  const at=u.lost+duration;
+  const before=pose(sim,u,Math.max(0,u.lost-.05));
+  const drift=duration*.76/.05;
+  const x=start.x+(start.x-before.x)*drift,z=start.z+(start.z-before.z)*drift;
+  const y=wet?water(x,z,at,b.id==='storm'):terrain(b,x,z);
+  const roll=(rotor?.84:1.32)*(start.bank<0?-1:1);
+  const landing={start,at,x,y,z,water:wet,roll,bendX:0,bendZ:0};
+  // Prefer the original tangent. Only bend the visual path if another
+  // model would occupy the same space during the descent. Compute once
+  // per fallen actor, sharing the envelopes across candidate curves.
+  const steps=Math.ceil(duration*20),frames:Bounds[][]=[];
+  const clear=(path:Landing)=>{
+    for(let i=1;i<=steps;i++){
+      const f=i/steps,time=u.lost+duration*f;
+      const box=envelope(u.kind,fallPose(path,f));
+      const others=frames[i]??=sim.units.flatMap(v=>{
+        if(v===u)return [];
+        // Only consult already-started descents. Future losses can
+        // never change a path the viewer has watched.
+        const prior=v.lost<u.lost;
+        if(prior&&(v.kind==='patrol'||time>=(airImpact(sim,v)?.at??Infinity)))return [];
+        return [envelope(v.kind,pose(sim,v,prior?time:Math.min(time,v.lost)))];
+      });
+      if(others.some(other=>overlaps(box,other)))return false;
+    }
+    return true;
+  };
+  let selected=landing;
+  if(!clear(landing)){
+    search:for(const radius of [5,10,16,23,31,40]){
+      for(let i=0;i<12;i++){
+        const a=start.yaw+Math.PI/2+i*Math.PI*5/6;
+        const bendX=radius*Math.cos(a),bendZ=-radius*Math.sin(a);
+        const east=x+bendX,north=z+bendZ;
+        if(Math.abs(east)>85||Math.abs(north)>64)continue;
+        const surface=wet?water(east,north,at,b.id==='storm'):terrain(b,east,north);
+        const path={...landing,x:east,z:north,y:surface,bendX,bendZ};
+        if(clear(path)){selected=path;break search;}
+      }
+    }
+  }
+  cache.set(u.id,selected);
+  return selected;
+}
+function fallPose(drop:Landing,f:number):Pose{
+  const {start}=drop;
+  const distance=f*(1-.24*f)/.76,fall=f*f,curve=fall*(3-2*f);
+  return {
+    x:start.x+(drop.x-start.x-drop.bendX)*distance+drop.bendX*curve,
+    z:start.z+(drop.z-start.z-drop.bendZ)*distance+drop.bendZ*curve,
+    y:start.y+(drop.y-start.y)*fall,yaw:start.yaw,pace:0,
+    pitch:start.pitch*(1-f)-.91*f,bank:start.bank+drop.roll*fall,
+  };
+}
 export function pose(sim:Simulation,u:Unit,time:number):Pose {
+  // Strict inequality lets airImpact read the original pose at the loss.
+  const drop=time>u.lost?airImpact(sim,u):undefined;
+  if(drop)return fallPose(drop,Math.min(1,(time-u.lost)/(drop.at-u.lost)));
   const t=Math.min(time,u.lost), b=sim.battle, side=u.side==='Blue'?1:-1;
   const mark=markFor(sim,u),k=mark.rank,lost=Math.max(0,time-u.lost),p=t/b.seconds;
   const phase=sim.run*.37+battleIndex(b)*.64;
@@ -338,7 +412,6 @@ export function pose(sim:Simulation,u:Unit,time:number):Pose {
       const mixed=b.blue.includes('helicopter')||b.red.includes('helicopter');
       ({x,y,z,yaw,bank,pitch}=flightPath(sim,u,t,mixed?Math.max(31,deck):deck,phase));
     }
-    y-=Math.min(65,lost*lost*3.8);bank+=Math.min(.62,lost*.8);pitch-=Math.min(.46,lost*.48);
   }else if(u.kind==='helicopter'){
     if(mark.independent){
       // A saved activity's local clock is allowed to stop for the entire task.
@@ -349,7 +422,6 @@ export function pose(sim:Simulation,u:Unit,time:number):Pose {
     }else{
       ({x,y,z,yaw,bank,pitch,pace}=rotorPath(sim,u,t,phase));
     }
-    y-=lost*lost*2.8;
   }else if(ship){
     const fast=u.kind==='cutter',drift=fast?.85:.54;
     const start=49-(k%2?5:-3)-1.4*Math.sin(phase+k);

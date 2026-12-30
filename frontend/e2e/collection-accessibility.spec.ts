@@ -212,6 +212,20 @@ test('Card and list layouts keep every assignment, scoped link, filter and guide
       if(mode==='List' && width===1536)expect(metrics.tallest).toBeLessThan(145);
       if(mode==='List' && width===390)expect(metrics.tallest).toBeLessThan(275);
       if(mode==='Cards' && width>=1366)expect(metrics.columns).toBeGreaterThanOrEqual(3);
+      if(mode==='Cards' && metrics.columns>1){
+        const offsets=await cards.evaluateAll(nodes=>{
+          const rows=new Map<number,number[]>();
+          for(const card of nodes){
+            const controls=card.querySelector('.card-controls a.cta');
+            if(!controls)continue;
+            const y=card.getBoundingClientRect().top;
+            if(!rows.has(y))rows.set(y,[]);
+            rows.get(y)!.push(controls.getBoundingClientRect().top);
+          }
+          return Array.from(rows.values(),values=>Math.max(...values)-Math.min(...values));
+        });
+        expect(Math.max(0,...offsets),'Main actions align within each row at '+width).toBeLessThanOrEqual(1);
+      }
       if(width===1536||width===390)await captureScreen(page,'library-'+mode.toLowerCase());
     }
     await button(cards.first(),'How to run').press('Enter');

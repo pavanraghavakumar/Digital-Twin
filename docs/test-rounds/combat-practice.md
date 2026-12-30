@@ -4,9 +4,26 @@
 
 ## Check a patrol in the battle library
 
-From **3D Combat**, choose **Land → Orchard line**, pause the scene and select **Watch patrol**. Use **Follow** and rotate to a side view. Advance through the exchanges or move the time slider. The front figures rise from cover, turn, fire at staggered times and settle again. Check the muzzle flashes against the rifle tips. Scrub backwards and confirm that the same poses reappear. The sequence represents one scored exchange, even when two figures animate. Reduced motion still permits inspection at a fixed time.
+From **3D Combat**, open **Land → Orchard line**. Choose **Cinema**, set playback to **0.5×** and select **Watch patrol**. The camera moves alongside the group. Pause and scrub back to check that the same moment gives the same shot. Drag to set your own angle or use **Exit cinema** to return to the standard view.
+
+One blueprint marker represents a group of seven or eight figures in WebGL. The software renderer uses four or five to limit the work per frame.
+
+1. In WebGL, watch a second figure step forward, fire mid-stride and step back while the others take cover. Longer exchanges can involve a third figure. Check that each flash starts at the moving prop and that the group stays behind the sandbags.
+2. Scrub backwards and confirm that the same steps and gestures repeat. The caption shows **Firing** during the exchange. The blueprint, impact and score still follow one simulation event.
+3. In **White valley**, use **Use single run** and return to the start. Select **R3** in **Follow unit**, then **Watch patrol**. Check the two gestures around 1.3 and 1.7 seconds at both 1× and 4×. With reduced motion enabled, the view pauses on the exchange without flashes.
+4. In a guided battle, check that the approach plays within the chosen phase and the player still pauses for the next order. In a scene without a firing foot patrol, **Watch patrol** stays hidden.
 
 Practice scenes and saved readiness projections have different timelines. A saved plan does not acquire fictional combat events when its 3D scenery changes.
+
+## Check aircraft playback and library cards
+
+Open **3D Combat → Air**. The eight scenes use different flight paths. Switch between **Standard** and **Extended** to check the durations, then return to **Standard**. The preview shows a frame from that setting. Team counts describe the starting formation.
+
+1. Open **Glacier run** and select **Use single run** in the sampling panel. Choose **Cinema**, then **Watch descent**. Follow the smoke trail to the snow. After the impact, automatic playback returns to **Director** unless you take control of the camera.
+2. Repeat with **Crimson horizon** for a water impact. Pause and drag the timeline back before the loss. The original aircraft should fly again with no leftover smoke. Move forward to check that the impact occurs in the same place.
+3. Only an aircraft lost in the current practice trial has a descent. The score changes at the original loss, once. With reduced motion enabled, **Watch descent** pauses at contact without flashing effects. Saved plan projections stay separate.
+
+In **Exercises**, check that assignments with and without a battle have aligned actions. Switch between **Cards** and **List**, filter by name and check that each link opens the selected exercise. Use **3D Combat** in the sidebar to open the practice library.
 
 ## Present the saved exercise
 
@@ -14,7 +31,7 @@ The recorded walkthrough shows the earlier navigation. In the current build, use
 
 Open the local sign-in page on port 8765. Use an assigned planner account. Select **Exercises**, search for **Snowy Valley**, open **How to run** and choose **Open digital twin**. On the presentation computer the existing exercise is **Snowy Valley · Army Winter Handover**. Its saved game is **Snowy Valley Dusk**. The same game may be labelled with a different exercise code on a different installation.
 
-1. Select **3D combat practice** and **Play exercise battle**. The game starts automatically. Pause it to review the teams and scoring. Use **Sound** to enable the local effects. Check that the venue's speakers are connected before the presentation.
+1. Open **3D Combat** in the sidebar with Snowy Valley selected. In **Practice scenarios**, select **Play exercise battle** next to the exercise title. Use **Play** if playback starts paused. Pause to review the teams and scoring. Use **Sound** to enable the local effects. Check that the venue's speakers are connected before the presentation.
 2. Expand **Monte Carlo**. Use variation 1, the original choices, 1,000 trials and trial 25. Choose **Replay trial**. Use **Follow** to inspect one vehicle, **Cinema** for a larger view and **Director** for the exchanges. **Overhead** shows the relative positions. Use **Reset view** after zooming or dragging. The replay keeps its clock when the view changes.
 3. A hit scores one point and disabling a piece scores three. This game adds three points for every Blue tank still active at the end. The final panel shows the trial and objective points. **Replay this run** repeats it. Changing the setup or choices can change the distribution. A newly generated game with different text may have a different seed.
 4. Close the battle. Use the link carrying the exercise name to return to the workspace. Its readiness records are independent of the game. Practice effects are illustrative. Gameplay outcomes have no validity as real conflict predictions.

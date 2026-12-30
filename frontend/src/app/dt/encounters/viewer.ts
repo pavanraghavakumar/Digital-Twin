@@ -2,7 +2,7 @@ import * as T from 'three';
 import {canvasViewport} from '../../shared/webgl-viewport';
 import { renderContext } from '../render-context';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { airborne, mountPose, naval, pose, sea, seedOf, terrain, town, trajectory, water, type Simulation } from './battles';
+import { airImpact, airborne, mountPose, naval, pose, sea, seedOf, terrain, town, trajectory, water, type Simulation, type Unit } from './battles';
 import { craft, wingTip } from './models';
 import { animateWalker, coverLayout, coverMesh, patrolCinema, patrolPose, patrolSize, type PatrolBurst } from './patrol';
 import { directorFrame } from './action-view';
@@ -217,9 +217,26 @@ export class Viewer {
       original.add(this.relative.set(-.48,.11,.23*Math.sign(close.z))
         .applyAxisAngle(new T.Vector3(0,1,0),object.rotation.y));
     }
-    const scene=practice&&this.mode==='Director'&&!this.manual&&!reduced?
+    const auto=cinema&&this.mode==='Director'&&air?sim.units.find(u=>{
+      if(t<u.lost||!airborne(u.kind))return false;
+      const landing=airImpact(sim,u);
+      return landing&&t<landing.at+1.1;
+    }):undefined;
+    const falling=auto??(this.mode==='Follow'&&t>=subject.lost?subject:undefined);
+    const landing=falling&&practice&&!reduced&&!this.manual?airImpact(sim,falling):undefined;
+    const scene=!landing&&practice&&this.mode==='Director'&&!this.manual&&!reduced?
       directorFrame(sim,t,this.lens.aspect,this.lens.fov):undefined;
-    if(scene){
+    if(falling&&landing){
+      const progress=T.MathUtils.smoothstep(t,falling.lost,landing.at);
+      const d=falling.kind==='bomber'?24:16.5;
+      target.copy(this.objects[falling.id]!.group.position);
+      target.y+=.15+progress*2.1;
+      // Start on the normal Follow axis then ease to the side, keeping
+      // the point of contact in frame even after the model disappears.
+      this.relative.set(-.79+.54*progress,.32+.23*progress,.62+.8*progress)
+        .applyAxisAngle(new T.Vector3(0,1,0),landing.start.yaw);
+      this.lens.position.copy(target).addScaledVector(this.relative,d*ratio);
+    }else if(scene){
       target.copy(scene.target);
       this.lens.position.copy(scene.position);
     }else if(this.manual){
@@ -379,6 +396,51 @@ export class Viewer {
       this.puff(at,(2+p*7)*scale,water?'#e1f7ff':p<.17?'#ff912c':'#393d42',(1-p)*.91);
     }
   }
+  private descent(sim:Simulation,u:Unit,t:number){
+    const landing=airImpact(sim,u);
+    if(!landing)return;
+    const age=t-landing.at,wet=landing.water;
+    if(age>3.2)return;
+    // Reconstruct each plume from the replay clock. A seek can never
+    // leave particles from the previous moment or score a second hit.
+    for(let i=0;i<13;i++){
+      const at=Math.min(t,landing.at)-i*.066;
+      if(at<u.lost)break;
+      const elapsed=t-at;
+      if(elapsed>1.1)break;
+      const trail=vec(pose(sim,u,at));
+      trail.y+=elapsed*1.6;
+      trail.x+=elapsed*Math.sin(i*2.3);
+      this.puff(trail,1+elapsed*4.3,elapsed<.12?'#ff942a':'#292d34',.84*(1-elapsed/1.1));
+    }
+    if(age<0)return;
+    const centre=vec(landing);
+    if(!wet&&this.landscape)centre.y=this.landscape.groundHeight(landing.x,landing.z);
+    const plume=centre.clone();plume.y+=.45;
+    const flash=Math.max(0,1-age/1.12);
+    if(flash){
+      const radius=5+13*Math.min(1,age*3.7);
+      this.puff(plume,radius,wet?'#e8faff':'#ff5813',flash);
+      this.puff(plume,radius*.62,'#fff6c1',flash);
+      this.light.position.copy(plume);this.light.position.y+=2;this.light.intensity=flash*22;
+      for(let i=0;i<12;i++){
+        const theta=i*2.4+u.id;
+        const spread=(wet?3.4:6.8)*(1+i%3*.27);
+        const point=(s:number)=>plume.clone().add(new T.Vector3(
+          Math.cos(theta)*spread*s,Math.max(0,s*((wet?15:8)+i%5-12*s)),Math.sin(theta)*spread*s));
+        this.beam(point(Math.max(0,age-.095)),point(age),wet?.34:.14,wet?'#d3f5ff':'#ffb65d',flash);
+      }
+    }
+    for(let i=0;i<10;i++){
+      const theta=2.4*i+u.id;
+      const distance=Math.min(1,age*1.6)*(1.4+i%3);
+      const top=plume.clone().add(new T.Vector3(Math.cos(theta)*distance,
+        wet?Math.max(0,age*(16-i%4-8*age)):age*(2+i%4),Math.sin(theta)*distance));
+      const fade=Math.max(0,1-age/(wet?2.1:3.2));
+      this.puff(top,2.1+Math.min(1,age*1.65)*(4+i%3),
+        wet?'#c1e4ee':age<.45?'#ff892b':'#37383b',fade*.86);
+    }
+  }
   render(sim:Simulation,t:number,reduced:boolean,motion?:readonly {time:number;moving:boolean}[],includeLabels=true,cinema=false):Tag[]{
     if(this.sizeChanged){this.resize();this.sizeChanged=false;}
     const b=sim.battle;
@@ -430,7 +492,8 @@ export class Viewer {
         const mount=mountPose(sim,u,local);
         model.mount(mount.angle,reduced?0:mount.recoil);
       }
-      model.group.visible=!(down && (u.kind==='patrol'||(airborne(u.kind)&&t-u.lost>.72)||(naval(u.kind)&&t-u.lost>13)));
+      const drop=down&&!track?airImpact(sim,u):undefined;
+      model.group.visible=!(down && (u.kind==='patrol'||(drop&&t>=drop.at)||(naval(u.kind)&&t-u.lost>13)));
       model.walkers.forEach((walker,i)=>{
         if(walker.knees.length){
           const burst=animateWalker(walker,patrolPose(sim,u,local,pace,i,reduced,model.walkers.length>5));
@@ -449,7 +512,8 @@ export class Viewer {
         model.rotor.rotation.y=reduced?0:rotation;
       }
       model.hull.material.color.set(down?'#393535':'#ffffff');
-      if(this.context || !model.group.visible || track?.moving===false)continue;
+      if(drop&&!reduced&&!this.context)this.descent(sim,u,t);
+      if(this.context || drop || !model.group.visible || track?.moving===false)continue;
       const centre=model.group.position;
       if(down){this.smoke(centre,reduced?0:t,false);continue;}
       if(u.kind==='patrol')continue;
@@ -528,7 +592,7 @@ export class Viewer {
         }else{
           const age=t-e.end, splash=!e.hit&&sea(b)&&end.y<2;
           if(age<.72){
-            const size=(patrol&&!e.lost?2.3:e.lost?18:10)*(1-age/.72);
+            const size=(e.lost&&airborne(sim.units[e.target]!.kind)?5:patrol&&!e.lost?2.3:e.lost?18:10)*(1-age/.72);
             this.puff(end,size,splash?'#d4f4ff':e.hit?'#ff7219':'#d2b693',1.0);
             this.puff(end,size*.5,splash?'#f2fdff':'#fff2b7',1);
             // Each trial leaves the same short-lived spray or falling embers
@@ -648,6 +712,20 @@ export class Viewer {
       }
     }
     paint();
+    if(practice&&!reduced)for(const u of sim.units){
+      if(t<u.lost)continue;
+      const hit=airImpact(sim,u);
+      if(!hit||t-hit.at>1.3)continue;
+      const p=project(vec(pose(sim,u,t)));
+      if(Math.abs(p.z)>1)continue;
+      const age=t-hit.at,splash=hit.water&&age>=0;
+      const size=age<0?9:Math.max(1,46*(1-age/1.3));
+      const glow=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,size);
+      glow.addColorStop(0,splash?'#fff':'#fff9bf');
+      glow.addColorStop(.5,splash?'#b9ecff':'#f2692d');
+      glow.addColorStop(1,splash?'#b9ecff00':'#f2692d00');
+      ctx.fillStyle=glow;ctx.fillRect(p.x-size,p.y-size,size*2,size*2);
+    }
     if(practice)for(const e of sim.events){
       if(t<e.at||t>=e.end+1)continue;
       const f=(t-e.at)/(e.end-e.at);

@@ -2,9 +2,9 @@ import type { Event, Pose } from './battles';
 
 // Shared by the practice models and the clock-driven playback. Keep these
 // transforms independent of the WebGL renderer so the blueprint agrees too.
-const formation=[[-.11,0],[-.23,-1.46],[-.18,1.46],[-.82,-.73],[-.73,.72]] as const;
+const formation=[[-.166,0],[-.286,-1.46],[-.236,1.46],[-.82,-.73],[-.73,.72]] as const;
 const rear=[[-1.65,-1.42],[-1.62,1.42],[-1.68,0]] as const;
-export const rig={hip:.91,shoulder:.489,lean:-.07,raise:.42,reach:.592,lift:.102,offset:.09};
+export const rig={hip:.91,shoulder:.489,lean:-.07,raise:.42,reach:.635,lift:.102,offset:.156};
 export function placeInPatrol(id:number,index:number){
   const [x,z]=formation[index]??rear[index-formation.length]!;
   return {x,z,scale:index===0?1:1-(index*3+id)%5*.012};
