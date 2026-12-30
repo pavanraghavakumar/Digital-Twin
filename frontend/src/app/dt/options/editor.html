@@ -1,11 +1,19 @@
-<form class="panel paper plan-stack" [formGroup]="form" (ngSubmit)="save()">
-  <h2>{{item() ? 'Revise the latest version' : 'New option'}}</h2>
+<form class="panel paper plan-stack" [formGroup]="form" (ngSubmit)="save()" [attr.aria-busy]="submit.busy()">
+  <div class="wide-link">
+    <div>
+      <h2>{{item() ? 'Revise the latest version' : 'New option'}}</h2>
+      @if(item();as current){
+        <p class="secondary">Saving creates a new version. The activities and results for v{{current.head.version_no}} stay available.</p>
+      }
+    </div>
+    @if(changed()){<span class="state-pill attention">{{submit.busy()?'Saving…':'Unsaved changes'}}</span>}
+  </div>
   @if(!item()) {
-    <label>Option name<input formControlName="name" required maxlength="160"/>
+    <label>Option name<input formControlName="name" required maxlength="160" [readOnly]="submit.busy()"/>
       <app-field-error name="name" [control]="form.controls.name" [problem]="submit.problem()" hint="Enter an option name."/>
     </label>
   }
-  @if(stale()){
+  @if(stale() && !saved()){
     <div class="notice" role="alert">
       The saved option changed to version {{item()?.head?.version_no}}. Your edits are preserved. Inspect the latest version before continuing.
       <div class="actions"><button type="button" class="quiet" (click)="keep()">Keep edits on latest version</button>
@@ -14,7 +22,7 @@
   }
   <div formArrayName="rows" class="plan-stack">
     @for(row of rows.controls;track row;let i=$index){
-      <fieldset [formGroupName]="i" [class.error-row]="validation()[i]?.length">
+      <fieldset [formGroupName]="i" [class.error-row]="validation()[i]?.length" [disabled]="submit.busy()">
         <legend>Activity {{i+1}}</legend>
         <div class="plan-form">
           <label>Activity code<select formControlName="code" (change)="change(i)">
@@ -37,14 +45,14 @@
       </fieldset>
     } @empty {<p class="warning">Add at least one activity.</p>}
   </div>
-  <div><button type="button" class="quiet" (click)="add()">Add activity</button></div>
-  <label>Reason for this plan<textarea required rows="2" formControlName="reason" maxlength="1000"></textarea>
+  <div><button type="button" class="quiet" [disabled]="submit.busy()" (click)="add()">Add activity</button></div>
+  <label>Reason for this plan<textarea required rows="2" formControlName="reason" maxlength="1000" [readOnly]="submit.busy()"></textarea>
     <app-field-error name="reason" [control]="form.controls.reason" [problem]="submit.problem()" hint="Explain why this plan was created or revised."/>
   </label>
   <app-submit-problem [problem]="submit.problem()"/>
   @if(saved()){<p class="good" role="status">{{saved()}}</p>}
   <div class="actions">
-    <button type="submit" class="primary" [disabled]="submit.busy() || stale() || !rows.length">{{item()?'Save new version':'Save option'}}</button>
+    <button type="submit" class="primary" [disabled]="submit.busy() || stale() || !rows.length || !changed()">{{item()?'Save new version':'Save option'}}</button>
     <a [routerLink]="ws.link('options')" [queryParams]="ws.query">Back to options</a>
   </div>
 </form>

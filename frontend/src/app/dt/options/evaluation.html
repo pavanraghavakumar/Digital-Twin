@@ -1,0 +1,62 @@
+@let state=history()?.state;
+@let latest=attempts()?.latest;
+@let complete=attempts()?.completed;
+@let active=latest?.status==='queued' || latest?.status==='running';
+@let runnable=(state==='ready' || (state==='refreshing' && latest)) && ws.can('dt.run.execute') && version().option_id===option().id;
+<div class="evaluation">
+  <div class="run-status">
+    @if(state==='stale'){
+      <span class="state-pill attention">Run status out of date</span>
+    } @else if(state==='error' || state==='denied'){
+      <span class="state-pill attention">Run status unavailable</span>
+    } @else if(state==='refreshing' || state==='loading' || !state){
+      <span class="state-pill neutral">Checking runs…</span>
+    } @else if(latest){
+      @switch(latest.status){
+        @case('succeeded'){
+          <span class="state-pill">Run complete</span>
+          <span>{{latest.objective_met | objectiveOutcome:true}}</span>
+        }
+        @case('failed'){<span class="state-pill attention">Run failed</span>}
+        @case('queued'){<span class="state-pill neutral">Run queued</span>}
+        @case('running'){<span class="state-pill neutral">Running</span>}
+      }
+      <span>{{latest.baseline_name}}</span>
+    } @else {
+      <span class="state-pill neutral">Not yet run</span>
+    }
+  </div>
+  <div class="run-links">
+    @if(latest && latest.status!=='succeeded'){
+      @let action=active?'View progress':'View failure';
+      <a class="cta" [routerLink]="ws.link('runs',latest.id)" [queryParams]="ws.query"
+        [attr.aria-label]="action+' for '+title()">{{action}} <app-icon name="arrow"/></a>
+      @if(complete){
+        <a [routerLink]="ws.link('runs',complete.id)" [queryParams]="ws.query"
+          [attr.aria-label]="'Previous results for '+title()">Previous results</a>
+      }
+    } @else if(complete){
+      <a class="cta" [routerLink]="ws.link('runs',complete.id)" [queryParams]="ws.query"
+        [attr.aria-label]="'View results for '+title()">View results <app-icon name="arrow"/></a>
+    } @else if(runnable){
+      <a class="cta" [routerLink]="ws.link('runs')" [queryParams]="setup()"
+        [attr.aria-label]="'Evaluate '+title()">Evaluate <app-icon name="arrow"/></a>
+    }
+    @if(runnable && latest && latest.can_repeat && !active){
+      <a class="repeat" [routerLink]="ws.link('runs',latest.id)" [queryParams]="{generation:ws.scope.generation,repeat:1}"
+        [attr.aria-label]="'Run again for '+title()" title="Review the same settings before starting a new run">
+        <app-icon name="refresh"/> Run again
+      </a>
+    }
+  </div>
+</div>
+@if(detailed() && ws.can('dt.run.execute')){
+  <div class="additional">
+    @if(latest && runnable && !active){
+      <a [routerLink]="ws.link('runs')" [queryParams]="setup()">Change run settings</a>
+      <span>A new run keeps previous results.</span>
+    }
+    <a [routerLink]="ws.link('analysis')" [queryParams]="{generation:ws.scope.generation,option:option().id,
+      version:version().id,baseline:version().evidence?.baseline_id}">Rehearse this version</a>
+  </div>
+}

@@ -5,6 +5,8 @@ import { DtStreamService } from '../../core/stream';
 import { FieldErrorComponent, requiredText } from '../../shared/validation';
 import { Action, SubmitProblemComponent, Workspace, toggle } from '../planning/state';
 import { XtPipe, LabelPipe } from '../api';
+import { EffortPipe } from '../../shared/primitives';
+import { ObjectiveOutcomePipe } from '../runs/objective';
 import type { Run } from '../runs/service';
 import type { Comparison, Member } from '../comparisons/service';
 import { Decision, DtDecisionService } from './service';
@@ -33,8 +35,9 @@ const checkAssumptions:ValidatorFn=control=>assumptionLimit(control.value)?{assu
 
 @Component({
   selector:'app-decision-form',
-  imports:[ReactiveFormsModule,FieldErrorComponent,SubmitProblemComponent,XtPipe,LabelPipe],
+  imports:[ReactiveFormsModule,FieldErrorComponent,SubmitProblemComponent,XtPipe,LabelPipe,EffortPipe,ObjectiveOutcomePipe],
   templateUrl:'./form.html',
+  styleUrl:'./form.css',
 })
 export class DecisionFormComponent implements OnInit {
   readonly comparison=input.required<Comparison>();
@@ -84,6 +87,13 @@ export class DecisionFormComponent implements OnInit {
     const id=this.form.controls.primary_run_id.value;
     if(id && !this.form.controls.run_ids.value.includes(id))this.toggle(id);
   }
+  pick(member:Member){
+    if(!this.eligible(member)||!this.ready()||this.send.busy()||this.primary()?.run_id===member.run_id)return;
+    const control=this.form.controls.primary_run_id;
+    control.markAsDirty();
+    control.setValue(member.run_id);
+    this.choose();
+  }
   toggle(id:string){
     const control=this.form.controls.run_ids;
     control.setValue(toggle(control.value,id));
@@ -131,11 +141,22 @@ export class DecisionFormComponent implements OnInit {
       const name=this.comparison().runs.find(member=>member.run_id===id)?.plan_name ?? item.option_name;
       return name+' v'+item.version_no+' · '+id;
     });
-    const details=[exercise.name+' · '+this.comparison().name,
-      'Primary run · '+p.plan_name+' v'+run.version_no+' · '+run.baseline_name,run.id,'',
-      'Supporting runs · '+(supporting.length || 'None'),...supporting,'',
-      'Rationale · '+body.rationale,'Assumptions · '+(assumptions.join(' / ') || 'None declared'),
-      'Reconsider · '+body.reconsider_condition,'',current?'Supersedes '+current.id+' · '+values.revision_reason:'First approval'].join('\n');
+    const details={
+      context:exercise.name+' · '+this.comparison().name,
+      heading:p.plan_name+' v'+run.version_no+' · '+run.baseline_name,
+      metrics:[
+        {label:'Finish (EX)',value:new XtPipe().transform(p.finish_xt)},
+        {label:'Staff-minutes',value:String(p.staff_min??'—')},
+        {label:'Objective',value:new ObjectiveOutcomePipe().transform(p.objective_met,true)},
+      ],
+      fields:[
+        {label:'Rationale',value:body.rationale},
+        {label:'Reconsider when',value:body.reconsider_condition},
+        {label:'Assumptions',value:assumptions.join('\n')||'None declared'},
+        ...(current?[{label:'Supersedes '+current.id,value:values.revision_reason.trim()}]:[]),
+      ],
+      evidence:['Primary run · '+run.id,...supporting],
+    };
     this.ws.confirm(title+'?',details,title,()=>this.ws.can('dt.decision.record') && !this.stale() &&
       this.edits()===reviewed && this.form.valid && this.ready() && !this.send.busy() &&
       this.stream.status.value()?.status==='open' && this.primary()?.run_id===p.run_id &&

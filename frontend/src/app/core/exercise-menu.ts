@@ -3,20 +3,22 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SessionStore } from './session';
 import type { Exercise, Management } from '../dt/api';
 import { activity } from '../dt/exercises/activity';
-import type { CombatBrief } from './openapi';
+import type { CombatBrief, StoredBrief } from './openapi';
 
 // Keep only navigation fields and a short review summary, never the raw feed.
 type Entry = Pick<Exercise, 'id' | 'name' | 'code' | 'generation' | 'status' | 'views' | 'package_version'> & {
   review:string;
   combat?:CombatBrief;
+  domain?:StoredBrief['domain'];
 };
 function entry(row:Exercise): Entry {
   const {id, name, code, generation, status, views, package_version} = row;
   const {alert, state, review, stale, unreported} = activity(row);
   const reason = [alert && state, stale && stale+' stale', unreported && unreported+' unreported'].filter(Boolean).join(' · ');
-  const combat=package_version==='1.2.0' && /^EX-AI-[A-Z0-9]{8}$/.test(code) &&
-    !row.brief_unavailable && row.brief?.title===name ? row.brief?.combat : null;
-  return {id, name, code, generation, status, views, package_version, ...(combat?{combat}:{}),
+  const brief=package_version==='1.2.0' && /^EX-AI-[A-Z0-9]{8}$/.test(code) &&
+    !row.brief_unavailable && row.brief?.title===name ? row.brief : null;
+  return {id, name, code, generation, status, views, package_version, ...(brief?.combat?{combat:brief.combat}:{}),
+    ...(brief?.domain?{domain:brief.domain}:{}),
     review:review ? reason || 'Report counts unavailable' : ''};
 }
 
@@ -93,10 +95,13 @@ export class ExerciseMenu {
       // The fast status endpoint omits the signed brief. Carry it forward
       // only for the same immutable package, until the next directory read.
       if (!('brief' in row) && !row.brief_unavailable && old.name===next.name &&
-          old.code===next.code && old.package_version===next.package_version && old.combat) next.combat=old.combat;
+          old.code===next.code && old.package_version===next.package_version){
+        if(old.combat)next.combat=old.combat;
+        if(old.domain)next.domain=old.domain;
+      }
       if (old.status === row.status && old.name === row.name && old.review === next.review &&
           old.code === row.code && old.views.join() === row.views.join() &&
-          old.package_version===next.package_version && old.combat===next.combat) return rows;
+          old.package_version===next.package_version && old.combat===next.combat && old.domain===next.domain) return rows;
       return rows.map(item => item === old ? next : item);
     });
   }

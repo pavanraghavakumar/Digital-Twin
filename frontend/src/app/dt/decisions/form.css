@@ -1,0 +1,22 @@
+:host {display:block;scroll-margin-top:95px}
+.projection-tiles {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.projection-tiles button.projection-tile {display:grid;gap:14px;align-content:start;justify-content:stretch;text-align:left;padding:16px;
+  border:1px solid #b4cade;border-radius:12px;background:#fff;color:#102942;white-space:normal;min-width:0;line-height:1.35}
+.projection-tiles button.projection-tile:enabled:hover {background:#f3f9ff;border-color:#1674b6}
+.projection-tiles button.projection-tile[aria-pressed=true] {border-color:#007d82;background:#edfafa;box-shadow:inset 0 0 0 1px #007d82}
+.tile-title,.choice-row,.numbers,.evidence-chips {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+.tile-title {justify-content:space-between;overflow-wrap:anywhere}
+.choice-mark {color:#07568d;font-size:.86rem}
+[aria-pressed=true] .choice-mark,.numbers .met {color:#006459}
+.numbers {font-variant-numeric:tabular-nums;justify-content:space-between}
+.numbers span {display:grid;color:#47627b;gap:2px;font-size:.81rem;font-weight:500}
+.numbers b {font-size:1rem;color:#102942}
+.numbers .missed {color:#a63511}
+.choice-row {align-items:end}
+.choice-row label {min-width:0;flex:1 1 320px}
+.choice-row select {max-width:100%}
+.evidence-chips .check {display:flex;align-items:center;gap:8px;background:#f4f8fc;border-radius:8px;padding:8px 12px;margin:0}
+.evidence-chips .check:has(:checked) {background:#e6f4ff;color:#0c4775}
+.run-code {font-size:12px;font-weight:500;color:var(--muted)}
+.assumptions {padding:3px 0}
+.assumptions summary {color:#095492;cursor:pointer;font-weight:600}

@@ -1,4 +1,9 @@
 :host {display:flex;flex-direction:column;height:100%;max-height:98dvh;min-height:0}
+:host h2.battle-title[mat-dialog-title] {position:absolute;overflow:hidden;clip-path:inset(50%);height:1px;width:1px;padding:0;margin:0}
+:host .mat-mdc-dialog-actions button.battle-switch {background:#66e6f5;color:#05273e}
+:host .mat-mdc-dialog-actions {gap:.35rem}
+@media(max-width:680px){:host .mat-mdc-dialog-actions {padding:4px;justify-content:center}
+  :host .mat-mdc-dialog-actions button {padding:.42rem .55rem;font-size:.8rem;margin:0}}
 :host(:fullscreen) {width:100vw;height:100dvh;max-height:none;background:var(--surface);color:var(--ink)}
 :host .playback-body.mat-mdc-dialog-content {max-height:none;min-height:0;flex:1;padding-top:0}
 .replay-title {display:flex;align-items:center;justify-content:space-between;gap:4px 14px;padding:12px 24px;border-bottom:1px solid var(--line);background:linear-gradient(110deg,#0f3859,#041c33)}

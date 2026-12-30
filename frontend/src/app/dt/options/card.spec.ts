@@ -3,15 +3,23 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { SessionStore } from '../../core/session';
+import type { Run } from '../runs/service';
+import { type Evaluations, indexEvaluations } from './evaluation';
 import { activityRange, OptionCardComponent } from './list';
 import type { Option } from './service';
 
-function render(){
+const projection=(id:string,override:Partial<Run>={}):Run=>({
+  id,run_generation:'n1',option_id:'a',option_version_id:'v1',version_no:1,option_name:'Current plan',
+  created_at:'2026-01-01T10:05:00Z',status:'succeeded',objective_met:true,baseline_id:'b',baseline_name:'Ready',
+  can_repeat:true,case_id:null,conditions:{},...override,
+} as Run);
+
+function render(execute=false){
   TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient()]});
   const session=TestBed.inject(SessionStore);
   session.establish({actor:'viewer',csrf:'token',expiresAt:Date.now()+300000,permissions:[],
     grants:[{exercise:'north',generation:'n1',version:'1',options:[],decisions:[],links:{},
-      permissions:['dt.exercise.read']}]});
+      permissions:['dt.exercise.read',...(execute?['dt.run.execute']:[])]}]});
   session.select('north','n1');
   const item:Option={id:'a',generation_id:null,is_reference:true,status:'candidate',name:'Current plan',version:1,
     head:{id:'v1',option_id:'a',version_no:1,content_sha256:'hash',created_at:'2026-01-01T10:00:00Z',
@@ -25,8 +33,12 @@ function render(){
     fixture.componentRef.setInput('option',option);
     fixture.detectChanges();
   };
+  const history=(rows:Run[],state:Evaluations['state']='ready')=>{
+    fixture.componentRef.setInput('history',{state,versions:indexEvaluations(rows,'n1')});
+    fixture.detectChanges();
+  };
   show(item);
-  return {fixture,show,item,element:fixture.nativeElement as HTMLElement};
+  return {fixture,show,item,history,element:fixture.nativeElement as HTMLElement};
 }
 
 describe('Saved option summaries',()=>{
@@ -60,5 +72,62 @@ describe('Saved option summaries',()=>{
     expect(element.textContent).toContain('0 staff-minutes');
     expect(element.textContent).toContain('Unknown finish');
     expect(element.textContent).toContain('1 assumption');
+  });
+  it('limits completed results to the matching option, generation and exact version',()=>{
+    const {show,item,element,history}=render(true);
+    show({...item,head:{...item.head,rationale:{...item.head.rationale,staff_min:5}}});
+    history([
+      projection('old',{run_generation:'archived'}),projection('renumbered',{version_no:2}),
+      projection('other',{option_id:'other'}),projection('revision',{option_version_id:'v2'}),
+      projection('sample',{case_id:'case-1'}),projection('event',{conditions:{injection_id:'event-1'}}),
+    ]);
+    expect(element.textContent).toContain('Projected');
+    expect(element.textContent).toContain('Not yet run');
+    expect(element.querySelector('a.cta')?.getAttribute('aria-label')).toBe('Evaluate Current plan v1');
+    expect(element.querySelector('a.cta')?.getAttribute('href')).toBe('/dt/exercises/north/runs?generation=n1&option=a&version=v1');
+    history([projection('first'),projection('recent',{created_at:'2026-01-01T10:09:00Z',objective_met:false})]);
+    expect(element.textContent).toContain('Run complete');
+    expect(element.textContent).toContain('Objective missed');
+    expect(element.textContent).not.toContain('Evaluate');
+    expect(element.querySelector('a.cta')?.getAttribute('href')).toBe('/dt/exercises/north/runs/recent?generation=n1');
+    expect(element.querySelector('a.repeat')?.getAttribute('href')).toBe('/dt/exercises/north/runs/recent?generation=n1&repeat=1');
+    show({...item,head:{...item.head,id:'new-head',version_no:2}});
+    expect(element.textContent).toContain('Not yet run');
+    expect(element.querySelector('a.cta')?.getAttribute('href')).toContain('version=new-head');
+    expect(element.querySelector('a.repeat')).toBeNull();
+  });
+  it('keeps results readable without offering repeat to viewers or for unavailable engines',()=>{
+    const {history,element}=render();
+    history([projection('review',{objective_met:null})]);
+    expect(element.textContent).toContain('Objective not evaluated');
+    expect(element.querySelector('a.cta')?.getAttribute('aria-label')).toBe('View results for Current plan v1');
+    expect(element.querySelector('a.repeat')).toBeNull();
+  });
+  it('follows active and failed attempts without discarding the earlier completed result',()=>{
+    const {history,element}=render(true);
+    for(const status of ['queued','running'] as const){
+      history([projection('complete'),projection('pending',{status,created_at:'2026-01-01T11:00:00Z'})]);
+      expect(element.querySelector('[aria-label^="Previous results"]')?.getAttribute('href')).toContain('/runs/complete?');
+      expect(element.querySelector('[aria-label^="View progress"]')?.getAttribute('href')).toContain('/runs/pending?');
+      expect(element.querySelector('a.repeat')).toBeNull();
+      expect(element.textContent).not.toContain('Evaluate');
+    }
+    history([projection('failed',{status:'failed',can_repeat:false})]);
+    expect(element.textContent).toContain('Run failed');
+    expect(element.textContent).not.toContain('Objective met');
+    expect(element.querySelector('a.cta')?.getAttribute('aria-label')).toBe('View failure for Current plan v1');
+    expect(element.querySelector('a.repeat')).toBeNull();
+  });
+  it('withholds first-run and repeat actions while results cannot be verified',()=>{
+    const {history,element}=render(true);
+    for(const state of ['loading','error','denied','stale','refreshing'] as const){
+      history([],state);
+      expect(element.textContent).not.toContain('Not yet run');
+      expect(element.querySelector('a.cta')).toBeNull();
+    }
+    history([projection('known')],'stale');
+    expect(element.textContent).toContain('out of date');
+    expect(element.querySelector('a.cta')?.getAttribute('href')).toContain('/runs/known?');
+    expect(element.querySelector('a.repeat')).toBeNull();
   });
 });

@@ -1,6 +1,14 @@
 # Using the 3D scenes
 
-**Guided exercise collection.** For the [ten guided exercises](exercise-collection.md), choose **Explore in 3D** for the latest reports and **Play in 3D** on a saved run for a baseline-bound task timeline. Numbered sites, the linked list and the camera controls refer to the selected area. A grid and the projected activity list preserve access if graphics are unavailable.
+**Guided exercise collection.** For the [ten guided exercises](exercise-collection.md), choose **Explore in 3D** for the latest reports and **Plan timeline** on a saved result for its frozen activity schedule. Numbered sites belong to that schedule. A grid and the projected activity list preserve access if graphics are unavailable.
+
+## Play from a plan or comparison
+
+The assigned planner can select **Play 3D battle** on the exercise workspace, plan list, results, saved comparison and decision review. The preview uses the exercise's authored practice when available. An exercise without a matching authored game uses a labelled fictional library scene. Authorised readers retain their existing evidence and playback access. Their role does not gain control of simulations.
+
+Watch the first phase. At each of the three prompts, pick **Guard**, **Rally** or **Pressure** to continue. The player preserves previous exchanges when it samples the next phase. **Map & stats** opens the second view. **Finish battle** returns to the launch page. From a saved result, **Plan timeline** returns to the projected clock. An explicitly selected Monte Carlo schedule sample keeps its own timeline.
+
+Game scores and effects stay in practice. They cannot change staffing, saved schedules, comparisons, approvals or recorded outcomes. See [Pier Watch](presenter/pier-watch-3d.md) for an example with the exact inputs.
 
 Sign in with an account assigned to the exercise. Choose or switch exercises on **Exercises**. On narrow screens, open the navigation menu. If an exercise is missing, check its status and your assignment with the administrator.
 
@@ -40,7 +48,7 @@ On **Compare results**, enter a comparison name and open **Include runs**. Searc
 
 ## Replay a simulation result in 3D
 
-1. On **Exercises**, choose **Open digital twin** and select a successful **Simulation result** with saved activities. Choose **Play in 3D** for the default view or **Choose a 3D combat scene** to pick any of the 24 land, sea and air environments. The same controls are available on the full result page.
+1. On **Exercises**, choose **Open digital twin** and select a successful **Simulation result** with saved activities. On the full result page choose **Plan timeline**. The planner can also use **Choose a 3D combat scene** to select a visual setting for the same saved schedule. Other entry points can say **Play in 3D**.
 2. You can also open **3D Combat** from the sidebar and select a saved result under **Scene source**. The circular arrow refreshes the list. **Simulations** opens **Simulation runs** for the current exercise. Choose **Open simulation result** for only the selected projection. Browser Back returns to your previous source. An unavailable link requires you to choose another source. To return to fictional battles, close the replay and choose **Back to battles**.
 3. Choose **Play**, step to the next event or drag **Replay time**. Each model moves during its activity's saved interval. Delayed activities wait, and activities that never started stay at the beginning. The activity list shows times, staffing, delays and completion. Use **Camera** to follow a model or see the whole scene. When there are more than six activities, use **Activity group** to see the others.
 4. In a land, sea or air scene, the **Blueprint** beside the model view shows the same task numbers, routes and progress as the replay. Select a numbered marker or a task in the list to follow that model. **Enlarge** gives the map more room. **Shrink** restores the wider scene. On a phone the blueprint sits below the camera controls.

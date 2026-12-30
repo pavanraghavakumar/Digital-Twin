@@ -1,9 +1,35 @@
 <div class="intro">
   <div><div class="eyebrow">Compare plans</div><h1>{{data.value()?.comparison?.name || 'Comparison'}}</h1></div>
-  <a [routerLink]="ws.link('comparisons')" [queryParams]="ws.query">All comparisons</a>
+  <div class="actions">
+    <a [routerLink]="ws.link('comparisons')" [queryParams]="ws.query">All comparisons</a>
+    @if(data.value() && ws.can('dt.decision.record')){
+      <button type="button" class="primary" (click)="goToChoice()">Choose plan</button>
+    }
+  </div>
 </div>
 <app-query-status [view]="data" label="comparison"/>
 @if(data.value();as page){
+  <div class="overview">
+    <app-exercise-arena/>
+    <section class="scores panel paper" aria-label="Finish by plan">
+      <h2>Projected finish</h2>
+      @for(row of rows();track row.run_id){
+        <div class="compare-row">
+          <div class="pair">
+            <strong>{{row.plan_name}} v{{run(row.run_id)?.version_no}}</strong>
+            <b>{{row.finish_xt?(row.finish_xt|xt):'No finish'}}</b>
+          </div>
+          @if(row.finish_xt){
+            <div class="range" aria-hidden="true"><span [style.width.%]="offset(row.finish_xt)"></span></div>
+          }
+          <div class="pair result" [class.good]="row.objective_met">
+            <span>{{row.matched?(row.objective_met|objectiveOutcome:true):'Different inputs'}}</span>
+            <span>{{row.staff_min|effort}}</span>
+          </div>
+        </div>
+      }
+    </section>
+  </div>
   <app-plan-totals [items]="totals()"/>
   <div class="plan-stack">
     @if(headline()){<p class="notice">{{headline()}}</p>}
@@ -20,7 +46,7 @@
             </h3>
             <div class="actions">
               <a [routerLink]="ws.link('runs',row.run_id)" [queryParams]="ws.query">Run details</a>
-              @if(row.status==='succeeded'){<app-playback-launcher [id]="row.run_id" [name]="row.plan_name" [choices]="replayIds()"/>}
+              @if(row.status==='succeeded'){<app-playback-launcher [id]="row.run_id" [name]="row.plan_name" [choices]="replayIds()" [timelineOnly]="true"/>}
             </div>
           </div>
           <p>{{projection?.baseline_name}} · {{projection?.objective_name}} · {{projection?.case_id || 'Original conditions'}}</p>
@@ -61,7 +87,7 @@
     }
     @if(ws.can('dt.decision.record')){
       @for(key of [id()];track key){
-        <app-decision-form id="review-plan" tabindex="-1" [head]="head()" [runs]="page.runs" [comparison]="page.comparison"
+        <app-decision-form #choice id="review-plan" tabindex="-1" [head]="head()" [runs]="page.runs" [comparison]="page.comparison"
           [ready]="data.state()==='ready'" (reload)="data.refresh()"/>
       }
     }

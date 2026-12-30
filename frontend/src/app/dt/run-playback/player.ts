@@ -4,7 +4,7 @@ import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { EMPTY, catchError, from, map, mergeMap, throwError, toArray } from 'rxjs';
 import { BasisLabelComponent, EffortPipe, SyntheticBannerComponent } from '../../shared/primitives';
 import { InvalidPayload } from '../../core/identity';
-import { XtPipe } from '../api';
+import { ScopedApi, XtPipe } from '../api';
 import { speeds } from '../geography/playback';
 import { QueryStatusComponent, View, margin } from '../planning/state';
 import { DtSimulationService } from '../runs/service';
@@ -21,6 +21,7 @@ import { defaultScene, siteMarkers } from './scene';
 import { ActivityMapComponent } from './activity-map';
 import { landscapes, runLandscape, sameBaseline } from '../exercise-scene/locations';
 import { ExerciseReplay } from '../exercise-scene/replay';
+import { WorkflowBattleComponent, canPlayBattle } from './workflow-battle';
 
 /** Use only changes frozen with the projection, never the current event catalogue. */
 export function replayConditions(run:Pick<Run,'conditions'|'case_id'>){
@@ -47,9 +48,9 @@ export function replayConditions(run:Pick<Run,'conditions'|'case_id'>){
 }
 
 @Component({
-  selector:'app-run-playback',host:{class:'planning','(document:fullscreenchange)':'syncFullscreen()'},
+  selector:'app-run-playback',host:{'[class.planning]':'!activeBattle()','(document:fullscreenchange)':'syncFullscreen()'},
   imports:[MatDialogModule,XtPipe,EffortPipe,SyntheticBannerComponent,BasisLabelComponent,QueryStatusComponent,
-    CombatReplayComponent,ExerciseReplay,ReplayTimelineComponent,ObjectiveOutcomePipe,ActivityMapComponent],
+    CombatReplayComponent,ExerciseReplay,ReplayTimelineComponent,ObjectiveOutcomePipe,ActivityMapComponent,WorkflowBattleComponent],
   templateUrl:'./player.html',
   styleUrl:'./player.css',
 })
@@ -74,6 +75,13 @@ export class RunPlaybackComponent {
   readonly showingDetails=signal(false);
   readonly screenNotice=signal('');
   readonly sample=this.data.sample;
+  private scoped=inject(ScopedApi);
+  readonly canPlay=computed(()=>!this.sample && canPlayBattle(this.scoped));
+  readonly battleMode=signal(!!this.data.battle);
+  readonly activeBattle=computed(()=>{
+    const run=this.run();
+    return this.battleMode() && this.canPlay() && run?.status==='succeeded' && this.options.state()==='ready'?run:null;
+  });
   readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   readonly selected=signal(this.data.id);
   readonly options=new View(()=>from(this.data.choices).pipe(
@@ -272,6 +280,18 @@ export class RunPlaybackComponent {
   speed(value:number){this.window()?.clock.speed(value);this.update();}
   reset(){this.pause();this.window()?.clock.reset();this.update();}
   pause(){cancelAnimationFrame(this.frame);this.window()?.clock.pause();this.update();}
+  switchMode(battle:boolean){
+    if(battle && !this.canPlay())return;
+    this.pause();
+    if(document.fullscreenElement && this.host.nativeElement.contains(document.fullscreenElement)){
+      void document.exitFullscreen().catch(()=>this.syncFullscreen());
+    }
+    this.battleMode.set(battle);
+    if(!battle){
+      this.showingDetails.set(false);
+      requestAnimationFrame(()=>this.sceneChoice()?.nativeElement.focus({preventScroll:true}));
+    }
+  }
   retry(){this.low=true;this.unavailable.set(false);}
   play(){
     this.pause();

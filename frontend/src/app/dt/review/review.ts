@@ -1,4 +1,5 @@
 import { ObjectiveOutcomePipe } from '../runs/objective';
+import { PlaybackLauncherComponent } from '../run-playback/launcher';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -58,7 +59,7 @@ export function minutesRemaining(value:number|null) {
 
 @Component({
   selector:'app-review-page',host:{class:'planning'},
-  imports:[JsonPipe,RouterLink,LabelPipe,ObjectiveOutcomePipe,XtPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,FictionalEntryComponent,DeadlineAxisComponent,PlanTotalsComponent,OutcomeReportComponent,TrainingObservationsComponent,ReceiptVarianceComponent],
+  imports:[JsonPipe,RouterLink,LabelPipe,ObjectiveOutcomePipe,XtPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,FictionalEntryComponent,DeadlineAxisComponent,PlanTotalsComponent,OutcomeReportComponent,TrainingObservationsComponent,ReceiptVarianceComponent,PlaybackLauncherComponent],
   templateUrl:'./review.html',
   styles:`
     .review-rows {max-height:27rem;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:4px 8px 4px 4px}

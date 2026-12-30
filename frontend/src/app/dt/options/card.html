@@ -17,13 +17,22 @@
           <span class="warning">{{why.assumptions.length}} {{why.assumptions.length===1?'assumption':'assumptions'}}</span>
         }
       </div>
+      <div class="plan-links">
+        <button type="button" class="disclose" [attr.aria-expanded]="expanded()" [attr.aria-controls]="'plan-details-'+item.id"
+          [attr.aria-label]="'Details for '+item.name+' v'+version.version_no" (click)="expanded.set(!expanded())">
+          Details <app-icon name="right"/>
+        </button>
+        <a class="inspect" [routerLink]="ws.link('options',item.id)" [queryParams]="ws.query" [attr.aria-label]="'Inspect '+item.name">
+          <app-icon name="history"/> Inspect
+        </a>
+      </div>
     </div>
     <div class="figures">
       <div>
         <app-icon name="clock"/>
         @if(projected){
           <strong>{{why.completion_xt|xt}} finish</strong>
-          <span>{{why.reference_version_id?time(why.delta_min):'Projected finish'}}</span>
+          <span>{{why.reference_version_id?time(why.delta_min):'Estimated finish'}}</span>
         } @else {
           <strong>{{durations()!==null?durations()+' min':(version.plan.length?'Mode duration':'No activities')}}</strong>
           <span>Duration per activity</span>
@@ -33,26 +42,14 @@
         <app-icon name="users"/>
         @if(projected){
           <strong>{{why.staff_min|effort}}</strong>
-          <span>{{why.reference_version_id?effort(why.delta_staff_min):'Projected effort'}}</span>
+          <span>{{why.reference_version_id?effort(why.delta_staff_min):'Estimated effort'}}</span>
         } @else {
           <strong>{{staffing()!==null?staffing()+' staff':'No activities'}}</strong>
           <span>Staff per activity</span>
         }
       </div>
     </div>
-    <div class="plan-links">
-      <button type="button" class="disclose" [attr.aria-expanded]="expanded()" [attr.aria-controls]="'plan-details-'+item.id"
-        [attr.aria-label]="'Details for '+item.name+' v'+version.version_no" (click)="expanded.set(!expanded())">
-        Details <app-icon name="right"/>
-      </button>
-      <a class="inspect" [routerLink]="ws.link('options',item.id)" [queryParams]="ws.query" [attr.aria-label]="'Inspect '+item.name">Inspect</a>
-      @if(ws.can('dt.run.execute')){
-        <a class="cta" [routerLink]="ws.link('runs')" [attr.aria-label]="'Evaluate '+item.name+' v'+version.version_no"
-          [queryParams]="{generation:ws.scope.generation,option:item.id,version:version.id,baseline:baseline() || null}">
-          Evaluate <app-icon name="arrow"/>
-        </a>
-      }
-    </div>
+    <app-version-actions [option]="item" [version]="version" [baseline]="baseline()" [history]="history()"/>
   </div>
   <div [id]="'plan-details-'+item.id" [hidden]="!expanded()">
     @if(expanded()){

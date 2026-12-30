@@ -4,6 +4,10 @@
   gap:12px 20px;
 }
 .run-fields > * {min-width:0}
+.pair-preview {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:10px}
+.pair-preview>div {display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:14px;background:#f7faff;overflow-wrap:anywhere}
+.pair-preview>div.reference {border-left:4px solid #1264b3}
+.pair-preview>div>span:last-child {flex-basis:100%;font-variant-numeric:tabular-nums;color:var(--muted)}
 .choice-heading {display:flex; align-items:center; gap:6px 10px; justify-content:space-between; flex-wrap:wrap}
 .choice-info {display:grid; flex:1; min-width:0; gap:2px; overflow-wrap:anywhere; color:var(--muted); font-size:13px}
 .choice-heading {font-size:13px; font-weight:550}

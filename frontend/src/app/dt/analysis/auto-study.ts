@@ -1,11 +1,12 @@
-import { DecimalPipe, PercentPipe } from '@angular/common';
-import { Component, computed, effect, inject, input, untracked } from '@angular/core';
+import { DecimalPipe, NgTemplateOutlet, PercentPipe } from '@angular/common';
+import { Component, TemplateRef, computed, contentChild, effect, inject, input, untracked } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { auditTime, map, of, skip } from 'rxjs';
 import type { Alternative, GetAutomaticStudyResponse, GetBatchAnalysisResponse, GetRecommendationResponse } from '../../core/openapi';
 import { InvalidPayload } from '../../core/identity';
 import { DtStreamService } from '../../core/stream';
+import { IconComponent } from '../../shared/icon';
 import { LabelPipe, part } from '../api';
 import { Action, exact, QueryStatusComponent, SubmitProblemComponent, View, Workspace } from '../planning/state';
 import { SampleReplayComponent } from './sample-replay';
@@ -25,7 +26,7 @@ export function rankStudies<T extends Ordered>(rows:readonly T[]) {
 
 @Component({
   selector:'app-auto-study',
-  imports:[DecimalPipe,PercentPipe,LabelPipe,RouterLink,QueryStatusComponent,SubmitProblemComponent,SampleReplayComponent],
+  imports:[DecimalPipe,NgTemplateOutlet,PercentPipe,IconComponent,LabelPipe,RouterLink,QueryStatusComponent,SubmitProblemComponent,SampleReplayComponent],
   templateUrl:'./auto-study.html',
   styleUrl:'./auto-study.css',
 })
@@ -33,6 +34,8 @@ export class AutoStudyComponent {
   readonly runId=input.required<string>();
   readonly runIds=input<readonly string[]>([]);
   readonly autoStart=input(false);
+  readonly offerComparison=input(false);
+  readonly matchingPlan=contentChild(TemplateRef);
   readonly ws=new Workspace();
   readonly submit=new Action();
   private readonly stream=inject(DtStreamService,{optional:true});
@@ -48,6 +51,18 @@ export class AutoStudyComponent {
       return value;
     }));
   },this.identity);
+  readonly waitingForPlan=computed(()=>{
+    const p=this.progress.value();
+    return p?.state==='waiting' && !this.runIds().length && p.run_id===this.runId() &&
+      p.run_ids.length===1 && p.run_ids[0]===p.run_id;
+  });
+  // Carry the exact saved runs into the comparison, even if newer plans arrive.
+  readonly comparisonQuery=computed(()=>{
+    const p=this.progress.value();
+    if(!this.offerComparison() || this.runIds().length || !this.ws.can('dt.run.execute') ||
+       !p?.study_key || p.run_id!==this.runId() || p.run_ids.length<2 || !p.run_ids.includes(p.run_id))return null;
+    return {...this.ws.query,run:p.run_id,match:'plans',peers:p.run_ids.filter(id=>id!==p.run_id).join(',')};
+  });
   private readonly batchId=computed(()=>{
     const p=this.progress.value();
     return p?.batch_id && !p.pending && p.evaluated?p.batch_id:'';
@@ -77,6 +92,10 @@ export class AutoStudyComponent {
   readonly suggestion=computed(()=>{
     const r=this.model();
     return r?describeSuggestion(r.recommended_option_version_id,r.candidates):null;
+  });
+  readonly sharedLimit=computed(()=>{
+    const plans=this.model()?.candidates ?? [];
+    return plans[0]?.limitations.find(reason=>plans.every(plan=>plan.limitations.includes(reason)));
   });
   readonly outlook=computed(()=>{
     const report=this.report(),candidates=this.model()?.candidates;

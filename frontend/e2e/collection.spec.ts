@@ -142,7 +142,7 @@ for(const [index,[slug,domain]] of scenarios.entries()){
     await expect.poll(async()=>(await api('/runs/'+run.id)).status,{timeout:45_000}).toBe('succeeded');
     await page.goto(route('/runs/'+run.id));
     pinned=snapshot.id;
-    await page.getByRole('button',{name:/^Play in 3D/}).first().click();
+    await page.getByRole('button',{name:/^Plan timeline/}).first().click();
     const replay=dialog(page);
     const mode=replay.getByRole('combobox',{name:'3D scene',exact:true});
     await expect(mode).toHaveValue('area');

@@ -1,10 +1,10 @@
 <form class="panel paper plan-stack" [formGroup]="form" (ngSubmit)="save()">
-  <div>
+  <div class="owner-head">
     <div class="eyebrow">Decision owner</div>
     <h2>{{head()?'Revise the current decision':'Choose a projection'}}</h2>
     @if(head();as current){
       <p>Current approval · {{current.plan_name}} · {{current.decided_by}} at {{current.decided_xt|xt}}</p>
-      <div class="small-code">{{current.id}}</div>
+      <details><summary>Approval ID</summary><span class="small-code">{{current.id}}</span></details>
     }
   </div>
   @if(stale()){
@@ -24,44 +24,70 @@
   @for(item of comparison().runs;track item.run_id){
     @if(item.study_only){<p class="secondary">{{item.plan_name}} is a study or rehearsal. Run it under normal conditions before approval.</p>}
   }
+  @if(comparison().runs.length<=6){
+    <div class="projection-tiles" role="group" aria-label="Choose a plan">
+      @for(r of comparison().runs;track r.run_id){
+        @if(eligible(r)){
+          @let picked=primary()?.run_id===r.run_id;
+          <button type="button" class="projection-tile" (click)="pick(r)" [attr.aria-pressed]="picked"
+            [disabled]="!ready()||send.busy()" [attr.aria-label]="(picked?'Selected ':'Select ')+r.plan_name+' v'+run(r.run_id)?.version_no+' · '+r.run_id.slice(0,8)">
+            <span class="tile-title"><b>{{r.plan_name}} v{{run(r.run_id)?.version_no}}</b>
+              <span class="choice-mark">{{picked?'✓ Selected':'Select'}}</span>
+            </span>
+            <span class="numbers">
+              <span>Finish <b>{{r.finish_xt|xt}}</b></span>
+              <span>Effort <b>{{r.staff_min|effort}}</b></span>
+              <span>Objective <b [class.met]="r.objective_met" [class.missed]="r.objective_met===false">{{r.objective_met|objectiveOutcome:true}}</b></span>
+            </span>
+          </button>
+        }
+      }
+    </div>
+  }
+  <div class="choice-row">
   <label>Primary projection
     <select formControlName="primary_run_id" required (change)="choose()">
       <option value="">Select a completed projection</option>
       @for(r of comparison().runs;track r.run_id){
-        @if(eligible(r)){<option [value]="r.run_id">{{r.plan_name}} v{{run(r.run_id)?.version_no}} · {{r.finish_xt|xt}} · {{r.run_id}}</option>}
+        @if(eligible(r)){<option [value]="r.run_id">{{r.plan_name}} v{{run(r.run_id)?.version_no}} · {{r.finish_xt|xt}} · {{r.run_id.slice(0,8)}}</option>}
       }
     </select>
     <app-field-error name="primary_run_id" [control]="form.controls.primary_run_id" [problem]="send.problem()" hint="Choose one successful projection with a finish."/>
   </label>
+  </div>
   @if(primary();as p){
-    <div class="notice"><strong>{{p.plan_name}} · {{p.finish_xt|xt}} EX</strong><span class="small-code">Version {{p.option_version_id}}</span>
+    <details class="assumptions">
+      <summary>{{run(p.run_id)?.assumptions?.length}} working assumptions · Run details</summary>
+      <span class="small-code">Run {{p.run_id}} · Version {{p.option_version_id}}</span>
       @for(a of run(p.run_id)?.assumptions;track $index){<p>Working assumption · {{a}}</p>}
-    </div>
+    </details>
   }
   <fieldset class="reviewable">
     <legend>Supporting evidence</legend>
-    <p class="soft">Include successful runs with matching conditions. The primary projection is always included.</p>
+    <p class="soft">Primary included automatically. Select any supporting runs.</p>
+    <div class="evidence-chips">
     @for(r of comparison().runs;track r.run_id){
       @if(r.run_id!==primary()?.run_id){
         <label class="check"><input type="checkbox" [checked]="form.controls.run_ids.value.includes(r.run_id)"
           [disabled]="!supporting(r)" (change)="toggle(r.run_id)"/>
-          <span>{{r.plan_name}} · {{r.status|label}} {{r.matched?'':' · Different conditions'}}<span class="small-code">{{r.run_id}}</span></span>
+          <span>{{r.plan_name}} · {{r.status|label}} {{r.matched?'':' · Different conditions'}}<span class="run-code" [title]="r.run_id"> · {{r.run_id.slice(0,8)}}</span></span>
         </label>
       }
     }
+    </div>
   </fieldset>
-  <label>Rationale<textarea placeholder="Why is this the preferred option?" formControlName="rationale" required maxlength="2000" rows="3"></textarea>
+  <div class="paired">
+  <label>Rationale<textarea placeholder="Why choose this plan?" formControlName="rationale" required maxlength="2000" rows="2"></textarea>
     <app-field-error name="rationale" [control]="form.controls.rationale" [problem]="send.problem()" hint="Explain the selection and trade-offs."/>
   </label>
-  <div class="paired">
-    <label>Outstanding assumptions · one per line<textarea formControlName="assumptions" rows="3"></textarea>
-      <app-field-error name="outstanding_assumptions" [control]="form.controls.assumptions" [problem]="send.problem()"
-        hint="Enter up to 100 assumptions, each no longer than 2,000 characters."/>
-    </label>
-    <label>Reconsideration condition<textarea placeholder="What would trigger another review?" formControlName="reconsider_condition" required maxlength="2000" rows="3"></textarea>
+    <label>Reconsideration condition<textarea placeholder="What would trigger another review?" formControlName="reconsider_condition" required maxlength="2000" rows="2"></textarea>
       <app-field-error name="reconsider_condition" [control]="form.controls.reconsider_condition" [problem]="send.problem()" hint="Describe when to reconsider the decision."/>
     </label>
   </div>
+  <label>Outstanding assumptions · one per line<textarea formControlName="assumptions" rows="2" placeholder="Optional"></textarea>
+    <app-field-error name="outstanding_assumptions" [control]="form.controls.assumptions" [problem]="send.problem()"
+      hint="Enter up to 100 assumptions, each no longer than 2,000 characters."/>
+  </label>
   @if(head()){
     <label>Revision reason<textarea formControlName="revision_reason" rows="2" required maxlength="2000"></textarea>
       @if(form.touched && !form.controls.revision_reason.value.trim()){<span class="field-error">Explain why this revision is needed.</span>}
@@ -72,5 +98,5 @@
     <p role="alert" class="warning">An independent decision owner must approve this plan. Your draft has been retained.</p>
   }
   <app-submit-problem [problem]="send.problem()"/>
-  <div><button type="submit" class="primary" [disabled]="stale() || send.busy() || !ready() || !!unavailable().length || !ws.can('dt.decision.record')">Review decision</button></div>
+  <div><button type="submit" class="primary" [disabled]="stale() || send.busy() || !ready() || !!unavailable().length || !ws.can('dt.decision.record')">{{send.busy()?'Recording…':'Review decision'}}</button></div>
 </form>

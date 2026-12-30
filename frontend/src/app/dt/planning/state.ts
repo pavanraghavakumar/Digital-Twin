@@ -8,7 +8,7 @@ import { Problem, ProblemHandler, Snapshot } from '../../core/api';
 import { InvalidPayload } from '../../core/identity';
 import { DtStreamService } from '../../core/stream';
 import { LoadStatusComponent } from '../../admin/results';
-import { confirmTarget } from '../../shared/confirm';
+import { confirmTarget, type ReviewSummary } from '../../shared/confirm';
 import { ProblemPanelComponent } from '../../shared/primitives';
 import { Query, ScopedApi } from '../api';
 
@@ -115,7 +115,7 @@ export class Workspace {
   can(permission:string) {
     return this.api.store.revision===this.owner && this.api.allows(permission) && !this.api.store.session()?.forced;
   }
-  confirm(title:string,detail:string,action:string,valid:()=>boolean,accept:()=>void,invalidated?:()=>void){
+  confirm(title:string,detail:string|ReviewSummary,action:string,valid:()=>boolean,accept:()=>void,invalidated?:()=>void){
     const current=computed(valid);
     confirmTarget(this.dialogs,{title,detail,action,current}).pipe(takeUntilDestroyed(this.destroy))
       .subscribe(ok=>{

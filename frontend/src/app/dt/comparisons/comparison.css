@@ -1,0 +1,10 @@
+.overview {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:16px;align-items:stretch;margin-bottom:16px}
+.overview app-exercise-arena {--arena-height:100%;min-height:clamp(225px,34dvh,350px)}
+.overview .scores {display:grid;gap:14px;max-height:350px;overflow:auto;align-content:start}
+.scores .compare-row {display:grid;gap:5px}
+.scores .pair {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 14px}
+.scores .range {height:7px;border-radius:8px;background:#e3edf8;overflow:hidden}
+.scores .range span {display:block;height:100%;background:#1270b7;border-radius:8px}
+.scores .result {font-size:.86rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.scores .result.good {color:#076751}
+@media(max-width:850px){.overview{grid-template-columns:minmax(0,1fr)}.overview app-exercise-arena{--arena-height:230px}}

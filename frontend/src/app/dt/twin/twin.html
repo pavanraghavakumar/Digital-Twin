@@ -5,27 +5,19 @@
     <div>
       <div class="eyebrow">{{x.name}} · Local simulation</div>
       <h1>Digital twin</h1>
-      <p class="subtitle">Check exercise reports, test plans against a saved baseline and review the outcome.</p>
     </div>
     <button type="button" class="quiet" (click)="stream.refresh()" [disabled]="summary.busy() || evidence.busy()">
       <app-icon name="refresh"/>Refresh workspace
     </button>
   </header>
-  <ng-container [ngTemplateOutlet]="workflow.brief()"/>
-
-  @if(practice();as game){
-    <section class="game-strip" aria-label="Exercise practice">
-      <img [src]="'/battles/'+game.setting+'.webp'" alt="" width="124" height="68">
-      <div>
-        <div class="eyebrow">Fictional practice · {{game.light}} · {{game.seconds}}s</div>
-        <h2>{{game.name}}</h2>
-        <p>{{game.blue.length}} Blue and {{game.red.length}} Red. Game scores stay separate from readiness projections and approvals.</p>
-      </div>
-      <a class="cta" [routerLink]="ws.link('combat')" [queryParams]="{generation:x.generation,mode:'practice'}">
-        <app-icon name="package"/>3D combat practice<app-icon name="arrow"/>
-      </a>
-    </section>
+  <app-exercise-arena/>
+  @if(ws.can('dt.run.execute') && practice();as game){
+    <div class="practice-link">
+      <span>{{game.name}} · {{game.seconds}}s · {{game.blue.length}} Blue / {{game.red.length}} Red</span>
+      <a [routerLink]="ws.link('combat')" [queryParams]="{generation:x.generation,mode:'practice'}">3D combat practice</a>
+    </div>
   }
+  <ng-container [ngTemplateOutlet]="workflow.brief()"/>
   <div class="steps">
     <section class="panel paper data" aria-labelledby="sources">
       @let feed=x.feed;

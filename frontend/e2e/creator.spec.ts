@@ -100,7 +100,15 @@ for(const example of cases){
       const route=(suffix:string)=>root+'/'+suffix+'?generation='+exercise.generation;
       await planner.goto(route('twin'));
       await expect(planner.locator('.brief')).toContainText(draft.objective);
-      await expect(planner.locator('header.twin-heading + details.brief')).toBeVisible();
+      const arena=planner.locator('header.twin-heading + app-exercise-arena');
+      await expect(button(arena,'Play 3D battle')).toBeVisible();
+      await expect(arena.locator('app-battle-preview')).toContainText(example.domain==='air'?'Air':'Land');
+      await expect(planner.locator('header.twin-heading + app-exercise-arena + details.brief')).toBeVisible();
+      const header=await planner.locator('header.twin-heading').boundingBox();
+      const stage=await arena.boundingBox();
+      const brief=await planner.locator('details.brief').boundingBox();
+      expect(header!.y+header!.height).toBeLessThanOrEqual(stage!.y+1);
+      expect(stage!.y+stage!.height).toBeLessThanOrEqual(brief!.y+1);
       await captureScreen(planner,'creator-workspace-'+example.domain);
       const guide=planner.locator('.brief .instructions');
       await guide.locator('summary').click();
@@ -140,7 +148,7 @@ for(const example of cases){
       await planner.goto(route('runs/'+ids[0]));
       const study=planner.getByRole('region',{name:'Automatic analysis'});
       await expect(study).toContainText('2,000 paired draws per plan',{timeout:120_000});
-      const openReplay=planner.getByRole('button',{name:/^Play in 3D/}).first();
+      const openReplay=planner.getByRole('button',{name:/^Plan timeline/}).first();
       await openReplay.click();
       const replay=dialog(planner);
       await expect(replay.getByRole('combobox',{name:'3D scene',exact:true})).toHaveValue('area');

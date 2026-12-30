@@ -1,4 +1,4 @@
-import { afterNextRender, ChangeDetectorRef, Component, computed, DestroyRef, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectorRef, Component, computed, DestroyRef, ElementRef, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { names, phaseAt, plans, simulate, snapshot, type Battle, type Simulation } from './battles';
 import { BattleSoundComponent } from '../combat-audio/battle-sound';
 import { scenario } from './custom';
@@ -8,12 +8,19 @@ import type { SampleRequest, SampleResult } from './sampling';
 import type { Camera, Tag, Viewer } from './viewer';
 
 @Component({
-  selector:'app-battle-player',imports:[BattleSoundComponent],templateUrl:'./player.html',styleUrls:['./player.css','./sampling.css','./cinema.css','./blueprint.css'],
+  selector:'app-battle-player',imports:[BattleSoundComponent],templateUrl:'./player.html',styleUrls:['./player.css','./sampling.css','./cinema.css','./blueprint.css','./guided.css'],
   host:{'(document:visibilitychange)':'visibility()','(document:keydown.escape)':'escape($event)',
     '(document:fullscreenchange)':'syncScreen()'},
 })
 export class BattlePlayerComponent {
   readonly battle=input.required<Battle>();
+  readonly context=input('');
+  readonly hasTimeline=input(true);
+  readonly timeline=output<void>();
+  readonly guided=computed(()=>!!this.context());
+  readonly turn=signal<number|null>(null);
+  private resumePhase:number|null=null;
+  private choiceButton=viewChild<ElementRef<HTMLButtonElement>>('choiceButton');
   readonly authored=computed(()=>this.battle().practiceSeed!==undefined);
   // A four-phase, odd-second game can start a phase on a quarter second.
   readonly step=computed(()=>this.battle().seconds%2===0?.1:.05);
@@ -31,7 +38,7 @@ export class BattlePlayerComponent {
   readonly rate=signal(1);
   readonly camera=signal<Camera>(this.reduced?'Follow':'Director');
   readonly adjusted=signal(false);
-  readonly cinema=signal(false);
+  readonly cinema=linkedSignal(()=>this.guided());
   readonly follow=signal(0);
   readonly orders=signal([0,0,0,0]);
   readonly ready=signal(false);
@@ -178,6 +185,7 @@ export class BattlePlayerComponent {
       this.canvas().nativeElement.focus({preventScroll:true});
       void this.create();
     }else this.viewer?.invalidate();
+    if(this.resumePhase!==null)this.continuePhase(this.resumePhase);
     this.previous=0;
   }
   private calculate(orders:number[],locked:number[]){
@@ -305,8 +313,7 @@ export class BattlePlayerComponent {
     if(viewer.dirty||!this.previous||dt>=(viewer.software?83:33)){
       this.previous=now;
       if(moving){
-        this.time.update(t=>Math.min(this.battle().seconds,t+Math.min(.33,dt*.001)*this.rate()));
-        if(this.end())this.playing.set(false);
+        this.advance(Math.min(.33,dt*.001)*this.rate());
       }
       try {this.paint(viewer);}
       catch {
@@ -317,6 +324,42 @@ export class BattlePlayerComponent {
     }
     if(this.playing()&&!this.blocked())this.queueFrame();
   };
+  // Stop on the last frame of the completed phase, before repairs and orders
+  // for the next phase take effect. Seeking remains an explicit inspection.
+  advance(seconds:number){
+    const next=this.index()+1,now=this.time(),duration=this.battle().seconds;
+    const stop=duration*next/4-this.step();
+    if(this.guided() && next<4 && now<stop && now+seconds>=stop){
+      this.time.set(stop);
+      this.playing.set(false);
+      this.turn.set(next);
+      if(this.expanded())this.toggleMap();
+      this.ref.detectChanges();
+      const button=this.choiceButton()?.nativeElement;
+      button?.focus({preventScroll:true});
+      button?.closest('.turn')?.scrollIntoView({block:'nearest',behavior:'instant'});
+      return;
+    }
+    this.time.set(Math.min(duration,now+seconds));
+    if(this.end())this.playing.set(false);
+  }
+  commitChoice(index:number){
+    const phase=this.turn();
+    if(phase===null||this.blocked()||!this.ready()||!plans[index]||phase!==this.index()+1)return;
+    if(this.orders()[phase]===index){this.continuePhase(phase);return;}
+    this.resumePhase=phase;
+    this.choose(index);
+  }
+  private continuePhase(phase:number){
+    this.resumePhase=null;
+    this.turn.set(null);
+    this.time.set(this.battle().seconds*phase/4);
+    this.previous=0;
+    this.playing.set(this.ready()&&!this.reduced&&!document.hidden);
+    this.canvas().nativeElement.focus({preventScroll:true});
+    this.viewer?.invalidate();
+    if(this.playing())this.queueFrame();
+  }
   visibility(){
     if(document.hidden)this.playing.set(false);
     else if(this.viewer?.dirty)this.queueFrame();
@@ -331,12 +374,12 @@ export class BattlePlayerComponent {
     if(e.defaultPrevented)return;
     e.preventDefault();
     if(this.expanded())this.toggleMap();
-    else if(this.cinema())this.toggleCinema();
+    else if(this.cinema()&&!this.guided())this.toggleCinema();
     else if(this.fullscreen())void this.toggleScreen();
     else this.leave.emit();
   }
   toggle(){
-    if(!this.ready()||this.blocked())return;
+    if(!this.ready()||this.blocked()||this.turn()!==null)return;
     this.recovering.set(false);
     if(this.end()){this.seek(0);this.playing.set(true);}
     else this.playing.update(on=>!on);
@@ -344,6 +387,8 @@ export class BattlePlayerComponent {
     if(this.playing())this.queueFrame();
   }
   private pauseAt(seconds:number){
+    this.turn.set(null);
+    this.resumePhase=null;
     this.playing.set(false);
     this.time.set(seconds);
     // The browser moves a range thumb before firing input. If seek and

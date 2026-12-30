@@ -2,113 +2,181 @@
   <app-query-status [view]="progress" label="automatic analysis"/>
 }
 @if(progress.value();as p){
+  @let next=waitingForPlan() && canManage() && matchingPlan();
   <section class="panel paper auto" aria-label="Automatic analysis">
     <div class="title">
-      <h2>Monte Carlo &amp; local AI</h2>
-      <span class="badge" [class.alert]="p.state==='partial' || p.state==='cancelled'">{{p.state | label}}</span>
-    </div>
-    <p role="status">{{submit.busy()?'Submitting analysis…':p.message}}</p>
-    @if(!canManage() && p.state==='ready'){<p>Only a planner can start this study.</p>}
-    <app-submit-problem [problem]="submit.problem()"/>
-    @if(p.total){
-      @if(p.pending){
-        <progress [max]="p.total" [value]="p.total-p.pending" aria-label="Completed analysis jobs"></progress>
+      <h2>{{next?'Run a second plan':'Monte Carlo & local AI'}}</h2>
+      @if(!next){
+        <span class="badge" [class.alert]="p.state==='partial' || p.state==='cancelled' || p.state==='unsupported'"
+          [class.done]="p.state==='complete'" role="status">{{p.state|label}}</span>
       }
-      <p class="counts">Full replay · {{p.evaluated}} of {{p.total}} cases evaluated
-        @if(p.failed){ · {{p.failed}} failed}
-        @if(p.cancelled){ · {{p.cancelled}} cancelled}
-        · AI {{p.advice_status | label}}
+      @if(comparisonQuery();as query){
+        <a [class.cta]="p.state!=='ready'" [routerLink]="ws.link('comparisons')" [queryParams]="query">
+          Compare matching plans <app-icon name="arrow"/>
+        </a>
+      }
+    </div>
+    @if(submit.busy()){<p role="status">Submitting analysis…</p>}
+    @if(submit.problem()){<app-submit-problem [problem]="submit.problem()"/>}
+    @if(next){
+      <ng-container [ngTemplateOutlet]="next"/>
+    }@else if(waitingForPlan()){
+      @if(canManage()){
+        <div><a [routerLink]="ws.link('runs',p.run_id)" [queryParams]="ws.query">
+          Run a second plan under the same conditions <app-icon name="arrow"/>
+        </a></div>
+      }@else{<p>A planner needs to run a second plan under the same conditions.</p>}
+    }@else if(p.state==='waiting' || p.state==='unsupported'){
+      <p role="status">{{p.message}}</p>
+    }@else if(p.state==='ready'){
+      <div class="inline">
+        <p>{{p.message}}</p>
+        @if(canManage() && p.study_key){
+          <button class="primary" type="button" (click)="start(p)" [disabled]="submit.busy() || !!progress.problem()">Start paired analysis</button>
+        }@else{<p>Only a planner can start this study.</p>}
+      </div>
+    }
+    @if(p.pending && p.total){
+      <progress [max]="p.total" [value]="p.total-p.pending" aria-label="Completed analysis jobs"></progress>
+    }@else if(p.state==='running'){
+      <progress aria-label="Local AI analysis"></progress>
+    }
+    @if(p.total){
+      <p class="note" role="status">
+        {{p.run_ids.length}} plans · {{p.evaluated ?? 0}} of {{p.total}} cases evaluated for replay
+        @if(p.failed){ · <span class="warning">{{p.failed}} failed</span>}
+        @if(p.cancelled){ · <span class="warning">{{p.cancelled}} cancelled</span>}
+        @if(p.advice_status==='running' || p.advice_status==='queued'){ · AI {{p.advice_status}}}
       </p>
     }
+    @if(p.state==='cancelled'){<p>Completed cases are saved. Start a new study to run them again.</p>}
     @if(p.advice_status==='failed'){
-      <p class="warning">The model could not produce a verified result. You can still compare simulations and submit a plan for review.</p>
+      <div class="inline advisory alert">
+        <p role="status">No verified AI result. You can still compare the simulations.</p>
+        @if(canManage() && p.study_key){
+          <button class="outline" type="button" (click)="start(p,'retry_advice')" [disabled]="submit.busy() || !!progress.problem()">Retry local AI</button>
+        }
+      </div>
     }
-    @if(p.recommendation_id){<app-query-status [view]="advice" label="model estimates"/>}
-    @if(p.batch_id && !p.pending && p.evaluated){<app-query-status [view]="analysis" label="sampled outcomes"/>}
-    @if(model();as m){
-      <div class="advisory">
+    @if(p.recommendation_id && (advice.busy() || advice.problem())){<app-query-status [view]="advice" label="model estimates"/>}
+    @if(p.batch_id && !p.pending && p.evaluated && (analysis.busy() || analysis.problem())){<app-query-status [view]="analysis" label="sampled outcomes"/>}
+    @if(model()){
+      <div class="advisory" [class.alert]="!suggestion()" role="status">
         @if(suggestion();as s){
-          <strong>AI suggestion · {{s.plan.name}}</strong>
-          <p>{{s.summary}} @if(s.overlap){The score ranges overlap.}</p>
-        }@else{<strong>No supported AI choice</strong>}
-        <p>{{m.explanation}}</p>
-        <small>{{m.validation_state}} Independent human approval is required.</small>
+          <h3>AI suggestion · {{s.plan.name}}</h3>
+          <p>{{s.summary}} @if(s.overlap){Model score ranges overlap.}</p>
+        }@else{
+          <h3>No supported AI choice</h3>
+          <p>{{sharedLimit() || 'Check the plan constraints and the model’s training limits.'}}</p>
+        }
+        <small>Synthetic exercise only · Independent human approval required</small>
       </div>
     }
     @if(report();as a){
-      @if(outlook()?.first;as estimate){
-        <div>
-          <h3>Monte Carlo · {{estimate.attainment.evaluated|number}} paired draws per plan</h3>
-          <p class="note">The draws produced {{estimate.distinct_inputs}} distinct delays. Every repeat counts toward the estimate.
-            The first {{a.case_set.count}} cases per plan have saved timelines for 3D replay and local model scoring.</p>
+      <div class="outcomes">
+        <div class="inline">
+          <h3>Objective met</h3>
+          @if(outlook()?.first;as estimate){
+            <span class="note">{{estimate.attainment.evaluated|number}} paired draws per plan</span>
+          }@else{<span class="note">Saved cases only</span>}
+          @if(a.evaluated!==a.total){<span class="warning">Incomplete sample · No ranking</span>}
         </div>
-      } @else {<p class="note">Showing the saved replay cases only.</p>}
-      <div class="cards">
         @for(row of rankings();track row.plan.option_version_id){
           @let plan=row.plan;
           <article>
-            <h3>@if(row.rank){<span>#{{row.rank}}</span> }{{plan.name}}</h3>
-            <strong>{{plan.attainment.frequency==null?'Unavailable':(plan.attainment.frequency|percent:'1.0-1')}}</strong>
-            <p>Objective met · {{plan.met}} of {{plan.evaluated}} evaluated</p>
-            @if(plan.attainment.lower_95!=null && plan.attainment.upper_95!=null){
-              <p>95% interval · {{plan.attainment.lower_95|percent:'1.0-1'}}–{{plan.attainment.upper_95|percent:'1.0-1'}}</p>
-            }
-            @if(plan.effort_staff_min.median!=null){
-              <p>Median effort · {{plan.effort_staff_min.median|number:'1.0-1'}} staff-min</p>
-            }
-            @if(row.prediction;as pred){
-              <div class="feasibility">
-                <b>{{pred.feasible?'Feasible':'Constraints unmet'}} · {{pred.staff_min}} planned staff-min</b>
-                @if(pred.support==='synthetic_only' && !pred.limitations.length){
-                  <p>Model score · {{pred.score|percent:'1.0-1'}} ({{pred.score_min|percent:'1.0-1'}}–{{pred.score_max|percent:'1.0-1'}})</p>
-                }@else{<p>Outside model support</p>}
-                @for(reason of pred.reasons;track $index){<p>{{reason}}</p>}
-                @for(reason of pred.limitations;track $index){<p>{{reason}}</p>}
+            <div>
+              <h4>@if(row.rank){<span class="rank">#{{row.rank}}</span> }{{plan.name}}</h4>
+              @if(row.prediction;as pred){
+                @if(!pred.feasible){<small class="warning">Constraints unmet</small>}
+                @if(pred.support!=='synthetic_only' || pred.limitations.length){<small class="warning">Outside model support</small>}
+              }
+            </div>
+            <div class="rate">
+              @if(plan.attainment.frequency!=null){
+                <strong><span class="sr-only">Objective met </span>{{plan.attainment.frequency|percent:'1.0-1'}}</strong>
+                <div class="track" aria-hidden="true"><span [style.width.%]="100*plan.attainment.frequency"></span></div>
+              }@else{<strong>Unavailable</strong>}
+              <div class="note">
+                {{plan.met}} of {{plan.evaluated}} evaluated
+                @if(plan.attainment.lower_95!=null && plan.attainment.upper_95!=null){
+                  · 95% interval {{plan.attainment.lower_95|percent:'1.0-1'}}–{{plan.attainment.upper_95|percent:'1.0-1'}}
+                }
               </div>
-            }
+            </div>
+            <div class="effort">
+              <small>Median effort</small>
+              @if(plan.effort_staff_min.median!=null){
+                <strong>{{plan.effort_staff_min.median|number:'1.0-1'}} staff-min</strong>
+              }@else{<strong>Unavailable</strong>}
+            </div>
           </article>
         }
       </div>
-      <p class="note">
-        @if(a.evaluated===a.total){Ranked by objectives met, then lower median effort.}
-        @else{Incomplete sample. Ranking is withheld.}
-        @for(r of a.case_set.ranges;track $index){
-          Plans share the same draws for {{r.code}} ({{r.distribution}}, +{{r.low}} to +{{r.high}} {{r.unit}}).
-        }
-        This delay is a stress assumption. Frequencies describe these cases only.
-      </p>
-      @if(model()?.assumptions?.length){
-        <details>
-          <summary>Baseline assumptions</summary>
-          @for(assumption of model()?.assumptions;track $index){<p>{{assumption}}</p>}
-        </details>
-      }
       <details>
         <summary>Choose a sample for 3D replay</summary>
-        <app-sample-replay [study]="a" [initialVersion]="p.option_version_id"/>
+        <app-sample-replay [study]="a" [initialVersion]="p.option_version_id" [embedded]="true"/>
       </details>
     }
-    <div class="study-actions">
-      @if(canManage() && p.study_key){
-        @if(p.state==='ready'){
-          <button type="button" (click)="start(p)" [disabled]="submit.busy() || !!progress.problem()">Start paired analysis</button>
+    @if(report() || model()){
+      <details>
+        <summary>Method, assumptions and {{model()?'AI scores':'study limits'}}</summary>
+        <div class="method">
+          @if(report();as a){
+            <p>{{p.message}}</p>
+            <div>
+              <h3>Simulated outcomes</h3>
+              @if(a.evaluated===a.total){<p>Plans rank by objectives met, then lower median effort.</p>}
+              @for(r of a.case_set.ranges;track $index){
+                <p>Each plan uses the same simulated delays for {{r.code}} ({{r.distribution}}, +{{r.low}} to +{{r.high}} {{r.unit}}).</p>
+              }
+              <p>Frequencies apply only to these simulated conditions.</p>
+              @if(outlook()?.first;as estimate){
+                <p>The draws include {{estimate.distinct_inputs}} distinct delays. Each repeat counts.
+                  The first {{a.case_set.count}} cases per plan supply the saved timelines and local AI scores.</p>
+              }
+            </div>
+          }
+          @if(model();as m){
+            <div>
+              <h3>Local AI</h3>
+              <p>{{m.explanation}}</p>
+              <p>{{m.validation_state}}</p>
+            </div>
+            @for(pred of m.candidates;track pred.option_version_id){
+              <div>
+                <strong>{{pred.name}}</strong> · {{pred.feasible?'Feasible':'Constraints unmet'}} · {{pred.staff_min}} planned staff-min
+                @if(pred.support==='synthetic_only' && !pred.limitations.length){
+                  <p>Model score {{pred.score|percent:'1.0-1'}} ({{pred.score_min|percent:'1.0-1'}}–{{pred.score_max|percent:'1.0-1'}})</p>
+                }@else{<p>Outside model support</p>}
+                @for(reason of pred.reasons;track $index){<p>{{reason|label}}</p>}
+                @for(reason of pred.limitations;track $index){<p>{{reason}}</p>}
+              </div>
+            }
+            @if(m.assumptions.length){
+              <div>
+                <h3>Baseline assumptions</h3>
+                @for(assumption of m.assumptions;track $index){<p>{{assumption}}</p>}
+              </div>
+            }
+          }
+        </div>
+      </details>
+    }
+    @if(p.batch_id || p.recommendation_id || (canManage() && p.state!=='unsupported')){
+      <div class="inline study-actions">
+        @if(p.batch_id){
+          <a [routerLink]="ws.link('batches',p.batch_id)" [queryParams]="ws.query">
+            {{canManage() && p.pending?'Review or cancel pending cases':canManage() && p.failed && !p.cancelled?'Review and retry failed cases':'Inspect paired cases'}}
+          </a>
         }
-        @if(p.advice_status==='failed'){
-          <button type="button" (click)="start(p,'retry_advice')" [disabled]="submit.busy() || !!progress.problem()">Retry local AI</button>
+        @if(p.recommendation_id){
+          <a [routerLink]="ws.link('analysis')" [queryParams]="{generation:ws.scope.generation,advice:p.recommendation_id,returnRun:p.run_id}">Model evidence</a>
         }
-      }
-      @if(p.batch_id){
-        <a [routerLink]="ws.link('batches',p.batch_id)" [queryParams]="ws.query">
-          {{canManage() && p.pending?'Review or cancel pending cases':canManage() && p.failed && !p.cancelled?'Review and retry failed cases':'Inspect paired cases'}}
-        </a>
-      }
-      @if(p.recommendation_id){
-        <a [routerLink]="ws.link('analysis')" [queryParams]="{generation:ws.scope.generation,advice:p.recommendation_id,returnRun:p.run_id}">Model evidence</a>
-      }
-      @if(canManage() && p.state!=='unsupported'){
-        <a [routerLink]="ws.link('analysis')" [queryParams]="{generation:ws.scope.generation,run:p.run_id,option:p.option_id,
-             baseline:p.baseline_id,version:p.option_version_id,study:'alternatives',consider:p.option_version_ids}">Configure another study</a>
-      }
-    </div>
+        @if(canManage() && p.state!=='unsupported'){
+          <a [routerLink]="ws.link('analysis')" [queryParams]="{generation:ws.scope.generation,run:p.run_id,option:p.option_id,
+               baseline:p.baseline_id,version:p.option_version_id,study:'alternatives',consider:p.option_version_ids}">Configure another study</a>
+        }
+      </div>
+    }
   </section>
 }

@@ -1,3 +1,7 @@
+@if(activeBattle();as plan){
+  <h2 class="battle-title" mat-dialog-title>3D battle · {{plan.option_name}}</h2>
+  <app-workflow-battle [plan]="plan" (timeline)="switchMode(false)"/>
+}@else{
 <div class="replay-title">
   <h2 mat-dialog-title>Projected replay</h2>
   <app-synthetic-banner [fictional]="true"/>
@@ -211,5 +215,9 @@
       {{showingDetails()?'Back to scene':'Activity details'}} <span aria-hidden="true">{{showingDetails()?'↑':'↓'}}</span>
     </button>
   }
+  @if(run()?.status==='succeeded' && run()?.run_generation===run()?.generation && canPlay()){
+    <button type="button" class="battle-switch" (click)="switchMode(true)">Play 3D battle</button>
+  }
   <button type="button" mat-dialog-close>Return to results</button>
 </mat-dialog-actions>
+}

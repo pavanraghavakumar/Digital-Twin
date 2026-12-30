@@ -1,7 +1,8 @@
+import { ExerciseArenaComponent } from '../run-playback/exercise-arena';
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { SelectionPickerComponent, type PickerSettings } from '../planning/selection-picker';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { IconComponent } from '../../shared/icon';
 import { FieldErrorComponent, requiredText } from '../../shared/validation';
@@ -11,6 +12,17 @@ import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
 import { DtComparisonService, type Comparison } from './service';
 import { DtSimulationService, Run } from '../runs/service';
 import { matchingPlans } from '../runs/selection';
+
+// A study link pins specific projections. A later run of the same version
+// must not silently replace the evidence selected in the study.
+export function pairedRuns(rows:Run[],anchor:Run|undefined,peers:string|null){
+  if(peers===null)return matchingPlans(rows,anchor);
+  const ids=peers.split(',');
+  if(!anchor||ids.length>99||ids.includes(anchor.id)||new Set(ids).size!==ids.length||ids.includes(''))return [];
+  const requested=new Set(ids);
+  const selected=matchingPlans(rows.filter(row=>requested.has(row.id)),anchor);
+  return selected.length===ids.length+1?selected:[];
+}
 
 export function searchRuns(rows:Run[],term:string){
   const q=term.trim().toLowerCase();
@@ -44,15 +56,16 @@ export function comparisonSummary(rows:readonly Comparison[]){
 @Component({
   selector:'app-comparison-list',host:{class:'planning'},
   styleUrls:['./list.css','../planning/picker-choice.css'],
-  imports:[DatePipe,RouterLink,SelectionPickerComponent,IconComponent,XtPipe,LabelPipe,ReactiveFormsModule,
+  imports:[ExerciseArenaComponent,DatePipe,NgTemplateOutlet,RouterLink,SelectionPickerComponent,IconComponent,XtPipe,LabelPipe,ReactiveFormsModule,
     QueryStatusComponent,SubmitProblemComponent,FieldErrorComponent,PlanTotalsComponent],
   template:`
     <div class="intro">
       <div><div class="eyebrow">Planning · Saved evidence</div><h1>Compare results</h1>
-        <p class="subtitle">Compare completion times, staff effort and objective results across saved runs.</p>
       </div>
       <a [routerLink]="ws.link('runs')" [queryParams]="ws.query">All runs</a>
     </div>
+    @if(initial && ws.can('dt.run.execute')){<ng-container [ngTemplateOutlet]="composer"/>}
+    @if(!initial){<app-exercise-arena/>}
     <app-query-status [view]="list" label="comparisons"/>
     @if(list.value();as rows){
       @if(rows.length){<app-plan-totals [items]="summary().totals"/>}
@@ -87,7 +100,8 @@ export function comparisonSummary(rows:readonly Comparison[]){
         }
       </div>
     }
-    @if(ws.can('dt.run.execute')){
+    @if(!initial && ws.can('dt.run.execute')){<ng-container [ngTemplateOutlet]="composer"/>}
+    <ng-template #composer>
       <div class="intro"><h2>Compare saved runs</h2></div>
       <app-query-status [view]="runs" label="runs"/>
       @if(runs.value();as values){
@@ -107,7 +121,20 @@ export function comparisonSummary(rows:readonly Comparison[]){
               <button type="button" class="quiet" (click)="removeUnavailable()" [disabled]="runs.state()!=='ready'">Remove unavailable runs</button>
             </div>
           }
-          @if(prefill()){<p class="notice" role="status">{{prefill()}}</p>}
+          @if(prefill() && !form.dirty){<p class="notice" role="status">{{prefill()}}</p>}
+          @if(initial && form.controls.run_ids.value.length && form.controls.run_ids.value.length<=6){
+            <div class="pair-preview" aria-label="Selected plans">
+              @for(r of values;track r.id){
+                @if(selected(r)){
+                  <div [class.reference]="r.id===form.controls.reference_run_id.value">
+                    <strong>{{r.option_name}} v{{r.version_no}}</strong>
+                    @if(r.id===form.controls.reference_run_id.value){<span class="badge">Reference</span>}
+                    <span>{{r.completion_xt?(r.completion_xt|xt):'No finish'}} · {{r.staff_min??'—'}} staff-min</span>
+                  </div>
+                }
+              }
+            </div>
+          }
           <div class="run-fields">
           <app-selection-picker #picker [settings]="runSettings" [items]="values"
             [selected]="form.controls.run_ids.value" [nextControl]="reference" (clear)="clearSelection()"
@@ -142,10 +169,10 @@ export function comparisonSummary(rows:readonly Comparison[]){
           </div>
           @if(form.controls.run_ids.touched && !valid()){<p role="alert" class="field-error">Select 2–100 completed runs and choose a successful reference.</p>}
           <app-submit-problem [problem]="submit.problem()"/>
-          <div><button type="submit" class="primary" [disabled]="!canCheckSelection()">Save comparison</button></div>
+          <div><button type="submit" class="primary" [disabled]="!canCheckSelection()">{{submit.busy()?'Saving…':'Save comparison'}}</button></div>
         </form>
       }
-    }`,
+    </ng-template>`,
 })
 export class ComparisonListPageComponent {
   readonly ws=new Workspace();
@@ -159,7 +186,8 @@ export class ComparisonListPageComponent {
   private api=inject(DtComparisonService);
   private simulation=inject(DtSimulationService);
   private params=inject(ActivatedRoute).snapshot.queryParamMap;
-  private initial=this.params.get('run');
+  readonly initial=this.params.get('run');
+  private peers=this.params.get('peers');
   private match=this.params.get('match')==='plans' && !!this.initial;
   readonly prefill=signal('');
   readonly list=new View(()=>this.api.list(),()=>'',true);
@@ -176,7 +204,7 @@ export class ComparisonListPageComponent {
     reference_run_id:['',Validators.required],
     run_ids:[this.initial?[this.initial]:[] as string[]],
   });
-  private forget=this.ws.draft('comparison-'+(this.match?'plans-':'')+(this.initial??''),this.form);
+  private forget=this.ws.draft('comparison-'+(this.match?'plans-':'')+(this.initial??'')+(this.peers?'-'+this.peers:''),this.form);
   constructor(){
     // Seed only on first load. Subsequent feed updates must preserve manual edits and drafts.
     let seeded=false;
@@ -186,14 +214,15 @@ export class ComparisonListPageComponent {
       seeded=true;
       if(this.form.dirty)return;
       const anchor=rows.find(row=>row.id===this.initial);
-      const matched=matchingPlans(rows,anchor);
+      const matched=pairedRuns(rows,anchor,this.peers);
       if(!anchor || matched.length<2){
         this.prefill.set('No matching alternative was found. Check the available runs before comparing.');
         return;
       }
       const selected=matched.slice(0,100);
-      this.form.patchValue({run_ids:selected.map(row=>row.id),reference_run_id:anchor.id},{emitEvent:false});
-      this.prefill.set('Started with '+selected.length+' of '+matched.length+' matching plan versions. Review the selection and reference before saving.');
+      this.form.patchValue({run_ids:selected.map(row=>row.id),reference_run_id:anchor.id,
+        ...(this.peers?{name:(anchor.baseline_name+' · '+selected.map(row=>row.option_name).join(' / ')).slice(0,128)}:{})},{emitEvent:false});
+      this.prefill.set('Started with '+selected.length+' of '+matched.length+' matching plan versions.');
     });
   }
   selected(run:Run){return this.form.controls.run_ids.value.includes(run.id);}

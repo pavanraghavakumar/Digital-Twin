@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { rankStudies } from './auto-study';
+import { Component, viewChild } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { ScopedApi } from '../api';
+import { AutoStudyComponent, rankStudies } from './auto-study';
 
 function choice(met:number,median:number|null,evaluated=24,total=24){
   return {met,total,evaluated,effort_staff_min:{median,count:evaluated,mean:null,p05:null,p95:null,
@@ -22,5 +27,81 @@ describe('automatic study ranking',()=>{
     }
     expect(rankStudies([first])[0]?.rank).toBeNull();
     expect(rankStudies([])).toEqual([]);
+  });
+});
+
+@Component({
+  imports:[AutoStudyComponent],
+  template:`<app-auto-study runId="ref" [offerComparison]="true">
+    <ng-template><button type="button" class="matching-plan">Run alternative</button></ng-template>
+  </app-auto-study>`,
+})
+class StudyHost {
+  readonly panel=viewChild.required(AutoStudyComponent);
+}
+
+function openPanel(viewer=false,choiceId:string|null='b'){
+  const status={run_id:'ref',option_version_id:'a',run_ids:[] as string[],state:'waiting',message:'Waiting for the projection.'};
+  const alternatives=['a','b'].map((id,i)=>({
+    ...choice(2-i,40+i,2,2),option_version_id:id,name:i?'Lean':'Fast',attainment:{frequency:1-i/2},
+  }));
+  const report={id:'batch',case_set_id:'set',total:4,evaluated:4,failed:0,cancelled:0,
+    alternatives,option_version_ids:['a','b'],cells:[],case_set:{id:'set',method:'seeded',count:2,ranges:[]}};
+  const model={id:'model',case_set_id:'set',recommended_option_version_id:choiceId,
+    assumptions:[],explanation:'Detailed scoring explanation',candidates:alternatives.map(plan=>({
+      ...plan,feasible:true,support:plan.option_version_id===choiceId?'synthetic_only':'insufficient_support',
+      limitations:plan.option_version_id===choiceId?[]:['Outside the training window.'],reasons:[],
+      score:0.7,score_min:0.6,score_max:0.8,staff_min:75,
+    }))};
+  const api={current:()=>({generation:'g',exercise:'x'}),store:{revision:1,session:()=>({})},allows:()=>!viewer,
+    get:(path:string)=>of(path.endsWith('/analysis')?report:path.startsWith('/recommendations/')?model:{...status}),
+    post:vi.fn()};
+  TestBed.configureTestingModule({providers:[provideRouter([]),{provide:ScopedApi,useValue:api}]});
+  const fixture=TestBed.createComponent(StudyHost);
+  fixture.detectChanges();
+  const update=(patch:object)=>{
+    Object.assign(status,patch);
+    fixture.componentInstance.panel().progress.refresh();
+    fixture.detectChanges();
+  };
+  const finish=()=>update({state:'complete',run_ids:['other','ref'],option_version_ids:['a','b'],
+    study_key:'study',batch_id:'batch',recommendation_id:'model',case_set_id:'set',total:4,evaluated:4,failed:0,cancelled:0});
+  return {host:fixture.nativeElement as HTMLElement,update,finish,post:api.post};
+}
+
+describe('automatic study actions',()=>{
+  it('mounts the additional plan control only for a single, completed reference, then pins both runs',()=>{
+    const {host,update,finish,post}=openPanel();
+    expect(host.querySelector('.matching-plan')).toBeNull();
+    update({run_ids:['other']});
+    expect(host.querySelector('.matching-plan')).toBeNull();
+    update({run_ids:['ref']});
+    expect(host.querySelector('.matching-plan')).not.toBeNull();
+    finish();
+    expect(host.querySelector('.matching-plan')).toBeNull();
+    const link=host.querySelector<HTMLAnchorElement>('a[href*="/comparisons"]')!;
+    const target=new URL(link.getAttribute('href')!,'https://example.test');
+    expect(Object.fromEntries(target.searchParams)).toEqual({generation:'g',run:'ref',match:'plans',peers:'other'});
+    expect(post).not.toHaveBeenCalled();
+  });
+  it('keeps the model choice separate from the best simulated result, with details initially collapsed',()=>{
+    const {host,finish}=openPanel();
+    finish();
+    expect(host.querySelector('.advisory')?.textContent).toContain('AI suggestion · Lean');
+    expect(host.querySelector('article')?.textContent).toContain('Fast');
+    expect(host.querySelector('article')?.textContent).toContain('Outside model support');
+    expect(host.querySelector('details:not([open]) .method')?.textContent).toContain('Detailed scoring explanation');
+    expect(host.querySelector('.advisory')?.textContent).toContain('Independent human approval');
+  });
+  it('shows abstention and keeps replay available without offering planner controls to a viewer',()=>{
+    const {host,update,finish}=openPanel(true,null);
+    update({run_ids:['ref']});
+    expect(host.querySelector('.matching-plan')).toBeNull();
+    expect(host.textContent).toContain('A planner');
+    finish();
+    expect(host.querySelector('.advisory')?.textContent).toContain('No supported AI choice');
+    expect(host.querySelector('.advisory')?.textContent).toContain('Outside the training window.');
+    expect(host.querySelector('a[href*="/comparisons"]')).toBeNull();
+    expect(host.querySelector('app-sample-replay')).not.toBeNull();
   });
 });

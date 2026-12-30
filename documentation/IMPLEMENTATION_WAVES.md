@@ -1,5 +1,7 @@
 # Digital Twin v2.4 implementation waves
 
+**30 December · Waves 6 and 7 · #119, #120, #121 and #122.** Follow [Pier Watch](../docs/presenter/pier-watch-3d.md) from the saved baseline through matching runs, optional practice, a separate owner decision and the reviewer report. Test a repeated click, a new generation, a newer result for the same plan, a revised live baseline and removal of run permission. Confirm that eligible readers can still replay the frozen timeline. Keep the release checks in #103, #104, #117 and #118 independent of this workflow.
+
 **Area layers · #91, #103, #105.** Wave 6 shares the existing authorised profile history between Geography and the documented area read. Regenerate the API types together with the backend contract. Wave 7 verifies [six layers, late receipts, paging, keyboard controls and reconnection](../docs/expanded-workflows.md#area-layers-and-receipt-history). Keep the independent walkthrough and screen review open.
 
 **Wave 6 planning changes and Wave 7 checks.** Keep the comparison retry available during incoming changes. When the run catalogue refreshes, recheck the selected version and frozen simulation inputs before submitting once. Cancel pending intent on edits or lost authority. Exercise these cases before the next handover and retain the separate [intake, latency and recovery results](../docs/test-rounds/intake-and-recovery-29.md) for #77, #105, #106, #115 and #116.

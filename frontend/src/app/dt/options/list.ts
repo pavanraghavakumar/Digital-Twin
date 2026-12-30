@@ -1,12 +1,15 @@
-import { Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ExerciseArenaComponent } from '../run-playback/exercise-arena';
+import { AfterViewInit, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
 import { IconComponent } from '../../shared/icon';
 import { LabelPipe, XtPipe } from '../api';
 import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace, effortChange, timeChange, formatAssumption } from '../planning/state';
-import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
+import type { PlanTotal } from '../planning/totals';
 import { RunInputsComponent } from '../runs/inputs';
-import { Catalog, DtSimulationService } from '../runs/service';
+import { Catalog, DtSimulationService, type Inputs, type Objective } from '../runs/service';
+import { type Evaluations, VersionActionsComponent, watchEvaluations } from './evaluation';
 import { DtOptionService, Option, Search, Shortfall } from './service';
 
 @Component({
@@ -28,42 +31,94 @@ import { DtOptionService, Option, Search, Shortfall } from './service';
 })
 export class InfeasibleResultComponent {readonly shortfall=input.required<Shortfall>();}
 
+// Saved generator inputs use the effective deadline and staff limits. An
+// omitted limit in the form resolves to its objective's current default.
+export function alreadyGenerated(options:readonly Option[],inputs:Inputs,objective:Objective){
+  const reference=options.find(option=>option.is_reference)?.head.id ?? null;
+  return options.some(option=>{
+    const {generated_inputs:saved,evidence}=option.head;
+    return saved && evidence && evidence.reference_version_id===reference &&
+      saved.baseline_id===inputs.baseline_id && saved.objective_id===inputs.objective_id &&
+      Date.parse(saved.horizon_xt)===Date.parse(inputs.horizon_xt) &&
+      Date.parse(saved.deadline_xt??objective.deadline_xt)===Date.parse(inputs.deadline_xt??objective.deadline_xt) &&
+      saved.max_staff_min===(inputs.max_staff_min??objective.max_staff_min) &&
+      saved.max_concurrent_staff===(inputs.max_concurrent_staff??objective.max_concurrent_staff);
+  });
+}
+
 @Component({
   selector:'app-option-generator',imports:[RunInputsComponent,SubmitProblemComponent,InfeasibleResultComponent],
+  styles:`
+    fieldset.inputs {margin:0;padding:0;border:0;}
+    .result {display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;}
+    .result p {margin:0;font-size:14px;color:var(--muted);}
+  `,
   template:`
     <section class="panel paper plan-stack">
       <h2>Generate alternatives</h2>
-      <app-run-inputs #inputs purpose="generator" [initial]="initial()" [catalog]="catalog()" [problem]="action.problem()"/>
-      <div class="actions">
-        <button type="button" class="primary" [disabled]="action.busy()" (click)="generate()">{{action.busy()?'Evaluating…':'Generate options'}}</button>
-        @if(result()){<button type="button" class="quiet" (click)="revise()">Revise limits</button>}
-      </div>
+      <fieldset class="inputs" [disabled]="action.busy()">
+        <legend class="sr-only">Generation settings</legend>
+        <app-run-inputs purpose="generator" [initial]="initial()" [catalog]="catalog()" [problem]="action.problem()"/>
+      </fieldset>
       <app-submit-problem [problem]="action.problem()"/>
+      @let existing=alreadySaved();
       @if(result();as generation){
         <div role="status" class="notice">
-          <h3>{{generation.result==='inconclusive'?'Inconclusive':generation.result==='infeasible'?'Infeasible':generation.options.length+' alternatives found'}}</h3>
-          <p>Tested {{generation.tested_count}} combinations · {{generation.search_exhaustive?'Exhaustive search':'Bounded search'}}</p>
+          <div class="result">
+            @if(generation.result==='feasible'){
+              <h3 class="good">Generated and saved {{generation.options.length}} {{generation.options.length===1?'option':'options'}}</h3>
+            } @else {<h3>{{generation.result==='inconclusive'?'Inconclusive':'Infeasible'}}</h3>}
+            <p>Tested {{generation.tested_count}} combinations · {{generation.search_exhaustive?'Exhaustive search':'Bounded search'}}</p>
+          </div>
           @if(generation.result==='inconclusive'){<p>The search stopped before it could establish feasibility. Revise the limits and try again.</p>}
           @if(generation.shortfall;as reason){<app-infeasible-result [shortfall]="reason"/>}
         </div>
+      } @else if(existing){
+        <p class="secondary" role="status">Options were already generated with these settings. Regenerating saves another set.</p>
       }
+      <div class="actions">
+        @if(result();as generation){
+          @if(generation.options.length){<button type="button" class="primary" (click)="review.emit()">View saved options</button>}
+          <button type="button" class="quiet" (click)="revise()">Revise limits</button>
+        } @else if(existing){
+          <button type="button" class="primary" (click)="review.emit()">View saved options</button>
+          <button type="button" class="quiet" [disabled]="action.busy()" (click)="revise()">Revise limits</button>
+          <button type="button" class="quiet" [disabled]="action.busy() || !ready()" (click)="generate(true)">{{action.busy()?'Generating…':'Regenerate options'}}</button>
+        } @else {
+          <button type="button" class="primary" [disabled]="action.busy() || !ready()" (click)="generate()">{{action.busy()?'Generating…':'Generate options'}}</button>
+        }
+      </div>
     </section>`,
 })
-export class OptionGeneratorComponent {
+export class OptionGeneratorComponent implements AfterViewInit {
   readonly catalog=input.required<Catalog>();
+  readonly options=input<readonly Option[]>([]);
+  readonly ready=input(true);
   readonly initial=input('');
   readonly generated=output<Search>();
-  readonly inputs=viewChild.required(RunInputsComponent);
+  readonly review=output<void>();
+  readonly inputs=viewChild(RunInputsComponent);
   readonly action=new Action();
   readonly result=signal<Search|null>(null);
   private api=inject(DtOptionService);
   private ws=new Workspace();
   private element=inject<ElementRef<HTMLElement>>(ElementRef);
+  ngAfterViewInit(){
+    this.inputs()?.form.valueChanges.pipe(takeUntilDestroyed(this.ws.destroy)).subscribe(()=>{
+      this.result.set(null);
+      this.action.problem.set(null);
+    });
+  }
+  focus(){this.element.nativeElement.querySelector<HTMLSelectElement>('select')?.focus();}
   revise(){this.element.nativeElement.querySelector<HTMLInputElement>('input[formControlName="effort"]')?.focus();}
-  generate(){
-    const body=this.inputs().read();
-    if(!body || this.action.busy() || !this.ws.can('dt.option.edit'))return;
-    this.result.set(null);
+  alreadySaved(){
+    const form=this.inputs(),body=form?.preview(),objective=form?.objective();
+    return !!body && !!objective && alreadyGenerated(this.options(),body,objective);
+  }
+  generate(regenerate=false){
+    if(!this.ready() || this.result() || this.action.busy() || !this.ws.can('dt.option.edit') || this.alreadySaved()!==regenerate)return;
+    const body=this.inputs()?.read();
+    if(!body)return;
     this.action.run(this.api.generate(body),result=>{this.result.set(result);this.generated.emit(result);});
   }
 }
@@ -82,7 +137,7 @@ export function activityRange(values:readonly (number|null|undefined)[]):string|
 }
 
 @Component({
-  selector:'app-option-card',imports:[RouterLink,EffortPipe,XtPipe,BasisLabelComponent,IconComponent],
+  selector:'app-option-card',imports:[RouterLink,EffortPipe,XtPipe,BasisLabelComponent,IconComponent,VersionActionsComponent],
   templateUrl:'./card.html',
   styleUrl:'./card.css',
 })
@@ -90,6 +145,7 @@ export class OptionCardComponent {
   readonly formatAssumption=formatAssumption;
   readonly option=input.required<Option>();
   readonly baseline=input('');
+  readonly history=input<Evaluations>();
   readonly ws=new Workspace();
   readonly time=timeChange;
   readonly effort=effortChange;
@@ -109,31 +165,48 @@ export function optionTotals(rows:readonly Option[]):PlanTotal[]{
 
 @Component({
   selector:'app-option-list',host:{class:'planning'},
-  imports:[RouterLink,OptionGeneratorComponent,OptionCardComponent,QueryStatusComponent,PlanTotalsComponent],
+  imports:[ExerciseArenaComponent,RouterLink,OptionGeneratorComponent,OptionCardComponent,QueryStatusComponent,IconComponent],
+  styles:`
+    .saved {display:grid;gap:10px;}
+    .saved h2 {scroll-margin-top:120px;}
+    .counts {display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap;color:var(--muted);font-size:14px;--icon-size:16px;}
+    .counts span {display:inline-flex;gap:6px;align-items:center;}
+    .counts strong {font-weight:600;color:var(--ink);}
+    .saved app-query-status {margin:0;}
+  `,
   template:`
     <div class="intro">
       <div><div class="eyebrow">Planning · Alternatives</div><h1>Plan options</h1>
-        <p class="subtitle">Compare activities, staffing and timing against your reference plan.</p>
       </div>
-      @if(ws.can('dt.option.edit')){<a class="minor" [routerLink]="ws.link('options','new')" [queryParams]="ws.query">Create option</a>}
-    </div>
-    @if(list.value()?.length){<app-plan-totals [items]="totals()"/>}
-    <div class="plan-stack">
       @if(ws.can('dt.option.edit')){
-        <app-query-status [view]="catalog" label="planning inputs"/>
-        @if(catalog.value();as data){
-          @if(data.baselines.length && data.objectives.length){
-            <app-option-generator [catalog]="data" [initial]="initial" (generated)="generated($event)"/>
-          } @else {
-            <div class="notice">Generation needs a saved baseline and an objective.
-              <a [routerLink]="ws.link('baselines')" [queryParams]="ws.query">Open baselines</a>
-            </div>
+        <div class="actions">
+          @if(generator();as form){
+            <button type="button" class="quiet" (click)="form.focus()"><app-icon name="sliders"/> Generate alternatives</button>
           }
-        }
+          <a class="cta" [routerLink]="ws.link('options','new')" [queryParams]="ws.query">Create option</a>
+        </div>
       }
-      <div class="wide-link">
-        <h2>Saved options @if(list.value();as values){<span class="view-count">{{values.length}}</span>}</h2>
-        <app-query-status [view]="list" label="options"/>
+    </div>
+    <div class="plan-stack">
+      <app-exercise-arena/>
+      <div class="saved">
+        <div class="wide-link">
+          <h2 #heading tabindex="-1">Saved options @if(list.value();as values){<span class="view-count">{{values.length}}</span>}</h2>
+          <div class="actions">
+            <app-query-status [view]="list" label="options"/>
+            <button type="button" class="quiet" (click)="evaluations.view.refresh()" [disabled]="evaluations.view.busy()">
+              <app-icon name="refresh"/> Refresh runs
+            </button>
+          </div>
+        </div>
+        @if(evaluations.view.problem()){<app-query-status [view]="evaluations.view" label="run status"/>}
+        @if(list.value()?.length){
+          <div class="counts">
+            @for(item of totals();track item.label){
+              <span><app-icon [name]="item.icon"/>{{item.label}} <strong>{{item.count}}</strong></span>
+            }
+          </div>
+        }
       </div>
       @if(list.value();as values){
         @if(values.length && !hasReference(values)){
@@ -142,7 +215,9 @@ export function optionTotals(rows:readonly Option[]):PlanTotal[]{
           </p>
         }
         <div class="panel saved-options">
-          @for(option of values;track option.id){<app-option-card [option]="option" [baseline]="baseline()"/>}
+          @for(option of values;track option.id){
+            <app-option-card [option]="option" [baseline]="option.head.evidence?.baseline_id || baseline()" [history]="evaluations.snapshot()"/>
+          }
           @empty {
             <section class="plan-empty">
               <h2>No options have been saved.</h2>
@@ -156,6 +231,19 @@ export function optionTotals(rows:readonly Option[]):PlanTotal[]{
           }
         </div>
       }
+      @if(ws.can('dt.option.edit')){
+        @if(catalog.value();as data){
+          @if(data.baselines.length && data.objectives.length){
+            <app-option-generator [catalog]="data" [initial]="initial" [options]="list.value()??[]"
+              [ready]="list.state()==='ready' && catalog.state()==='ready'" (generated)="generated($event)" (review)="heading.focus()"/>
+          } @else {
+            <div class="notice">Generation needs a saved baseline and an objective.
+              <a [routerLink]="ws.link('baselines')" [queryParams]="ws.query">Open baselines</a>
+            </div>
+          }
+        }
+        <app-query-status [view]="catalog" label="planning inputs"/>
+      }
     </div>`,
 })
 export class OptionListPageComponent {
@@ -167,10 +255,11 @@ export class OptionListPageComponent {
   readonly generator=viewChild(OptionGeneratorComponent);
   readonly catalog=new View(()=>this.simulation.catalog(),()=>'',true);
   readonly list=new View(()=>this.service.list(),()=>'',true);
+  readonly evaluations=watchEvaluations(this.ws);
   readonly totals=computed(()=>optionTotals(this.list.value() ?? []));
   hasReference(options:Option[]){return options.some(o=>o.is_reference);}
   generated(result:Search){
-    if(result.options.length) this.baseline.set(this.generator()?.inputs().form.controls.baseline_id.value ?? '');
+    if(result.options.length) this.baseline.set(this.generator()?.inputs()?.form.controls.baseline_id.value ?? '');
     this.list.refresh();
   }
 }

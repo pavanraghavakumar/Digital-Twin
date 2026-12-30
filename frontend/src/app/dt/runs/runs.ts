@@ -7,29 +7,36 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { forkJoin, of } from 'rxjs';
 import { LabelPipe,XtPipe } from '../api';
 import { DtOptionService, Option, Version } from '../options/service';
-import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace } from '../planning/state';
+import { QueryStatusComponent, SubmitProblemComponent, View, Workspace } from '../planning/state';
 import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
 import { RunInputsComponent } from './inputs';
-import { Catalog, DtSimulationService, type Run } from './service';
+import { Catalog, DtSimulationService, existingProjection, RunSubmission, type Run } from './service';
+import { savedProjection } from './projection';
 import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
 import { RunHistoryPagerComponent } from './history-pager';
 import { readRunPage, runPage, runPageSizes, type RunPageRequest } from './paging';
 
 @Component({
   selector:'app-run-setup',
-  imports:[ReactiveFormsModule,RunInputsComponent,QueryStatusComponent,SubmitProblemComponent],
+  imports:[ReactiveFormsModule,RouterLink,RunInputsComponent,QueryStatusComponent,SubmitProblemComponent],
+  styles:`
+    :host {display:block;margin-bottom:16px}
+    .selection details {padding:0;border:0;background:transparent}
+    .selection summary {font-size:14px}
+    .saved {gap:8px 16px}
+  `,
   template:`
-    <section class="panel paper plan-stack" (input)="cancelPending()">
+    <section class="panel paper plan-stack" (input)="cancelPending();submit.problem.set(null)">
       <h2>Set up a projection</h2>
       <div class="plan-form">
-        <label>Option
+        <label>Plan
           <select [formControl]="option" (change)="chooseHead()">
-            <option value="">Choose an option</option>
+            <option value="">Choose a plan</option>
             @for(item of options();track item.id){<option [value]="item.id">{{item.name}}{{item.status==='dismissed'?' · Dismissed':''}}</option>}
           </select>
         </label>
-        <label>Option version
-          <select [formControl]="version">
+        <label>Plan version
+          <select [formControl]="version" (change)="inputs()?.restoreGeneration(selected()?.generated_inputs)">
             <option value="">Choose a version</option>
             @for(item of versions.value();track item.id){
               <option [value]="item.id">v{{item.version_no}} · {{item.rationale.reason}}</option>
@@ -37,23 +44,38 @@ import { readRunPage, runPage, runPageSizes, type RunPageRequest } from './pagin
           </select>
         </label>
       </div>
-      <app-query-status [view]="versions" label="version history"/>
+      @if(versions.state()!=='ready'){<app-query-status [view]="versions" label="version history"/>}
       @if(selected();as item){
-        <div class="notice">
-          <strong>{{chosen()?.name}} v{{item.version_no}}</strong> · {{item.plan.length}} activities
-          <div class="small-code">{{item.id}}</div>
+        <div class="wide-link selection">
+          <details>
+            <summary>{{chosen()?.name}} v{{item.version_no}} · {{item.plan.length}} activities</summary>
+            <div class="small-code">Version {{item.id}}</div>
+          </details>
           @if(item.generated_inputs;as saved){
-            <p>The original baseline, objective, time window and staffing limits are available. Check the inputs below before running.</p>
-            <button type="button" class="quiet" (click)="inputs().restoreGeneration(saved,true)">Restore generated plan inputs</button>
+            <button type="button" class="quiet" (click)="inputs()?.restoreGeneration(saved,true)">Restore generated plan inputs</button>
           }
         </div>
-      } @else if(versions.state()==='ready'){<p class="warning">Select a saved option and version. Unavailable choices cannot be submitted.</p>}
+      } @else if(versions.state()==='ready'){<p class="warning">Choose a saved plan and version.</p>}
       <app-run-inputs purpose="run" [catalog]="catalog()" [initial]="initial" [problem]="submit.problem()"
-        [preset]="chosen()?.head?.generated_inputs" [draftKey]="planKey"/>
-      <app-submit-problem [problem]="submit.problem()"/>
-      <div><button type="button" class="primary" [disabled]="submit.busy() || pending()!==null || (!ready() && !refreshing()) || versions.state()!=='ready' || !selected()" (click)="run()">
-        {{submit.busy()?'Submitting…':pending()?'Checking inputs…':'Run projection'}}
-      </button></div>
+        [preset]="chosen()?.head?.id===version.value?chosen()?.head?.generated_inputs:null" [draftKey]="planKey"/>
+      @if(submit.problem()){<app-submit-problem [problem]="submit.problem()"/>}
+      @if(submit.accepted() || (!submit.busy() && !pending() && existing());as saved){
+        <div class="actions saved">
+          @if(saved.status==='succeeded'){
+            <a class="cta" [routerLink]="ws.link('runs',saved.id)" [queryParams]="ws.query">View results</a>
+            <span role="status">This plan has already run with these settings.</span>
+            <a [routerLink]="ws.link('runs',saved.id)" [queryParams]="{generation:ws.scope.generation,repeat:1}">Run again</a>
+          } @else {
+            <button type="button" class="primary" disabled>{{saved.status==='queued'?'Queued':'Running…'}}</button>
+            <a [routerLink]="ws.link('runs',saved.id)" [queryParams]="ws.query">View progress</a>
+          }
+        </div>
+      } @else {
+        <div><button type="button" class="primary" [attr.aria-busy]="submit.busy() || pending()!==null"
+          [disabled]="submit.locked() || pending()!==null || (!ready() && !refreshing()) || versions.state()!=='ready' || !selected()" (click)="run()">
+          {{submit.busy()?'Starting…':pending()?'Checking inputs…':submit.problem()?'Retry projection':'Run projection'}}
+        </button></div>
+      }
       @if(pending()){
         <div role="status">Waiting for the latest inputs. Changing the form cancels this request.
           <button type="button" class="quiet" (click)="cancelPending()">Cancel request</button>
@@ -65,6 +87,7 @@ import { readRunPage, runPage, runPageSizes, type RunPageRequest } from './pagin
 export class RunSetupComponent implements OnInit {
   readonly catalog=input.required<Catalog>();
   readonly options=input.required<Option[]>();
+  readonly history=input<Run[]>([]);
   readonly ready=input.required<boolean>();
   readonly refreshing=input(false);
   readonly pending=signal<string|null>(null);
@@ -72,16 +95,24 @@ export class RunSetupComponent implements OnInit {
   private readonly params=inject(ActivatedRoute).snapshot.queryParamMap;
   readonly initial=this.params.get('baseline')??'';
   readonly planKey=this.params.has('version')?'/'+this.params.get('version'):'';
-  private ws=new Workspace();
+  readonly ws=new Workspace();
   private api=inject(DtSimulationService);
   private library=inject(DtOptionService);
-  readonly submit=new Action();
+  readonly submit=new RunSubmission();
   readonly option=new FormControl('',{nonNullable:true});
   readonly version=new FormControl('',{nonNullable:true});
-  readonly inputs=viewChild.required(RunInputsComponent);
+  readonly inputs=viewChild(RunInputsComponent);
   private selectedOption=toSignal(this.option.valueChanges,{initialValue:''});
+  private selectedVersion=toSignal(this.version.valueChanges,{initialValue:''});
   readonly versions=new View(()=>this.selectedOption()?this.library.versions(this.selectedOption()):of([] as Version[]),this.selectedOption);
   constructor(){
+    // A deep link may refer to an older revision. Its generated inputs arrive
+    // with version history, and must never inherit a newer version's preset.
+    afterRenderEffect(()=>{
+      const version=this.selected(),inputs=this.inputs();
+      if(inputs && version?.id===this.params.get('version') && version?.id!==this.chosen()?.head.id)
+        untracked(()=>inputs.restoreGeneration(version?.generated_inputs));
+    });
     // A live update may arrive between pointer-down and click. Keep one
     // intent in this component only, then revalidate the exact selection.
     afterRenderEffect(()=>{
@@ -104,17 +135,26 @@ export class RunSetupComponent implements OnInit {
     this.option.setValue(this.params.get('option') ?? saved?.id ?? '');
     this.version.setValue(this.params.get('version') ?? this.chosen()?.head.id ?? '');
   }
-  chosen(){return this.options().find(item=>item.id===this.option.value);}
+  chosen(){return this.options().find(item=>item.id===this.selectedOption());}
   chooseHead(){
     this.version.setValue(this.chosen()?.head.id ?? '');
-    this.inputs().restoreGeneration(this.chosen()?.head.generated_inputs);
+    this.inputs()?.restoreGeneration(this.chosen()?.head.generated_inputs);
   }
-  selected(){return this.chosen() && this.versions.value()?.find(v=>v.id===this.version.value && v.option_id===this.option.value);}
+  selected(){return this.chosen() && this.versions.value()?.find(v=>v.id===this.selectedVersion() && v.option_id===this.selectedOption());}
+  readonly existing=existingProjection(()=>{
+    const panel=this.inputs(),inputs=panel?.preview();
+    if(!inputs)return;
+    const version=this.selected(),objective=panel?.objective();
+    if(!version || !objective)return;
+    return savedProjection(this.history(),{...inputs,option_version_id:version.id,
+      max_concurrent_staff:inputs.max_concurrent_staff??objective.max_concurrent_staff,
+      max_staff_min:inputs.max_staff_min??objective.max_staff_min},this.ws.scope.generation);
+  });
   run(expected?:string){
-    if(this.pending()!==null || this.submit.busy() || !this.ws.can('dt.run.execute'))return;
-    const inputs=this.inputs().read();
+    if(this.pending()!==null || this.submit.locked() || !this.ws.can('dt.run.execute'))return;
+    const inputs=this.inputs()?.read();
     const selected=this.selected();
-    if(!inputs || !selected || this.versions.state()!=='ready')return;
+    if(!inputs || !selected || this.versions.state()!=='ready' || this.existing())return;
     const request={...inputs,option_version_id:selected.id};
     const identity=JSON.stringify(request);
     if(expected && expected!==identity)return;
@@ -124,8 +164,8 @@ export class RunSetupComponent implements OnInit {
       return;
     }
     if(!this.ready())return;
-    this.submit.run(this.api.queue(request),run=>{
-      this.inputs().forget();
+    this.submit.start(identity,()=>this.api.queue(request),run=>{
+      this.inputs()?.forget();
       this.ws.go(['runs',run.id]);
     });
   }
@@ -158,15 +198,15 @@ export function runSummary(rows:readonly Pick<Run,'status'|'objective_met'>[]){
   `,
   template:`
     <div class="intro"><div><div class="eyebrow">Planning · Simulations</div><h1>Simulation runs</h1>
-      <p class="subtitle">Track each run from submission to completion and check its outcome against the objective.</p>
+      <p class="subtitle">{{ws.can('dt.run.execute')?'Run a saved plan or open a previous result.':'Open a run to see its progress and outcome.'}}</p>
     </div>
       @if((runs.value()?.length ?? 0)>1){<a [routerLink]="ws.link('comparisons')" [queryParams]="ws.query">Compare plans</a>}
     </div>
     @if(ws.can('dt.run.execute')){
       @if(inputs.value();as data) {
         @if(data.catalog.baselines.length && data.options.length && data.catalog.objectives.length) {
-          <app-run-setup [catalog]="data.catalog" [options]="data.options" [ready]="inputs.state()==='ready'"
-            [refreshing]="inputs.state()==='refreshing'"/>
+          <app-run-setup [catalog]="data.catalog" [options]="data.options" [history]="runs.value()??[]"
+            [ready]="inputs.state()==='ready' && runs.state()==='ready'" [refreshing]="inputs.state()==='refreshing' || runs.busy()"/>
         } @else {
           <p class="notice">A run needs a saved baseline, an objective and a saved option.
             <a [routerLink]="ws.link('baselines')" [queryParams]="ws.query">Open baselines</a>
@@ -174,9 +214,14 @@ export function runSummary(rows:readonly Pick<Run,'status'|'objective_met'>[]){
           </p>
         }
       }
-      <app-query-status [view]="inputs" label="run setup"/>
+      @if(inputs.state()!=='ready'){<app-query-status [view]="inputs" label="run setup"/>}
     }
-    <app-query-status [view]="runs" label="runs"/>
+    <div class="intro history-heading" #historyHeading>
+      <h2 id="history-title" tabindex="-1">Run history @if(runs.value();as list){<span class="view-count">{{list.length}}</span>}</h2>
+      <div class="actions"><app-query-status [view]="runs" label="runs"/>
+        <button class="quiet" type="button" [disabled]="runs.busy()" (click)="runs.refresh()">Refresh runs</button>
+      </div>
+    </div>
     @if(runs.value()?.length){
       @let stats=summary();
       <app-plan-totals [items]="stats.totals"/>
@@ -184,10 +229,6 @@ export function runSummary(rows:readonly Pick<Run,'status'|'objective_met'>[]){
         <p class="notice" role="status">{{stats.queued}} queued · {{stats.running}} running · {{stats.unevaluated}} completed without an objective evaluation</p>
       }
     }
-    <div class="intro history-heading" #historyHeading>
-      <h2 id="history-title" tabindex="-1">Run history @if(runs.value();as list){<span class="view-count">{{list.length}}</span>}</h2>
-      <button class="quiet" type="button" [disabled]="runs.busy()" (click)="runs.refresh()">Refresh runs</button>
-    </div>
     @if(runs.value();as list){
       @let p=history();
       <section class="panel" aria-labelledby="history-title">
@@ -199,10 +240,13 @@ export function runSummary(rows:readonly Pick<Run,'status'|'objective_met'>[]){
             <div class="wide-link"><a [routerLink]="ws.link('runs',r.id)"
               [queryParams]="{generation:ws.scope.generation,page:p.page,pageSize:p.pageSize}">{{r.option_name}} v{{r.version_no}} · {{r.baseline_name}}</a>
               <span><span class="state-pill" [class.attention]="r.status==='failed'" [class.neutral]="r.status!=='succeeded' && r.status!=='failed'">{{r.status | label}}</span> · {{r.created_at | date:'medium'}} local</span></div>
-            <app-basis-label basis="projected"/>
-            @if(r.status==='succeeded'){ {{r.completion_xt ? (r.completion_xt|xt) : 'No finish'}} · {{r.staff_min|effort}} · {{r.objective_met | objectiveOutcome}} }
-            @else { {{r.error_code || r.progress}} }
-            <span class="small-code">{{r.id}}</span>
+            <div class="wide-link">
+              <div><app-basis-label basis="projected"/>
+                @if(r.status==='succeeded'){ {{r.completion_xt ? (r.completion_xt|xt) : 'No finish'}} · {{r.staff_min|effort}} · {{r.objective_met | objectiveOutcome:true}} }
+                @else { {{r.error_code || r.progress}} }
+              </div>
+              <span class="small-code">{{r.id}}</span>
+            </div>
           </div>
         } @empty {
           <div class="plan-empty empty">

@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, ElementRef, OnInit, inject, input } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { Problem } from '../../core/api';
 import { FieldErrorComponent } from '../../shared/validation';
@@ -62,8 +62,8 @@ export function parseEffort(value:string,unit:string) {
         @if(form.controls.effort.value.trim() && minutes()==null){<span class="field-error">Use 1 to 2,147,483,647 whole staff-minutes or the equivalent in hours.</span>}
       </label>
       <label>Effort units<select formControlName="unit"><option value="hours">Staff-hours</option><option value="minutes">Staff-minutes</option></select></label>
-      <p class="muted full">Using {{baseline()?.name || 'no baseline'}} · Complete {{objective()?.completion?.join(', ') || 'the selected objective'}} ·
-        {{effortDescription()}} · {{staffDescription()}} · Horizon {{end() | xt}}
+      <p class="muted full">Complete {{objective()?.completion?.join(', ') || 'the selected objective'}} ·
+        {{effortDescription()}} · {{staffDescription()}} · Horizon {{end() | xt:true}}
       </p>
       @if(message){<p role="alert" class="field-error full">{{message}}</p>}
     </div>`,
@@ -83,6 +83,7 @@ export class RunInputsComponent implements OnInit {
     staff:[null as number|null,[Validators.min(1),Validators.max(maxResource),Validators.pattern(/^\d+$/)]],
     effort:'',unit:'hours',
   });
+  private readonly edits=toSignal(this.form.valueChanges);
   private readonly detector=inject(ChangeDetectorRef);
   message='';
   forget=()=>{};
@@ -155,24 +156,31 @@ export class RunInputsComponent implements OnInit {
     const value=staff.value??this.objective()?.max_concurrent_staff;
     return value==null?'No concurrent staff limit':value+' concurrent staff'+(staff.value==null?' (objective default)':'');
   }
-  read():Inputs|null {
-    this.form.markAllAsTouched();
-    this.detector.markForCheck();
+  preview():Inputs|null {
+    // A parent query can resolve before Angular binds the required catalog.
+    // The initial form patch in ngOnInit also invalidates this dependency.
+    if(!this.edits())return null;
     const {baseline_id,objective_id,deadline,staff,effort}=this.form.getRawValue();
     const deadline_xt=atUTC(deadline);
     const horizon_xt=this.end();
     const budget=this.minutes();
+    if(!this.objective() || !horizon_xt || !deadline_xt || this.earlyDeadline() || this.form.invalid || (effort.trim() && budget==null))return null;
+    return {baseline_id,objective_id,deadline_xt,horizon_xt,
+      ...(staff!=null?{max_concurrent_staff:staff}:{}),...(budget!=null?{max_staff_min:budget}:{})};
+  }
+  read():Inputs|null {
+    this.form.markAllAsTouched();
+    this.detector.markForCheck();
     this.message='';
-    if (!this.objective() || !horizon_xt || !deadline_xt || this.earlyDeadline() || this.form.invalid || (effort.trim() && budget==null)){
+    const inputs=this.preview();
+    if(!inputs){
       const missing=!this.baseline()?'baseline_id':!this.objective()?'objective_id':null;
       this.message=missing?'The saved selection is unavailable. Choose a listed baseline and objective.':
         'Check the baseline, objective, times and resource limits.';
       const selector=missing?'[formControlName="'+missing+'"]':
         this.earlyDeadline()?'[formControlName="deadline"]':'select.ng-invalid,input.ng-invalid,[formControlName="effort"]';
       this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus();
-      return null;
     }
-    return {baseline_id,objective_id,deadline_xt,horizon_xt,
-      ...(staff!=null?{max_concurrent_staff:staff}:{}),...(budget!=null?{max_staff_min:budget}:{})};
+    return inputs;
   }
 }

@@ -1,5 +1,9 @@
 # Digital Twin v2.4 · capability and acceptance record
 
+See the [30 December test record](../docs/test-rounds/role-playback-30.md) for role boundaries, the build identifier, regression scope and test environment warnings.
+
+**30 December · #119–#122 and #124.** [Pier Watch](../docs/presenter/pier-watch-3d.md) records the synthetic exercise inputs, role changes and outcomes. The planner reused one set of limits and the automatic study evaluated 2,000 paired draws per plan. The saved plan projected 08:31. Four synthetic field reports gave an 08:49 finish. The 17–13 Harbour Watch score belongs to a separate fictional game and has no role in that comparison. Chrome checks cover duplicate suppression, frozen evidence, revision and rerun, owner approval and read-only timeline access. These checks do not establish throughput, latency, model validity, independent review or release acceptance.
+
 **29 December · DR-19, #91, #103 and #105.** The documented area layers request returned 404 while Geography could already show the same records. The [retest procedure](../docs/expanded-workflows.md#area-layers-and-receipt-history) now checks both access paths. In the disposable Chrome test the reader saw six layers and eight profile reports with the same source IDs in each view. Seven receipts were available at 13:58 in the API replay. The access matrix, restart and the 1,000-record keyboard transfer passed. Independent screen and operator acceptance remain open.
 
 The [two later Windows trials](../docs/test-rounds/intake-and-recovery-29.md) recovered 100,100 entities each. Durable intake reached 1,487.75/s and 1,149.70/s. Respectively 22 and 53 of 2,500 observations per trial reached or exceeded 100 ms. Keep #115 and #116 open. The automated checks for all 20 feature criteria remain separate from #106 release approval.

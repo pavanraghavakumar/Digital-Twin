@@ -21,7 +21,7 @@ function editor() {
   const reference=vi.fn(()=>NEVER),dismiss=vi.fn(()=>NEVER);
   TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),
     {provide:MatDialog,useValue:{open}},{provide:DtStreamService,useValue:{changed}},
-    {provide:DtSimulationService,useValue:{objectives:()=>of({activity_templates:[]})}},
+    {provide:DtSimulationService,useValue:{objectives:()=>of({activity_templates:[]}),runs:()=>of([])}},
     {provide:DtOptionService,useValue:{get,versions:()=>of([item.head]),reference,dismiss}},
     {provide:ActivatedRoute,useValue:{paramMap:of(convertToParamMap({oid:item.id})),queryParamMap:of(convertToParamMap({}))}},
   ]}).overrideComponent(OptionEditorPageComponent,{set:{template:'',imports:[]}});

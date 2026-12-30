@@ -14,6 +14,7 @@ import { ObjectiveOutcomePipe } from '../runs/objective';
 export class SampleReplayComponent {
   readonly study=input.required<GetBatchAnalysisResponse>();
   readonly initialVersion=input<string|null>();
+  readonly embedded=input(false);
   // Refreshing a partial study must not silently substitute the new median for
   // the actual run the reader chose. Reset only for another study or plan.
   private readonly studyId=computed(()=>this.study().id);
@@ -27,7 +28,7 @@ export class SampleReplayComponent {
   readonly chosen=linkedSignal<{id:string;rank?:Rank}>(()=>{this.studyId();this.version();return {id:''};});
   readonly selected=computed(()=>{
     const {id,rank}=this.chosen();
-    if(!id)return null;
+    if(!id || !this.samples().evaluated.some(cell=>cell.run_id===id))return null;
     const current=this.samples().picks.find(p=>p.cell.run_id===id && p.label===rank);
     return sampleSource(this.study(),id,current?.label);
   });

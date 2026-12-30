@@ -13,7 +13,15 @@ import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace }
 
 @Component({
   selector:'app-decision-list',host:{class:'planning'},imports:[RouterLink,QueryStatusComponent,XtPipe,DatePipe,PlanTotalsComponent],
-  template:`<header class="intro"><div><div class="eyebrow">Planning · Approvals</div><h1>Decisions</h1><p>Every approval keeps its exact projection and supporting evidence.</p></div>
+  styles:[`
+    .decision-card .wide-link {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .decision-card h2 {margin:.45rem 0}
+    .decision-card details {border-top:1px solid var(--line);padding-top:.6rem;margin-top:10px}
+    .decision-card summary {cursor:pointer;font-weight:600;color:#095492}
+    .decision-card .review {display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:9px;padding:10px 14px}
+    .selected-card .review {background:#07568d;color:white}
+  `],
+  template:`<header class="intro"><div><div class="eyebrow">Planning · Approvals</div><h1>Decisions</h1></div>
     <a [routerLink]="ws.link('comparisons')" [queryParams]="ws.query">Open comparisons</a></header>
     <app-query-status [view]="data" label="decisions"/>
     @if(data.value();as rows){
@@ -21,19 +29,26 @@ import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace }
     <div class="plan-stack">
     @for(d of rows;track d.id){
       <article class="panel paper decision-card" [class.selected-card]="d.current">
-        <div class="secondary"><strong class="state-pill" [class.neutral]="!d.current">{{d.current?'Current':'Superseded'}}</strong> · {{d.decided_xt|xt}} EX · {{d.decided_by}}</div>
-        <h2><a [routerLink]="ws.link('decisions',d.id)" [queryParams]="ws.query">{{d.plan_name}}</a></h2>
-        <p class="narrative">{{d.rationale}}</p>
-        <p class="reconsider"><strong>Reconsideration condition</strong> · {{d.reconsider_condition}}</p>
-        <a [routerLink]="ws.link('review')" [queryParams]="{generation:ws.scope.generation,decision:d.id}">Review this decision</a>
+        <div class="wide-link">
+          <div>
+            <div class="secondary"><strong class="state-pill" [class.neutral]="!d.current">{{d.current?'Current':'Superseded'}}</strong> · {{d.decided_xt|xt}} EX · {{d.decided_by}}</div>
+            <h2><a [routerLink]="ws.link('decisions',d.id)" [queryParams]="ws.query">{{d.plan_name}}</a></h2>
+          </div>
+          <a class="review" [routerLink]="ws.link('review')" [queryParams]="{generation:ws.scope.generation,decision:d.id}">Review this decision</a>
+        </div>
+        <details>
+          <summary>Rationale and conditions · {{d.run_ids.length}} {{d.run_ids.length===1?'run':'runs'}}</summary>
+          <p class="narrative">{{d.rationale}}</p>
+          <p class="reconsider"><strong>Reconsideration condition</strong> · {{d.reconsider_condition}}</p>
+        </details>
       </article>
     } @empty {
       <section class="panel paper">
         <h2>No decision recorded</h2>
         @if(ws.can('dt.decision.record')){
-          <p>Review the timing, effort and assumptions in a saved comparison. Choose an eligible projection and record why you chose it and when to reconsider.</p>
+          <p>Open a comparison to choose and approve a plan.</p>
         }@else{
-          <p>A decision owner can approve an option from a saved comparison. Check the projected results and
+          <p>Awaiting a decision owner. You can
             <a [routerLink]="ws.link('review')" [queryParams]="ws.query">inspect the exercise timeline</a> before approval.</p>
         }
         @if(comparisons.problem()){

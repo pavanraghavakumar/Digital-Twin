@@ -272,7 +272,7 @@ for (const rehearsal of ['Fast 1','Fast 2','Lean'] as const) test('DR-05.T1 · N
     await expect(selection).toHaveValue(fast.id);
     await expect(twin.locator('.simulation .outcomes dd')).toHaveText(['09:50','120 staff-minutes','Met','3']);
     await expect(twin.locator('.approval .decision-status')).toContainText('No decision has been recorded');
-    await projectionReplay(page,'Fast',lean.id);
+    await projectionReplay(page,'Fast',lean.id,'Play in 3D');
     await link(page,'Assess alternatives with local AI').click();
     const study=page.locator('app-analysis');
     const versions=await openVersions(page);
@@ -346,8 +346,8 @@ for (const rehearsal of ['Fast 1','Fast 2','Lean'] as const) test('DR-05.T1 · N
 });
 
 
-async function projectionReplay(page:Page,name:string,caseId?:string){
-  const launch=button(page,'Play in 3D · '+name);
+async function projectionReplay(page:Page,name:string,caseId?:string,action='Plan timeline'){
+  const launch=button(page,action+' · '+name);
   await expect(launch).toBeEnabled();
   await launch.press('Enter');
   const box=dialog(page);
@@ -600,7 +600,9 @@ async function editOption(page:Page,baseline:string){
   await expect(link(page,'Evaluate Fast v2')).toBeVisible();
   const version=new URL(page.url()).searchParams.get('version');
   await link(page,'Version 1').click();
-  await expect(link(page,'Evaluate Fast v1')).toBeVisible();
+  await expect(link(page,'Evaluate Fast v1')).toHaveCount(0);
+  await expect(link(page,'View results for Fast v1')).toBeVisible();
+  await expect(link(page,'Run again for Fast v1')).toBeVisible();
   await link(page,'Version 2').click();
   await link(page,'Evaluate Fast v2').click();
   await field(page.locator('app-run-setup'),'baseline_id').selectOption(baseline);

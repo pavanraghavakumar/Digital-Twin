@@ -1,31 +1,73 @@
 import { Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ScopedApi } from '../api';
-import type { GetBatchAnalysisResponse } from '../../core/openapi';
+import type { GetBatchAnalysisResponse, Run } from '../../core/openapi';
+import { BattlePreviewComponent, canPlayBattle } from './workflow-battle';
 import { sampleSource, type Rank, type SampleSource } from './sample';
 
 import type { Setting } from '../encounters/battles';
 
-export interface RunSelection {id:string;choices:string[];scene?:Setting;sample?:SampleSource}
+export interface RunSelection {id:string;choices:string[];scene?:Setting;sample?:SampleSource;battle?:boolean}
 @Component({
   selector:'app-playback-launcher',
-  template:`<button #launch type="button" class="quiet" [attr.aria-busy]="player.opening()" [attr.aria-label]="'Play in 3D · '+name()" (click)="open(launch)">Play in 3D</button>
+  imports:[BattlePreviewComponent],
+  host:{'[class.featured]':'!!previewRun()'},
+  styles:[`
+    :host {display:inline-flex;align-items:center;flex-wrap:wrap;gap:.4rem;max-width:100%}
+    .battle-start {display:inline-flex;align-items:center;gap:.55rem;padding:.65rem 1rem;border-radius:9px;
+      color:white;background:#07568d;border:1px solid #07568d;font-weight:650}
+    .battle-start:enabled:hover {background:#06395f;color:white}
+    .battle-start svg {flex:none}
+    :host(.featured) {isolation:isolate;position:relative;display:flex;overflow:hidden;align-content:flex-end;
+      min-height:var(--preview-height,clamp(214px,33vh,390px));padding:14px;box-sizing:border-box;
+      background:linear-gradient(120deg,#174968,#041f32);border-radius:14px;color:white}
+    :host(.featured)::after {content:"";position:absolute;inset:35% 0 0;pointer-events:none;z-index:-1;
+      background:linear-gradient(transparent,#00162afa)}
+    :host(.featured) app-battle-preview {z-index:-2}
+    :host(.featured) button {color:#fff;background:#061d32ba;border:1px solid #ffffff75;min-height:42px;padding:.6rem .85rem}
+    :host(.featured) button.battle-start {background:#75effc;color:#07273e;border-color:transparent}
+    :host(.featured) button:enabled:hover {color:#052c44;background:#fff}
+    :host(.featured) button:focus-visible {outline:3px solid white;outline-offset:2px}
+    .distinction {width:100%;font-size:.8rem;color:#fff;margin:0 0 2px;text-shadow:0 1px 4px #00112b}
+    @media(max-width:600px){:host(.featured){min-height:190px;padding:10px}
+      :host(.featured) button {padding:.5rem .65rem;font-size:.85rem}}
+  `],
+  template:`
+    @if(previewRun();as run){
+      @for(item of [run];track item.id){
+        @defer (on immediate){<app-battle-preview [plan]="item"/>}
+      }
+      <span class="distinction">Fictional battle · Saved plan stays unchanged</span>
+    }
+    @if(battleAction() && player.canPlay()){
+      <button #battle type="button" class="battle-start" [disabled]="player.opening()"
+        [attr.aria-label]="'Play 3D battle · '+name()" (click)="open(battle,true)" title="Play a fictional battle. Your saved projection stays unchanged.">
+        <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path fill="currentColor" d="M1 1Q1 0 2 0L13 7Q14 8 13 9L2 16Q1 16 1 15Z"/></svg>
+        Play 3D battle
+      </button>
+    }
+    <button #launch type="button" class="quiet" [disabled]="player.opening()"
+      [attr.aria-label]="(battleAction()||timelineOnly()?'Plan timeline':'Play in 3D')+' · '+name()" (click)="open(launch)">{{battleAction()||timelineOnly()?'Plan timeline':'Play in 3D'}}</button>
+    @if(player.opening()){<span role="status">Opening…</span>}
     @if(player.failed()){<p role="alert">The player could not load. Try again, or use the saved timeline.</p>}`,
 })
 export class PlaybackLauncherComponent {
   readonly id=input.required<string>();
   readonly name=input.required<string>();
   readonly choices=input<string[]>([]);
+  readonly battleAction=input(false);
+  readonly timelineOnly=input(false);
+  readonly previewRun=input<Run>();
   readonly study=input<GetBatchAnalysisResponse>();
   readonly rank=input<Rank>();
   readonly player=new PlaybackDialog();
-  open(trigger:HTMLButtonElement){
+  open(trigger:HTMLButtonElement,battle=false){
     const id=this.id(),study=this.study();
     if(study){
       const sample=sampleSource(study,id,this.rank());
       if(!sample){this.player.failed.set(true);return;}
       void this.player.open({id,sample,choices:sample.members.map(c=>c.run_id)},trigger,this.id);
-    }else void this.player.open({id,choices:this.choices()},trigger,this.id);
+    }else void this.player.open({id,choices:this.choices(),battle},trigger,this.id);
   }
 }
 
@@ -35,9 +77,10 @@ export class PlaybackDialog {
   readonly failed=signal(false);
   private dialog=inject(MatDialog);
   private api=inject(ScopedApi);
+  readonly canPlay=()=>canPlayBattle(this.api);
   private destroy=inject(DestroyRef);
   async open(selection:RunSelection,trigger:HTMLButtonElement,current:()=>string|undefined){
-    if (this.opening())return;
+    if (this.opening() || (selection.battle && !this.canPlay()))return;
     const owner=this.api.store.revision,id=selection.id,scroll={left:window.scrollX,top:window.scrollY};
     const width=window.innerWidth;
     this.opening.set(true);
@@ -45,7 +88,7 @@ export class PlaybackDialog {
     try {
       const {RunPlaybackComponent}=await import('./player');
       if(this.destroy.destroyed || owner!==this.api.store.revision || id!==current() || !trigger.isConnected)return;
-      if(!this.api.allows('dt.exercise.read') || this.api.store.session()?.forced ||
+      if(!this.api.allows('dt.exercise.read') || this.api.store.session()?.forced || (selection.battle && !this.canPlay()) ||
           (selection.sample && selection.sample.generation!==this.api.store.scope()?.generation)){
         this.failed.set(true);
         return;

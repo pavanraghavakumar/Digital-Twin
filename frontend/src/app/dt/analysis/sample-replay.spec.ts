@@ -41,4 +41,30 @@ describe('Sample replay selection',()=>{
     expect(component.selected()).toBeNull();
     expect(host.querySelector('app-playback-launcher')).toBeNull();
   });
+
+  it('allows explicit partial playback and removes the launcher if the run no longer belongs to this plan',()=>{
+    TestBed.configureTestingModule({providers:[{provide:ScopedApi,useValue:{}}]});
+    const fixture=TestBed.createComponent(SampleReplayComponent);
+    const partial=study(1);
+    partial.cells[0]!.completion_xt=null;
+    partial.cells[0]!.objective_met=false;
+    fixture.componentRef.setInput('study',partial);
+    fixture.componentRef.setInput('embedded',true);
+    fixture.detectChanges();
+    const host=fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('.pick')).toBeNull();
+    expect(host.querySelector('app-playback-launcher')).toBeNull();
+    const select=host.querySelector<HTMLSelectElement>('.selection select')!;
+    select.value='a0';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(host.querySelector('app-playback-launcher')).not.toBeNull();
+    expect(host.querySelector('.result')?.textContent).toContain('Objective missed');
+    const refreshed=study(2);
+    refreshed.cells[0]!.option_version_id='b';
+    fixture.componentRef.setInput('study',refreshed);
+    fixture.detectChanges();
+    expect(host.querySelector('app-playback-launcher')).toBeNull();
+    expect(host.textContent).toContain('This sample is unavailable.');
+  });
 });

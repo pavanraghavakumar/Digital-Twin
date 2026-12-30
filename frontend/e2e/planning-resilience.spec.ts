@@ -10,7 +10,7 @@ const draft='Keep the equipment team free for subsequent work.';
 const condition='TF-02 becomes unavailable';
 
 async function replay(page:Page,run:Run){
-  const launch=button(page,'Play in 3D · '+run.option_name);
+  const launch=button(page,'Plan timeline · '+run.option_name);
   await press(launch);
   const box=dialog(page);
   await expect(box.locator('.phase')).toHaveCount(run.activities.length);
@@ -103,6 +103,7 @@ test('Owner keeps a draft across live results and replay, reconciles and reopens
     await owner.unroute('**/api/v1/dt/exercises/*/comparisons/*');
     await press(button(owner,'Retry comparison'));
     await proposal(owner,lean,draft);
+    await expect(owner.getByRole('button',{name:/^Play 3D battle/})).toHaveCount(0);
     await fits(owner);
     const refresh=owner.waitForResponse(r=>new URL(r.url()).pathname===data.api+'/runs' && r.status()===200);
     await data.project(fast.option_version_id);
@@ -217,7 +218,9 @@ test('Planner corrects invalid input, reconciles competing edits and inspects in
   const optionTarget=new URL((await link(page,'Rehearse this version').getAttribute('href'))!,page.url());
   expect(optionTarget.searchParams.get('version')).toBe(fast.option_version_id);
   expect(optionTarget.searchParams.get('baseline')).toBe(ready.id);
-  await press(link(page,'Evaluate Fast v1'));
+  await expect(link(page,'Evaluate Fast v1')).toHaveCount(0);
+  await expect(link(page,'View results for Fast v1')).toBeVisible();
+  await press(link(page,'Change run settings'));
   const setup=page.locator('app-run-setup');
   await field(setup,'baseline_id').selectOption(ready.id);
   await field(setup,'horizon').fill('0');
@@ -242,12 +245,12 @@ test('Planner corrects invalid input, reconciles competing edits and inspects in
   expect(runTarget.searchParams.get('version')).toBe(fast.option_version_id);
   expect(runTarget.searchParams.get('run')).toBe(submitted.id);
   expect(runTarget.searchParams.get('baseline')).toBe(ready.id);
-  await press(button(result,'Play in 3D · Fast'));
+  await press(button(result,'Plan timeline · Fast'));
   await dialog(page).getByLabel('Replay time').press('End');
   await expect(box).toContainText('Incomplete at horizon');
   await expect(box).toContainText('Never started');
   await press(button(box,'Return to results'));
-  await expect(button(result,'Play in 3D · Fast')).toBeFocused();
+  await expect(button(result,'Plan timeline · Fast')).toBeFocused();
   const blocked=await data.project(plans[0]!.option_version_id,{baseline_id:restricted.id});
   const mismatch=await data.compare('Incompatible evidence',[fast,blocked]);
   await page.goto(url('/comparisons/'+mismatch.id));
@@ -307,7 +310,7 @@ test('The real client suppresses stale numbers during worker and catalogue fault
   state='failed';
   await expect(result).toContainText('Retry with the same frozen inputs.');
   await expect(button(page,'Repeat frozen inputs')).toBeEnabled();
-  await expect(result.getByRole('button',{name:/Play in 3D/})).toHaveCount(0);
+  await expect(result.getByRole('button',{name:/Play in 3D|Plan timeline|Play 3D battle/})).toHaveCount(0);
   state='missing';
   await press(button(page,'Refresh result'));
   await expect(result).toContainText('Ask the operator to restore the pinned package and engine.');
@@ -324,13 +327,13 @@ test('The real client suppresses stale numbers during worker and catalogue fault
     await route.fulfill({response,json:{...run,artwork_available:false,
       activities:run.activities.map((a,index)=>index===0?{...a,binding:null}:a)}});
   });
-  await press(button(page,'Play in 3D · Fast'));
+  await press(button(page,'Plan timeline · Fast'));
   await expect(dialog(page)).toContainText('No pinned artwork');
   await expect(dialog(page)).toContainText('Unmapped activity · list only');
   await dialog(page).getByLabel('Replay time').press('End');
   await expect(dialog(page).locator('.phase.done')).toHaveCount(3);
   await press(button(dialog(page),'Return to results'));
-  await expect(button(page,'Play in 3D · Fast')).toBeFocused();
+  await expect(button(page,'Plan timeline · Fast')).toBeFocused();
 
   await page.route('**'+api+'/runs',async route=>{
     const response=await route.fetch();
@@ -366,6 +369,7 @@ test('The real client suppresses stale numbers during worker and catalogue fault
   // catalogue response boundary without inserting a false generation into it.
   await page.goto(url('/options'));
   await field(page,'baseline_id').selectOption(ready.id);
+  await field(page,'horizon').fill('59');
   await page.route('**'+api+'/option-generations',route=>route.fulfill({json:{
     data_origin:'synthetic',generation:fast.generation,result:'inconclusive',tested_count:2000,
     options:[],search_exhaustive:false,shortfall:null,
@@ -495,7 +499,7 @@ test('Replay uses the frozen intervals for revised, delayed and sampled runs fro
   await page.goto(url('/comparisons/'+saved.id));
   await expect(page.getByText('Different conditions · Unranked',{exact:true})).toHaveCount(2);
   for(const run of variants)await replay(page,run);
-  await press(button(page,'Play in 3D · Fast'));
+  await press(button(page,'Plan timeline · Fast'));
   const selector=dialog(page).getByLabel('Compare at this time');
   await expect(selector).toContainText('Event 09:35');
   await expect(selector).toContainText('INSPECT +'+delta+' min');

@@ -1,5 +1,6 @@
+import { ExerciseArenaComponent } from '../run-playback/exercise-arena';
 import { ObjectiveOutcomePipe } from '../runs/objective';
-import { Component, computed, inject } from '@angular/core';
+import { Component, ElementRef, computed, inject, viewChild } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -29,10 +30,16 @@ export function tradeoff(rows:Member[]){
 
 @Component({
   selector:'app-comparison',host:{class:'planning'},
-  imports:[RouterLink,JsonPipe,ObjectiveOutcomePipe,XtPipe,LabelPipe,EffortPipe,QueryStatusComponent,BasisLabelComponent,PlaybackLauncherComponent,DecisionFormComponent,DeadlineAxisComponent,PlanTotalsComponent,AutoStudyComponent],
-  templateUrl:'./comparison.html',
+  imports:[ExerciseArenaComponent,RouterLink,JsonPipe,ObjectiveOutcomePipe,XtPipe,LabelPipe,EffortPipe,QueryStatusComponent,BasisLabelComponent,PlaybackLauncherComponent,DecisionFormComponent,DeadlineAxisComponent,PlanTotalsComponent,AutoStudyComponent],
+  templateUrl:'./comparison.html',styleUrl:'./comparison.css',
 })
 export class ComparisonPageComponent {
+  private choice=viewChild('choice',{read:ElementRef<HTMLElement>});
+  goToChoice(){
+    const form=this.choice()?.nativeElement;
+    form?.scrollIntoView({block:'start',behavior:'instant'});
+    form?.focus({preventScroll:true});
+  }
   readonly ws=new Workspace();
   private params=toSignal(inject(ActivatedRoute).paramMap,{requireSync:true});
   readonly id=computed(()=>this.params().get('id')!);

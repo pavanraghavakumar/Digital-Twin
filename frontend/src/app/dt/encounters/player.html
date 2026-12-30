@@ -1,5 +1,9 @@
-<header [inert]="expanded()">
-  <div class="title"><strong>{{battle().name}}</strong><small><b>{{authored()?'Exercise practice':battle().extended?'Extended practice':'Practice'}}</b> · {{battle().domain}} · {{battle().light}} · Simulation {{run()}}</small></div>
+<header [inert]="expanded()" [class.guided-head]="guided()">
+  <div class="title"><strong>{{battle().name}}</strong>
+    @if(guided()){
+      <small><b>{{authored()?'Exercise battle':'Library battle'}} · Fictional</b> · {{context()}} unchanged</small>
+    }@else{<small><b>{{authored()?'Exercise practice':battle().extended?'Extended practice':'Practice'}}</b> · {{battle().domain}} · {{battle().light}} · Simulation {{run()}}</small>}
+  </div>
   <div class="tools">
     @if(canExpandScreen){
       <button type="button" class="fullscreen" (click)="toggleScreen()" [attr.aria-pressed]="fullscreen()"
@@ -9,11 +13,16 @@
         </svg><span>{{fullscreen()?'Exit full screen':'Full screen'}}</span>
       </button>
     }
+    @if(guided()){
+      @if(hasTimeline()){<button type="button" (click)="timeline.emit()">Plan timeline</button>}
+      <button type="button" class="exit" (click)="leave.emit()">{{hasTimeline()?'Return to results':'Close battle'}}</button>
+    }@else{
     <button (click)="variation.emit()">New variation</button>
     @if(authored()){
       <button (click)="replay()" [disabled]="blocked()||!scene()">Restart replay</button>
     } @else {<button (click)="next.emit()">Next battle</button>}
     <button type="button" class="exit" (click)="leave.emit()" title="Return to the battle library">Close battle</button>
+    }
   </div>
   @if(screenError()){<span role="status">Full screen unavailable. Use Cinema to expand the scene.</span>}
 </header>
@@ -32,7 +41,7 @@
     </section>
   </div>
 }@else{
-<div class="layout" [class.cinema]="cinema()">
+<div class="layout" [class.cinema]="cinema()" [class.guided]="guided()">
   <div class="playback" role="region" aria-label="Scene playback" [inert]="expanded()">
     <details class="instructions" (toggle)="guide.open && playing.set(false)" #guide>
       <summary>Scene guide <span aria-live="polite">{{error()?'Retry graphics or use the map':!ready()?'Preparing the scene…':end()?'Review the score or replay':playing()?'Pause to inspect the map':recovering()?'Graphics changed. Press Play to continue.':'Paused. Press Play or choose a phase.'}}</span></summary>
@@ -50,8 +59,12 @@
         <li><b>Watch the aircraft.</b> Helicopters fly individual circuits, hover briefly and resume while vehicles and ships hold. Planes keep flying at different heights. Choose Overhead to see the routes or select a flight on the blueprint to follow it.</li>
         <li><b>Inspect the scene.</b> Pause, drag the slider or select a chapter. Enlarge the blueprint to see both teams. Select a map marker or an active unit in the team list to follow it in 3D. Choose Overview for the whole scene. Cinema hides the side panel. Press Escape to bring it back.</li>
         <li><b>Read the odds.</b> Monte Carlo plays many games locally and picks one trial for the animation. Expand the results below the map to inspect the seed or replay any trial by number.</li>
-        <li><b>Try another choice.</b> In Next phase, select an option, then press Play. Monte Carlo resamples the remaining phases and keeps earlier events. Single run uses the original game rules once.</li>
-        <li><b>Review the result.</b> After phase four, Replay repeats your choices. New variation starts over. Close returns to the library. Choices stay in this session and never update exercise records.</li>
+        @if(guided()){
+          <li><b>You control Blue.</b> Play pauses after each phase. Choose a move to continue. Earlier exchanges stay fixed. Battle scores are independent of the saved plan.</li>
+        }@else{
+          <li><b>Try another choice.</b> In Next phase, select an option, then press Play. Monte Carlo resamples the remaining phases and keeps earlier events. Single run uses the original game rules once.</li>
+          <li><b>Review the result.</b> After phase four, Replay repeats your choices. New variation starts over. Close returns to the library. Choices stay in this session and never update exercise records.</li>
+        }
       </ol>
     </details>
     <div class="controls cameras" role="group" aria-label="Camera controls">
@@ -60,7 +73,7 @@
       }
       <button class="cinema-toggle" type="button" (click)="toggleCinema()" [attr.aria-pressed]="cinema()" title="Expand the scene or restore the analysis panel">
         <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M2 8V3h5m6 0h5v5m0 4v5h-5m-6 0H2v-5"/></svg>
-        {{cinema()?'Exit cinema':'Cinema'}}
+        {{guided()?(cinema()?'Map & stats':'Hide details'):(cinema()?'Exit cinema':'Cinema')}}
       </button>
       <div class="lens" role="group" aria-label="Scene zoom">
         <button type="button" aria-label="Zoom out" title="Zoom out (−)" [disabled]="!ready()||blocked()" (click)="zoom(false)">−</button>
@@ -109,12 +122,30 @@
             <button (click)="retry()">Retry graphics</button>
           }@else{Preparing 3D scene…}
         </div>
+      }@else if(turn();as phase){
+        <div class="turn" role="group" aria-labelledby="turn-title">
+          <div class="turn-top">
+            <strong id="turn-title" aria-live="polite">Choose Blue’s next move</strong>
+            <span>{{phase+1}} / 4 · {{battle().chapters[phase]}}</span>
+          </div>
+          <div class="moves">
+            @for(plan of plans;track plan.name){
+              <button type="button" #choiceButton (click)="commitChoice($index)">
+                <b>{{plan.name}}</b><span>{{plan.detail}}</span>
+              </button>
+            }
+          </div>
+        </div>
       }@else if(end()){
         <div class="message result" role="status">
           <strong>{{winner()}} · {{state().blue}} – {{state().red}}</strong>
           <span>Final score includes {{state().bonus}} objective points.</span>
           @if(sample();as s){<small>Monte Carlo · Trial {{s.chosen}} of {{s.trials.toLocaleString('en-US')}}</small>}
           <button (click)="toggle()">Replay this run</button>
+          @if(guided()){
+            <button type="button" (click)="variation.emit()">New variation</button>
+            <button type="button" class="finish" (click)="leave.emit()">Finish battle</button>
+          }
         </div>
       }
       @if(software() && ready()){
@@ -140,7 +171,7 @@
       </div>
     </div>
     <div class="transport">
-      <button class="play" (click)="toggle()" [disabled]="!ready()||blocked()">{{end()?'Replay':playing()?'Pause':'Play'}}</button>
+      <button class="play" (click)="toggle()" [disabled]="!ready()||blocked()||turn()!==null">{{turn()?'Your move':end()?'Replay':playing()?'Pause':'Play'}}</button>
       <div class="exchanges">
         <button class="previous" aria-label="Previous exchange" title="Previous exchange" (click)="showExchange(true)" [disabled]="!ready()||blocked()||preceding()===null"></button>
         <button class="jump" (click)="showExchange()" [disabled]="!ready()||blocked()||upcoming()===null"
@@ -252,7 +283,9 @@
       </div>
       @if(expanded()){
         <div class="map-playback">
-          <button (click)="toggle()" [disabled]="!ready()||blocked()">{{end()?'Replay':playing()?'Pause':'Play'}}</button>
+          @if(turn()){
+            <button (click)="toggleMap()">Choose move</button>
+          }@else{<button (click)="toggle()" [disabled]="!ready()||blocked()">{{end()?'Replay':playing()?'Pause':'Play'}}</button>}
           <input #mapPlayhead aria-label="Blueprint time" type="range" min="0" [step]="step()" [disabled]="blocked()"
             [max]="battle().seconds" [value]="time()" (input)="seek(+$any($event.target).value)">
           <div class="exchanges">
@@ -345,7 +378,14 @@
         <p class="event">{{clock(hit.end)}} &nbsp; {{a.name}} {{names[a.kind]}} → {{b.name}} {{names[b.kind]}} · {{hit.lost?'Disabled':hit.hit?'−'+hit.hit:'Miss'}}</p>
       }@else{<p class="event">Awaiting first exchange</p>}
     </section>
-    @if(alternatives().length){
+    @if(guided()){
+      <section class="move-history" aria-label="Battle phases">
+        @for(phase of sim().phases;track phase.at){
+          <span [class.active]="$index===index()">{{$index+1}} · {{phase.name}}</span>
+          <b>{{$index<=index()?plans[phase.blue]!.name:'—'}}</b>
+        }
+      </section>
+    }@else if(alternatives().length){
       <section class="actions">
         <h2>Next phase · {{battle().chapters[index()+1]}}</h2>
         <p>Each preview shows one possible phase. {{sample()?'Changing your choice recalculates the odds.':'Choose a move to update the next phase.'}}</p>

@@ -24,8 +24,10 @@ import { InformationApi } from './service';
             <div class="status-line">
               <h2>Live availability</h2>
               @if(links.value();as data){
-                <span class="connection" [class.connected]="links.channel.state()==='live' && links.state()==='ready'">
-                  {{data.items.length}} linked · {{links.channel.state()|label}}
+                <span class="connection" [class.connected]="data.items.length>0 && links.channel.state()==='live' && links.state()==='ready'">
+                  @if(!data.items.length && baselineId()){
+                    No business records linked @if(links.channel.state()!=='live'){ · {{links.channel.state()|label}}}
+                  }@else{ {{data.items.length}} linked · {{links.channel.state()|label}} }
                 </span>
               }
             </div>

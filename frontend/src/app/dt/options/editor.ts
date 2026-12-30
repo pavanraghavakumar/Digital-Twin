@@ -7,6 +7,7 @@ import { forkJoin, of } from 'rxjs';
 import { FieldErrorComponent, requiredText } from '../../shared/validation';
 import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace, atUTC, wallInput } from '../planning/state';
 import { DtSimulationService, Template } from '../runs/service';
+import { VersionActionsComponent, watchEvaluations } from './evaluation';
 import { DtOptionService, Option, Step, Version } from './service';
 
 export function planErrors(plan:Step[],library:Template[]){
@@ -69,7 +70,17 @@ export class PlanEditorComponent implements OnInit {
   private key='';
   private owner=this.ws.api.store.revision;
   readonly saved=signal('');
+  readonly changed=signal(false);
   readonly updated=output<void>();
+  constructor(){
+    // A reference change can advance the option without changing its plan.
+    // Refresh an untouched form, while keeping a real draft for reconciliation.
+    effect(()=>{
+      const latest=this.item();
+      if(this.key && latest && latest.version>this.expected() && !this.changed() && !this.submit.busy())
+        untracked(()=>this.loadHead());
+    });
+  }
   ngOnInit(){
     const {exercise,generation}=this.ws.scope;
     this.key=JSON.stringify(['options',exercise,generation,this.item()?.id ?? 'new']);
@@ -79,9 +90,15 @@ export class PlanEditorComponent implements OnInit {
       this.expected.set(note.version);
       for(const row of draft.rows) this.rows.push(this.row(row.code));
       this.form.setValue(draft);
+      this.changed.set(true);
     } else this.loadHead();
     this.check();
-    this.form.valueChanges.pipe(takeUntilDestroyed(this.ws.destroy)).subscribe(()=>{this.check();this.remember();});
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.ws.destroy)).subscribe(()=>{
+      this.saved.set('');
+      this.changed.set(true);
+      this.check();
+      this.remember();
+    });
   }
   loadHead(){
     const item=this.item();
@@ -92,6 +109,10 @@ export class PlanEditorComponent implements OnInit {
     if(plan)for(const step of plan)this.rows.push(this.row(step.code,step),{emitEvent:false});
     else for(const t of this.templates())this.rows.push(this.row(t.code),{emitEvent:false});
     this.submit.problem.set(null);
+    this.changed.set(false);
+    this.saved.set('');
+    this.form.markAsPristine();
+    this.form.markAsUntouched();
     this.ws.api.store.forget(this.key);
     this.check();
   }
@@ -150,9 +171,9 @@ export class PlanEditorComponent implements OnInit {
   }
   save(){
     const item=this.item();
+    if(this.stale() || this.submit.busy() || !this.changed() || !this.ws.can('dt.option.edit'))return;
     const plan=this.check();
     this.form.markAllAsTouched();
-    if(this.stale() || this.submit.busy() || !this.ws.can('dt.option.edit'))return;
     if(!plan.length || this.form.invalid){this.focusError();return;}
     const {name,reason}=this.form.getRawValue();
     const body={plan,reason:reason.trim()};
@@ -160,6 +181,10 @@ export class PlanEditorComponent implements OnInit {
     this.submit.run(request,result=>{
       this.ws.api.store.forget(this.key);
       this.saved.set('Saved '+result.name+' v'+result.head.version_no+'.');
+      this.changed.set(false);
+      this.form.controls.reason.reset('',{emitEvent:false});
+      this.form.markAsPristine();
+      this.form.markAsUntouched();
       this.expected.set(result.version);
       if(item)this.updated.emit();
       this.ws.go(['options',result.id],{version:result.head.id});
@@ -174,7 +199,7 @@ export class PlanEditorComponent implements OnInit {
 
 @Component({
   selector:'app-option-editor',host:{class:'planning'},
-  imports:[RouterLink,DatePipe,QueryStatusComponent,SubmitProblemComponent,PlanEditorComponent],
+  imports:[RouterLink,DatePipe,QueryStatusComponent,SubmitProblemComponent,PlanEditorComponent,VersionActionsComponent],
   templateUrl:'./history.html',
 })
 export class OptionEditorPageComponent {
@@ -186,13 +211,14 @@ export class OptionEditorPageComponent {
   private query=toSignal(this.route.queryParamMap,{requireSync:true});
   readonly id=computed(()=>this.params().get('oid')!);
   readonly requested=computed(()=>this.query().get('version'));
+  readonly evaluations=watchEvaluations(this.ws,()=>this.id()!=='new');
   readonly submit=new Action();
   readonly data=new View(()=>{
     const id=this.id();
     return forkJoin({library:this.simulation.objectives(),item:id==='new'?of(null):this.api.get(id),
       history:id==='new'?of([] as Version[]):this.api.versions(id)});
   },this.id,true);
-  readonly selected=computed(()=>this.requested()?this.data.value()?.history.find(v=>v.id===this.requested()):this.data.value()?.item?.head);
+  readonly selected=computed(()=>this.requested()?this.data.value()?.history.find(v=>v.id===this.requested() && v.option_id===this.id()):this.data.value()?.item?.head);
   readonly pending=signal<{item:Option;action:'dismiss'|'reference'}|null>(null);
   readonly interrupted=signal(false);
   readonly locked=computed(()=>this.submit.busy() || !!this.pending() || !this.readable());
@@ -221,6 +247,7 @@ export class OptionEditorPageComponent {
   private current(item:Option){
     const latest=this.data.value()?.item;
     return this.readable() && this.ws.can('dt.option.edit') && !this.submit.busy() && this.id()===item.id &&
+      this.selected()?.id===item.head.id &&
       latest?.id===item.id && latest.version===item.version && latest.head.id===item.head.id &&
       latest.status==='candidate' && latest.is_reference===item.is_reference;
   }
