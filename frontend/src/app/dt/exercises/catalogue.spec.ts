@@ -69,6 +69,22 @@ function screen(assignments: Exercise[],permissions: string[]=[],management=fals
 }
 
 describe('authorised exercise catalogue',()=>{
+  it('distinguishes staff limits from effort and shows the current feed when there is no schedule',()=>{
+    const pump={...rows[7]!,name:'Alder pump readiness',package_version:'1.1.0'};
+    const {cards,fill}=screen([authored,pump,rows[0]!]);
+    const details=()=>cards().map(card=>Array.from(card.querySelectorAll('.limits strong'),value=>value.textContent));
+    const expected=[['80 min','4 people'],['52 min','162 staff-min'],['Status unavailable']];
+    expect(details()).toEqual(expected);
+    for(const card of cards()){
+      expect(card.querySelectorAll('h3')).toHaveLength(1);
+      expect(card.querySelectorAll('time[datetime]')).toHaveLength(1);
+    }
+    fill('input[type=search]',authored.code);
+    expect(cards()[0]!.querySelectorAll('time[datetime]')).toHaveLength(1);
+    fill('input[type=search]','');
+    expect(details()).toEqual(expected);
+  });
+
   it('uses the saved training brief and limits in the directory and guide without borrowing the photo’s package',()=>{
     const {host,cards,fill,expand,directory}=screen([rows[0]!,authored],
       ['dt.baseline.create','dt.run.execute','dt.feed.control','dt.update.apply']);

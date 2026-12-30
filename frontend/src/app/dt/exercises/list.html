@@ -43,6 +43,7 @@
 @if (problem(); as p) { <app-problem-panel [problem]="p"/> }
 @if (!inlineStatus) { <app-load-status [state]="records"/> }
 @if (records.value(); as rows) {
+  @let covers = directory && layout()==='cards' && visible().length>1;
   @if (rows.length) {
     <div class="toolbar catalogue-filters" [class.directory-tools]="directory" role="search" aria-label="Exercise filters">
       <label class="catalogue-search"><span class="field-label">Search exercises</span>
@@ -93,11 +94,13 @@
   }
   <dl id="exercise-results" class="records exercise-list" [class.directory-cards]="directory"
     [attr.aria-labelledby]="directory && rows.length ? 'assignment-title' : null"
-    [class.cover-view]="directory && layout()==='cards' && visible().length>1"
+    [class.cover-view]="covers"
     [class.list-view]="directory && layout()==='list'">
     @for (entry of visible(); track entry.row.id) {
       @let row = entry.row;
       @let authored = entry.brief.training?.authored;
+      @let schedule = entry.brief.training?.schedule;
+      @let deadline = authored?.deadline_minutes ?? schedule?.deadline;
       @let active = !management() && row.id===selected()?.id && row.generation===selected()?.generation;
       @let canManage = can(row,'dt.exercise.manage');
       @let manageToggle = directory && canManage && row.status==='open';
@@ -133,7 +136,7 @@
               @else if(authored){ <span class="edition">AI-assisted</span> }
               @else if(entry.brief.training){ <span class="edition">Readiness</span> }
             </span>
-            <h3>{{row.name}}</h3>
+            @if(!covers){ <h3>{{row.name}}</h3> }
             <div class="card-meta">
               <span class="exercise-code">{{row.code}}</span>
               @if(active){
@@ -142,16 +145,16 @@
             </div>
           </dd>
           <dd class="brief">
+            @if(covers){ <h3>{{row.name}}</h3> }
             <p>{{entry.brief.objective}}</p>
-            @if (authored) {
+            @if (!covers && (authored || schedule)) {
               <div class="limits" aria-label="Exercise limits">
-                <span title="Exercise deadline"><app-icon name="clock"/>{{authored.deadline_minutes}} min deadline</span>
-                <span title="Maximum concurrent staff"><app-icon name="users"/>{{authored.staff_limit}} concurrent staff</span>
-              </div>
-            } @else if (entry.brief.training?.schedule; as schedule) {
-              <div class="limits" aria-label="Exercise limits">
-                <span title="Exercise deadline"><app-icon name="clock"/>{{schedule.deadline}} min deadline</span>
-                <span><app-icon name="users"/>{{schedule.effort}} staff-min</span>
+                <span title="Exercise deadline"><app-icon name="clock"/>{{deadline}} min deadline</span>
+                @if (authored) {
+                  <span title="Maximum concurrent staff"><app-icon name="users"/>{{authored.staff_limit}} concurrent staff</span>
+                } @else if (schedule) {
+                  <span><app-icon name="users"/>{{schedule.effort}} staff-min</span>
+                }
               </div>
             }
           </dd>
@@ -161,9 +164,31 @@
               @if(entry.review){<span class="review"><app-icon name="alertCircle"/>Needs review</span>}
             </dd>
           }
+          @if (covers) {
+            <dd class="exercise-details">
+              <div class="limits" role="group" aria-label="Exercise details">
+                <span class="directory-time">
+                  <span>Exercise time</span>
+                  <time [attr.datetime]="row.clock_xt">{{row.clock_xt | xt}} UTC</time>
+                </span>
+                @if (authored || schedule) {
+                  <span><span>Deadline</span><strong>{{deadline}} min</strong></span>
+                  @if (authored) {
+                    <span title="Maximum concurrent staff"><span>Staff limit</span><strong>{{authored.staff_limit}} {{authored.staff_limit === 1 ? 'person' : 'people'}}</strong></span>
+                  } @else if (schedule) {
+                    <span><span>Effort</span><strong>{{schedule.effort}} staff-min</strong></span>
+                  }
+                } @else {
+                  <span><span>Feed status</span><strong>{{entry.state}}</strong></span>
+                }
+              </div>
+            </dd>
+          }
           <dd class="exercise-facts">
             <span class="status" [class.warning]="row.status !== 'open'">{{row.status | label}}</span>
-            <span class="directory-time"><app-icon name="clock"/><span class="sr-only">Exercise time </span><time [attr.datetime]="row.clock_xt">{{row.clock_xt | xt}} UTC</time></span>
+            @if(!covers){
+              <span class="directory-time"><app-icon name="clock"/><span class="sr-only">Exercise time </span><time [attr.datetime]="row.clock_xt">{{row.clock_xt | xt}} UTC</time></span>
+            }
             @if(entry.role){
               <span class="assignment" [title]="entry.role"><app-icon name="user"/>{{entry.role.replaceAll('DT_', '').toLowerCase() | label}}</span>
             }

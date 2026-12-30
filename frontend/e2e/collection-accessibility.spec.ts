@@ -196,10 +196,15 @@ test('Card and list layouts keep every assignment, scoped link, filter and guide
         columns:new Set(nodes.map(el=>el.getBoundingClientRect().left)).size,
         tallest:Math.max(...nodes.map(el=>el.getBoundingClientRect().height)),
         overflow:document.documentElement.scrollWidth-innerWidth,
-        clipped:nodes.filter(node=>[node,...node.querySelectorAll('.card-heading,.card-meta,.brief,.attention,.exercise-facts,.actions,a,button')]
+        clipped:nodes.filter(node=>[node,...node.querySelectorAll('.card-heading,.card-meta,.brief,h3,.limits > span,.attention,.exercise-facts,.actions,a,button')]
           .some(el=>el.clientWidth && el.scrollWidth>el.clientWidth+1)).map(node=>node.getAttribute('data-exercise')),
+        obscuredTitles:nodes.filter(node=>{
+          const picture=node.querySelector('.exercise-identity')!.getBoundingClientRect();
+          const title=node.querySelector('h3')!.getBoundingClientRect();
+          return title.left<picture.right && title.top<picture.bottom;
+        }).map(node=>node.getAttribute('data-exercise')),
         overlaps:nodes.filter(node=>{
-          const regions=Array.from(node.querySelectorAll('.manage,.card-heading,.brief,.attention,.exercise-facts,.card-controls'),
+          const regions=Array.from(node.querySelectorAll('.manage,.card-heading,.brief,.attention,.exercise-details,.exercise-facts,.card-controls'),
             el=>el.getBoundingClientRect()).filter(box=>box.width>0 && box.height>0);
           return regions.some((box,i)=>regions.slice(i+1).some(next=>
             box.left<next.right && next.left<box.right && box.top<next.bottom && next.top<box.bottom));
@@ -207,6 +212,7 @@ test('Card and list layouts keep every assignment, scoped link, filter and guide
       }));
       expect(metrics.overflow).toBe(0);
       expect(metrics.clipped).toEqual([]);
+      expect(metrics.obscuredTitles,`${mode} at ${width} × ${height}`).toEqual([]);
       expect(metrics.overlaps,`${mode} at ${width} × ${height}`).toEqual([]);
       if(mode==='List'||width<=480)expect(metrics.columns).toBe(1);
       if(mode==='List' && width===1536)expect(metrics.tallest).toBeLessThan(145);
@@ -214,17 +220,21 @@ test('Card and list layouts keep every assignment, scoped link, filter and guide
       if(mode==='Cards' && width>=1366)expect(metrics.columns).toBeGreaterThanOrEqual(3);
       if(mode==='Cards' && metrics.columns>1){
         const offsets=await cards.evaluateAll(nodes=>{
-          const rows=new Map<number,number[]>();
+          const rows=new Map<number,{details:number,actions:number}>();
+          const differences:number[]=[];
           for(const card of nodes){
             const controls=card.querySelector('.card-controls a.cta');
             if(!controls)continue;
             const y=card.getBoundingClientRect().top;
-            if(!rows.has(y))rows.set(y,[]);
-            rows.get(y)!.push(controls.getBoundingClientRect().top);
+            const details=card.querySelector('.exercise-details')!.getBoundingClientRect().top;
+            const actions=controls.getBoundingClientRect().top;
+            const first=rows.get(y);
+            if(first)differences.push(Math.abs(details-first.details),Math.abs(actions-first.actions));
+            else rows.set(y,{details,actions});
           }
-          return Array.from(rows.values(),values=>Math.max(...values)-Math.min(...values));
+          return differences;
         });
-        expect(Math.max(0,...offsets),'Main actions align within each row at '+width).toBeLessThanOrEqual(1);
+        expect(Math.max(0,...offsets),'Details and actions align within each row at '+width).toBeLessThanOrEqual(1);
       }
       if(width===1536||width===390)await captureScreen(page,'library-'+mode.toLowerCase());
     }
