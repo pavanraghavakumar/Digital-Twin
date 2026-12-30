@@ -1,11 +1,34 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { directorFrame } from './action-view';
-import { battles, pose, simulate, snapshot, trajectory } from './battles';
+import { battles, extendedBattle, pose, simulate, snapshot, trajectory } from './battles';
 import { exchangeAt, nextExchange, picture, previousExchange } from './picture';
 import { snowTracks } from './snow-tracks';
 
 describe('battle playback',()=>{
+  it('opens on the objective and switches to living units between chapters at the same replay time',()=>{
+    const subjects=new Set<string>();
+    for(const original of battles)for(const b of [original,extendedBattle(original)]){
+      const sim=simulate(b,1,[0,1,2,0]);
+      const opening=directorFrame(sim,0,1.8,46)!;
+      const key=sim.units.find(u=>u.kind===b.key)!;
+      const start=pose(sim,key,0);
+      expect([opening.target.x,opening.target.z],b.name).toEqual([start.x,start.z]);
+      subjects.add(key.kind);
+      for(const phase of sim.phases.slice(1)){
+        const t=phase.at-.2;
+        const frame=directorFrame(sim,t,1.8,46)!;
+        expect(sim.units.some(u=>{
+          const point=pose(sim,u,t);
+          return u.lost>t&&point.x===frame.target.x&&point.z===frame.target.z;
+        }),b.name+' · '+phase.name).toBe(true);
+        expect(frame.position.distanceTo(frame.target)).toBeGreaterThan(7);
+      }
+      expect(directorFrame(sim,0,1.8,46)).toEqual(opening);
+    }
+    expect(subjects.size).toBe(11);
+  });
+
   it('reconstructs tracks from the trial clock on pause, reverse seek and replay',()=>{
     const b=battles.find(b=>b.id==='snow')!;
     const sim=simulate(b,2,[0,0,0,0]);

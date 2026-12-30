@@ -15,6 +15,30 @@ tracks the selected unit, and **Cinema** makes more room for the scene.
 Press Escape to leave Cinema. To review the same moment from above, pause
 playback and choose **Enlarge** on the blueprint, then **Top view**.
 
+**Director** opens on the objective unit, follows the exchanges and shows
+other active units between chapters. Try the road convoy in **Dust ridge**,
+the flight deck in **Carrier strait** and the helicopter in **Midnight pass**.
+Land vehicles and ships change pace by scenario. Aircraft fly their own
+circuits. Rain in **Black squall** and snow in **White valley** and
+**Glacier run** follow the replay clock. These effects are off with reduced
+motion. They have no effect on scoring or saved schedules.
+
+**Sound** starts muted. Click the speaker during a battle to enable the
+offline effects, then adjust **Battle volume**. The mix keeps firing in
+the foreground. Vehicle engines follow the movement of the formation,
+rotors continue during a hover and footsteps stop at cover. Pausing or
+jumping to a different time silences the previous action. Mute at any
+time with the same speaker button.
+
+In **Lantern Basin**, select a story and enable **Story volume** with
+the speaker. In the 1.1.0 safety drill an amber beacon signals a fault.
+Check the marked vehicles against the maintenance list and map. Only
+movement sounds play in this drill. Archived 1.0.0 stories keep their
+original hit labels, firing sounds and impact effects. The helicopter
+parked on the marked pad is scenery. It stays silent and does not take
+part in either story. Select the pad in the 3D yard to move closer,
+then drag to orbit. **Reset view** restores the shot.
+
 For a longer game choose **Extended** above the 24 library cards. It
 doubles the time of each phase at normal playback speed. Each side gets
 twice as many exchange opportunities while eligible units remain, with
@@ -24,9 +48,12 @@ one mode. **Standard** keeps the original duration and scoring. Saved
 exercise games, six-turn practice and projected results keep their own clocks.
 
 Try **Land → Orchard line**, then choose **A1 · Foot patrol** in the camera
-menu. Each patrol marker represents four or five figures. They walk, crouch
-and rise on different beats while the vehicles follow their own paths.
-**Station square** uses more concrete walls and **White valley** has
+menu. Each patrol marker represents four or five figures. The group steps
+up to a fixed row of sandbags across its front and crouches. Figures rise
+briefly for the group's exchanges and duck again while vehicles continue on
+their own paths. Drag to orbit around the group. **Overhead** shows both
+teams and the space between the barriers and the vehicle lanes.
+**Station square** uses concrete bases and **White valley** has
 snow-covered bags. Cover and individual poses are visual details in a
 fictional game. They do not predict real movement, protection or outcomes.
 

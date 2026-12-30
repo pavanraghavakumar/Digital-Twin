@@ -3,12 +3,13 @@ import {canvasViewport} from '../../shared/webgl-viewport';
 import { renderContext } from '../render-context';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { airborne, mountPose, naval, pose, sea, seedOf, terrain, town, trajectory, water, type Simulation } from './battles';
-import { craft } from './models';
+import { craft, wingTip } from './models';
 import { animateWalker, coverLayout, coverMesh, patrolPose, patrolSize } from './patrol';
 import { directorFrame } from './action-view';
 import { eyeHeight } from './scenery';
 import { riverHalfWidth, streetCentres, streetEnd, streetHalfWidth } from './street-layout';
 import { horizon } from './world';
+import { atmosphere } from './atmosphere';
 import { snowTracks } from './snow-tracks';
 
 export type Camera = 'Director'|'Overview'|'Follow'|'Overhead';
@@ -52,6 +53,7 @@ export class Viewer {
   private readonly lightProfile:boolean;
   private readonly context?:CanvasRenderingContext2D;
   private readonly landscape?:ReturnType<typeof horizon>;
+  private readonly weather?:ReturnType<typeof atmosphere>;
   private readonly glow:T.Sprite[]=[];
   private readonly lines:T.Mesh[]=[];
   private readonly wakes=new Map<number,T.Mesh>();
@@ -84,6 +86,8 @@ export class Viewer {
       this.renderer.shadowMap.type=T.PCFShadowMap;
       this.renderer.toneMapping=T.ACESFilmicToneMapping;
       this.landscape=horizon(sim.battle,this.world,seedOf(sim.battle,sim.run),this.invalidate,context.light);
+      this.weather=atmosphere(sim.battle,seedOf(sim.battle,sim.run),context.light);
+      if(this.weather)this.world.add(this.weather.object);
       this.world.add(this.light);
       for(let i=0;i<170;i++){
         const sprite=new T.Sprite(new T.SpriteMaterial({map:this.landscape.mist,transparent:true,depthWrite:false}));
@@ -208,15 +212,6 @@ export class Viewer {
       if(this.mode==='Follow'){
         this.lens.position.add(original.clone().sub(target));target.copy(original);
       }
-    }else if(this.mode==='Director'&&!reduced&&practice&&!air&&!seaFight&&sim.events.length&&
-      t>sim.events.at(-1)!.end+1.6){
-      // After the last exchange there is no shot to frame. Stay with a
-      // surviving vehicle rather than reverting to a far, empty overview.
-      const survivor=sim.units.find(u=>u.lost>t&&!airborne(u.kind))??sim.units.find(u=>u.lost>t)??subject;
-      const vehicle=this.objects[survivor.id]!.group,angle=.43*Math.cos(.1*t);
-      target.copy(vehicle.position);target.y+=1.3;
-      this.relative.set(-16,9,12).applyAxisAngle(new T.Vector3(0,1,0),vehicle.rotation.y+angle);
-      this.lens.position.copy(target).addScaledVector(this.relative,ratio);
     }else if(this.mode==='Follow' || (this.mode==='Director'&&!reduced&&chapter%3!==1)){
       const side=subject.side==='Blue'?1:-1;
       const dist=subject.kind==='carrier'?39:subject.kind==='frigate'?23:subject.kind==='bomber'?24:
@@ -228,6 +223,10 @@ export class Viewer {
         const lift=street?.38:flying?.32:afloat?.49:.61;
         this.relative.set(-dist*(street?.93:.79),dist*lift,dist*(street?.28:flying?.62:.71))
           .applyAxisAngle(new T.Vector3(0,1,0),object.rotation.y);
+        if(practice&&subject.kind==='patrol'){
+          // Look past the shoulders across the full width of the bag line.
+          this.relative.set(-6.3,2.85,1.7).applyAxisAngle(new T.Vector3(0,1,0),object.rotation.y);
+        }
         this.lens.position.copy(original).addScaledVector(this.relative,ratio);target.copy(original);
       }else{
         const other=cue?this.objects[cue.target]!.group.position:new T.Vector3(0,high,0);
@@ -410,9 +409,22 @@ export class Viewer {
           this.puff(trail,1.25+s*3,b.id==='snow'?'#e2eef9':'#d6b58b',.42*(1-s)*pace);
         }
       }
-      if(b.light==='Night')this.puff(centre.clone().add(new T.Vector3(0,2.5,0)),1.8,u.side==='Blue'?'#61dbff':'#ff6351',.92);
+      if(b.light==='Night'){
+        if(airborne(u.kind)){
+          const tip=wingTip(u.kind);
+          for(const s of [-1,1]){
+            const lamp=new T.Vector3(tip.x,.08,s*tip.z).multiplyScalar(model.group.scale.x)
+              .applyEuler(model.group.rotation).add(centre);
+            this.puff(lamp,.58,s===1?'#75ffc3':'#ff7358',.84);
+          }
+        }else this.puff(centre.clone().add(new T.Vector3(0,2.5,0)),1.8,u.side==='Blue'?'#61dbff':'#ff6351',.92);
+      }
     }
     this.compose(sim,t,reduced,!motion);
+    if(this.weather){
+      this.weather.object.visible=!motion&&!reduced;
+      if(this.weather.object.visible)this.weather.update(t,this.lens.position,this.controls.target);
+    }
     if(this.context) this.softwareFrame(sim,t,reduced,!motion);
     else {
       if(!motion)for(const e of sim.events) {
@@ -596,6 +608,7 @@ export class Viewer {
     }else this.release();
   }
   private release(){
+    if(this.weather){this.world.remove(this.weather.object);this.weather.dispose();}
     const materials=new Set<T.Material>(),geometries=new Set<T.BufferGeometry>();
     this.world.traverse(o=>{
       if(o instanceof T.InstancedMesh)o.dispose();

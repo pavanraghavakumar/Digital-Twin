@@ -41,12 +41,12 @@
         <li><b>Follow the objective.</b> {{battle().objective}} The caption names the current phase. The map and model share one clock.</li>
         <li><b>Watch an exchange.</b> Next exchange pauses during the next shot. Use the back arrow to revisit the previous exchange. Press Play to see the result. The gold track on the blueprint follows the same shot.</li>
         @if(battle().blue.includes('patrol') || battle().red.includes('patrol')){
-          <li><b>See the ground team.</b> Choose a Foot patrol in Follow unit. Each marker represents one group. People crouch and look up at different times while vehicles move separately. The walls and sandbags are scenery.</li>
+          <li><b>See the ground team.</b> Choose a Foot patrol in Follow unit. Each marker represents one group. Watch the group crouch behind the sandbags, rise for an exchange and duck again. The barriers are scenery and do not change the score.</li>
         }
         @if(battle().extended){
           <li><b>Extended practice.</b> Each phase lasts twice as long, with twice as many exchange opportunities and half damage per hit, rounded to the nearest point. Compare scores within this mode.</li>
         }
-        <li><b>Adjust the camera.</b> Drag to orbit. Use + and − or scroll to zoom. Reset view or Home restores the selected camera. Director frames the action and Follow keeps the selected unit in view.</li>
+        <li><b>Adjust the camera.</b> Director starts on the objective unit and switches views between exchanges. Choose Follow to stay with one unit. Drag to orbit. Use + and − or scroll to zoom. Reset view or Home restores the selected camera.</li>
         <li><b>Watch the aircraft.</b> Helicopters fly individual circuits, hover briefly and resume while vehicles and ships hold. Planes keep flying at different heights. Choose Overhead to see the routes or select a flight on the blueprint to follow it.</li>
         <li><b>Inspect the scene.</b> Pause, drag the slider or select a chapter. Enlarge the blueprint to see both teams. Select a map marker or an active unit in the team list to follow it in 3D. Choose Overview for the whole scene. Cinema hides the side panel. Press Escape to bring it back.</li>
         <li><b>Read the odds.</b> Monte Carlo plays many games locally and picks one trial for the animation. Expand the results below the map to inspect the seed or replay any trial by number.</li>

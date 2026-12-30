@@ -7,8 +7,7 @@
 .library header {
   justify-content:space-between; gap:16px 20px; color:#fff; margin-bottom:16px;
   padding:18px var(--pad); border-radius:16px;
-  background:linear-gradient(90deg,#03213e 0%,#04264cef 20%,#0735574d 53%,#06254291),
-    #062641 url('/mountain-convoy.png') no-repeat right 51% / 85% auto;
+  background:var(--page-heading-bg);
 }
 .library header small {font:650 11px/1.4 var(--font); letter-spacing:.12em; color:#88edff}
 .library h1 {font-size:var(--page-title); color:white; letter-spacing:-.03em; margin:3px 0 4px}
@@ -168,7 +167,7 @@ dialog[open] {position:fixed; inset:0}
   .filters button {padding:8px 10px}
 }
 @container gallery (max-width:620px) {
-  .library header {background-size:auto,cover; gap:12px}
+  .library header {gap:12px}
   .filters {width:100%; padding:4px}
   .filters button {flex:1; gap:5px; padding:6px 0}
   .source {padding:10px; margin-bottom:12px}

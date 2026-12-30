@@ -23,11 +23,11 @@ import { IconComponent } from '../../icon';
         <rect x="-2.1" y="-1.9" width="4.2" height="3.8" [attr.rx]="mark.team?1.9:.35" [attr.transform]="mark.id.startsWith('S')?'rotate(45)':null"
           [attr.fill]="mark.color" stroke="#071e27" stroke-width=".32"/>
         <text y=".93" text-anchor="middle" fill="#091a1d" font-size="2.8" font-weight="800">{{mark.id}}</text>
-        @if(mark.damaged){<path d="M-2.1 -2L2.1 2M2.1 -2L-2.1 2" stroke="#ff5545" stroke-width=".8"/>}
+        @if(mark.damaged){<path d="M-2.1 -2L2.1 2M2.1 -2L-2.1 2" [attr.stroke]="frame().safetyDrill?'#ffc04d':'#ff5545'" stroke-width=".8"/>}
       </g>
     }
    </svg>
-   <p>L · Luma &nbsp; V · Vale &nbsp; S · Sunbird &nbsp; D · Dusk &nbsp; × · Scripted damage</p>
+   <p>L · Luma &nbsp; V · Vale &nbsp; S · Sunbird &nbsp; D · Dusk &nbsp; × · {{frame().safetyDrill?'Maintenance':'Scripted damage'}}</p>
   `,
   styles:`:host{display:block;min-width:0}svg{display:block;width:100%;height:auto;aspect-ratio:94/67;max-height:38dvh;stroke:none;stroke-width:0;fill:none}p{margin:.4rem 0;font-size:.84rem;line-height:1.5;color:var(--muted)}`
 })

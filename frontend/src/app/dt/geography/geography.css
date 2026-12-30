@@ -21,8 +21,7 @@ h2 { font-size:var(--section-title); line-height:1.38; }
 .heading {
   margin:0 0 12px; border-radius:16px; color:#fff; gap:12px 24px;
   padding:17px clamp(16px,1.5vw,24px);
-  background:linear-gradient(90deg,#03213e,#06294bf2 36%,#06294b4f 75%,#06294b96),
-    #073156 url('/coastal-twin.png') no-repeat right 44% / 85% auto;
+  background:var(--page-heading-bg);
 }
 .heading > div {min-width:0}
 .heading .eyebrow,.heading .eyebrow app-icon {color:#8feeff; font-size:12px; letter-spacing:.08em}
@@ -257,12 +256,11 @@ canvas:focus-visible { outline-offset: -4px; }
   aside { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .station { grid-column: 1 / -1; }
   .stamp .generation { margin-inline-start: 0; }
-  .heading {background-size:auto,cover}
 }
 @container geography (max-width: 41rem) {
   aside { grid-template-columns: minmax(0,1fr); }
   .stage,.section { padding: .7rem; }
-  .heading { align-items:start; background-blend-mode:normal,soft-light; gap:10px; }
+  .heading { align-items:start; gap:10px; }
   .area-title {display:grid; grid-template-columns:minmax(0,1fr)}
   .heading .fiction {font-size:.75rem;letter-spacing:.025em}
   .areas button { flex: 1 1 9rem; }

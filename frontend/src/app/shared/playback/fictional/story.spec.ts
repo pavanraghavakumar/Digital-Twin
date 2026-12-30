@@ -61,6 +61,23 @@ describe('Lantern viewing coverage',()=>{
 
 describe('real Lantern package, sampled without persisted animation state',()=>{
   const a=board('A'),b=board('B'),changed=board('A',41);
+  it.each([a,b])('keeps the maintenance drill distinct from an archived battle for story $saved.story',source=>{
+    const drill={...source,saved:{...source.saved,package_version:'1.1.0' as const}};
+    const original={...source,saved:{...source.saved,package_version:'1.0.0' as const}};
+    const signal=frameAt(drill,22.2);
+    expect(signal.safetyDrill).toBe(true);
+    expect(signal.actors.filter(i=>i.flash).map(i=>i.actor.actor_key)).toEqual(['dusk-1']);
+    expect(frameAt(drill,22.2,true).actors.some(i=>i.flash)).toBe(false);
+    for(const t of [24.2,25.7,28.2,39,40,45,0]){
+      const current=frameAt(drill,t),legacy=frameAt(original,t);
+      expect(current.actors.some(i=>i.smoke||i.impact||i.flash)).toBe(false);
+      expect(current.actors.map(i=>i.pose)).toEqual(legacy.actors.map(i=>i.pose));
+      expect(current.actors.filter(i=>i.clip==='maintenance').map(i=>i.actor.actor_key))
+        .toEqual(legacy.actors.filter(i=>i.clip==='damaged').map(i=>i.actor.actor_key));
+      expect(current.count).toBe(legacy.count);
+    }
+    expect(frameAt(original,25.7).actors.some(i=>i.impact&&i.smoke)).toBe(true);
+  });
   it('shares every opening pose, crew attachment and forecast through the exact handoff',()=>{
     for(const t of [0,5.5,8,11.99,12,15,17.99,18]){
       expect(frameAt(a,t)).toEqual(frameAt(b,t));

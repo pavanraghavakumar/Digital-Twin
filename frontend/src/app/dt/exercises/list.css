@@ -397,7 +397,7 @@
 }
 
 /* Assignment summaries are informational. Search lives in its own toolbar. */
-.intro.directory-heading { --cover-position:50%; row-gap:6px; }
+.intro.directory-heading { row-gap:6px; }
 .intro .directory-title .exercise-count {
   padding:3px 10px; color:white; background:#15527b; border:1px solid #81d6ee88;
 }

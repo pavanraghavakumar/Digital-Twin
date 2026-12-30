@@ -1,7 +1,7 @@
 import { Box3, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { names, type Kind } from './battles';
-import { craft } from './models';
+import { craft, parkedHelicopter } from './models';
 
 // Neutral pose in world units, including the group scale. Keep fittings within
 // the same footprint as the model used to lay out each playback lane.
@@ -14,6 +14,32 @@ const limits:Record<Kind,[number,number,number,number,number]>={
 };
 
 describe('battle model geometry',()=>{
+  it('grounds the helicopter on the Lantern pad and keeps every fitting within its painted circle',()=>{
+    const model=parkedHelicopter();
+    try{
+      model.rotation.y=-2.48;
+      model.updateMatrixWorld();
+      const bounds=new Box3().setFromObject(model,true);
+      expect(bounds.min.y).toBeCloseTo(0,5);
+      expect(bounds.max.y).toBeGreaterThan(2.5);
+      let radius=0;
+      model.traverse(node=>{
+        if(!(node instanceof Mesh))return;
+        const p=node.geometry.getAttribute('position');
+        for(let i=0;i<p.count;i++){
+          const x=p.getX(i),z=p.getZ(i);
+          radius=Math.max(radius,Math.hypot(x,z));
+        }
+      });
+      expect(radius).toBeGreaterThan(5);
+      expect(radius).toBeLessThan(6.5);
+    }finally{
+      model.traverse(node=>{
+        if(node instanceof Mesh){node.geometry.dispose();node.material.dispose();}
+      });
+    }
+  });
+
   it('keeps every model inside its envelope with a single mesh for all fixed details',()=>{
     for(const kind of Object.keys(names) as Kind[]){
       const {group,walkers,rotor}=craft({id:0,slot:0,side:'Blue',name:'A1',kind,hull:100,lane:0,lost:Infinity});

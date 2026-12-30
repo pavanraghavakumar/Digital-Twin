@@ -2,8 +2,7 @@
 .twin-heading {
   display:flex; align-items:center; justify-content:space-between; gap:14px 24px;
   padding:18px var(--pad); margin-bottom:16px; border-radius:16px; color:white;
-  background:linear-gradient(90deg,#03213e,#06294bfa 26%,#06294bcc 46%,#08254435 74%,#03213e9c),
-    #052641 url('/coastal-twin.png') no-repeat right 49% / 84% auto;
+  background:var(--page-heading-bg);
 }
 .twin-heading .eyebrow {color:#8feeff; margin:0; line-height:1.5; letter-spacing:.09em}
 .twin-heading h1 {color:white; font-size:clamp(27px,2.2vw,34px); margin:4px 0; line-height:1.2}
@@ -158,7 +157,6 @@
 }
 @container twin (max-width:940px) {
   .steps {grid-template-columns:minmax(0,1fr)}
-  .twin-heading {background-size:auto,cover}
 }
 @container twin (max-width:720px) {
   .decision-grid {grid-template-columns:minmax(0,1fr)}
@@ -171,7 +169,7 @@
   .steps .result-actions .actions > * {flex:1 1 auto; justify-content:center}
   .state-title {align-items:flex-start}
   .decision-status,.decision-tools {padding:13px 14px}
-  .twin-heading {flex-direction:column; align-items:start; background-size:auto,auto 146%; background-position:center,55% center}
+  .twin-heading {flex-direction:column; align-items:start}
   .twin-heading .subtitle {max-width:35ch}
   .outcomes {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -181,7 +179,6 @@
   .steps h2 {font-size:1.1rem}
   .outcomes dd {font-size:1rem}
   .outcomes {gap:8px}
-  .twin-heading {background-blend-mode:normal,soft-light}
 }
 @container twin (max-width:365px) {
   .outcomes {grid-template-columns:1fr}

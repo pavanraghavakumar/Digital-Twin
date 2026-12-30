@@ -16,7 +16,7 @@ export interface Script {
 export interface Board {saved:LanternStoryboard;script:Script;cuts:number[];models:Map<string,Model>}
 export interface Instance {actor:Cast;model:Model;pose:Pose;clip:string;damaged:boolean;wheels:boolean;
   smoke:number;impact:number;flash:number;distance:number}
-export interface Frame {time:number;actors:Instance[];caption:string;forecast:string|null;verdict:string|null;
+export interface Frame {time:number;safetyDrill:boolean;actors:Instance[];caption:string;forecast:string|null;verdict:string|null;
   count:number|null;camera:Vec;places:Script['places'];reduced:boolean;cue:Cue}
 
 export async function verifyBoard(saved:LanternStoryboard,runs:LanternRuns,story:Story,id:string):Promise<Board>{
@@ -88,6 +88,8 @@ function sample(points:Pose[],time:number){
 
 export function frameAt(board:Board,cursor:number,reduced=false,fixed=false):Frame {
   const {saved,script}=board,branch=script.branch;
+  // The two packages share timing keys. Only the original depicts impacts.
+  const safetyDrill=saved.package_version==='1.1.0';
   const time=Math.max(0,Math.min(45,cursor));
   const t=reduced?board.cuts.reduce((last,c)=>c<=time?c:last,0):time;
   const cues=[...script.opening.cues,...branch.cues];
@@ -127,13 +129,13 @@ export function frameAt(board:Board,cursor:number,reduced=false,fixed=false):Fra
     const hit=branch.cues.find(c=>c.action==='impact'&&c.target===key);
     const age=hit?t-hit.at:-1;
     const damaged=age>=0;
-    const fireAt=key==='dusk-1'?22:member&&clip==='respond'?24:-1;
-    const flash=!reduced&&fireAt>=0&&t>=fireAt&&t<fireAt+.44?Math.sin(Math.PI*(t-fireAt)/.44):0;
-    if(damaged)clip='damaged';
+    const flashAt=key==='dusk-1'?22:!safetyDrill&&member&&clip==='respond'?24:-1;
+    const flash=!reduced&&flashAt>=0&&t>=flashAt&&t<flashAt+.44?Math.sin(Math.PI*(t-flashAt)/.44):0;
+    if(damaged)clip=safetyDrill?'maintenance':'damaged';
     poses.set(key,pose);
     return {actor,model,pose,clip,damaged,wheels:vehicle&&animation.moving&&!damaged&&!reduced,
-      impact:!reduced&&age>=0&&age<.55?Math.sin(age/.55*Math.PI):0,
-      smoke:!reduced&&age>=0&&age<1.85?age/1.85:0,flash,distance};
+      impact:!safetyDrill&&!reduced&&age>=0&&age<.55?Math.sin(age/.55*Math.PI):0,
+      smoke:!safetyDrill&&!reduced&&age>=0&&age<1.85?age/1.85:0,flash,distance};
   });
   let caption=cue.caption;
   if(t>=30&&t<40){
@@ -141,7 +143,7 @@ export function frameAt(board:Board,cursor:number,reduced=false,fixed=false):Fra
   }
   const wide=script.camera['wide']!;
   const camera=fixed||reduced?wide:script.camera[cue.camera]??wide;
-  return {time,actors,caption,forecast:time>=12?script.opening.forecast:null,
+  return {time,safetyDrill,actors,caption,forecast:time>=12?script.opening.forecast:null,
     verdict:time>=22?branch.verdict:null,
     count:time<40?null:saved.milestones.filter(m=>arrived(m,40)).length,
     camera,places:script.places,reduced,cue};

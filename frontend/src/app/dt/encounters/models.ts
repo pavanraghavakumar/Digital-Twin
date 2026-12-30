@@ -154,6 +154,75 @@ function movingMount(geometry:T.BufferGeometry,first:number){
   };
 }
 
+// A common airframe for the moving practice aircraft and the parked
+// helicopter in the yard. Keep the rotor separate from the static mesh.
+function rotorcraft(p:Parts,trim:string,body:string){
+  const frame='#343c39',dark='#1c2324',alloy='#737970';
+  p.hull(body,[[-5.05,.14,.38,.72],[-3.14,.23,.23,.61],[-1.86,.52,-.31,.68],
+    [-1.09,.89,-.65,.91],[.6,.96,-.7,.92],[1.66,.77,-.62,.62],[2.46,.48,-.49,.26],[2.83,.17,-.28,.05]]);
+  p.hull(frame,[[-1.54,.48,.71,.85],[-.9,.57,.71,1.25],[.53,.48,.73,1.15],[.94,.43,.73,.9]]);
+  // Two stepped cockpit windows, with a narrow centre pillar and brow.
+  p.hull(glass,[[.63,.88,.32,.96],[1.14,.88,.17,.93],[1.88,.76,.035,.55],[2.43,.46,-.04,.29]]);
+  p.box(frame,1.74,.623,0,1.58,.066,.065,0,0,-.46);
+  p.box(body,.77,.947,0,.8,.072,1.36);
+  p.plate(body,[[-5.28,.06],[-4.64,.04],[-4.38,.64],[-4.9,1.94],[-5.38,1.95],[-5.06,.65]],.165,0,0,0);
+  p.plate(trim,[[-5.24,1.4],[-4.7,1.4],[-4.79,1.64],[-5.31,1.64]],.175,0,0,0);
+  p.tube(alloy,-4.84,1.19,0,.105,.61,'z');
+  for(const angle of [.39,1.96])p.box(dark,-4.84,1.19,.31,.077,1.47,.054,0,0,angle);
+  p.box(frame,-4.07,.53,0,.48,.089,2.38);
+  p.box(trim,-3.52,.47,0,.23,.38,.46,0,0,-.11);
+  p.tube(dark,0,1.35,0,.107,.66);
+  p.tube(alloy,0,1.57,0,.27,.12);
+  p.tube(frame,0,1.72,0,.17,.17);
+  p.put(new T.SphereGeometry(.29,8,5),frame,2.36,-.49,0);
+  p.tube(glass,2.61,-.52,0,.145,.088,'x');
+  for(const s of [-1,1]){
+    // Turbine housings, intakes, exhausts and inspection grilles.
+    p.tube(body,-.49,.79,.66*s,.345,1.99,'x',.29);
+    p.tube(dark,.514,.79,.66*s,.246,.04,'x');
+    p.tube(frame,-1.48,.81,.66*s,.254,.58,'x',.31);
+    p.tube(dark,-1.78,.81,.66*s,.21,.06,'x');
+    for(let j=0;j<4;j++)p.box(frame,-1.08+.118*j,.85,.98*s,.055,.19,.038);
+    p.box(glass,-.11,.37,s*.899,1.01,.613,.069);
+    for(const x of [-.61,.12,.44])p.box(frame,x,.37,s*.949,.062,.71,.044);
+    p.box(frame,1.31,.48,.818*s,.084,.96,.07,0,.09*s,-.08);
+    p.box(trim,-.17,-.055,s*.94,1.18,.112,.061);
+    p.plate(body,[[.33,.64],[-.13,2.27],[-.64,2.27],[-.86,.64]],.093,.04,0,s*Math.PI/2);
+    p.tube(frame,-.18,-.14,s*1.83,.20,1.44,'x',.18);
+    p.tube(alloy,.55,-.14,s*1.83,.171,.04,'x',.122);
+    p.tube(dark,-.745,-1.046,.78*s,.061,2.49,'x');
+    p.tube(dark,1,-1.046,.78*s,.061,1.056,'x');
+    p.box(dark,1.75,-.957,s*.78,.53,.113,.113,0,0,.36);
+    for(const x of [-1.02,1.12])p.box(frame,x,-.796,s*.718,.109,.51,.109,-s*.29,0,x*.29);
+    p.box(s<0?'#ef6654':'#7cd8b0',-.4,.1,s*2.25,.095,.063,.08);
+  }
+  const rotor=new T.Group(),blades=new Parts();
+  for(let j=0;j<4;j++){
+    const a=j*Math.PI/2;
+    blades.box(alloy,.385*Math.cos(a),0,-.385*Math.sin(a),.66,.065,.078,0,a);
+    blades.box(dark,2.88*Math.cos(a),0,-2.88*Math.sin(a),4.62,.046,.205,0,a);
+    blades.box('#c29f58',5.08*Math.cos(a),0,-5.08*Math.sin(a),.197,.052,.211,0,a);
+  }
+  rotor.add(blades.mesh());rotor.position.y=1.68;
+  return rotor;
+}
+
+export function parkedHelicopter(){
+  const group=new T.Group(),p=new Parts();
+  const blades=rotorcraft(p,'#bd9b55','#565e43');
+  blades.rotation.y=.31;
+  group.add(p.mesh('metal'),blades);
+  group.position.y=-new T.Box3().setFromObject(group,true).min.y;
+  return group;
+}
+
+export function wingTip(kind:Unit['kind']){
+  if(kind==='helicopter')return {x:-.4,z:2.25};
+  if(kind==='bomber')return {x:-2.81,z:5.45};
+  if(kind==='interceptor')return {x:-2.36,z:3.08};
+  return {x:-1.01,z:3.66};
+}
+
 export function craft(unit:Unit,teamSize:3|4|5=3) {
   const p=new Parts(), blue=unit.side==='Blue',kind=unit.kind;
   let mountStart:number|undefined;
@@ -168,7 +237,8 @@ export function craft(unit:Unit,teamSize:3|4|5=3) {
     for(let index=0;index<teamSize;index++) {
       const root=new T.Group(),chest=new T.Group(),suit=new Parts(),legs:T.Group[]=[],knees:T.Group[]=[],boots:T.Group[]=[],arms:T.Group[]=[];
       if(practice){
-        const positions=[ [-.11,0],[-.46,-1.29],[-.53,1.29],[-1.54,-.74],[-1.52,.68] ] as const;
+        // Two shallow, offset ranks, all within the width of the front row.
+        const positions=[ [-.11,0],[-.23,-1.46],[-.18,1.46],[-.82,-.73],[-.73,.72] ] as const;
         const [x,z]=positions[index]!;
         root.position.set(x,0,z);
         root.scale.setScalar(1-(index*3+unit.id)%5*.012);
@@ -301,64 +371,86 @@ export function craft(unit:Unit,teamSize:3|4|5=3) {
     }
     group.scale.setScalar(carrier?1.67:boat?.55:.96);
   } else if(kind==='helicopter'){
-    p.hull(body,[[-5,.15,.42,.78],[-1.65,.46,-.52,.84],[-1,.89,-.8,.99],[1.25,.95,-.73,.88],[2.3,.58,-.45,.52],[2.64,.1,-.23,.16]]);
-    p.box(glass,1.53,.36,0,1.22,.8,1.65,0,0,-.32);
-    p.box(deck,2.124,.168,0,.062,.814,.073,0,0,-.32);
-    p.box(deck,1.67,.746,0,1.24,.061,1.69,0,0,-.32);
-    p.tube(deck,-4.86,1.16,0,.11,.51,'z');
-    for(const angle of [.39,1.96])p.box(dark,-4.86,1.16,.25,.08,1.43,.043,0,0,angle);
-    p.box(trim,-3.8,.56,0,.32,.5,.56);p.box(deck,-4.87,1.08,0,.66,1.74,.16,0,0,.28);
-    p.tube(dark,0,1.23,0,.12,.95);
-    for(const side of [-1,1]){
-      p.box(dark,0,-1.05,side*.75,3.3,.12,.16);
-      p.box(deck,.3,-.82,side*.75,.15,.58,.12);
-      p.box(glass,.06,.28,side*.87,1,.76,.06);
-      p.box(deck,.06,.28,side*.918,.052,.76,.056);
-      p.box(trim,-.19,-.195,side*.894,1.29,.13,.051);
-    }
-    rotor=new T.Group();
-    const blades=new Parts();
-    for(let j=0;j<2;j++){
-      blades.box(dark,0,0,0,10.5,.05,.19,0,j*Math.PI/2);
-      for(const sign of [-1,1])blades.box('#f1bd51',j?0:sign*5.08,0,j?sign*5.08:0,.24,.058,.2,0,j*Math.PI/2);
-    }
-    rotor.add(blades.mesh());rotor.position.y=1.68;group.add(rotor);
+    rotor=rotorcraft(p,trim,blue?'#505946':'#756447');
+    group.add(rotor);
   } else if(airborne(kind)) {
     const heavy=kind==='bomber',fast=kind==='interceptor';
-    p.hull(body,[[-4.8,.52,-.36,.43],[-2.6,.86,-.54,.59],[-.6,.879,-.52,.685],
+    const paint=heavy?(blue?'#46505c':'#5c5554'):fast?(blue?'#788a97':'#9a8a79'):body;
+    const spine=blue?'#3d4a58':'#534e4a',alloy='#8b9497';
+    p.hull(paint,[[-4.66,.51,-.36,.29],[-2.6,.91,-.54,.53],[-.6,.879,-.52,.685],
       [1.09,.72,-.48,.67],[2.82,.622,-.401,.482],[3.58,.475,-.327,.358]]);
-    p.hull(deck,[[3.58,.475,-.327,.358],[4.67,.274,-.137,.258],[5.6,.012,.05,.09]]);
-    p.put(new T.SphereGeometry(1,14,8).scale(1.298,.517,.475),glass,1.58,.57,0,0,0,-.116);
-    p.put(new T.TorusGeometry(.472,.033,4,14).scale(1,1.109,1),deck,1.4,.59,0,0,Math.PI/2);
-    p.box('#8dafbd',1.913,1.02,-.09,.48,.022,.068,0,0,-.22);
-    p.hull(body,[[-3.965,.183,.453,.558],[-.01,.376,.553,.827],[.882,.31,.529,.692]]);
+    p.hull(spine,[[3.58,.475,-.327,.358],[4.35,.345,-.17,.271],[5.42,.026,.05,.09]]);
+    p.tube(alloy,5.419,.07,0,.026,.35,'x',.009);
+    const cockpit=fast?1.97:heavy?2.14:1.58;
+    p.put(new T.SphereGeometry(1,14,8).scale(heavy?.93:1.21,heavy?.39:.516,.479),glass,cockpit,.56,0,0,0,-.12);
+    p.put(new T.TorusGeometry(.47,.036,4,14).scale(1,heavy?.84:1.09,1),spine,cockpit-.07,.55,0,0,Math.PI/2);
+    p.box('#94b3bb',cockpit+.28,heavy?.894:1.018,-.09,.41,.022,.052,0,0,-.19);
+    p.hull(paint,[[-3.965,.183,.278,.503],[-.01,.376,.553,.827],[1.25,.31,.529,.692]]);
+    if(fast){
+      // The interceptor has a single tall swept fin and forward planes.
+      p.plate(paint,[[-4.69,.23],[-4.78,2.18],[-3.94,2.18],[-1.75,.47]],.141,0,0,0);
+      p.plate(trim,[[-4.76,1.66],[-4.76,1.86],[-3.56,1.86],[-3.31,1.66]],.16,0,0,0);
+    }
     for(const side of [-1,1]) {
-      const wing=heavy?4.9:fast?2.56:3.15;
-      const shape=new T.Shape();
-      const tip=fast?-2.86:-2.1;
-      shape.moveTo(2.34,.45);shape.lineTo(tip+.52,wing+.56);
-      shape.lineTo(tip-.57,wing+.56);shape.lineTo(-2.48,.45);shape.closePath();
-      p.put(new T.ExtrudeGeometry(shape,{depth:.09,bevelEnabled:true,bevelSegments:1,bevelThickness:.04,bevelSize:.04}),
-        body,0,side*.04,0,side*Math.PI/2);
-      p.box(trim,tip,.005,side*(wing+.4),1.03,.195,.32);
-      // Flush panel seams follow the leading edge. Bake each face with the
-      // wing instead of using coplanar decals that flicker at a distance.
-      const upper=side>0?.082:.092;
-      p.plate(deck,[[1.83,.591],[tip+.399,wing+.224],[tip+.311,wing+.224],[1.684,.591]],
-        .018,upper,0,side*Math.PI/2);
-      p.plate(deck,[[-2.138,.711],[tip-.286,wing+.193],[tip-.348,wing+.193],[-2.21,.711]],
-        .018,upper,0,side*Math.PI/2);
-      p.box(trim,-3.86,.13,side*1.92,.97,.15,.21,0,side*-.38);
-      p.plate(deck,[[-2.397,.367],[-3.51,2.128],[-4.68,2.12],[-4.32,.367]],.12,.12,0,side*Math.PI/2);
-      p.plate(body,[[-2.39,.14],[-3.87,2.03],[-4.88,2.03],[-4.346,.14]],.104,0,side*.478,side*.219);
-      p.plate(trim,[[-3.55,1.577],[-3.724,1.802],[-4.79,1.802],[-4.72,1.577]],.119,0,side*.478,side*.219);
+      // Three distinct planforms. The wide airframe uses a cranked wing,
+      // the interceptor a delta, and the fighter a swept trapezoid.
+      const wing=wingTip(kind).z;
+      const tip=wingTip(kind).x-.31;
+      const root=fast?2.45:heavy?2.95:1.48;
+      const rear=fast?-3.68:heavy?-4.2:-2.53;
+      const shape:[number,number][]=heavy?
+        [[root,.4],[1.64,1.77],[tip+.52,wing],[tip-.66,wing],[-2.4,3.35],[-3.64,3.04],[-2.94,1.77],[rear,.45]]:
+        [[root,.45],[tip+.52,wing],[tip-.57,wing],[rear,.45]];
+      const flat=side*Math.PI/2;
+      p.plate(paint,shape,.135,0,0,flat);
+      const edge=heavy?1.64:root,inner=heavy?1.77:.45;
+      p.plate(spine,[[edge,inner],[tip+.52,wing],[tip+.422,wing],[edge-.14,inner]],.148,0,0,flat);
+      p.plate(trim,[[tip+.591,wing-.12],[tip+.52,wing],[tip-.57,wing],[tip-.52,wing-.12]],.165,0,0,flat);
+      p.box(side===1?'#7ce5c4':'#f85e52',tip+.31,.021,side*wing,.14,.08,.066);
+      // Root fillets, dark intake openings and joined engine fairings.
+      p.plate(deck,[[3.06,.44],[1.86,.94],[-.16,1.43],[-2.44,.51]],.18,.024,0,flat);
+      p.tube(deck,-.81,-.228,side*.786,.351,3.74,'x',.307);
+      p.tube(dark,1.074,-.229,side*.786,.269,.044,'x');
+      p.tube(spine,1.107,-.229,side*.786,.101,.061,'x',.063);
+      p.tube(paint,-2.38,.071,side*.623,.286,3.57,'x',.36);
+      for(let j=0;j<5;j++)p.box(spine,-1.03+j*.128,.322,side*.88,.049,.045,.21,side*.31);
+      if(!fast){
+        const h=heavy?1.26:1.94,lean=side*(heavy?.68:.39);
+        p.plate(paint,[[-2.11,.18],[-3.77,h],[-4.74,h],[-4.33,.18]],.106,0,side*.68,lean);
+        p.plate(trim,[[-3.55,h-.29],[-3.69,h-.145],[-4.635,h-.145],[-4.59,h-.29]],.12,0,side*.68,lean);
+      }else{
+        p.plate(paint,[[2.7,.51],[1.32,1.89],[.77,1.79],[1.06,.59]],.076,.22,0,flat);
+      }
+      if(!heavy){
+        p.plate(deck,[[-2.59,.367],[-3.93,2.128],[-4.78,2.12],[-4.32,.367]],.12,.12,0,flat);
+        p.plate(spine,[[rear+.39,.91],[tip-.4,wing-.3],[tip-.467,wing-.3],[rear+.29,.91]],.145,0,0,flat);
+        // Streamlined under-wing training pods with a pair of visible bands.
+        const station=fast?-1.17:-.62;
+        p.box(spine,station,-.16,side*1.82,1.02,.31,.107);
+        p.tube('#a3aaab',station,-.366,side*1.82,.151,1.64,'x',.138);
+        p.tube('#666e76',station+1.03,-.366,side*1.82,.139,.42,'x',.015);
+        p.tube('#5f6d72',station-.93,-.366,side*1.82,.072,.23,'x',.149);
+        for(const x of [-.52,.55])p.tube(trim,station+x,-.366,side*1.82,.154,.07,'x');
+      }
+      const stripe=heavy?2.76:1.47;
+      p.tube(deck,-1.64,.082,side*stripe,.249,.016);
+      p.tube(trim,-1.64,.096,side*stripe,.174,.015);
+      p.tube(pale,-1.64,.106,side*stripe,.074,.012);
       p.tube(deck,-1.973,-.22,side*.59,.42,5.046,'x',.33);
       p.tube(dark,-4.601,-.22,side*.59,.358,.396,'x',.415);
       p.tube('#6e7375',-4.813,-.22,side*.59,.38,.118,'x',.35);
       p.tube('#322d2b',-4.881,-.22,side*.59,.316,.049,'x');
       p.tube('#c96736',-4.91,-.22,side*.59,.222,.036,'x');
       p.tube('#ffca81',-4.947,-.22,side*.59,.161,.064,'x');
-      if(heavy)p.tube(deck,-.65,-.38,side*2.86,.43,2.8,'x');
+      if(heavy){
+        const pod=side*2.86;
+        p.tube(deck,-.65,-.38,pod,.43,2.8,'x');
+        p.tube('#868d8a',.79,-.38,pod,.429,.11,'x',.398);
+        p.tube(dark,.844,-.38,pod,.35,.012,'x');
+        p.tube(spine,.909,-.38,pod,.113,.13,'x',.023);
+        p.tube(spine,-2.23,-.38,pod,.341,.38,'x',.424);
+        p.tube('#25272a',-2.419,-.38,pod,.306,.016,'x');
+      }
     }
     group.scale.setScalar(heavy?1.34:fast?.83:.96);
   } else {

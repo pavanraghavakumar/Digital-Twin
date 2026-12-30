@@ -365,8 +365,7 @@
   padding:0 var(--inset) var(--inset);
 }
 .account-card .account-banner {
-  background:linear-gradient(100deg,#03213e,#062949e6 50%,#07345673),
-    #03213e url('/coastal-twin.png') center 51% / cover;
+  background:var(--page-heading-bg);
   margin:0 calc(-1 * var(--inset)) 22px;
   padding:22px var(--inset);
   color:white;

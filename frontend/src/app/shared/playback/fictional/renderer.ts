@@ -1,16 +1,19 @@
 /** Offline, instanced 3D stage. All animation is an absolute sample of the shared player cursor. */
 import * as T from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {canvasViewport} from '../../webgl-viewport';
 import {discard, Kit, Materials, randomFor} from '../../../dt/exercise-scene/kit';
 import {camp, cargo, guardPost, hangar} from '../../../dt/exercise-scene/grounds';
 import {vehicle} from '../../../dt/exercise-scene/transport';
+import {parkedHelicopter} from '../../../dt/encounters/models';
 import {footprintGeometry,footprintMaterial} from '../../../dt/geography/contact-shadow';
 import type { Frame, Instance, Piece } from './story';
 import {StoryResolution} from './resolution';
+import {basinRim,BasinHaze,obscuresView,truckTyre} from './basin-effects';
 
 export interface ScreenName {label:string;x:number;y:number;kind:string}
 export interface BasinView {angle:number;pitch:number;zoom:number;focus?:[number,number]}
-type Shape=Piece['shape']|'shadow';
+type Shape=Piece['shape']|'shadow'|'tyre'|'panel'|'drum';
 const yaw=(h:number)=>-h*Math.PI/180;
 const rotation=(x=0,y=0,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z));
 const vector=(x:number,y:number,z:number)=>new T.Vector3(x,z,-y);
@@ -104,6 +107,10 @@ function trainingBase(palette:Materials){
   // Continue the west and north approaches beyond the authored yard.
   box('#555b58',42,159,-.49,15,190,.15);
   box('#555b58',-82,26,-.49,164,11,.15);
+  for(const s of [-1,1]){
+    box('#a9a794',42+s*6.74,159,-.396,.14,190,.025);
+    box('#a9a794',-82,26+s*4.83,-.396,164,.14,.025);
+  }
   for(let i=0;i<24;i++){
     box('#dac896',42,67+i*5,-.39,.19,2.4,.03);
     box('#dad6b7',-4-i*6,26,-.39,2.5,.19,.03);
@@ -194,6 +201,11 @@ function trainingBase(palette:Materials){
   }
   for(const x of [63.4,66.6])box('#e3e4d1',x,46,.095,.87,6,.03);
   box('#e3e4d1',65,46,.095,2.4,.83,.03);
+  k.shadow(65,-46,8.2,5.1,.117);
+  for(const x of [58,72])for(const y of [39,53]){
+    box(steel,x,y,.17,.31,.31,.22);
+    box(lamp,x,y,.32,.21,.21,.11);
+  }
   // Fixed equipment lies beyond the cast's paths on the two service pads.
   for(const [x,y,color] of [[79,41,'#52655a'],[79,47,'#7d6447'],[23,53,olive],[23,48,steel]] as const){
     box(color,x,y,1.45,8.5,3.51,2.9);
@@ -226,18 +238,37 @@ function treeLine(material:T.Material){
     }
   };
   const random=outskirts((x,y,i)=>crown(x,y,4.6+2.9*Math.abs(Math.sin(i*22)),i));
+  const rows:{x:number;y:number;height:number;start:number;parts:T.Matrix4[]}[]=[];
   // Follow the exact planting strip in both reviewed versions of the set.
   for(let x=4;x<88;x+=7)for(const y of [2,60]){
     if(y===60&&x>29&&x<55)continue;
-    crown(x,y,3.45+random()*1.35,x+y);
-  }
-  for(let i=0;i<32;i++){
-    const a=i*Math.PI/16;
-    add(44+Math.cos(a)*185,30+Math.sin(a)*185,-13,95+random()*83,54+random()*43,'#617961');
+    const height=3.45+random()*1.35,start=count;
+    crown(x,y,height,x+y);
+    const parts:T.Matrix4[]=[];
+    for(let i=start;i<count;i++){
+      const part=new T.Matrix4();
+      mesh.getMatrixAt(i,part);parts.push(part);
+    }
+    rows.push({x,y,height,start,parts});
   }
   mesh.count=count;
   mesh.castShadow=mesh.receiveShadow=true;
-  return mesh;
+  // Only the two planting strips can pass between the camera and the cast.
+  // Clip the matching authored trunk and all four crown parts together.
+  const hidden=new Set<number>(),belowGround=new T.Matrix4().makeTranslation(0,-30,0);
+  function clearView(eye:T.Vector3,focus:T.Vector3,actors:Instance[]){
+    for(const {x,y,height,start,parts} of rows){
+      const key=x+100*y;
+      const blocked=obscuresView(eye,x,y,height,focus.x,-focus.z)||
+        actors.some(({actor,pose})=>!actor.parent&&actor.model_key!=='Set'&&
+          obscuresView(eye,x,y,height,pose[0],pose[1]));
+      if(blocked===hidden.has(key))continue;
+      if(blocked)hidden.add(key);else hidden.delete(key);
+      parts.forEach((part,i)=>mesh.setMatrixAt(start+i,blocked?belowGround:part));
+      mesh.instanceMatrix.needsUpdate=true;
+    }
+  }
+  return {mesh,clearView,hidden};
 }
 
 // A small, repeatable noise tile provides gravel, worn concrete and muted
@@ -261,8 +292,11 @@ export class BasinRenderer {
   private readonly meshes=new Map<Shape,T.InstancedMesh>();
   private readonly palette=new Materials();
   private readonly grain=groundGrain();
+  private readonly rim=basinRim();
+  private readonly parked=parkedHelicopter();
+  private readonly haze=new BasinHaze();
   private readonly fixtures:T.Group;
-  private readonly trees:T.InstancedMesh;
+  private readonly trees:ReturnType<typeof treeLine>;
   private readonly mist=new T.Fog('#c3d6d1',130,260);
   private readonly base=new T.Matrix4();
   private readonly matrix=new T.Matrix4();
@@ -309,7 +343,11 @@ export class BasinRenderer {
     };
     this.fixtures=trainingBase(this.palette);
     this.trees=treeLine(standard);
-    this.stage.add(this.fixtures,this.trees);
+    // The apron surface is at .06 m. This is scenery, independent of the
+    // saved actors, labels and cues. The rotor stays stopped on the pad.
+    this.parked.position.add(vector(65,46,.06));
+    this.parked.rotation.y=-2.48;
+    this.stage.add(this.fixtures,this.trees.mesh,this.rim,this.haze.group,this.parked);
     const register=(key:Shape,geometry:T.BufferGeometry,count:number,material:T.Material=standard)=>{
       const batch=new T.InstancedMesh(geometry,material,count);
       batch.castShadow=batch.receiveShadow=key!=='shadow';
@@ -317,7 +355,10 @@ export class BasinRenderer {
       batch.setColorAt(0,tint);batch.count=0;
       this.meshes.set(key,batch);this.stage.add(batch);
     };
-    register('box',new T.BoxGeometry(),700);
+    register('box',new T.BoxGeometry(),1024);
+    register('panel',new RoundedBoxGeometry(1,1,1,1,.073),48);
+    register('tyre',truckTyre(),24);
+    register('drum',new T.CylinderGeometry(.5,.5,1,12),24);
     register('cone',new T.ConeGeometry(.5,1,8),100);
     register('ball',new T.SphereGeometry(.5,8,4),200);
     register('wheel',new T.CylinderGeometry(.5,.5,1,14).rotateZ(Math.PI/2),100);
@@ -335,17 +376,27 @@ export class BasinRenderer {
 
   // Detail the existing six-wheel silhouettes in actor space. Keep the
   // damage panels, crew seats and forward signal clear in either branch.
-  private carrier(item:Instance,wide:boolean){
+  private carrier(item:Instance,wide:boolean,drill:boolean){
     const amber=item.actor.model_key==='Sunbird';
-    const trim=amber?'#db9d32':'#8957bf',frame=amber?'#706038':'#443d53';
-    const rubber='#222828',glass='#253944',metal='#535957';
+    const trim=amber?'#dfa433':'#946bbc',frame=amber?'#57513c':'#41493f';
+    const rubber='#1b201f',glass='#314753',metal='#535957';
     const box=(color:string,x:number,y:number,z:number,w:number,d:number,h:number)=>
-      this.put('box',vector(x,y-item.flash*.23,z+item.impact*.19),scale(w,d,h),color);
+      this.put('box',vector(x,y-(drill?0:item.flash*.23),z+item.impact*.19),scale(w,d,h),color);
     box(rubber,0,2.71,1.25,1.43,.12,.58);
     box(metal,0,2.8,.81,3.04,.25,.26);
     box(frame,0,1.47,2.4,2.89,1.99,.12);
+    if(drill){
+      const lit=item.damaged||item.flash>0;
+      this.put('drum',vector(0,1.36,2.51),scale(.52,.52,.1),rubber);
+      this.put('drum',vector(0,1.36,2.71),scale(.38,.38,.3),lit?'#ffc241':'#a85f1d');
+      if(item.flash>0){
+        this.haze.puff(this.base,vector(0,1.36,2.78),2.5*item.flash,.83*item.flash,'#ffb327',0);
+      }
+    }
     box(frame,0,2.49,2.07,.1,.09,.61);
     box(metal,0,-2.74,.78,2.75,.17,.22);
+    box(trim,0,2.46,2.37,2.62,.09,.075);
+    box('#252d2b',0,2.47,2.45,2.86,.29,.08);
     for(const s of [-1,1]){
       box(glass,s*1.366,1.57,2.05,.055,1.35,.5);
       box(trim,s*1.405,1.5,1.72,.12,1.72,.14);
@@ -353,6 +404,17 @@ export class BasinRenderer {
       box('#b7452d',s*1.04,-2.71,1.16,.48,.12,.24);
       box(frame,s*1.36,-1.64,2.24,.105,1.58,.14);
       if(wide)continue;
+      // Recessed headlamp surrounds, split windscreens, steps and mudguards.
+      box(rubber,s*.98,2.688,1.27,.7,.088,.4);
+      box('#ded4b4',s*.98,2.763,1.27,.44,.042,.18);
+      box(frame,s*.98,2.79,1.27,.038,.038,.24);
+      box('#5b7580',s*.63,2.47,2.25,1.13,.028,.055);
+      box(rubber,s*1.37,2.35,2.02,.07,.1,.69);
+      box(frame,s*1.41,1.5,1.33,.1,1.43,.5);
+      box(metal,s*1.453,1.51,1.39,.06,1.35,.042);
+      box(metal,s*1.54,-.87,1,.12,3.59,.13);
+      box(trim,s*1.46,1.84,1.38,.035,.42,.27);
+      box(rubber,s*1.36,-2.44,.5,.52,.068,.56);
       box(metal,s*1.52,2.07,1.89,.34,.09,.09);
       box(rubber,s*1.69,2.07,2.06,.18,.19,.37);
       box(metal,s*1.37,1.16,2.06,.09,.1,.54);
@@ -361,21 +423,35 @@ export class BasinRenderer {
       box('#b2925b',s*1.29,2.7,1.29,.14,.11,.21);
       for(const y of [-2.23,-1.04])box(frame,s*1.365,y,2.18,.12,.11,amber?1.31:.71);
       for(const y of [-1.77,0,1.77]){
+        box(frame,s*1.49,y,1.113,.48,1.24,.095);
+        box('#232a25',s*1.49,y,1.054,.41,1.18,.034);
         this.put('wheel',vector(s*1.685,y,.53),scale(.11,.27,.27),rubber);
+        for(let i=0;i<5;i++){
+          const a=2*Math.PI*i/5-item.distance/.53;
+          box(metal,s*1.695,y-.215*Math.sin(a),.53+.215*Math.cos(a),.045,.06,.06);
+        }
       }
     }
     if(wide)return;
-    for(const h of [1.07,1.22,1.37])box(metal,0,2.785,h,1.28,.045,.046);
+    for(const h of [1.04,1.14,1.24,1.34,1.44])box(metal,0,2.785,h,1.28,.045,.037);
+    for(const x of [-.48,.48])box(rubber,x,2.82,1.25,.048,.035,.57);
+    for(const x of [-.93,0,.93])box(metal,x,2.94,.8,.2,.078,.16);
     for(const z of [1.94,2.22])box(frame,0,-2.46,z,2.59,.1,.08);
     box(metal,1.19,.8,2.96,.053,.053,1.18);
     box(frame,1.19,.8,2.47,.17,.17,.28);
     if(amber){
       for(const x of [-1.22,1.22])box(frame,x,-1.56,2.99,.14,1.84,.13);
       for(const y of [-2.32,-.92])box(frame,0,y,3.04,2.61,.11,.1);
+      this.put('drum',vector(0,-1.55,3),scale(.56,.56,.17),frame);
+    }else{
+      // Round casing and recessed face on the existing signal prop.
+      if(!drill)this.put('drum',vector(-.52,3.33-item.flash*.23,2.51+item.impact*.19),
+        scale(.154,.027,.154),rubber,rotation(Math.PI/2));
+      box(frame,.64,.23,2.13,.87,.95,.24);
     }
   }
 
-  private draw(item:Instance,t:number,wide:boolean,reduced:boolean){
+  private draw(item:Instance,t:number,wide:boolean,reduced:boolean,drill:boolean){
     const {actor,model,pose,clip,impact,flash,distance,smoke}=item;
     const person=['Luma','Vale','Crew'].includes(actor.model_key);
     const vehicle=actor.model_key==='Sunbird'||actor.model_key==='Dusk';
@@ -383,7 +459,7 @@ export class BasinRenderer {
     if(!actor.parent&&(vehicle||person))this.put('shadow',vector(.17,-.1,.1),
       vehicle?scale(4.8,7.6,1):scale(1.45,1,1),'#17221e');
     const set=actor.model_key==='Set';
-    if(vehicle)this.carrier(item,wide);
+    if(vehicle)this.carrier(item,wide,drill);
     const amber=actor.model_key==='Sunbird';
     const uniform=actor.model_key==='Vale'?'#786844':'#4a5843';
     const skin=actor.actor_key.endsWith('-2')?'#875239':actor.actor_key.endsWith('-3')?'#c68b61':'#a57250';
@@ -392,6 +468,7 @@ export class BasinRenderer {
         if(p.shape==='cone')continue;
         // Re-clad only the fixed structures at their scripted locations.
         const [x,y]=p.at;
+        if(p.color==='#795b43'&&this.trees.hidden.has(x+100*y))continue;
         if((x<17&&y>34&&y<58)||(x>=69&&y>=19&&y<34)||
            (x>=32&&x<=50&&y>=50&&y<=53)||(x>=23.5&&x<=24&&y>=10&&y<=24))continue;
       }
@@ -399,27 +476,48 @@ export class BasinRenderer {
       if(p.joint==='whole'&&item.damaged||p.joint==='dent'&&!item.damaged)continue;
       const pos=vector(...p.at),size=scale(...p.size);
       let color=set?surfaces[p.color]??p.color:p.color;
-      let q=rotation();
+      let q=rotation(),shape:Shape=p.shape;
       if(p.joint==='wheel') {
         // Freeze the final wheel angle, including on direct seeks after an impact.
         q=rotation(-distance/.53);
         color=p.shape==='box'?'#b7b299':p.size[0]>.4?'#222624':'#6d7169';
+        if(!wide&&p.shape==='wheel'&&p.size[0]>.4)shape='tyre';
       }else if(vehicle){
+        // Keep the story colours on identification panels, with worn matte
+        // paint on the cab, cargo body and chassis.
         if(p.color==='#db9d32'||p.color==='#8957bf'){
-          color=amber?'#b48940':'#665277';
-          if(p.at[1]<-1)color=amber?'#918059':'#554d62';
+          color=amber?'#897a51':'#5a614b';
+          if(p.at[1]<-1)color=amber?'#796e52':'#555745';
+          if(!wide)shape='panel';
         }
-        if(p.color==='#488496')color='#263b46';
-        if(p.joint==='whole')color=amber?'#db9d32':'#8957bf';
+        if(p.color==='#488496')color='#293c47';
+        if(p.color==='#b88de5')color='#656353';
+        if(p.joint==='whole')color=amber?'#be903d':'#766188';
         if(p.color==='#f5e9cb'&&p.at[2]>2)color='#ae9e77';
-        pos.y+=impact*.19;pos.z+=flash*.23; q=rotation(impact*.04,0,impact*.05);
+        if(!drill){
+          pos.y+=impact*.19;pos.z+=flash*.23; q=rotation(impact*.04,0,impact*.05);
+        }else if(p.joint==='dent'){
+          color=p.size[1]>1?'#523e23':'#ffbd43';
+        }
+        if(p.joint==='prop'){
+          if(drill)continue;
+          shape='drum';
+          size.set(.24,size.z,.24);
+          q.multiply(rotation(Math.PI/2));
+          color=p.at[1]>3?'#a18449':'#3c4340';
+        }else if(p.color==='#ffc746'){
+          shape='drum';size.set(.4,.31,.4);pos.y=3.22;
+        }
       }else if(person){
         pos.x*=.84;size.x*=.86;
         if(p.joint==='leg')color=uniform;
         if(p.joint==='boot')color='#342f29';
         if(p.joint==='arm')color=uniform;
         if(p.joint==='hand'||p.color==='#a06445')color=skin;
-        if(p.joint==='head'){pos.y-=.045;size.z*=.87;size.y*=.86;}
+        if(p.joint==='head'){
+          pos.y-=.045;size.z*=.87;size.y*=.86;
+          if(actor.parent)color=uniform;
+        }
         if(p.joint==='torso'&&p.size[2]<.1)color='#3e4135';
         const side=Math.sign(p.at[0]);
         const walk=clip==='walk'&&!reduced;
@@ -460,9 +558,9 @@ export class BasinRenderer {
           }
         }
       }
-      this.put(p.shape,pos,size,color,q);
+      this.put(shape,pos,size,color,q);
     }
-    if(flash>0){
+    if(flash>0&&!drill){
       const size=(vehicle?1.2:.67)*flash;
       const x=vehicle?-.52:.37,y=vehicle?3.41:1.24,z=vehicle?2.51:1.39;
       this.put('ball',vector(x,y,z),scale(size,size*1.65,size),'#ffe79a');
@@ -472,22 +570,24 @@ export class BasinRenderer {
       for(const side of [-1,1]){
         this.put('ball',vector(1.54,-1.4+side*impact,1.48+impact*.4),
           scale(.38*impact,.69*impact,.23*impact),'#ffba49');
-        this.put('ball',vector(1.91*side,-1.5,.18+impact*.17),
-          scale(.64*impact,1.41*impact,.53*impact),'#c59b6b');
+        this.haze.puff(this.base,vector(1.91*side,-1.5,.18+impact*.17),
+          1.52*impact,.46*impact,'#b99c78',side*impact);
       }
     }
     if(smoke>0){
-      for(let j=0;j<4;j++){
-        const r=(.6+j*.19)*(1-smoke);
-        this.put('ball',vector(1.4+smoke*.92,-1+j*.24,1.78+smoke*2.6+j*.42),
-          scale(r,r,r*1.2),j%2?'#756a67':'#8e8179');
+      for(let j=0;j<8;j++){
+        const age=smoke-.045*j;
+        if(age<=0)break;
+        const drift=Math.sin(j*2.4+age*4);
+        this.haze.puff(this.base,vector(1.38+age*.94+drift*.18,-1+.19*Math.cos(j*4),1.55+age*4.4),
+          .9+age*2.5,(1-smoke)*.74,j%2?'#574d46':'#736c5e',j+age*drift);
       }
     }
     if(item.wheels&&t<12){
       for(let j=0;j<4;j++){
         const n=(distance*.25+j*.25)%1;
-        const r=(1-n)*.68;
-        this.put('ball',vector(j%2?-1.04:1.04,-2.8-n*1.7,.2+n*.23),scale(r,r,r*.75),'#cfb691');
+        this.haze.puff(this.base,vector(j%2?-1.04:1.04,-2.8-n*1.7,.2+n*.23),
+          .8+n*1.15,.29*Math.sin(n*Math.PI),'#cfb691',j+n);
       }
     }
   }
@@ -530,10 +630,12 @@ export class BasinRenderer {
     }
     eye.position.copy(focus).addScaledVector(depth,Math.max(13,distance/zoom));
     eye.lookAt(focus);
+    this.trees.clearView(eye.position,focus,frame.actors);
     this.mist.near=distance/zoom+45;this.mist.far=distance/zoom+184;
     this.eye.updateProjectionMatrix();this.eye.updateMatrixWorld();
     for(const mesh of this.meshes.values())mesh.count=0;
-    for(const item of frame.actors)this.draw(item,frame.time,wide&&zoom<1.5,frame.reduced);
+    this.haze.reset();
+    for(const item of frame.actors)this.draw(item,frame.time,wide&&zoom<1.5,frame.reduced,frame.safetyDrill);
     for(const mesh of this.meshes.values()){
       mesh.visible=!!mesh.count;mesh.instanceMatrix.needsUpdate=true;
       if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
@@ -565,7 +667,8 @@ export class BasinRenderer {
       const symbol=actor.model_key.slice(0,1)+(team?'':actor.actor_key.slice(-1));
       const name=compact?symbol:team?actor.model_key:actor.label;
       const e=pose[0]+(actor.actor_key==='dusk-1'?2:actor.actor_key==='dusk-2'?-2:0);
-      add(name+(damaged?compact?' ×':' · hit':''),vector(e,pose[1],team?1.4:4.5),actor.model_key,
+      const flag=compact?' ×':frame.safetyDrill?' · check':' · hit';
+      add(name+(damaged?flag:''),vector(e,pose[1],team?1.4:4.5),actor.model_key,
         team?(e<45?1:-1):0);
     }
     if(span>50&&!compact)for(const [name,[e,n]] of Object.entries(frame.places)) {
@@ -578,7 +681,11 @@ export class BasinRenderer {
     this.disposed=true;this.listeners.abort();
     const materials=new Set<T.Material>();
     discard(this.fixtures);
-    for(const mesh of [this.trees,...this.meshes.values()]){
+    this.rim.geometry.dispose();this.rim.material.dispose();this.haze.dispose();
+    this.parked.traverse(node=>{
+      if(node instanceof T.Mesh){node.geometry.dispose();node.material.dispose();}
+    });
+    for(const mesh of [this.trees.mesh,...this.meshes.values()]){
       mesh.geometry.dispose();mesh.dispose();
       for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material])materials.add(m);
     }

@@ -7,9 +7,7 @@
   gap:14px 24px;
   margin:0 0 18px;
   padding:clamp(18px,1.65vw,26px) clamp(18px,2vw,32px);
-  background:
-    linear-gradient(100deg,#03213e 0%,#05284aef 35%,#072d5270 67%,#06223f6e),
-    #052748 url('/coastal-twin.png') no-repeat right 47% / 88% auto;
+  background:var(--page-heading-bg);
   color:#fff;
   border-radius:16px;
 }
@@ -34,16 +32,8 @@
 }
 .service-heading button:enabled:hover { background:#e9f6ff; color:var(--blue); }
 .service-heading button:focus-visible { outline-color:white; }
-@media(max-width:1000px) {
-  .intro.service-heading {
-    background-image:linear-gradient(95deg,#03213efc,#05284aeb 45%,#06223f75),url('/coastal-twin.png');
-    background-size:auto,cover;
-    background-position:center,center 50%;
-  }
-}
 @media(max-width:600px) {
   .intro.service-heading {
-    background-image:linear-gradient(95deg,#03213efc,#03213ec7 65%,#03213e98),url('/coastal-twin.png');
     gap:12px;
     margin-bottom:14px;
   }

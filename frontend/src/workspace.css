@@ -84,16 +84,12 @@ main :where(.panel,.actions) a.cta:hover { box-shadow:0 3px 9px #102d492e; }
 }
 .mat-mdc-dialog-container .mat-mdc-dialog-surface .mat-mdc-dialog-actions { background:var(--field); }
 
-/* An exercise may supply only a previously matched catalogue cover.
-   A dark gradient keeps the title readable if the local photo is unavailable. */
+/* Keep page headings consistent across exercises and workspace tools. */
 app-exercise-shell,app-exercises,app-information,app-unresolved,app-picture { display:block; min-width:0; }
-app-exercises,app-information { --exercise-cover:url('/coastal-twin.png'); }
-app-exercise-shell { --cover-position:50%; }
 .authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) {
-  --cover-filter:linear-gradient(96deg,#041f3c 0%,#072e50fa 32%,#08355ce6 49%,#0537576b 76%,#021b32ad);
   position:relative; color:white; align-items:center; gap:12px 20px; flex-wrap:wrap;
   margin:0 0 16px; padding:18px clamp(18px,1.65vw,30px); border-radius:15px;
-  background:var(--cover-filter),var(--exercise-cover,url('/coastal-twin.png')) right var(--cover-position,48%) / 72% auto no-repeat,#062847;
+  background:var(--page-heading-bg);
   box-shadow:0 2px 5px #09234309;
 }
 .authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) > * {
@@ -151,8 +147,7 @@ app-exercise-shell { --cover-position:50%; }
 }
 @media(max-width:1000px) {
   .authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) {
-    --cover-filter:linear-gradient(90deg,#042445fa,#082c50eb 40%,#053758a6);
-    padding:16px 18px; background-size:auto,cover;
+    padding:16px 18px;
   }
   .authenticated app-exercise-shell .intro:has(h1) .refresh { text-align:left; justify-content:flex-start; }
 }

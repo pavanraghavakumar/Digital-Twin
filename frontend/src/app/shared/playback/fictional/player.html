@@ -68,6 +68,7 @@
               </select>
             </label>
             <label><input type="checkbox" [checked]="reduced()" (change)="reduced.set($any($event.target).checked)"> Reduced motion</label>
+            <app-battle-sound [story]="current()" [frame]="frame()" [time]="time()" [rate]="rate()" [playing]="playing()"/>
           </div>
           <div class="scrub">
             <output aria-live="off">{{time().toFixed(1)}} / 45 s</output>
@@ -118,8 +119,8 @@
           </div>
           @if(current()){
             <div class="damages">
-              <strong>Scripted damage</strong>
-              @for(item of damagedActors();track item.actor.actor_key){<span>{{item.actor.label}} · damaged</span>}@empty{<small>None at this point in the story.</small>}
+              <strong>{{scene.safetyDrill?'Scripted vehicle checks':'Scripted damage'}}</strong>
+              @for(item of damagedActors();track item.actor.actor_key){<span>{{item.actor.label}} · {{item.clip}}</span>}@empty{<small>None at this point in the story.</small>}
             </div>
             <details>
               <summary>Cast and positions · Local metres east and north</summary>
@@ -138,6 +139,7 @@
               <p>Use Tab to move between controls, Enter or Space to activate buttons and the arrow keys to change the time, speed or camera.</p>
               <p>At 1×, one second represents one exercise minute. Next event counts the interval you step through. Previous event takes you back without removing credit.</p>
               <p>Director follows the action. Fixed overview keeps the entire scene in view. Reduced motion uses that overview and holds a still image between events.</p>
+              <p>Sound starts off. Select the speaker to hear movement during playback, then adjust Story volume or select the speaker again to mute.</p>
               <p>The map stops at minute 40. Keep watching through second 45 for late arrivals on the timeline. Only arrivals by minute 40 earn points.</p>
             </details>
           }

@@ -62,6 +62,36 @@ export function markFor(sim:Simulation,u:Unit){
 interface Leg { start:number; stop:number; from:number; distance:number }
 const routes=new WeakMap<Simulation,Map<number,Leg[]>>();
 
+// Chapter shares always sum to one. Changing the timing leaves the same
+// reserved lane, final stop and exchange windows available to each actor.
+const journey={
+  steady:[.45,.25,.18,.12], late:[.13,.17,.46,.24],
+  early:[.54,.25,.13,.08], split:[.34,.11,.15,.40],
+  crossing:[.18,.46,.25,.11], passage:[.24,.23,.23,.30],
+} as const;
+function pacing(sim:Simulation,u:Unit){
+  const {rank}=markFor(sim,u);
+  switch(sim.battle.id){
+    case 'ridge': return u.kind==='transport'?journey.passage:journey.early;
+    case 'town': return rank%2?journey.split:journey.crossing;
+    case 'pass': return journey.late;
+    case 'orchard': return journey.late;
+    case 'station': return u.kind==='rover'?journey.early:journey.passage;
+    case 'mesa': return rank%2?journey.late:journey.early;
+    case 'snow': return u.kind==='transport'?journey.split:journey.crossing;
+    case 'outpost': return u.kind==='transport'?journey.late:journey.split;
+    case 'strait': return u.kind==='carrier'?journey.passage:journey.early;
+    case 'isles': return rank%2?journey.late:journey.crossing;
+    case 'storm': return journey.split;
+    case 'harbour': return journey.crossing;
+    case 'reef': return journey.passage;
+    case 'fog': return journey.split;
+    case 'narrows': return rank%2?journey.early:journey.split;
+    case 'flagship': return u.kind==='carrier'?journey.early:journey.late;
+    default:return journey.steady;
+  }
+}
+
 // Time windows are taken from the chosen trial, never from the order in which
 // frames are drawn. A later chapter cannot change a completed manoeuvre.
 function route(sim:Simulation,u:Unit){
@@ -73,15 +103,19 @@ function route(sim:Simulation,u:Unit){
   const type=group(u.kind),length=sim.battle.seconds/4;
   const offset=(u.id*7+sim.run*3)%11/11;
   const involved=sim.events.filter(e=>e.source===u.id||e.target===u.id);
+  const shares=pacing(sim,u);
+  const tempo=type==='surface'?(u.kind==='cutter'?.97:1.32):
+    u.kind==='rover'?.79:u.kind==='transport'?1.13:1;
   let from=0;
   for(const [i,phase] of sim.phases.entries()){
     const choice=u.side==='Blue'?phase.blue:phase.red;
-    const share=[.45,.25,.18,.12][i]!*(choice===0?1:choice===1?.74:.56);
+    const share=shares[i]!*(choice===0?1:choice===1?.74:.56);
     // Ships need a longer run-in. Patrols and vehicles move in staggered
     // bursts. Leave a real hold at the end of each chapter.
-    const duration=(type==='surface'?1.32:1)*(i===0?6.4:4.1)+offset;
+    const duration=tempo*(i===0?6.4:4.1)+offset;
     const limit=phase.at+length*.78;
-    let start=phase.at+(i===0?0:.45+offset*1.85),remaining=duration;
+    const delay=shares===journey.late?1.6:shares===journey.split?.85:0;
+    let start=phase.at+(i===0?delay*offset:.45+offset*1.85),remaining=duration;
     const advanceUntil=(end:number)=>{
       const dt=Math.min(limit-start,end-start,remaining);
       if(dt<(start===0?.6:1.2))return;
@@ -103,6 +137,13 @@ function route(sim:Simulation,u:Unit){
 }
 
 export function advanceAt(sim:Simulation,u:Unit,t:number){
+  // Practice squads take a short step up to a fixed barrier. Even the
+  // earliest exchange (1.1 s) occurs after their feet have settled. Keep
+  // this in the shared cursor so the blueprint and 3D view always agree.
+  if(u.kind==='patrol'){
+    const f=Math.max(0,Math.min(1,t/(.69+.025*(u.id%4))));
+    return {progress:f*f*(3-2*f),pace:4*f*(1-f)};
+  }
   const legs=route(sim,u);
   for(let i=legs.length-1;i>=0;i--){
     const leg=legs[i]!;
@@ -156,10 +197,12 @@ export function flightPath(sim:Simulation,u:Unit,t:number,deck:number,phase:numb
   const b=sim.battle,{rank:k,count}=markFor(sim,u);
   const side=u.side==='Blue'?1:-1;
   const heavy=u.kind==='bomber',fast=u.kind==='interceptor';
-  const speed=(b.id==='canyon'?.171:b.id==='escort'?.11:.135)*side;
+  const speed=(b.id==='canyon'?.171:b.id==='escort'?.11:b.id==='moon'?.123:
+    b.id==='glacier'?.157:b.id==='breakaway'?.146:b.id==='runway'?.165:.135)*side;
   const seed=phase+k*1.72+side*.6;
   const rx=(b.id==='escort'?49:b.id==='sunset'?46:42)+(heavy?3:fast?-2:0)+1.5*Math.cos(seed);
-  const rz=(b.id==='canyon'?27:30)+2.4*Math.sin(seed);
+  const rz=(b.id==='canyon'?27:b.id==='sunset'?25:b.id==='coast'?34:
+    b.id==='runway'?23:b.id==='moon'?32:30)+2.4*Math.sin(seed);
   const bend=side*4.2+1.4*Math.sin(seed);
   const wave=fast?.28:.19;
   const wobble=t*wave+seed;

@@ -41,6 +41,9 @@ test('DR-14.T2 · Director cuts and the deadline reconstruct on seek, WebGL loss
     await expect(player.locator('.damages')).toContainText('Sunbird 1');
     await seek(player,28.2);await capture(player,key+'-28');
     await expect(player.locator('.damages')).toContainText(key==='A'?'Dusk 1':'Sunbird 2');
+    await expect(player.locator('.damages span').filter({hasText:'maintenance'})).toHaveCount(2);
+    await expect(player.locator('aside app-story-map')).toContainText('Maintenance');
+    await expect(stage).not.toContainText('· hit');
     await seek(player,39.9);
     await expect(player.locator('.deadline')).toHaveCount(0);
     await seek(player,40);await capture(player,key+'-40');

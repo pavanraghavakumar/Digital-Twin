@@ -308,11 +308,12 @@ export function pose(sim:Simulation,u:Unit,time:number):Pose {
     const street=town(b);
     const start=(convoy?50:43)-(k%2?4.5:-3.5)-1.65*Math.sin(phase+k);
     const hold=17.5+(k%2?0:5.5)+(u.kind==='transport'?3:0)+3*Math.sin(phase+2.2*k+side*.65);
-    const length=route?start-hold:convoy?79:u.kind==='patrol'?47:51;
+    const foot=route&&u.kind==='patrol';
+    const length=route?(foot?1.05:start-hold):convoy?79:u.kind==='patrol'?47:51;
     const turn=(route?route.progress*2.1:.066*t)+phase+k*.24;
     x=side*((route?.progress??p)*length-start);
-    z=street?mark.road:mark.centre+.57*Math.sin(turn);
-    yaw=Math.atan2(street?0:-.57*(route?2.1:.066*b.seconds)*Math.cos(turn),side*length);
+    z=street?mark.road:foot?mark.centre:mark.centre+.57*Math.sin(turn);
+    yaw=Math.atan2(street||foot?0:-.57*(route?2.1:.066*b.seconds)*Math.cos(turn),side*length);
     if(street)y=.40;
     else{
       const half=u.kind==='patrol'?.7:2.2;
@@ -352,7 +353,13 @@ function trace(sim:Simulation,e:Event):Trace {
     from.x+=forward*Math.cos(from.yaw)+depth*Math.sin(from.yaw);
     from.y+=x*Math.sin(from.pitch)+up*Math.cos(from.pitch);
     from.z+=depth*Math.cos(from.yaw)-forward*Math.sin(from.yaw);
-  }else from.y+=airborne(actor.kind)?0:actor.kind==='patrol'?1.24:1.8;
+  }else if(actor.kind==='patrol'){
+    // The gesture reaches its high point at event.at, above the bag line.
+    // Heights also follow the local slope on the two sides of the valley.
+    from.x+=.47*Math.cos(from.yaw);
+    from.y+=1.5+.47*Math.sin(from.pitch);
+    from.z+=.09*Math.cos(from.yaw);
+  }else from.y+=airborne(actor.kind)?0:1.8;
   const result={from,to,swivel};
   cache.set(e,result);
   return result;

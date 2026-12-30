@@ -1,6 +1,6 @@
 import { Box3, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
-import { airborne, battles, extendedBattle, pose, simulate, type Simulation } from './battles';
+import { airborne, battles, extendedBattle, pose, simulate, trajectory, type Simulation } from './battles';
 import { craft } from './models';
 import { animateWalker, coverLayout, coverMesh, patrolPose, patrolSize } from './patrol';
 
@@ -46,25 +46,65 @@ describe('Foot patrol animation',()=>{
     expect(patrolPose(trial,actor,shot.at,0,0,false).present).toBe(1);
     expect(patrolPose(trial,actor,7,1,1,true).stride).toBe(0);
   });
-  it('keeps cover in the same place through order changes and clear of the travelled lanes',()=>{
+  it('keeps fixed barriers across each patrol front and out of all moving vehicle lanes',()=>{
     for(const b of battles.filter(b=>b.domain==='Land')){
       for(const run of [1,3,11])for(const game of [b,extendedBattle(b)]){
         const sim=simulate(game,run,[0,1,0,2]);
         const layout=coverLayout(sim);
         expect(layout).toEqual(coverLayout(simulate(game,run,[1,2,2,0])));
+        expect(layout.map(w=>w.owner)).toEqual(sim.units.filter(u=>u.kind==='patrol').map(u=>u.id));
         for(const u of sim.units){
           if(airborne(u.kind))continue;
           for(let i=0;i<=160;i++){
             const p=pose(sim,u,game.seconds*i/160);
             for(const wall of layout){
+              if(wall.owner===u.id){
+                const forward=(wall.x-p.x)*Math.cos(p.yaw);
+                // Allow .6 for the leading actor, .4 for the deepest sack
+                // and a gap that is maintained even during the approach.
+                if(forward<1.1||forward>2.25||p.z!==wall.z||(i>=3&&forward>1.2))
+                  throw new Error('Patrol crossed or left its barrier '+[b.id,run,u.name,i].join(' '));
+                continue;
+              }
               if(Math.abs(wall.x-p.x)>9)continue;
-              // Local width includes the boots, pack, and turning body.
-              const margin=u.kind==='patrol'?1.72+2.2*Math.abs(Math.sin(p.yaw)):1.9+6.2*Math.abs(Math.sin(p.yaw));
-              if(Math.abs(p.z-wall.z)<margin+.35)throw new Error([b.id,u.name,run,i].join(' '));
+              // Include the width of the whole transverse barrier, plus
+              // the boots and pack or the vehicle and its turning fittings.
+              const margin=u.kind==='patrol'?2+2.2*Math.abs(Math.sin(p.yaw)):1.9+6.2*Math.abs(Math.sin(p.yaw));
+              if(Math.abs(p.z-wall.z)<margin+2.3)throw new Error([b.id,u.name,run,i].join(' '));
             }
           }
         }
       }
+    }
+  });
+  it('checks the rendered bodies and barriers from both directions, through a crouch, rise and return',()=>{
+    for(const wall of coverLayout(trial)){
+      const actor=trial.units[wall.owner]!;
+      const group=craft(actor,patrolSize(trial,actor));
+      const cover=coverMesh([wall],false,()=>0);
+      const obstacle=new Box3().setFromObject(cover,true);
+      expect(obstacle.max.x-obstacle.min.x).toBeLessThan(.84);
+      expect(obstacle.max.z-obstacle.min.z).toBeGreaterThan(4.28);
+      const shot=trial.events.find(e=>e.source===actor.id)!;
+      // Flatten the terrain for a direct comparison of body and wall heights.
+      const body=(t:number)=>{
+        const p=pose(trial,actor,t);
+        group.group.position.set(p.x,0,p.z);
+        group.group.rotation.y=p.yaw;
+        group.walkers.forEach((w,i)=>animateWalker(w,patrolPose(trial,actor,t,p.pace,i,false)));
+        const box=new Box3().setFromObject(group.group,true);
+        expect(box.intersectsBox(obstacle)).toBe(false);
+        expect(box.max.z).toBeLessThan(obstacle.max.z);
+        expect(box.min.z).toBeGreaterThan(obstacle.min.z);
+        return box.max.y;
+      };
+      for(const t of [0,.34,.76,shot.at-.21,shot.at+.27])body(t);
+      const raised=body(shot.at);
+      expect(raised).toBeGreaterThan(obstacle.max.y+.35);
+      expect(trajectory(trial,shot,0).y-pose(trial,actor,shot.at).y).toBeGreaterThan(obstacle.max.y);
+      expect(body(shot.at+1)).toBeLessThan(obstacle.max.y);
+      expect(body(shot.at)).toBe(raised);
+      cover.geometry.dispose();cover.material.dispose();
     }
   });
   it('varies scenery, with no walls or extra people in a saved projection',()=>{

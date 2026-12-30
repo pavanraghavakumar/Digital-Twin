@@ -6,6 +6,7 @@ import { Subscription, forkJoin, switchMap, timeout } from 'rxjs';
 import type { LanternRuns, LanternStoryboard, LanternPair } from '../../../core/openapi';
 import { SessionStore } from '../../../core/session';
 import { exerciseUrl } from '../../../dt/api';
+import { BattleSoundComponent } from '../../../dt/combat-audio/battle-sound';
 import { PlayerClock, speeds } from '../../../dt/geography/playback';
 import { IconComponent } from '../../icon';
 import { formatScore, isReviewed, label, sameOpening, type Story } from '../story-scorecard/score';
@@ -19,7 +20,7 @@ interface CastPair {A:Board;B:Board;runs:LanternRuns}
 
 @Component({
   selector:'app-fictional-player',
-  imports:[StoryStage,StoryMap,StoryScorecard,IconComponent],
+  imports:[StoryStage,StoryMap,StoryScorecard,IconComponent,BattleSoundComponent],
   templateUrl:'./player.html',
   styleUrl:'./player.css',
 })

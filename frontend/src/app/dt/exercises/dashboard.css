@@ -7,9 +7,7 @@
 .banner {
   display:flex; align-items:center; justify-content:space-between; gap:14px; position:relative;
   margin-bottom:var(--gap); padding:18px clamp(20px,2.1vw,32px); border-radius:16px; color:white;
-  background:
-    linear-gradient(90deg,#03213e 0%,#06294bef 22%,#06294b36 57%,#06294b0a 78%,#03213e94),
-    #082747 url('/coastal-twin.png') no-repeat right 56% / 91% auto;
+  background:var(--page-heading-bg);
 }
 .banner h1 { font-size:var(--page-title); color:inherit; font-weight:650; }
 .summary { margin:4px 0 10px; font-size:15px; line-height:1.4; color:#ecf7ff; }
@@ -190,7 +188,6 @@ li.activity-row:is(:hover,:focus-within) { background:#f7fbff; }
   .objective.saved-brief,.show-objectives li .objective { display:block; grid-column:1/-1; order:1; line-height:1.4; color:var(--muted); }
   .dashboard-grid { grid-template-columns:1fr; }
   .insights { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .banner { background-size:auto,112% auto; }
   .metrics small { font-size:12px; }
 }
 @container (min-width:751px) {
@@ -199,7 +196,6 @@ li.activity-row:is(:hover,:focus-within) { background:#f7fbff; }
 @container (max-width:790px) {
   .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .metrics li { gap:1px 10px; }
-  .banner { background-size:auto,135% auto; }
   .summary { max-width:32ch; }
 }
 @container (min-width:591px) and (max-width:750px) {
@@ -228,9 +224,7 @@ li.activity-row:is(:hover,:focus-within) { background:#f7fbff; }
   .insights { grid-template-columns:1fr; }
 }
 @container (max-width:550px) {
-  .banner { align-items:start; padding:16px; background-size:auto,auto 192%; background-position:center,57% 54%; }
-  .banner::before { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#022143e0,#02214317); border-radius:inherit; }
-  .banner > div { position:relative; }
+  .banner { align-items:start; padding:16px; }
   .banner button { position:absolute; top:14px; right:14px; min-height:36px; padding:6px 10px; gap:6px; font-size:13px; }
   .summary { max-width:29ch; font-size:14px; margin-top:9px; }
   .metrics li { grid-template-columns:minmax(0,1fr) auto; padding:12px 14px; gap:2px 4px; }
