@@ -62,6 +62,36 @@ def test_latest_claims_are_bounded_per_source_and_field_through_corrections(jour
     assert not journal.execute("PRAGMA foreign_key_check").fetchall()
 
 
+def test_multiple_source_heads_span_sql_batches_without_mixing_records(journal, monkeypatch):
+    source(journal, "other")
+    # Two active heads per record span the 900-parameter locator boundary.
+    # A third, partial update must retain both the point and the conflicting area.
+    for sid in ("office", "other"):
+        submit(
+            journal,
+            [
+                report(
+                    f"original-{n}",
+                    f"Item-{n}",
+                    sid=sid,
+                    at=NOW - 1 if sid == "office" else NOW - 3,
+                    area="Pier" if sid == "office" else "Stores",
+                    x_m=n,
+                    y_m=-n,
+                )
+                for n in range(905)
+            ],
+        )
+    seen = track_decodes(monkeypatch)
+    j, result = submit(journal, [report(f"new-{n}", f"Item-{n}", capacity=n) for n in range(905)])
+    assert len(seen) == 1810
+    assert max(statement.count("?") for statement in j.db.statements) <= 999
+    assert len([s for s in j.db.statements if "r.rowid IN (" in s]) == 3
+    assert journal.execute("SELECT count(*) FROM info_record WHERE has_conflict=1").fetchone()[0] == 905
+    assert_replay(journal, [result["items"][n] for n in (0, 449, 450, 899, 900, 904)])
+    assert not journal.execute("PRAGMA foreign_key_check").fetchall()
+
+
 def test_large_live_stream_never_walks_the_whole_register(journal):
     j, _ = submit(journal, [report(f"N-{n}", f"Case-{n}", area="QA") for n in range(1000)])
     ticks = 0

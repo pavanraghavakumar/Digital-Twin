@@ -31,3 +31,18 @@ Use `--web` to select another production browser directory. This run used `--web
 ## Remaining verification
 
 These checks cover keyboard interaction, visible role boundaries, responsive layout and a subset of 3D practice. They do not exercise the background simulation worker, every route or each approval, measure graphics performance or verify physical disconnection. The read-only roles saw the same generic baseline help as the planner, although the capture control was correctly absent. Keep the complete browser matrix, graphics budget, assistive technology, independent security and witnessed release acceptance open.
+
+## Retest on `e92f688`
+
+Firefox ESR 153.9.0 and GeckoDriver 0.37.1 were checked against the same official release checksums. The selected build at `artifacts/perf31/fixed/browser` matched the served login page and `main-OQW6GTJO.js` with SHA-256 `a43d7a5cd7a798f4ce4d2e9f280edcdf9a4f34a0d3f410531fb4b7e6dd81daf2`. The first run timed out waiting for an overview table row. A new disposable profile and store passed all six role checks, the zoom checks and the Yard practice checks with the original time limits. The process exited with code 0. The initial startup delay remains unexplained.
+
+The local retest added two checks to the preceding sequence. The decision owner, reviewer and viewer each saw the new explanation that a planner can save the first baseline. None had a capture control, including after refresh. On the North Hall digital twin, the planner focused **Availability by record** at 200% zoom. Home selected Available and Arrow Down selected Limited, including its zero count.
+
+| Visible option with whitespace normalised | HTML accessible label | Firefox WebDriver computed name |
+|---|---|---|
+| Available · 7 of 10 · 70% | Matched | Matched |
+| Limited · 0 of 10 · 0% | Matched | Matched |
+| Unavailable · 2 of 10 · 20% | Matched | Matched |
+| Unknown · 1 of 10 · 10% | Matched | Matched |
+
+The supplemental check compared each option’s rendered `innerText`, `aria-label` and WebDriver `computedlabel`. All four matched after collapsing whitespace. Ten viewport captures under `artifacts/firefox31/screens4/` were inspected during this internal check. The separate attempt logs are `check3.log` and `check4.log` in the parent artifact directory. The temporary browser and driver were removed. The original verification limits still apply.

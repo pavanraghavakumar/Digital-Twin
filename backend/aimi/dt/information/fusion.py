@@ -266,37 +266,11 @@ class _Batch:
                 marks = ",".join("?" * len(prior))
                 active = f"""r.id IN (SELECT report_id FROM info_winner
                                     WHERE generation=? AND record_id IN ({marks}))"""
-                claim_args = (j.g, j.g, *prior)
+                candidates = _prior_rows(j.db, j.g, active, (j.g, *prior))
             else:
-                # Resolve the latest active claim *per field and source* in
-                # SQLite before materialising large JSON payloads. The input is
-                # bounded by the subjects in this batch. Match order() exactly,
-                # including native-key ties, never insertion or sequence order.
-                # An area owns its point, so detached coordinates cannot compete.
-                active = f"""r.id IN (
-                  SELECT id FROM (
-                    SELECT a.id,row_number() OVER (
-                      PARTITION BY a.record_id,a.source_id,f.field
-                      ORDER BY a.observed_at DESC,a.received_at DESC,
-                               (a.source_code||'/'||a.native_id) DESC
-                    ) AS priority
-                    FROM info_report a INDEXED BY info_subject
-                    CROSS JOIN info_claim f ON f.generation=a.generation AND f.report_id=a.id
-                    WHERE a.generation=? AND a.record_id IN ({marks})
-                      AND a.id IS NOT ? AND f.field NOT IN ('x_m','y_m')
-                      AND NOT EXISTS (SELECT 1 FROM info_report c
-                                      WHERE c.generation=a.generation AND c.corrects_id=a.id)
-                  ) WHERE priority=1)"""
-                claim_args = (j.g, *args, corrected)
-            for row in j.db.execute(
-                f"""SELECT r.id,r.record_id,r.source_id,r.source_code,r.native_id,r.seq,r.interval_minutes,
-                    r.trust,r.quality,r.observed_at,r.received_at,r.claims_json FROM info_report r
-                    WHERE r.generation=? AND {active}""",
-                claim_args,
-            ):
-                # A correction can expose older winners on any field of the superseded report.
-                if row["id"] != corrected:
-                    _observe(projections[row["record_id"]][0], _claim(row))
+                candidates = _active_heads(j.db, marks, args, corrected)
+            for row in candidates:
+                _observe(projections[row["record_id"]][0], _claim(row))
         return records, projections, indexed, covered
 
     def _write_winners(self, current, existing, covered):
@@ -487,6 +461,53 @@ class _Batch:
         self.reports.clear()
         self.fields.clear()
         self.changes.clear()
+
+
+def _prior_rows(db, generation, predicate, bindings):
+    return db.execute(
+        f"""SELECT r.id,r.record_id,r.source_id,r.source_code,r.native_id,r.seq,r.interval_minutes,
+            r.trust,r.quality,r.observed_at,r.received_at,r.claims_json FROM info_report r
+            WHERE r.generation=? AND {predicate}""",
+        (generation, *bindings),
+    )
+
+
+def _active_heads(db, marks, args, corrected):
+    locators = _head_locators(db, marks, args, corrected)
+    for batch in batched(locators, 900):
+        slots = ",".join("?" * len(batch))
+        yield from _prior_rows(db, args[0], f"r.rowid IN ({slots})", batch)
+
+
+def _head_locators(db, marks, args, corrected):
+    """Each subject and source is sorted newest first using the same ties as order()."""
+    rows = db.execute(
+        f"""SELECT a.rowid,a.record_id,a.source_id,
+            (SELECT group_concat(f.field) FROM info_claim f
+             WHERE f.generation=a.generation AND f.report_id=a.id AND f.field NOT IN ('x_m','y_m'))
+            FROM info_report a INDEXED BY info_subject
+            WHERE a.generation=? AND a.record_id IN ({marks}) AND a.id IS NOT ?
+              AND NOT EXISTS (SELECT 1 FROM info_report c
+                              WHERE c.generation=a.generation AND c.corrects_id=a.id)
+            ORDER BY a.record_id,a.source_id,a.observed_at DESC,a.received_at DESC,
+                     (a.source_code||'/'||a.native_id) DESC""",
+        (*args, corrected),
+    )
+    # Only the fixed business field names enter this list. A point is part
+    # of the area claim, never an independent head. Locators stay inside
+    # the same IMMEDIATE transaction, including the subsequent payload read.
+    previous = None
+    covered = set()
+    for locator, record, source_id, names in rows:
+        if previous != (record, source_id):
+            previous = (record, source_id)
+            covered.clear()
+        size = len(covered)
+        if not names:
+            continue
+        covered.update(names.split(","))
+        if len(covered) != size:
+            yield locator
 
 
 def _claim(row):
