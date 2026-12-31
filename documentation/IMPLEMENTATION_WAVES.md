@@ -1,5 +1,7 @@
 # Digital Twin v2.4 implementation waves
 
+**31 December · Waves 6 and 7.** [Release checks and remaining work](../docs/test-rounds/release-retest-31.md) cover the receipt lookup changes, original transfer fixture, pressure tests, model controls, signed recovery and browser rehearsals. Keep #115 and #116 open for measured shortfalls. #103, #106, #109, #114, #117 and #118 still require independent or operator evidence. No earlier entry gate or approval changes.
+
 **30 December · Waves 6 and 7 · #119, #120, #121 and #122.** Follow [Pier Watch](../docs/presenter/pier-watch-3d.md) from the saved baseline through matching runs, a separate owner decision, planner practice at the final review and the reviewer report. Test a repeated click, a new generation, a newer result for the same plan, a revised live baseline and removal of run permission. Confirm that eligible readers can still replay the frozen timeline. Keep the release checks in #103, #104, #117 and #118 independent of this workflow.
 
 **Area layers · #91, #103, #105.** Wave 6 shares the existing authorised profile history between Geography and the documented area read. Regenerate the API types together with the backend contract. Wave 7 verifies [six layers, late receipts, paging, keyboard controls and reconnection](../docs/expanded-workflows.md#area-layers-and-receipt-history). Keep the independent walkthrough and screen review open.

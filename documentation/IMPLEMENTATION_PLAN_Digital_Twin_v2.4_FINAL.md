@@ -1,5 +1,7 @@
 # AIMI Labs Digital Twin · Implementation plan
 
+For #101, #115 and #116, compare the [31 December measurements](../docs/test-rounds/release-retest-31.md) before changing the storage design. Use the same four outstanding client batches for comparable trials. Retain full synchronous commits, per-receipt verification and the final authorisation check. Measure storage, writer queueing and visible list and map updates separately. A successful 100,100-entity recovery does not establish a sustained rate of 100,000 events per second. Keep independent review under #109, #114, #117 and #118.
+
 For #65 and #122 retain keyboard focus on a failed comparison read during live updates. Validate the exact projection request after any in-flight input refresh and cancel it on edits, loss of access or failed validation. Never repeat a submission automatically. Use the [planning, capacity and recovery checklist](../docs/test-rounds/intake-and-recovery-29.md) when assessing the next candidate.
 
 For #122 keep the active generation through the confirmation dialog and repeat the directory and version checks before reset. Distinguish an online refresh from a lost connection. A foreground picker takes the first Escape key in a replay dialog. Preserve native controls and high-contrast fallbacks. [Performance and recovery evidence](../docs/measurements/december-29.md) is evaluated separately from the operator journey.

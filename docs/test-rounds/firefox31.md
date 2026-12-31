@@ -46,3 +46,11 @@ The local retest added two checks to the preceding sequence. The decision owner,
 | Unknown · 1 of 10 · 10% | Matched | Matched |
 
 The supplemental check compared each option’s rendered `innerText`, `aria-label` and WebDriver `computedlabel`. All four matched after collapsing whitespace. Ten viewport captures under `artifacts/firefox31/screens4/` were inspected during this internal check. The separate attempt logs are `check3.log` and `check4.log` in the parent artifact directory. The temporary browser and driver were removed. The original verification limits still apply.
+
+## Count formatting retest on `748eb20905f57676f78fa5838ca31e347b7a7870`
+
+The isolated run used `--web artifacts/perf31/counts/browser`. The served login page and JavaScript matched that build. The entry was `main-HA5QRLEF.js` with SHA-256 `56d4b7f918365b81865a60f4714f2111be0c8208f41e668332373c394105f2fb`. The first profile on this build completed with exit code 0 using the same checksum-verified Firefox ESR 153.9.0 and GeckoDriver 0.37.1 releases.
+
+The six roles, native overview zoom through 200%, keyboard planning, Yard playback, practice turn, role-specific baseline help and read-only controls before and after reload passed. The local supplemental check repeated the four North Hall availability label comparisons above. All four rendered labels matched the HTML labels and Firefox computed names. Each option had exactly one `strong` element. In display order its visible text was `7`, `0`, `2` and `1`. Home and Arrow Down selected Available and Limited respectively.
+
+Ten viewport captures in `artifacts/firefox31/screens5/` were inspected. The local output is `artifacts/firefox31/check5.log`. The temporary binaries were removed. The earlier startup timeouts, headless browser diagnostics and remaining verification limits are still recorded above.

@@ -1,5 +1,7 @@
 # Digital Twin v2.4 · capability and acceptance record
 
+**31 December · Release checks.** See [engineering results by capability](../docs/test-rounds/release-retest-31.md) and the [machine-readable measurements](../docs/measurements/release-retest-31.json). The final hosted trial on 748eb20 restored all 201,101 receipts. It sustained 1,623.39 reports/s including drain time. Seven of 2,500 Chrome and Edge observations took at least 100 ms. Earlier rounds and local delays remain in the record. Both performance targets, historical model validity, independent security review and human acceptance remain open.
+
 The [feed, prepared report, plan and model checks](../docs/test-rounds/choices-and-review-30.md) cover recovery when Batch 2 precedes approval, execution-bound report import, the shared time scale, confirmed fictional moves, patrol animation and the limits of synthetic recommendation tests. Independent validation remains open under #109 and #118.
 
 See the [30 December test record](../docs/test-rounds/role-playback-30.md) for role boundaries, the build identifier, regression scope and test environment warnings.

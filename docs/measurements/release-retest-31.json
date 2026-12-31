@@ -1,0 +1,8216 @@
+{
+  "date": "2026-12-31",
+  "classification": "Internal synthetic checks. No release or model approval.",
+  "clock_note": "Each latency round uses one machine. Samples include the first write and two frame callbacks. Server sub-stages can overlap. Durations in ms except where noted.",
+  "hosted": [
+    {
+      "revision": "e92f688ca07a6d9b8aacbc094bbac22d96ba80ec",
+      "run": 52935857041,
+      "latency_ms": [
+        {
+          "channel": "chrome",
+          "browser": "159.0.8154.59",
+          "start": "2026-12-31T09:02:06.147Z",
+          "finished": "2026-12-31T09:02:25.850Z",
+          "system": "win32 10.0.26100",
+          "memoryBytes": 17174360064,
+          "logicalCpus": 4,
+          "indexSha256": "7c303b9073ce8c1e8aa585b794daa706a7d08e6495caa0ff268dc06ac9ef1b27",
+          "writes": 250,
+          "sessions": 5,
+          "roles": [
+            "planner",
+            "planner",
+            "viewer",
+            "reviewer",
+            "decision owner"
+          ],
+          "viewport": [
+            1440,
+            900
+          ],
+          "clock": "Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.",
+          "expected": 1250,
+          "missing": 0,
+          "duplicates": 0,
+          "unobserved": 0,
+          "hidden": 0,
+          "breaches": 0,
+          "metLatencyTarget": true,
+          "summary": {
+            "ingestion": {
+              "count": 250,
+              "median": 2.14,
+              "p95": 2.8661,
+              "p99": 13.9287,
+              "maximum": 32.3362
+            },
+            "processing": {
+              "count": 250,
+              "median": 0.643,
+              "p95": 1.2168,
+              "p99": 1.9495,
+              "maximum": 5.5916
+            },
+            "persistence": {
+              "count": 250,
+              "median": 5.03455,
+              "p95": 15.7645,
+              "p99": 26.6074,
+              "maximum": 55.2415
+            },
+            "admission": {
+              "count": 250,
+              "median": 0.0059,
+              "p95": 0.0069,
+              "p99": 0.0093,
+              "maximum": 0.0274
+            },
+            "guard": {
+              "count": 250,
+              "median": 0.1223,
+              "p95": 0.1835,
+              "p99": 0.7053,
+              "maximum": 5.0357
+            },
+            "sessionCommit": {
+              "count": 250,
+              "median": 2.5764,
+              "p95": 5.686,
+              "p99": 14.6541,
+              "maximum": 35.5582
+            },
+            "delivery": {
+              "count": 1250,
+              "median": 4.099121,
+              "p95": 8.22998,
+              "p99": 10.144043,
+              "maximum": 21.918945
+            },
+            "application": {
+              "count": 1250,
+              "median": 1.600098,
+              "p95": 2,
+              "p99": 2.5,
+              "maximum": 8.200195
+            },
+            "frames": {
+              "count": 1250,
+              "median": 23.900146,
+              "p95": 28.899902,
+              "p99": 31,
+              "maximum": 33
+            },
+            "visible": {
+              "count": 1250,
+              "median": 25.5,
+              "p95": 30.5,
+              "p99": 32.600098,
+              "maximum": 34.800049
+            },
+            "total": {
+              "count": 1250,
+              "median": 39.199951,
+              "p95": 55.600098,
+              "p99": 70.900146,
+              "maximum": 85.500244
+            }
+          },
+          "late_pairs_trial_session_ms": [],
+          "largest_stage_in_late_pair": {},
+          "sha256": "b2816feaf6f4728fdb4e0df1d1912ee067c2f70719526acf661cb3ff0c69ac93"
+        },
+        {
+          "channel": "msedge",
+          "browser": "159.0.4402.55",
+          "start": "2026-12-31T09:02:30.454Z",
+          "finished": "2026-12-31T09:02:49.250Z",
+          "system": "win32 10.0.26100",
+          "memoryBytes": 17174360064,
+          "logicalCpus": 4,
+          "indexSha256": "7c303b9073ce8c1e8aa585b794daa706a7d08e6495caa0ff268dc06ac9ef1b27",
+          "writes": 250,
+          "sessions": 5,
+          "roles": [
+            "planner",
+            "planner",
+            "viewer",
+            "reviewer",
+            "decision owner"
+          ],
+          "viewport": [
+            1440,
+            900
+          ],
+          "clock": "Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.",
+          "expected": 1250,
+          "missing": 0,
+          "duplicates": 0,
+          "unobserved": 0,
+          "hidden": 0,
+          "breaches": 0,
+          "metLatencyTarget": true,
+          "summary": {
+            "ingestion": {
+              "count": 250,
+              "median": 2.1451,
+              "p95": 2.9298,
+              "p99": 4.6693,
+              "maximum": 19.062
+            },
+            "processing": {
+              "count": 250,
+              "median": 0.6497,
+              "p95": 1.2644,
+              "p99": 1.714,
+              "maximum": 2.4211
+            },
+            "persistence": {
+              "count": 250,
+              "median": 5.12645,
+              "p95": 8.6232,
+              "p99": 15.7398,
+              "maximum": 55.8937
+            },
+            "admission": {
+              "count": 250,
+              "median": 0.0062,
+              "p95": 0.007,
+              "p99": 0.0092,
+              "maximum": 0.0229
+            },
+            "guard": {
+              "count": 250,
+              "median": 0.12445,
+              "p95": 0.5396,
+              "p99": 0.6963,
+              "maximum": 0.7362
+            },
+            "sessionCommit": {
+              "count": 250,
+              "median": 2.74645,
+              "p95": 6.4032,
+              "p99": 15.2019,
+              "maximum": 16.989
+            },
+            "delivery": {
+              "count": 1250,
+              "median": 3.812378,
+              "p95": 7.933838,
+              "p99": 10.233887,
+              "maximum": 22.595947
+            },
+            "application": {
+              "count": 1250,
+              "median": 1.600098,
+              "p95": 1.900146,
+              "p99": 2.199951,
+              "maximum": 8.100098
+            },
+            "frames": {
+              "count": 1250,
+              "median": 23.100098,
+              "p95": 28.5,
+              "p99": 30.399902,
+              "maximum": 32.599854
+            },
+            "visible": {
+              "count": 1250,
+              "median": 24.799805,
+              "p95": 30.199951,
+              "p99": 32.199951,
+              "maximum": 34.199951
+            },
+            "total": {
+              "count": 1250,
+              "median": 38.699951,
+              "p95": 45.300049,
+              "p99": 55.800049,
+              "maximum": 87.600098
+            }
+          },
+          "late_pairs_trial_session_ms": [],
+          "largest_stage_in_late_pair": {},
+          "sha256": "d5e75be68ab6ddcd6b421748559b020e01c2df67c2a5cb4863ee20cf0a06f5a2"
+        }
+      ],
+      "capacity": {
+        "start": "2026-12-31T09:02:51.020021+00:00",
+        "host": "Windows-2025Server-10.0.26100-SP0",
+        "cores": 2,
+        "ram_bytes": 17174360064,
+        "entity_target": 100100,
+        "index_sha256": "7c303b9073ce8c1e8aa585b794daa706a7d08e6495caa0ff268dc06ac9ef1b27",
+        "transport": "loopback HTTP, two independently authenticated sessions",
+        "checkpoints": [
+          {
+            "total": 1000,
+            "page_ms": 19.1992,
+            "storage": 10874472,
+            "process_rss": 228077568
+          },
+          {
+            "total": 10000,
+            "page_ms": 7.1621,
+            "storage": 69635184,
+            "process_rss": 243404800
+          },
+          {
+            "total": 50050,
+            "page_ms": 6.588,
+            "storage": 274083840,
+            "process_rss": 244908032
+          },
+          {
+            "total": 100000,
+            "page_ms": 9.0463,
+            "storage": 532500480,
+            "process_rss": 243560448
+          },
+          {
+            "total": 100100,
+            "page_ms": 182.6467,
+            "storage": 533016576,
+            "process_rss": 243572736
+          }
+        ],
+        "move_counts": [
+          399,
+          351,
+          250
+        ],
+        "duplicate_move": 1,
+        "population_load_seconds": 42.367484,
+        "statistics_ms": {
+          "http": {
+            "samples": 102,
+            "median": 357.77015,
+            "p95": 659.9504,
+            "p99": 672.5697,
+            "maximum": 680.1775
+          },
+          "intake": {
+            "samples": 102,
+            "median": 245.9687,
+            "p95": 290.9283,
+            "p99": 317.6695,
+            "maximum": 319.3913
+          },
+          "processing": {
+            "samples": 102,
+            "median": 43.4957,
+            "p95": 49.9047,
+            "p99": 102.8927,
+            "maximum": 105.1239
+          },
+          "persistence": {
+            "samples": 102,
+            "median": 84.96755,
+            "p95": 337.185,
+            "p99": 342.2286,
+            "maximum": 342.9143
+          },
+          "filtered_read": {
+            "samples": 102,
+            "median": 267.10285,
+            "p95": 312.0869,
+            "p99": 334.7823,
+            "maximum": 334.9391
+          }
+        },
+        "reconciled": {
+          "receipts": 213101,
+          "batches": 216,
+          "entities": 100100,
+          "integrity": true
+        },
+        "publications": {
+          "audited_batches": 216,
+          "retained_changes": 216,
+          "history_rows": 213101
+        },
+        "reopened": {
+          "total": 100100,
+          "seq": 213102,
+          "matched": true
+        },
+        "midway": {
+          "receipts": 50051,
+          "batches": 52,
+          "entities": 50050,
+          "integrity": true,
+          "seconds_including_checks": 3.18322
+        },
+        "burst": {
+          "target_events_per_s": 100000,
+          "scheduled": 6000000,
+          "submitted": 113000,
+          "client_backpressure": 5887000,
+          "durable": 113000,
+          "acknowledged_in_window": 109000,
+          "acknowledged_after_window": 4000,
+          "in_window_per_second": 1816.666667,
+          "peak_pending_batches": 4,
+          "retries": 0,
+          "drain_seconds": 1.552998,
+          "submitted_per_second": 1883.333333,
+          "backpressure_per_second": 98116.666667,
+          "failed_per_second": 0.0,
+          "met_offered_rate": false,
+          "errors": 0,
+          "offered_seconds": 60,
+          "wall_seconds": 61.552998,
+          "durable_per_second": 1835.816354,
+          "scope": "Four concurrent batches at most, three retries on HTTP 429, rate includes drain time.",
+          "batch_ms": {
+            "admission": {
+              "count": 113,
+              "median": 1273.4011,
+              "p95": 2100.3157,
+              "p99": 3678.8808,
+              "maximum": 3712.68
+            },
+            "intake": {
+              "count": 113,
+              "median": 1672.4572,
+              "p95": 2159.1207,
+              "p99": 3703.8563,
+              "maximum": 3734.307
+            },
+            "processing": {
+              "count": 113,
+              "median": 96.6091,
+              "p95": 173.567,
+              "p99": 182.6403,
+              "maximum": 185.5819
+            },
+            "guard": {
+              "count": 113,
+              "median": 0.1849,
+              "p95": 0.2847,
+              "p99": 0.3558,
+              "maximum": 20.582
+            },
+            "persistence": {
+              "count": 113,
+              "median": 44.6716,
+              "p95": 864.3735,
+              "p99": 949.3181,
+              "maximum": 1805.8212
+            },
+            "session": {
+              "count": 113,
+              "median": 3.2267,
+              "p95": 24.6003,
+              "p99": 28.8122,
+              "maximum": 30.4384
+            },
+            "http": {
+              "count": 113,
+              "median": 2135.9246,
+              "p95": 2754.05,
+              "p99": 4152.2723,
+              "maximum": 4236.408
+            }
+          },
+          "peak_rss_bytes": 258818048,
+          "peak_store_bytes": 814759936,
+          "min_free_memory_bytes": 13793001472
+        },
+        "sha256": "7df42427958698ecea7fd0ce5eed1326a807d0e5abc800784b0a2fc20919a118"
+      },
+      "recovery": {
+        "started_utc": "2026-12-31T09:04:48.153551+00:00",
+        "finished_utc": "2026-12-31T09:05:13.016431+00:00",
+        "release_manifest_sha256": "9bfbbc0043f240cfc69f77e5fbc240c74379b8b30791018908c29d23ef252100",
+        "signed_files": 1901,
+        "schema": "v24_analysis",
+        "verified_stores": 2,
+        "served": {
+          "schema": "v24_analysis",
+          "worker": "running",
+          "feed": "paused",
+          "routes": 130,
+          "assets": 205,
+          "entry_sha256": "7c303b9073ce8c1e8aa585b794daa706a7d08e6495caa0ff268dc06ac9ef1b27",
+          "assets_sha256": "3475f6f6a650a5b67fb69e53b709899b3190567cff44ddc4208bef61904646d7"
+        },
+        "records": 12,
+        "duplicate_receipts_after_restore": 12,
+        "sequence": 13,
+        "counts": {
+          "available": 4,
+          "limited": 4,
+          "unavailable": 4,
+          "unknown": 0
+        },
+        "verified": [
+          "empty client package caches",
+          "Python loopback checks on client, installer, recovery, launchers, API, worker and feed",
+          "installation",
+          "installed evaluator and model source match the reviewed checkout",
+          "login and password rotation",
+          "worker and feed",
+          "encrypted backup rehearsal",
+          "empty scratch after rehearsal",
+          "original unchanged",
+          "both logical database contents",
+          "rotated key restored both stores, two crossed keys rejected with empty scratch",
+          "previous backup unchanged and still restorable after rotation",
+          "only outstanding sessions revoked at recovery, prior cookie rejected",
+          "restored login and projection",
+          "planner denied administration before and after recovery",
+          "duplicate submission retained every original receipt and sequence",
+          "installed release after restart"
+        ],
+        "empty_client_caches_before_and_after": [
+          "UV_CACHE_DIR",
+          "PIP_CACHE_DIR",
+          "NPM_CONFIG_CACHE",
+          "XDG_CACHE_HOME"
+        ],
+        "guarded_python_processes": 21,
+        "unexpected_socket_denials": 0,
+        "limits": "One host, local build cache, temporary keys and synthetic records. Python socket checks do not attest native code, OS network isolation, hardware, key custody or independent review."
+      }
+    },
+    {
+      "revision": "51ed7a517d97ade99a90a34c0afeb2bc14a69fc1",
+      "run": 52938902470,
+      "latency_ms": [
+        {
+          "channel": "chrome",
+          "browser": "159.0.8154.59",
+          "start": "2026-12-31T09:23:59.732Z",
+          "finished": "2026-12-31T09:24:23.885Z",
+          "system": "win32 10.0.26100",
+          "memoryBytes": 17174360064,
+          "logicalCpus": 4,
+          "indexSha256": "7c303b9073ce8c1e8aa585b794daa706a7d08e6495caa0ff268dc06ac9ef1b27",
+          "writes": 250,
+          "sessions": 5,
+          "roles": [
+            "planner",
+            "planner",
+            "viewer",
+            "reviewer",
+            "decision owner"
+          ],
+          "viewport": [
+            1440,
+            900
+          ],
+          "clock": "Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.",
+          "expected": 1250,
+          "missing": 0,
+          "duplicates": 0,
+          "unobserved": 0,
+          "hidden": 0,
+          "breaches": 44,
+          "metLatencyTarget": false,
+          "summary": {
+            "ingestion": {
+              "count": 250,
+              "median": 2.4327,
+              "p95": 3.2996,
+              "p99": 38.1511,
+              "maximum": 62.3239
+            },
+            "processing": {
+              "count": 250,
+              "median": 0.72755,
+              "p95": 0.8944,
+              "p99": 1.4608,
+              "maximum": 6.056
+            },
+            "persistence": {
+              "count": 250,
+              "median": 5.5623,
+              "p95": 32.9559,
+              "p99": 87.3726,
+              "maximum": 99.3795
+            },
+            "admission": {
+              "count": 250,
+              "median": 0.0057,
+              "p95": 0.0081,
+              "p99": 0.0112,
+              "maximum": 0.0271
+            },
+            "guard": {
+              "count": 250,
+              "median": 0.15775,
+              "p95": 0.211,
+              "p99": 0.6569,
+              "maximum": 5.5061
+            },
+            "sessionCommit": {
+              "count": 250,
+              "median": 3.15585,
+              "p95": 25.0815,
+              "p99": 74.6625,
+              "maximum": 148.6667
+            },
+            "delivery": {
+              "count": 1250,
+              "median": 5.357056,
+              "p95": 11.654785,
+              "p99": 13.970947,
+              "maximum": 24.553955
+            },
+            "application": {
+              "count": 1250,
+              "median": 1.899902,
+              "p95": 2.300049,
+              "p99": 2.599854,
+              "maximum": 9.699951
+            },
+            "frames": {
+              "count": 1250,
+              "median": 22.650024,
+              "p95": 29.5,
+              "p99": 31.299805,
+              "maximum": 32.299805
+            },
+            "visible": {
+              "count": 1250,
+              "median": 24.400146,
+              "p95": 31.399902,
+              "p99": 33.399902,
+              "maximum": 34.5
+            },
+            "total": {
+              "count": 1250,
+              "median": 41.699951,
+              "p95": 87.300049,
+              "p99": 128.100098,
+              "maximum": 163.5
+            }
+          },
+          "late_pairs_trial_session_ms": [
+            [
+              105,
+              1,
+              110.49976
+            ],
+            [
+              105,
+              0,
+              110.3999
+            ],
+            [
+              105,
+              3,
+              110.49976
+            ],
+            [
+              105,
+              2,
+              110.8999
+            ],
+            [
+              111,
+              1,
+              126.59985
+            ],
+            [
+              111,
+              0,
+              126.5
+            ],
+            [
+              111,
+              3,
+              126.49976
+            ],
+            [
+              111,
+              2,
+              126.49976
+            ],
+            [
+              111,
+              4,
+              127.19995
+            ],
+            [
+              201,
+              2,
+              101.89966
+            ],
+            [
+              201,
+              3,
+              101.7998
+            ],
+            [
+              201,
+              0,
+              101.8999
+            ],
+            [
+              201,
+              1,
+              101.89966
+            ],
+            [
+              201,
+              4,
+              102.3999
+            ],
+            [
+              205,
+              3,
+              146.49976
+            ],
+            [
+              205,
+              4,
+              147.5
+            ],
+            [
+              205,
+              1,
+              163.49976
+            ],
+            [
+              205,
+              2,
+              163.49976
+            ],
+            [
+              205,
+              0,
+              163.5
+            ],
+            [
+              206,
+              0,
+              105.19995
+            ],
+            [
+              206,
+              4,
+              105.30005
+            ],
+            [
+              206,
+              3,
+              105.19971
+            ],
+            [
+              206,
+              2,
+              105.69971
+            ],
+            [
+              206,
+              1,
+              105.69971
+            ],
+            [
+              207,
+              4,
+              132.19995
+            ],
+            [
+              207,
+              3,
+              132.19971
+            ],
+            [
+              207,
+              2,
+              132.49976
+            ],
+            [
+              207,
+              0,
+              132.3999
+            ],
+            [
+              207,
+              1,
+              132.69971
+            ],
+            [
+              217,
+              4,
+              125.19995
+            ],
+            [
+              217,
+              2,
+              124.99976
+            ],
+            [
+              217,
+              3,
+              125.69971
+            ],
+            [
+              217,
+              1,
+              125.3999
+            ],
+            [
+              217,
+              0,
+              125.59985
+            ],
+            [
+              223,
+              2,
+              114.69971
+            ],
+            [
+              223,
+              4,
+              114.8999
+            ],
+            [
+              223,
+              0,
+              115.3999
+            ],
+            [
+              223,
+              1,
+              115.09985
+            ],
+            [
+              223,
+              3,
+              115.3999
+            ],
+            [
+              225,
+              3,
+              110.69995
+            ],
+            [
+              225,
+              2,
+              111.5
+            ],
+            [
+              225,
+              1,
+              128.19995
+            ],
+            [
+              225,
+              0,
+              128.2002
+            ],
+            [
+              225,
+              4,
+              128.1001
+            ]
+          ],
+          "largest_stage_in_late_pair": {
+            "persistence": 44
+          },
+          "sha256": "942c75b93e3d788d9549dc48c0e2c87c21ee0093668111f0d6571b9d712d158f"
+        },
+        {
+          "channel": "msedge",
+          "browser": "159.0.4402.55",
+          "start": "2026-12-31T09:24:29.641Z",
+          "finished": "2026-12-31T09:24:51.981Z",
+          "system": "win32 10.0.26100",
+          "memoryBytes": 17174360064,
+          "logicalCpus": 4,
+          "indexSha256": "7c303b9073ce8c1e8aa585b794daa706a7d08e6495caa0ff268dc06ac9ef1b27",
+          "writes": 250,
+          "sessions": 5,
+          "roles": [
+            "planner",
+            "planner",
+            "viewer",
+            "reviewer",
+            "decision owner"
+          ],
+          "viewport": [
+            1440,
+            900
+          ],
+          "clock": "Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.",
+          "expected": 1250,
+          "missing": 0,
+          "duplicates": 0,
+          "unobserved": 0,
+          "hidden": 0,
+          "breaches": 13,
+          "metLatencyTarget": false,
+          "summary": {
+            "ingestion": {
+              "count": 250,
+              "median": 2.32705,
+              "p95": 3.006,
+              "p99": 3.3446,
+              "maximum": 33.9454
+            },
+            "processing": {
+              "count": 250,
+              "median": 0.71695,
+              "p95": 0.9616,
+              "p99": 6.204,
+              "maximum": 59.0476
+            },
+            "persistence": {
+              "count": 250,
+              "median": 5.6265,
+              "p95": 17.3936,
+              "p99": 41.346,
+              "maximum": 96.0357
+            },
+            "admission": {
+              "count": 250,
+              "median": 0.0058,
+              "p95": 0.0069,
+              "p99": 0.0107,
+              "maximum": 0.0289
+            },
+            "guard": {
+              "count": 250,
+              "median": 0.1501,
+              "p95": 0.2135,
+              "p99": 5.5708,
+              "maximum": 58.5232
+            },
+            "sessionCommit": {
+              "count": 250,
+              "median": 2.9793,
+              "p95": 13.9197,
+              "p99": 39.2591,
+              "maximum": 51.9015
+            },
+            "delivery": {
+              "count": 1250,
+              "median": 5.065552,
+              "p95": 10.962158,
+              "p99": 12.481201,
+              "maximum": 29.515137
+            },
+            "application": {
+              "count": 1250,
+              "median": 1.800049,
+              "p95": 2.199951,
+              "p99": 2.5,
+              "maximum": 9.300049
+            },
+            "frames": {
+              "count": 1250,
+              "median": 23.199951,
+              "p95": 30.199951,
+              "p99": 31.5,
+              "maximum": 32.599854
+            },
+            "visible": {
+              "count": 1250,
+              "median": 25,
+              "p95": 32,
+              "p99": 33.400146,
+              "maximum": 35.800049
+            },
+            "total": {
+              "count": 1250,
+              "median": 41.600098,
+              "p95": 55.000244,
+              "p99": 101.400146,
+              "maximum": 135
+            }
+          },
+          "late_pairs_trial_session_ms": [
+            [
+              63,
+              1,
+              101.40015
+            ],
+            [
+              63,
+              4,
+              101.50024
+            ],
+            [
+              63,
+              3,
+              101.60034
+            ],
+            [
+              63,
+              2,
+              101.90015
+            ],
+            [
+              63,
+              0,
+              102.1001
+            ],
+            [
+              171,
+              1,
+              111.30005
+            ],
+            [
+              171,
+              0,
+              111.69995
+            ],
+            [
+              171,
+              2,
+              111.5
+            ],
+            [
+              186,
+              2,
+              117.40015
+            ],
+            [
+              186,
+              3,
+              134.30005
+            ],
+            [
+              186,
+              4,
+              134.40015
+            ],
+            [
+              186,
+              1,
+              134.50024
+            ],
+            [
+              186,
+              0,
+              135
+            ]
+          ],
+          "largest_stage_in_late_pair": {
+            "processing": 5,
+            "persistence": 8
+          },
+          "sha256": "d60611264c1c1e4271a61259dcc1b9ef88047dcb641c51bd8aa350ae69c377b0"
+        }
+      ],
+      "capacity": {
+        "start": "2026-12-31T09:24:54.222700+00:00",
+        "host": "Windows-2025Server-10.0.26100-SP0",
+        "cores": 2,
+        "ram_bytes": 17174360064,
+        "entity_target": 100100,
+        "index_sha256": "7c303b9073ce8c1e8aa585b794daa706a7d08e6495caa0ff268dc06ac9ef1b27",
+        "transport": "loopback HTTP, two independently authenticated sessions",
+        "checkpoints": [
+          {
+            "total": 1000,
+            "page_ms": 10.7207,
+            "storage": 10874472,
+            "process_rss": 227831808
+          },
+          {
+            "total": 10000,
+            "page_ms": 15.9036,
+            "storage": 69635184,
+            "process_rss": 243171328
+          },
+          {
+            "total": 50050,
+            "page_ms": 7.1354,
+            "storage": 274083840,
+            "process_rss": 244240384
+          },
+          {
+            "total": 100000,
+            "page_ms": 13.7953,
+            "storage": 532500480,
+            "process_rss": 244060160
+          },
+          {
+            "total": 100100,
+            "page_ms": 282.6601,
+            "storage": 533016576,
+            "process_rss": 244060160
+          }
+        ],
+        "move_counts": [
+          399,
+          351,
+          250
+        ],
+        "duplicate_move": 1,
+        "population_load_seconds": 57.568627,
+        "statistics_ms": {
+          "http": {
+            "samples": 102,
+            "median": 472.55015,
+            "p95": 964.2344,
+            "p99": 1223.4667,
+            "maximum": 1442.3247
+          },
+          "intake": {
+            "samples": 102,
+            "median": 302.59135,
+            "p95": 513.183,
+            "p99": 590.3302,
+            "maximum": 704.0741
+          },
+          "processing": {
+            "samples": 102,
+            "median": 60.9097,
+            "p95": 69.744,
+            "p99": 141.7329,
+            "maximum": 356.6265
+          },
+          "persistence": {
+            "samples": 102,
+            "median": 75.2779,
+            "p95": 475.4182,
+            "p99": 857.101,
+            "maximum": 993.6416
+          },
+          "filtered_read": {
+            "samples": 102,
+            "median": 326.3588,
+            "p95": 548.8411,
+            "p99": 670.1589,
+            "maximum": 727.1744
+          }
+        },
+        "reconciled": {
+          "receipts": 160101,
+          "batches": 163,
+          "entities": 100100,
+          "integrity": true
+        },
+        "publications": {
+          "audited_batches": 163,
+          "retained_changes": 163,
+          "history_rows": 160101
+        },
+        "reopened": {
+          "total": 100100,
+          "seq": 160102,
+          "matched": true
+        },
+        "midway": {
+          "receipts": 50051,
+          "batches": 52,
+          "entities": 50050,
+          "integrity": true,
+          "seconds_including_checks": 4.43315
+        },
+        "burst": {
+          "target_events_per_s": 100000,
+          "scheduled": 6000000,
+          "submitted": 60000,
+          "client_backpressure": 5940000,
+          "durable": 60000,
+          "acknowledged_in_window": 56000,
+          "acknowledged_after_window": 4000,
+          "in_window_per_second": 933.333333,
+          "peak_pending_batches": 4,
+          "retries": 2,
+          "drain_seconds": 3.462113,
+          "submitted_per_second": 1000.0,
+          "backpressure_per_second": 99000.0,
+          "failed_per_second": 0.0,
+          "met_offered_rate": false,
+          "errors": 0,
+          "offered_seconds": 60,
+          "wall_seconds": 63.462113,
+          "durable_per_second": 945.445988,
+          "scope": "Four concurrent batches at most, three retries on HTTP 429, rate includes drain time.",
+          "batch_ms": {
+            "admission": {
+              "count": 60,
+              "median": 1804.38475,
+              "p95": 4315.6355,
+              "p99": 8017.6198,
+              "maximum": 8017.6198
+            },
+            "intake": {
+              "count": 60,
+              "median": 2405.3588,
+              "p95": 5166.7526,
+              "p99": 8051.9796,
+              "maximum": 8051.9796
+            },
+            "processing": {
+              "count": 60,
+              "median": 136.46405,
+              "p95": 238.2483,
+              "p99": 859.779,
+              "maximum": 859.779
+            },
+            "guard": {
+              "count": 60,
+              "median": 0.274,
+              "p95": 0.4137,
+              "p99": 712.9338,
+              "maximum": 712.9338
+            },
+            "persistence": {
+              "count": 60,
+              "median": 55.81435,
+              "p95": 1973.6492,
+              "p99": 7134.8442,
+              "maximum": 7134.8442
+            },
+            "session": {
+              "count": 60,
+              "median": 4.3297,
+              "p95": 31.3332,
+              "p99": 363.0901,
+              "maximum": 363.0901
+            },
+            "http": {
+              "count": 60,
+              "median": 3346.6838,
+              "p95": 8281.306,
+              "p99": 14761.565,
+              "maximum": 14761.565
+            }
+          },
+          "peak_rss_bytes": 258777088,
+          "peak_store_bytes": 693301760,
+          "min_free_memory_bytes": 13507239936
+        },
+        "sha256": "2efd4da5f2fe985b51c2b87861170344f65c197677cf2f0cc394075ce435ae0d"
+      },
+      "recovery": {
+        "started_utc": "2026-12-31T09:27:09.358122+00:00",
+        "finished_utc": "2026-12-31T09:27:41.342138+00:00",
+        "release_manifest_sha256": "4d073414158b1b233c564a0b08698af2e2c6d8c32e28861739424dd1aa86d2e0",
+        "signed_files": 1901,
+        "schema": "v24_analysis",
+        "verified_stores": 2,
+        "served": {
+          "schema": "v24_analysis",
+          "worker": "running",
+          "feed": "paused",
+          "routes": 130,
+          "assets": 205,
+          "entry_sha256": "7c303b9073ce8c1e8aa585b794daa706a7d08e6495caa0ff268dc06ac9ef1b27",
+          "assets_sha256": "3475f6f6a650a5b67fb69e53b709899b3190567cff44ddc4208bef61904646d7"
+        },
+        "records": 12,
+        "duplicate_receipts_after_restore": 12,
+        "sequence": 13,
+        "counts": {
+          "available": 4,
+          "limited": 4,
+          "unavailable": 4,
+          "unknown": 0
+        },
+        "verified": [
+          "empty client package caches",
+          "Python loopback checks on client, installer, recovery, launchers, API, worker and feed",
+          "installation",
+          "installed evaluator and model source match the reviewed checkout",
+          "login and password rotation",
+          "worker and feed",
+          "encrypted backup rehearsal",
+          "empty scratch after rehearsal",
+          "original unchanged",
+          "both logical database contents",
+          "rotated key restored both stores, two crossed keys rejected with empty scratch",
+          "previous backup unchanged and still restorable after rotation",
+          "only outstanding sessions revoked at recovery, prior cookie rejected",
+          "restored login and projection",
+          "planner denied administration before and after recovery",
+          "duplicate submission retained every original receipt and sequence",
+          "installed release after restart"
+        ],
+        "empty_client_caches_before_and_after": [
+          "UV_CACHE_DIR",
+          "PIP_CACHE_DIR",
+          "NPM_CONFIG_CACHE",
+          "XDG_CACHE_HOME"
+        ],
+        "guarded_python_processes": 21,
+        "unexpected_socket_denials": 0,
+        "limits": "One host, local build cache, temporary keys and synthetic records. Python socket checks do not attest native code, OS network isolation, hardware, key custody or independent review."
+      }
+    },
+    {
+      "revision": "748eb20905f57676f78fa5838ca31e347b7a7870",
+      "run": 52942780436,
+      "latency_ms": [
+        {
+          "channel": "chrome",
+          "browser": "159.0.8154.59",
+          "start": "2026-12-31T09:51:49.755Z",
+          "finished": "2026-12-31T09:52:15.246Z",
+          "system": "win32 10.0.26100",
+          "memoryBytes": 17174360064,
+          "logicalCpus": 4,
+          "indexSha256": "383dbffdd0dbdc47f3de15658f2e4acc8307a653a112cf96d9ae5115fb64fcc1",
+          "writes": 250,
+          "sessions": 5,
+          "roles": [
+            "planner",
+            "planner",
+            "viewer",
+            "reviewer",
+            "decision owner"
+          ],
+          "viewport": [
+            1440,
+            900
+          ],
+          "clock": "Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.",
+          "expected": 1250,
+          "missing": 0,
+          "duplicates": 0,
+          "unobserved": 0,
+          "hidden": 0,
+          "breaches": 7,
+          "metLatencyTarget": false,
+          "summary": {
+            "ingestion": {
+              "count": 250,
+              "median": 2.89595,
+              "p95": 3.5989,
+              "p99": 12.0573,
+              "maximum": 24.7043
+            },
+            "processing": {
+              "count": 250,
+              "median": 0.89905,
+              "p95": 1.168,
+              "p99": 2.6862,
+              "maximum": 7.836
+            },
+            "persistence": {
+              "count": 250,
+              "median": 5.59765,
+              "p95": 10.9142,
+              "p99": 20.9617,
+              "maximum": 82.1153
+            },
+            "admission": {
+              "count": 250,
+              "median": 0.0068,
+              "p95": 0.008,
+              "p99": 0.0115,
+              "maximum": 0.013
+            },
+            "guard": {
+              "count": 250,
+              "median": 0.21115,
+              "p95": 0.2817,
+              "p99": 0.4345,
+              "maximum": 6.8935
+            },
+            "sessionCommit": {
+              "count": 250,
+              "median": 2.87575,
+              "p95": 5.0352,
+              "p99": 17.4446,
+              "maximum": 18.4251
+            },
+            "delivery": {
+              "count": 1250,
+              "median": 8.197021,
+              "p95": 14.029053,
+              "p99": 16.956055,
+              "maximum": 47.903809
+            },
+            "application": {
+              "count": 1250,
+              "median": 2.100098,
+              "p95": 2.600098,
+              "p99": 3,
+              "maximum": 12.600098
+            },
+            "frames": {
+              "count": 1250,
+              "median": 23.599976,
+              "p95": 30,
+              "p99": 31,
+              "maximum": 32.100098
+            },
+            "visible": {
+              "count": 1250,
+              "median": 25.699951,
+              "p95": 32.200195,
+              "p99": 33.300049,
+              "maximum": 34.600098
+            },
+            "total": {
+              "count": 1250,
+              "median": 46.199951,
+              "p95": 54.199951,
+              "p99": 71.100098,
+              "maximum": 129.999756
+            }
+          },
+          "late_pairs_trial_session_ms": [
+            [
+              105,
+              2,
+              101.59985
+            ],
+            [
+              105,
+              1,
+              101
+            ],
+            [
+              105,
+              3,
+              101
+            ],
+            [
+              205,
+              3,
+              115.09985
+            ],
+            [
+              205,
+              4,
+              115.19995
+            ],
+            [
+              205,
+              0,
+              129.8999
+            ],
+            [
+              205,
+              2,
+              129.99976
+            ]
+          ],
+          "largest_stage_in_late_pair": {
+            "persistence": 7
+          },
+          "sha256": "a40f94999b6477927d1826ec093f6263f41ba2101a50132ff6e489742fc8fa06"
+        },
+        {
+          "channel": "msedge",
+          "browser": "159.0.4402.55",
+          "start": "2026-12-31T09:52:22.555Z",
+          "finished": "2026-12-31T09:52:48.254Z",
+          "system": "win32 10.0.26100",
+          "memoryBytes": 17174360064,
+          "logicalCpus": 4,
+          "indexSha256": "383dbffdd0dbdc47f3de15658f2e4acc8307a653a112cf96d9ae5115fb64fcc1",
+          "writes": 250,
+          "sessions": 5,
+          "roles": [
+            "planner",
+            "planner",
+            "viewer",
+            "reviewer",
+            "decision owner"
+          ],
+          "viewport": [
+            1440,
+            900
+          ],
+          "clock": "Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.",
+          "expected": 1250,
+          "missing": 0,
+          "duplicates": 0,
+          "unobserved": 0,
+          "hidden": 0,
+          "breaches": 0,
+          "metLatencyTarget": true,
+          "summary": {
+            "ingestion": {
+              "count": 250,
+              "median": 2.94475,
+              "p95": 3.7336,
+              "p99": 15.5167,
+              "maximum": 23.9328
+            },
+            "processing": {
+              "count": 250,
+              "median": 0.9131,
+              "p95": 1.6192,
+              "p99": 5.1871,
+              "maximum": 6.5038
+            },
+            "persistence": {
+              "count": 250,
+              "median": 5.6859,
+              "p95": 9.9727,
+              "p99": 16.5103,
+              "maximum": 19.939
+            },
+            "admission": {
+              "count": 250,
+              "median": 0.0072,
+              "p95": 0.0084,
+              "p99": 0.035,
+              "maximum": 0.0464
+            },
+            "guard": {
+              "count": 250,
+              "median": 0.21105,
+              "p95": 0.2644,
+              "p99": 4.5748,
+              "maximum": 5.8701
+            },
+            "sessionCommit": {
+              "count": 250,
+              "median": 2.95345,
+              "p95": 5.8813,
+              "p99": 14.4857,
+              "maximum": 19.2218
+            },
+            "delivery": {
+              "count": 1250,
+              "median": 8.189941,
+              "p95": 14.031006,
+              "p99": 17.237061,
+              "maximum": 39.990967
+            },
+            "application": {
+              "count": 1250,
+              "median": 2.200195,
+              "p95": 2.699951,
+              "p99": 3.199951,
+              "maximum": 13
+            },
+            "frames": {
+              "count": 1250,
+              "median": 23,
+              "p95": 29.199951,
+              "p99": 30.900146,
+              "maximum": 33
+            },
+            "visible": {
+              "count": 1250,
+              "median": 25.199951,
+              "p95": 31.599854,
+              "p99": 33.399902,
+              "maximum": 35.300049
+            },
+            "total": {
+              "count": 1250,
+              "median": 45.600098,
+              "p95": 55.400146,
+              "p99": 62.400146,
+              "maximum": 83.200195
+            }
+          },
+          "late_pairs_trial_session_ms": [],
+          "largest_stage_in_late_pair": {},
+          "sha256": "7935db750eab2028b3c1e3d24d165b1ff0af6e2046131e86222f6e760084b916"
+        }
+      ],
+      "capacity": {
+        "start": "2026-12-31T09:52:51.021942+00:00",
+        "host": "Windows-2025Server-10.0.26100-SP0",
+        "cores": 2,
+        "ram_bytes": 17174360064,
+        "entity_target": 100100,
+        "index_sha256": "383dbffdd0dbdc47f3de15658f2e4acc8307a653a112cf96d9ae5115fb64fcc1",
+        "transport": "loopback HTTP, two independently authenticated sessions",
+        "checkpoints": [
+          {
+            "total": 1000,
+            "page_ms": 22.6855,
+            "storage": 10874472,
+            "process_rss": 227422208
+          },
+          {
+            "total": 10000,
+            "page_ms": 13.1055,
+            "storage": 68292608,
+            "process_rss": 242839552
+          },
+          {
+            "total": 50050,
+            "page_ms": 8.2927,
+            "storage": 274083840,
+            "process_rss": 244056064
+          },
+          {
+            "total": 100000,
+            "page_ms": 8.4789,
+            "storage": 534032576,
+            "process_rss": 244600832
+          },
+          {
+            "total": 100100,
+            "page_ms": 190.2529,
+            "storage": 533016576,
+            "process_rss": 244600832
+          }
+        ],
+        "move_counts": [
+          399,
+          351,
+          250
+        ],
+        "duplicate_move": 1,
+        "population_load_seconds": 53.006999,
+        "statistics_ms": {
+          "http": {
+            "samples": 102,
+            "median": 443.32625,
+            "p95": 774.1082,
+            "p99": 807.5112,
+            "maximum": 832.739
+          },
+          "intake": {
+            "samples": 102,
+            "median": 274.90825,
+            "p95": 316.2168,
+            "p99": 320.2072,
+            "maximum": 328.6882
+          },
+          "processing": {
+            "samples": 102,
+            "median": 81.69085,
+            "p95": 90.8423,
+            "p99": 162.0889,
+            "maximum": 163.0175
+          },
+          "persistence": {
+            "samples": 102,
+            "median": 84.6277,
+            "p95": 387.1669,
+            "p99": 413.7132,
+            "maximum": 445.2735
+          },
+          "filtered_read": {
+            "samples": 102,
+            "median": 306.97805,
+            "p95": 351.0017,
+            "p99": 361.2065,
+            "maximum": 406.0389
+          }
+        },
+        "reconciled": {
+          "receipts": 201101,
+          "batches": 204,
+          "entities": 100100,
+          "integrity": true
+        },
+        "publications": {
+          "audited_batches": 204,
+          "retained_changes": 204,
+          "history_rows": 201101
+        },
+        "reopened": {
+          "total": 100100,
+          "seq": 201102,
+          "matched": true
+        },
+        "midway": {
+          "receipts": 50051,
+          "batches": 52,
+          "entities": 50050,
+          "integrity": true,
+          "seconds_including_checks": 5.053486
+        },
+        "burst": {
+          "target_events_per_s": 100000,
+          "scheduled": 6000000,
+          "submitted": 101000,
+          "client_backpressure": 5899000,
+          "durable": 101000,
+          "acknowledged_in_window": 97000,
+          "acknowledged_after_window": 4000,
+          "in_window_per_second": 1616.666667,
+          "peak_pending_batches": 4,
+          "retries": 0,
+          "drain_seconds": 2.215491,
+          "submitted_per_second": 1683.333333,
+          "backpressure_per_second": 98316.666667,
+          "failed_per_second": 0.0,
+          "met_offered_rate": false,
+          "errors": 0,
+          "offered_seconds": 60,
+          "wall_seconds": 62.215491,
+          "durable_per_second": 1623.389902,
+          "scope": "Four concurrent batches at most, three retries on HTTP 429, rate includes drain time.",
+          "batch_ms": {
+            "admission": {
+              "count": 101,
+              "median": 1592.8929,
+              "p95": 2393.837,
+              "p99": 2437.988,
+              "maximum": 2490.0034
+            },
+            "intake": {
+              "count": 101,
+              "median": 1937.5581,
+              "p95": 2444.6838,
+              "p99": 2481.9452,
+              "maximum": 2532.4355
+            },
+            "processing": {
+              "count": 101,
+              "median": 178.2654,
+              "p95": 262.2698,
+              "p99": 283.5239,
+              "maximum": 418.6755
+            },
+            "guard": {
+              "count": 101,
+              "median": 0.3265,
+              "p95": 0.4315,
+              "p99": 0.5745,
+              "maximum": 24.5632
+            },
+            "persistence": {
+              "count": 101,
+              "median": 54.5144,
+              "p95": 986.3757,
+              "p99": 1084.5472,
+              "maximum": 1092.9349
+            },
+            "session": {
+              "count": 101,
+              "median": 3.3031,
+              "p95": 16.7588,
+              "p99": 21.4087,
+              "maximum": 25.2285
+            },
+            "http": {
+              "count": 101,
+              "median": 2518.2217,
+              "p95": 2972.9688,
+              "p99": 3090.9678,
+              "maximum": 3102.8718
+            }
+          },
+          "peak_rss_bytes": 259035136,
+          "peak_store_bytes": 785633280,
+          "min_free_memory_bytes": 13933043712
+        },
+        "sha256": "1ba9de2b563930d74e01860f3d7870aa1486e0b12e33e0c607f6e02b35b50d7f"
+      },
+      "recovery": {
+        "started_utc": "2026-12-31T09:55:07.210210+00:00",
+        "finished_utc": "2026-12-31T09:55:46.450194+00:00",
+        "release_manifest_sha256": "4e6643be6631874a5a360ce0a3af23693e1a620439692f998ad3a16495d2f8d8",
+        "signed_files": 1901,
+        "schema": "v24_analysis",
+        "verified_stores": 2,
+        "served": {
+          "schema": "v24_analysis",
+          "worker": "running",
+          "feed": "paused",
+          "routes": 130,
+          "assets": 205,
+          "entry_sha256": "383dbffdd0dbdc47f3de15658f2e4acc8307a653a112cf96d9ae5115fb64fcc1",
+          "assets_sha256": "826e7167a53ef84caf74aa731ad0882cdac53cf0d5382fbb77b27b1fb4372798"
+        },
+        "records": 12,
+        "duplicate_receipts_after_restore": 12,
+        "sequence": 13,
+        "counts": {
+          "available": 4,
+          "limited": 4,
+          "unavailable": 4,
+          "unknown": 0
+        },
+        "verified": [
+          "empty client package caches",
+          "Python loopback checks on client, installer, recovery, launchers, API, worker and feed",
+          "installation",
+          "installed evaluator and model source match the reviewed checkout",
+          "login and password rotation",
+          "worker and feed",
+          "encrypted backup rehearsal",
+          "empty scratch after rehearsal",
+          "original unchanged",
+          "both logical database contents",
+          "rotated key restored both stores, two crossed keys rejected with empty scratch",
+          "previous backup unchanged and still restorable after rotation",
+          "only outstanding sessions revoked at recovery, prior cookie rejected",
+          "restored login and projection",
+          "planner denied administration before and after recovery",
+          "duplicate submission retained every original receipt and sequence",
+          "installed release after restart"
+        ],
+        "empty_client_caches_before_and_after": [
+          "UV_CACHE_DIR",
+          "PIP_CACHE_DIR",
+          "NPM_CONFIG_CACHE",
+          "XDG_CACHE_HOME"
+        ],
+        "guarded_python_processes": 21,
+        "unexpected_socket_denials": 0,
+        "limits": "One host, local build cache, temporary keys and synthetic records. Python socket checks do not attest native code, OS network isolation, hardware, key custody or independent review."
+      }
+    }
+  ],
+  "local_latency_ms": {
+    "chrome-before": {
+      "channel": "chrome",
+      "browser": "159.0.8154.113",
+      "start": "2026-12-31T08:37:19.584Z",
+      "finished": "2026-12-31T08:38:19.605Z",
+      "system": "win32 10.0.26300",
+      "memoryBytes": 8379490304,
+      "logicalCpus": 4,
+      "indexSha256": "2c294c159db5cbdd6a106295b284cfaf179e08fc698e10fc9a54a1af8b7e85af",
+      "writes": 100,
+      "sessions": 5,
+      "roles": [
+        "planner",
+        "planner",
+        "viewer",
+        "reviewer",
+        "decision owner"
+      ],
+      "viewport": [
+        1440,
+        900
+      ],
+      "clock": "Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.",
+      "expected": 500,
+      "missing": 0,
+      "duplicates": 0,
+      "unobserved": 0,
+      "hidden": 0,
+      "breaches": 30,
+      "metLatencyTarget": false,
+      "summary": {
+        "ingestion": {
+          "count": 100,
+          "median": 5.7052,
+          "p95": 12.8582,
+          "p99": 18.415,
+          "maximum": 23.5035
+        },
+        "processing": {
+          "count": 100,
+          "median": 2.00945,
+          "p95": 5.9337,
+          "p99": 17.359,
+          "maximum": 31.2905
+        },
+        "persistence": {
+          "count": 100,
+          "median": 2.12495,
+          "p95": 10.4268,
+          "p99": 33.0273,
+          "maximum": 64.3906
+        },
+        "admission": {
+          "count": 100,
+          "median": 0.01105,
+          "p95": 0.0182,
+          "p99": 0.0331,
+          "maximum": 0.04
+        },
+        "guard": {
+          "count": 100,
+          "median": 0.45295,
+          "p95": 4.0527,
+          "p99": 8.4464,
+          "maximum": 9.1478
+        },
+        "sessionCommit": {
+          "count": 100,
+          "median": 1.72165,
+          "p95": 5.7423,
+          "p99": 11.3459,
+          "maximum": 14.6943
+        },
+        "delivery": {
+          "count": 500,
+          "median": 16.907959,
+          "p95": 53.465088,
+          "p99": 103.081055,
+          "maximum": 337.48584
+        },
+        "application": {
+          "count": 500,
+          "median": 3.200195,
+          "p95": 8.199951,
+          "p99": 17.100098,
+          "maximum": 42.800049
+        },
+        "frames": {
+          "count": 500,
+          "median": 20.900024,
+          "p95": 29.600098,
+          "p99": 31.699951,
+          "maximum": 33.400146
+        },
+        "visible": {
+          "count": 500,
+          "median": 24.200073,
+          "p95": 33.300049,
+          "p99": 37,
+          "maximum": 53.199951
+        },
+        "total": {
+          "count": 500,
+          "median": 56.300049,
+          "p95": 106.599854,
+          "p99": 163.599854,
+          "maximum": 432.5
+        }
+      },
+      "late_pairs_trial_session_ms": [
+        [
+          0,
+          0,
+          210.90015
+        ],
+        [
+          0,
+          2,
+          154.8999
+        ],
+        [
+          0,
+          3,
+          125.19995
+        ],
+        [
+          0,
+          1,
+          243.5
+        ],
+        [
+          0,
+          4,
+          115.40015
+        ],
+        [
+          5,
+          2,
+          108.30005
+        ],
+        [
+          5,
+          1,
+          117.1001
+        ],
+        [
+          6,
+          0,
+          106.59985
+        ],
+        [
+          7,
+          2,
+          101.7998
+        ],
+        [
+          9,
+          0,
+          346.3999
+        ],
+        [
+          9,
+          3,
+          383.3999
+        ],
+        [
+          9,
+          4,
+          432.5
+        ],
+        [
+          9,
+          2,
+          163.59985
+        ],
+        [
+          9,
+          1,
+          120.69995
+        ],
+        [
+          28,
+          0,
+          111
+        ],
+        [
+          33,
+          2,
+          113.5
+        ],
+        [
+          40,
+          3,
+          127.59985
+        ],
+        [
+          41,
+          1,
+          102
+        ],
+        [
+          41,
+          0,
+          119.1001
+        ],
+        [
+          42,
+          3,
+          112
+        ],
+        [
+          43,
+          1,
+          137.2998
+        ],
+        [
+          43,
+          3,
+          157.49976
+        ],
+        [
+          44,
+          3,
+          104.69995
+        ],
+        [
+          73,
+          2,
+          104.30005
+        ],
+        [
+          88,
+          1,
+          111.59985
+        ],
+        [
+          88,
+          3,
+          111.49976
+        ],
+        [
+          88,
+          2,
+          112.3999
+        ],
+        [
+          88,
+          0,
+          112.19995
+        ],
+        [
+          88,
+          4,
+          112.30005
+        ],
+        [
+          90,
+          1,
+          113
+        ]
+      ],
+      "largest_stage_in_late_pair": {
+        "delivery": 22,
+        "processing": 2,
+        "persistence": 6
+      },
+      "sha256": "67d74922e04632a8e90cc4de31cf09d9a3f8ba96dee49531fe38d5a263cdcca7"
+    },
+    "chrome-after": {
+      "channel": "chrome",
+      "browser": "159.0.8154.113",
+      "start": "2026-12-31T08:56:06.555Z",
+      "finished": "2026-12-31T08:57:25.663Z",
+      "system": "win32 10.0.26300",
+      "memoryBytes": 8379490304,
+      "logicalCpus": 4,
+      "indexSha256": "fb490af78f431befee30c0dcbaca4929462dc7f6e69aea0792ef05645f25e48c",
+      "writes": 100,
+      "sessions": 5,
+      "roles": [
+        "planner",
+        "planner",
+        "viewer",
+        "reviewer",
+        "decision owner"
+      ],
+      "viewport": [
+        1440,
+        900
+      ],
+      "clock": "Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.",
+      "expected": 500,
+      "missing": 0,
+      "duplicates": 0,
+      "unobserved": 0,
+      "hidden": 0,
+      "breaches": 132,
+      "metLatencyTarget": false,
+      "summary": {
+        "ingestion": {
+          "count": 100,
+          "median": 7.1922,
+          "p95": 62.4935,
+          "p99": 187.4646,
+          "maximum": 481.5997
+        },
+        "processing": {
+          "count": 100,
+          "median": 3.2106,
+          "p95": 27.4276,
+          "p99": 91.3638,
+          "maximum": 100.9464
+        },
+        "persistence": {
+          "count": 100,
+          "median": 3.2568,
+          "p95": 33.6195,
+          "p99": 264.9409,
+          "maximum": 363.991
+        },
+        "admission": {
+          "count": 100,
+          "median": 0.0117,
+          "p95": 0.0271,
+          "p99": 0.0478,
+          "maximum": 0.2116
+        },
+        "guard": {
+          "count": 100,
+          "median": 0.54085,
+          "p95": 8.6655,
+          "p99": 24.7803,
+          "maximum": 35.882
+        },
+        "sessionCommit": {
+          "count": 100,
+          "median": 1.744,
+          "p95": 17.2563,
+          "p99": 128.1532,
+          "maximum": 159.3841
+        },
+        "delivery": {
+          "count": 500,
+          "median": 23.174927,
+          "p95": 153.493164,
+          "p99": 562.611084,
+          "maximum": 1134.12085
+        },
+        "application": {
+          "count": 500,
+          "median": 4.199951,
+          "p95": 11.399902,
+          "p99": 26.399902,
+          "maximum": 53.300049
+        },
+        "frames": {
+          "count": 500,
+          "median": 12.700195,
+          "p95": 28.399902,
+          "p99": 35.599854,
+          "maximum": 65.799805
+        },
+        "visible": {
+          "count": 500,
+          "median": 20,
+          "p95": 33,
+          "p99": 51.300049,
+          "maximum": 119.099854
+        },
+        "total": {
+          "count": 500,
+          "median": 65.849976,
+          "p95": 331.599854,
+          "p99": 1625.600098,
+          "maximum": 3261.400146
+        }
+      },
+      "late_pairs_trial_session_ms": [
+        [
+          0,
+          0,
+          128.7002
+        ],
+        [
+          0,
+          1,
+          169.50024
+        ],
+        [
+          0,
+          3,
+          177.1001
+        ],
+        [
+          0,
+          2,
+          119.40015
+        ],
+        [
+          0,
+          4,
+          107.2002
+        ],
+        [
+          6,
+          0,
+          160.59985
+        ],
+        [
+          6,
+          3,
+          133.59985
+        ],
+        [
+          7,
+          0,
+          164.30005
+        ],
+        [
+          7,
+          1,
+          278.90015
+        ],
+        [
+          7,
+          2,
+          160.2002
+        ],
+        [
+          7,
+          4,
+          160.10034
+        ],
+        [
+          7,
+          3,
+          211.19995
+        ],
+        [
+          8,
+          0,
+          115.30005
+        ],
+        [
+          8,
+          3,
+          177.8999
+        ],
+        [
+          8,
+          2,
+          170.90015
+        ],
+        [
+          8,
+          1,
+          233
+        ],
+        [
+          8,
+          4,
+          132.6001
+        ],
+        [
+          12,
+          1,
+          100.6001
+        ],
+        [
+          12,
+          3,
+          134.5
+        ],
+        [
+          12,
+          2,
+          117.50024
+        ],
+        [
+          19,
+          1,
+          103.3999
+        ],
+        [
+          23,
+          0,
+          126.09985
+        ],
+        [
+          23,
+          1,
+          108.30005
+        ],
+        [
+          25,
+          2,
+          103.30005
+        ],
+        [
+          29,
+          0,
+          158.3999
+        ],
+        [
+          29,
+          2,
+          289.3999
+        ],
+        [
+          30,
+          0,
+          182.19995
+        ],
+        [
+          30,
+          1,
+          325.30005
+        ],
+        [
+          30,
+          2,
+          246.7002
+        ],
+        [
+          30,
+          3,
+          153.30005
+        ],
+        [
+          30,
+          4,
+          104.80029
+        ],
+        [
+          59,
+          1,
+          178.09985
+        ],
+        [
+          59,
+          3,
+          107.2998
+        ],
+        [
+          62,
+          2,
+          142.40015
+        ],
+        [
+          66,
+          1,
+          106.6001
+        ],
+        [
+          67,
+          1,
+          141.80005
+        ],
+        [
+          67,
+          0,
+          130.30005
+        ],
+        [
+          67,
+          3,
+          173.1001
+        ],
+        [
+          68,
+          1,
+          314.3999
+        ],
+        [
+          68,
+          0,
+          314.3999
+        ],
+        [
+          68,
+          2,
+          331.59985
+        ],
+        [
+          68,
+          3,
+          348.09985
+        ],
+        [
+          68,
+          4,
+          331.5
+        ],
+        [
+          69,
+          0,
+          115.7002
+        ],
+        [
+          69,
+          1,
+          132.40015
+        ],
+        [
+          69,
+          3,
+          153.6001
+        ],
+        [
+          70,
+          1,
+          118.80005
+        ],
+        [
+          70,
+          3,
+          106.90015
+        ],
+        [
+          70,
+          0,
+          119.1001
+        ],
+        [
+          73,
+          0,
+          124.6001
+        ],
+        [
+          73,
+          3,
+          139.3999
+        ],
+        [
+          74,
+          2,
+          111.8999
+        ],
+        [
+          74,
+          1,
+          112
+        ],
+        [
+          74,
+          0,
+          112
+        ],
+        [
+          76,
+          0,
+          108.5
+        ],
+        [
+          76,
+          2,
+          106.6001
+        ],
+        [
+          78,
+          2,
+          179.3999
+        ],
+        [
+          78,
+          1,
+          162.30005
+        ],
+        [
+          78,
+          3,
+          113.3999
+        ],
+        [
+          79,
+          1,
+          116.5
+        ],
+        [
+          79,
+          0,
+          144.30005
+        ],
+        [
+          79,
+          2,
+          127.80005
+        ],
+        [
+          80,
+          4,
+          642.7002
+        ],
+        [
+          80,
+          3,
+          1516.30005
+        ],
+        [
+          80,
+          1,
+          1548
+        ],
+        [
+          80,
+          0,
+          1508.3999
+        ],
+        [
+          80,
+          2,
+          1625.6001
+        ],
+        [
+          81,
+          2,
+          123.30005
+        ],
+        [
+          81,
+          3,
+          145.8999
+        ],
+        [
+          81,
+          4,
+          108.1001
+        ],
+        [
+          82,
+          1,
+          180.09985
+        ],
+        [
+          82,
+          2,
+          108.3999
+        ],
+        [
+          82,
+          3,
+          144.59985
+        ],
+        [
+          83,
+          1,
+          3261.40015
+        ],
+        [
+          83,
+          3,
+          3108.1001
+        ],
+        [
+          83,
+          0,
+          2953.5
+        ],
+        [
+          83,
+          4,
+          2992.40015
+        ],
+        [
+          83,
+          2,
+          3199.7002
+        ],
+        [
+          84,
+          2,
+          130.40015
+        ],
+        [
+          84,
+          3,
+          106.19995
+        ],
+        [
+          85,
+          0,
+          193.80005
+        ],
+        [
+          85,
+          3,
+          231
+        ],
+        [
+          85,
+          1,
+          142.90015
+        ],
+        [
+          85,
+          4,
+          142.30029
+        ],
+        [
+          85,
+          2,
+          196.2002
+        ],
+        [
+          86,
+          0,
+          279
+        ],
+        [
+          86,
+          1,
+          413.80005
+        ],
+        [
+          86,
+          3,
+          582.59985
+        ],
+        [
+          86,
+          2,
+          432.1001
+        ],
+        [
+          86,
+          4,
+          413.7002
+        ],
+        [
+          87,
+          0,
+          166.5
+        ],
+        [
+          87,
+          2,
+          159.6001
+        ],
+        [
+          87,
+          4,
+          155.50024
+        ],
+        [
+          87,
+          3,
+          185.80005
+        ],
+        [
+          87,
+          1,
+          214.90015
+        ],
+        [
+          88,
+          0,
+          169.3999
+        ],
+        [
+          88,
+          1,
+          110.6001
+        ],
+        [
+          88,
+          3,
+          103.59985
+        ],
+        [
+          90,
+          0,
+          232.30005
+        ],
+        [
+          90,
+          1,
+          199.1001
+        ],
+        [
+          90,
+          2,
+          208.90015
+        ],
+        [
+          90,
+          4,
+          166.00024
+        ],
+        [
+          90,
+          3,
+          169.1001
+        ],
+        [
+          92,
+          1,
+          226.5
+        ],
+        [
+          92,
+          2,
+          115.09985
+        ],
+        [
+          92,
+          3,
+          187.69995
+        ],
+        [
+          93,
+          0,
+          137.2998
+        ],
+        [
+          93,
+          3,
+          122.3999
+        ],
+        [
+          94,
+          0,
+          156.5
+        ],
+        [
+          94,
+          2,
+          107
+        ],
+        [
+          95,
+          2,
+          143.80005
+        ],
+        [
+          95,
+          3,
+          112.40015
+        ],
+        [
+          96,
+          0,
+          420.69995
+        ],
+        [
+          96,
+          1,
+          226.30005
+        ],
+        [
+          96,
+          2,
+          342.80005
+        ],
+        [
+          96,
+          3,
+          198
+        ],
+        [
+          96,
+          4,
+          165.1001
+        ],
+        [
+          97,
+          0,
+          658.90015
+        ],
+        [
+          97,
+          1,
+          531.5
+        ],
+        [
+          97,
+          2,
+          538.30005
+        ],
+        [
+          97,
+          4,
+          196.6001
+        ],
+        [
+          97,
+          3,
+          198
+        ],
+        [
+          98,
+          1,
+          1173.69995
+        ],
+        [
+          98,
+          0,
+          836.8999
+        ],
+        [
+          98,
+          3,
+          853.8999
+        ],
+        [
+          98,
+          2,
+          1156.19995
+        ],
+        [
+          98,
+          4,
+          838.40015
+        ],
+        [
+          99,
+          1,
+          110.30005
+        ],
+        [
+          99,
+          0,
+          141.5
+        ],
+        [
+          99,
+          2,
+          157.90015
+        ],
+        [
+          99,
+          3,
+          186.30005
+        ],
+        [
+          99,
+          4,
+          120.6001
+        ]
+      ],
+      "largest_stage_in_late_pair": {
+        "application": 2,
+        "delivery": 99,
+        "ingestion": 15,
+        "persistence": 12,
+        "processing": 4
+      },
+      "sha256": "c7a3ed3a99825b4493cc816fe64518d115f57ade9183af9373f38a61299a2cb6"
+    },
+    "chrome-repeat": {
+      "channel": "chrome",
+      "browser": "159.0.8154.113",
+      "start": "2026-12-31T08:59:26.299Z",
+      "finished": "2026-12-31T09:00:09.802Z",
+      "system": "win32 10.0.26300",
+      "memoryBytes": 8379490304,
+      "logicalCpus": 4,
+      "indexSha256": "fb490af78f431befee30c0dcbaca4929462dc7f6e69aea0792ef05645f25e48c",
+      "writes": 100,
+      "sessions": 5,
+      "roles": [
+        "planner",
+        "planner",
+        "viewer",
+        "reviewer",
+        "decision owner"
+      ],
+      "viewport": [
+        1440,
+        900
+      ],
+      "clock": "Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.",
+      "expected": 500,
+      "missing": 0,
+      "duplicates": 0,
+      "unobserved": 0,
+      "hidden": 0,
+      "breaches": 68,
+      "metLatencyTarget": false,
+      "summary": {
+        "ingestion": {
+          "count": 100,
+          "median": 7.011,
+          "p95": 45.544,
+          "p99": 115.4864,
+          "maximum": 161.5889
+        },
+        "processing": {
+          "count": 100,
+          "median": 2.6784,
+          "p95": 14.1521,
+          "p99": 36.7002,
+          "maximum": 51.2027
+        },
+        "persistence": {
+          "count": 100,
+          "median": 2.9026,
+          "p95": 20.867,
+          "p99": 33.3688,
+          "maximum": 124.4265
+        },
+        "admission": {
+          "count": 100,
+          "median": 0.01115,
+          "p95": 0.022,
+          "p99": 0.0404,
+          "maximum": 0.0467
+        },
+        "guard": {
+          "count": 100,
+          "median": 0.517,
+          "p95": 5.1671,
+          "p99": 12.6677,
+          "maximum": 43.2836
+        },
+        "sessionCommit": {
+          "count": 100,
+          "median": 1.79365,
+          "p95": 6.137,
+          "p99": 8.5556,
+          "maximum": 11.104
+        },
+        "delivery": {
+          "count": 500,
+          "median": 20.128906,
+          "p95": 75.879883,
+          "p99": 141.478027,
+          "maximum": 204.541016
+        },
+        "application": {
+          "count": 500,
+          "median": 3.399902,
+          "p95": 8.199951,
+          "p99": 16.299805,
+          "maximum": 24.699951
+        },
+        "frames": {
+          "count": 500,
+          "median": 14.399902,
+          "p95": 28.5,
+          "p99": 32.599854,
+          "maximum": 52.600098
+        },
+        "visible": {
+          "count": 500,
+          "median": 20.699951,
+          "p95": 32.400146,
+          "p99": 36,
+          "maximum": 60
+        },
+        "total": {
+          "count": 500,
+          "median": 62.650024,
+          "p95": 177.500244,
+          "p99": 321.800293,
+          "maximum": 388.100098
+        }
+      },
+      "late_pairs_trial_session_ms": [
+        [
+          0,
+          1,
+          119.40015
+        ],
+        [
+          0,
+          3,
+          182.30005
+        ],
+        [
+          0,
+          2,
+          162.7002
+        ],
+        [
+          0,
+          0,
+          125.40015
+        ],
+        [
+          0,
+          4,
+          126.80029
+        ],
+        [
+          18,
+          3,
+          104
+        ],
+        [
+          18,
+          1,
+          131.1001
+        ],
+        [
+          19,
+          2,
+          110.6001
+        ],
+        [
+          19,
+          1,
+          206
+        ],
+        [
+          19,
+          0,
+          306.8999
+        ],
+        [
+          19,
+          3,
+          274.09985
+        ],
+        [
+          19,
+          4,
+          193.7002
+        ],
+        [
+          24,
+          2,
+          116.09985
+        ],
+        [
+          24,
+          1,
+          114.3999
+        ],
+        [
+          27,
+          0,
+          103.5
+        ],
+        [
+          28,
+          1,
+          105
+        ],
+        [
+          29,
+          2,
+          107.19995
+        ],
+        [
+          30,
+          2,
+          120.90015
+        ],
+        [
+          31,
+          1,
+          105.40015
+        ],
+        [
+          31,
+          0,
+          108.19995
+        ],
+        [
+          31,
+          3,
+          124.30005
+        ],
+        [
+          32,
+          3,
+          291.19995
+        ],
+        [
+          32,
+          0,
+          299.5
+        ],
+        [
+          32,
+          1,
+          324.1001
+        ],
+        [
+          32,
+          4,
+          291.50024
+        ],
+        [
+          32,
+          2,
+          295.6001
+        ],
+        [
+          33,
+          1,
+          111.69995
+        ],
+        [
+          35,
+          0,
+          107.6001
+        ],
+        [
+          35,
+          2,
+          107.7002
+        ],
+        [
+          36,
+          0,
+          108.5
+        ],
+        [
+          42,
+          0,
+          109.1001
+        ],
+        [
+          43,
+          3,
+          388.1001
+        ],
+        [
+          43,
+          1,
+          333.1001
+        ],
+        [
+          43,
+          0,
+          384.6001
+        ],
+        [
+          43,
+          2,
+          350.6001
+        ],
+        [
+          43,
+          4,
+          321.80029
+        ],
+        [
+          51,
+          0,
+          135
+        ],
+        [
+          52,
+          3,
+          230.19995
+        ],
+        [
+          52,
+          1,
+          145.69995
+        ],
+        [
+          52,
+          2,
+          196.09985
+        ],
+        [
+          52,
+          0,
+          162.3999
+        ],
+        [
+          60,
+          0,
+          142.5
+        ],
+        [
+          60,
+          3,
+          192.80005
+        ],
+        [
+          60,
+          2,
+          160.90015
+        ],
+        [
+          63,
+          0,
+          136.90015
+        ],
+        [
+          63,
+          2,
+          120.5
+        ],
+        [
+          78,
+          3,
+          112.5
+        ],
+        [
+          79,
+          3,
+          105.80005
+        ],
+        [
+          81,
+          1,
+          268
+        ],
+        [
+          81,
+          0,
+          301.59985
+        ],
+        [
+          81,
+          2,
+          284.80005
+        ],
+        [
+          81,
+          4,
+          268.1001
+        ],
+        [
+          81,
+          3,
+          234.8999
+        ],
+        [
+          83,
+          2,
+          115.90015
+        ],
+        [
+          83,
+          1,
+          116.40015
+        ],
+        [
+          84,
+          3,
+          158.2002
+        ],
+        [
+          84,
+          2,
+          177.50024
+        ],
+        [
+          84,
+          1,
+          139.6001
+        ],
+        [
+          85,
+          0,
+          209.69995
+        ],
+        [
+          85,
+          4,
+          153.80029
+        ],
+        [
+          85,
+          1,
+          171.6001
+        ],
+        [
+          85,
+          2,
+          143.80005
+        ],
+        [
+          85,
+          3,
+          202.6001
+        ],
+        [
+          86,
+          0,
+          127.40015
+        ],
+        [
+          86,
+          1,
+          122.90015
+        ],
+        [
+          86,
+          2,
+          106.1001
+        ],
+        [
+          86,
+          4,
+          104.7002
+        ],
+        [
+          86,
+          3,
+          110
+        ]
+      ],
+      "largest_stage_in_late_pair": {
+        "ingestion": 20,
+        "delivery": 42,
+        "frames": 1,
+        "persistence": 5
+      },
+      "sha256": "9d97e6ec7f8318a671ec6db47ddaf72f0336b4ac8d3a67655cc3465b536555c7"
+    },
+    "edge-test": {
+      "channel": "msedge",
+      "browser": "159.0.4402.78",
+      "start": "2026-12-31T09:00:58.744Z",
+      "finished": "2026-12-31T09:01:56.180Z",
+      "system": "win32 10.0.26300",
+      "memoryBytes": 8379490304,
+      "logicalCpus": 4,
+      "indexSha256": "fb490af78f431befee30c0dcbaca4929462dc7f6e69aea0792ef05645f25e48c",
+      "writes": 100,
+      "sessions": 5,
+      "roles": [
+        "planner",
+        "planner",
+        "viewer",
+        "reviewer",
+        "decision owner"
+      ],
+      "viewport": [
+        1440,
+        900
+      ],
+      "clock": "Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.",
+      "expected": 500,
+      "missing": 0,
+      "duplicates": 0,
+      "unobserved": 0,
+      "hidden": 0,
+      "breaches": 40,
+      "metLatencyTarget": false,
+      "summary": {
+        "ingestion": {
+          "count": 100,
+          "median": 5.74195,
+          "p95": 12.888,
+          "p99": 25.5748,
+          "maximum": 41.4009
+        },
+        "processing": {
+          "count": 100,
+          "median": 2.1018,
+          "p95": 12.9436,
+          "p99": 19.9468,
+          "maximum": 23.8449
+        },
+        "persistence": {
+          "count": 100,
+          "median": 2.1923,
+          "p95": 19.9956,
+          "p99": 57.1702,
+          "maximum": 106.1777
+        },
+        "admission": {
+          "count": 100,
+          "median": 0.0106,
+          "p95": 0.0226,
+          "p99": 0.0478,
+          "maximum": 0.2019
+        },
+        "guard": {
+          "count": 100,
+          "median": 0.448,
+          "p95": 4.74,
+          "p99": 11.3305,
+          "maximum": 14.4247
+        },
+        "sessionCommit": {
+          "count": 100,
+          "median": 1.70685,
+          "p95": 6.0129,
+          "p99": 41.5986,
+          "maximum": 66.1353
+        },
+        "delivery": {
+          "count": 500,
+          "median": 17.862305,
+          "p95": 62.814941,
+          "p99": 131.450928,
+          "maximum": 295.828857
+        },
+        "application": {
+          "count": 500,
+          "median": 3.450073,
+          "p95": 8.900146,
+          "p99": 21.300049,
+          "maximum": 47.199951
+        },
+        "frames": {
+          "count": 500,
+          "median": 20.099854,
+          "p95": 28.800049,
+          "p99": 30.700195,
+          "maximum": 32.199951
+        },
+        "visible": {
+          "count": 500,
+          "median": 23.400146,
+          "p95": 32.699951,
+          "p99": 35.399902,
+          "maximum": 59.899902
+        },
+        "total": {
+          "count": 500,
+          "median": 57.699951,
+          "p95": 116.000244,
+          "p99": 183.5,
+          "maximum": 461.600098
+        }
+      },
+      "late_pairs_trial_session_ms": [
+        [
+          0,
+          0,
+          106.8999
+        ],
+        [
+          0,
+          2,
+          148.8999
+        ],
+        [
+          0,
+          1,
+          113
+        ],
+        [
+          1,
+          0,
+          112
+        ],
+        [
+          4,
+          0,
+          136
+        ],
+        [
+          17,
+          2,
+          120.30005
+        ],
+        [
+          17,
+          0,
+          102.6001
+        ],
+        [
+          17,
+          1,
+          137.1001
+        ],
+        [
+          18,
+          1,
+          122.30005
+        ],
+        [
+          18,
+          0,
+          106.80005
+        ],
+        [
+          20,
+          3,
+          105.2998
+        ],
+        [
+          22,
+          1,
+          107.8999
+        ],
+        [
+          38,
+          3,
+          105.80005
+        ],
+        [
+          79,
+          0,
+          112.8999
+        ],
+        [
+          85,
+          1,
+          153.7002
+        ],
+        [
+          85,
+          3,
+          159.1001
+        ],
+        [
+          85,
+          0,
+          170.69995
+        ],
+        [
+          85,
+          2,
+          180
+        ],
+        [
+          85,
+          4,
+          154.30005
+        ],
+        [
+          88,
+          2,
+          100.1001
+        ],
+        [
+          88,
+          1,
+          116.00024
+        ],
+        [
+          89,
+          0,
+          114.3999
+        ],
+        [
+          89,
+          2,
+          165.1001
+        ],
+        [
+          89,
+          1,
+          183.5
+        ],
+        [
+          89,
+          3,
+          122
+        ],
+        [
+          89,
+          4,
+          118.59985
+        ],
+        [
+          90,
+          2,
+          104.80005
+        ],
+        [
+          91,
+          0,
+          135.8999
+        ],
+        [
+          91,
+          1,
+          120.09985
+        ],
+        [
+          91,
+          3,
+          104.5
+        ],
+        [
+          91,
+          2,
+          170.8999
+        ],
+        [
+          92,
+          2,
+          252.1001
+        ],
+        [
+          92,
+          1,
+          353.90015
+        ],
+        [
+          92,
+          3,
+          461.6001
+        ],
+        [
+          92,
+          4,
+          252.5
+        ],
+        [
+          92,
+          0,
+          429.19995
+        ],
+        [
+          99,
+          0,
+          169.90015
+        ],
+        [
+          99,
+          1,
+          170.00024
+        ],
+        [
+          99,
+          2,
+          160.40015
+        ],
+        [
+          99,
+          4,
+          104.2002
+        ]
+      ],
+      "largest_stage_in_late_pair": {
+        "application": 2,
+        "delivery": 33,
+        "persistence": 5
+      },
+      "sha256": "b74f4ec18ca2e530963f65b376ca9b74b742d29dbf6d0d2eedf90205eb5da3f9"
+    },
+    "chrome-idle": {
+      "channel": "chrome",
+      "browser": "159.0.8154.113",
+      "start": "2026-12-31T09:15:26.939Z",
+      "finished": "2026-12-31T09:15:52.627Z",
+      "system": "win32 10.0.26300",
+      "memoryBytes": 8379490304,
+      "logicalCpus": 4,
+      "indexSha256": "fb490af78f431befee30c0dcbaca4929462dc7f6e69aea0792ef05645f25e48c",
+      "writes": 100,
+      "sessions": 5,
+      "roles": [
+        "planner",
+        "planner",
+        "viewer",
+        "reviewer",
+        "decision owner"
+      ],
+      "viewport": [
+        1440,
+        900
+      ],
+      "clock": "Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.",
+      "expected": 500,
+      "missing": 0,
+      "duplicates": 0,
+      "unobserved": 0,
+      "hidden": 0,
+      "breaches": 25,
+      "metLatencyTarget": false,
+      "summary": {
+        "ingestion": {
+          "count": 100,
+          "median": 7.076,
+          "p95": 16.3891,
+          "p99": 24.3555,
+          "maximum": 97.0856
+        },
+        "processing": {
+          "count": 100,
+          "median": 1.77085,
+          "p95": 4.6457,
+          "p99": 13.4214,
+          "maximum": 13.8428
+        },
+        "persistence": {
+          "count": 100,
+          "median": 2.48445,
+          "p95": 9.705,
+          "p99": 17.8924,
+          "maximum": 23.241
+        },
+        "admission": {
+          "count": 100,
+          "median": 0.0101,
+          "p95": 0.0268,
+          "p99": 0.046,
+          "maximum": 0.0739
+        },
+        "guard": {
+          "count": 100,
+          "median": 0.37055,
+          "p95": 1.6192,
+          "p99": 6.7272,
+          "maximum": 10.606
+        },
+        "sessionCommit": {
+          "count": 100,
+          "median": 1.8818,
+          "p95": 6.1208,
+          "p99": 7.8629,
+          "maximum": 14.3436
+        },
+        "delivery": {
+          "count": 500,
+          "median": 19.416016,
+          "p95": 53.98291,
+          "p99": 65.903076,
+          "maximum": 105.834961
+        },
+        "application": {
+          "count": 500,
+          "median": 4.5,
+          "p95": 8.099854,
+          "p99": 12.5,
+          "maximum": 15.5
+        },
+        "frames": {
+          "count": 500,
+          "median": 19.199951,
+          "p95": 27.599854,
+          "p99": 29.800049,
+          "maximum": 31.599854
+        },
+        "visible": {
+          "count": 500,
+          "median": 22.700195,
+          "p95": 31.800049,
+          "p99": 33.699951,
+          "maximum": 34.599854
+        },
+        "total": {
+          "count": 500,
+          "median": 60.099976,
+          "p95": 99.199951,
+          "p99": 144.299805,
+          "maximum": 180.099854
+        }
+      },
+      "late_pairs_trial_session_ms": [
+        [
+          0,
+          0,
+          113.5
+        ],
+        [
+          0,
+          3,
+          124.09985
+        ],
+        [
+          28,
+          0,
+          164.69995
+        ],
+        [
+          28,
+          2,
+          177.8999
+        ],
+        [
+          28,
+          1,
+          160.59985
+        ],
+        [
+          28,
+          4,
+          144.2998
+        ],
+        [
+          28,
+          3,
+          180.09985
+        ],
+        [
+          30,
+          1,
+          100.90015
+        ],
+        [
+          30,
+          0,
+          101.40015
+        ],
+        [
+          34,
+          2,
+          101.8999
+        ],
+        [
+          34,
+          1,
+          101.8999
+        ],
+        [
+          49,
+          3,
+          102.8999
+        ],
+        [
+          49,
+          1,
+          103
+        ],
+        [
+          55,
+          2,
+          102.09985
+        ],
+        [
+          60,
+          1,
+          103.19995
+        ],
+        [
+          60,
+          0,
+          121.69995
+        ],
+        [
+          60,
+          2,
+          103.19995
+        ],
+        [
+          61,
+          2,
+          105.40015
+        ],
+        [
+          61,
+          1,
+          112.3999
+        ],
+        [
+          62,
+          3,
+          125.69995
+        ],
+        [
+          64,
+          0,
+          148.69995
+        ],
+        [
+          64,
+          2,
+          112.30005
+        ],
+        [
+          72,
+          1,
+          103.69995
+        ],
+        [
+          72,
+          0,
+          103.69995
+        ],
+        [
+          82,
+          1,
+          104.69995
+        ]
+      ],
+      "largest_stage_in_late_pair": {
+        "delivery": 20,
+        "ingestion": 5
+      },
+      "sha256": "6b33836adea54b5ebb21b5e64aba65b449b18f07d2fbe43d577be202ca184c36"
+    },
+    "edge-idle": {
+      "channel": "msedge",
+      "browser": "159.0.4402.78",
+      "start": "2026-12-31T09:16:16.771Z",
+      "finished": "2026-12-31T09:16:55.541Z",
+      "system": "win32 10.0.26300",
+      "memoryBytes": 8379490304,
+      "logicalCpus": 4,
+      "indexSha256": "fb490af78f431befee30c0dcbaca4929462dc7f6e69aea0792ef05645f25e48c",
+      "writes": 100,
+      "sessions": 5,
+      "roles": [
+        "planner",
+        "planner",
+        "viewer",
+        "reviewer",
+        "decision owner"
+      ],
+      "viewport": [
+        1440,
+        900
+      ],
+      "clock": "Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.",
+      "expected": 500,
+      "missing": 0,
+      "duplicates": 0,
+      "unobserved": 0,
+      "hidden": 0,
+      "breaches": 35,
+      "metLatencyTarget": false,
+      "summary": {
+        "ingestion": {
+          "count": 100,
+          "median": 8.7196,
+          "p95": 14.768,
+          "p99": 20.232,
+          "maximum": 38.432
+        },
+        "processing": {
+          "count": 100,
+          "median": 2.9754,
+          "p95": 5.8184,
+          "p99": 8.6987,
+          "maximum": 10.9425
+        },
+        "persistence": {
+          "count": 100,
+          "median": 2.9915,
+          "p95": 7.9021,
+          "p99": 11.3852,
+          "maximum": 24.925
+        },
+        "admission": {
+          "count": 100,
+          "median": 0.0194,
+          "p95": 0.024,
+          "p99": 0.041,
+          "maximum": 0.0413
+        },
+        "guard": {
+          "count": 100,
+          "median": 0.80125,
+          "p95": 2.0513,
+          "p99": 3.4237,
+          "maximum": 5.1266
+        },
+        "sessionCommit": {
+          "count": 100,
+          "median": 2.59465,
+          "p95": 6.1198,
+          "p99": 7.943,
+          "maximum": 9.8303
+        },
+        "delivery": {
+          "count": 500,
+          "median": 26.81543,
+          "p95": 59.108887,
+          "p99": 76.961914,
+          "maximum": 160.973877
+        },
+        "application": {
+          "count": 500,
+          "median": 5.399902,
+          "p95": 9.800049,
+          "p99": 15.099854,
+          "maximum": 35.600098
+        },
+        "frames": {
+          "count": 500,
+          "median": 16.549927,
+          "p95": 26.600098,
+          "p99": 28.900146,
+          "maximum": 30.799805
+        },
+        "visible": {
+          "count": 500,
+          "median": 22.800049,
+          "p95": 32.100098,
+          "p99": 35.599854,
+          "maximum": 52.100098
+        },
+        "total": {
+          "count": 500,
+          "median": 70.150024,
+          "p95": 104.300049,
+          "p99": 124.5,
+          "maximum": 279.300049
+        }
+      },
+      "late_pairs_trial_session_ms": [
+        [
+          0,
+          2,
+          279.30005
+        ],
+        [
+          0,
+          0,
+          197.80005
+        ],
+        [
+          0,
+          1,
+          173.5
+        ],
+        [
+          0,
+          3,
+          246.59985
+        ],
+        [
+          0,
+          4,
+          150.50024
+        ],
+        [
+          1,
+          2,
+          112.6001
+        ],
+        [
+          3,
+          3,
+          102.1001
+        ],
+        [
+          3,
+          0,
+          120.1001
+        ],
+        [
+          3,
+          1,
+          107.80005
+        ],
+        [
+          9,
+          1,
+          115.60034
+        ],
+        [
+          13,
+          2,
+          102.19995
+        ],
+        [
+          22,
+          3,
+          104.5
+        ],
+        [
+          23,
+          2,
+          110.1001
+        ],
+        [
+          23,
+          0,
+          110.6001
+        ],
+        [
+          25,
+          3,
+          105.40015
+        ],
+        [
+          36,
+          1,
+          120.1001
+        ],
+        [
+          37,
+          1,
+          112.00024
+        ],
+        [
+          40,
+          0,
+          102.8999
+        ],
+        [
+          41,
+          3,
+          104.30005
+        ],
+        [
+          42,
+          0,
+          110.8999
+        ],
+        [
+          43,
+          2,
+          121.6001
+        ],
+        [
+          43,
+          3,
+          105.40015
+        ],
+        [
+          44,
+          3,
+          115
+        ],
+        [
+          44,
+          2,
+          100.2998
+        ],
+        [
+          47,
+          3,
+          107.8999
+        ],
+        [
+          47,
+          1,
+          124.5
+        ],
+        [
+          48,
+          1,
+          103.00024
+        ],
+        [
+          65,
+          1,
+          106.40015
+        ],
+        [
+          75,
+          2,
+          113.69995
+        ],
+        [
+          76,
+          3,
+          103.30005
+        ],
+        [
+          84,
+          0,
+          112.2002
+        ],
+        [
+          90,
+          2,
+          101.5
+        ],
+        [
+          91,
+          0,
+          101.3999
+        ],
+        [
+          96,
+          3,
+          100.6001
+        ],
+        [
+          98,
+          0,
+          105.6001
+        ]
+      ],
+      "largest_stage_in_late_pair": {
+        "delivery": 34,
+        "ingestion": 1
+      },
+      "sha256": "d6c70d769055f94d53d553726a6a5a784c13d1389cb8aee0b16258868cd78488"
+    },
+    "chrome-final": {
+      "channel": "chrome",
+      "browser": "159.0.8154.113",
+      "start": "2026-12-31T09:41:43.649Z",
+      "finished": "2026-12-31T09:42:49.071Z",
+      "system": "win32 10.0.26300",
+      "memoryBytes": 8379490304,
+      "logicalCpus": 4,
+      "indexSha256": "fb490af78f431befee30c0dcbaca4929462dc7f6e69aea0792ef05645f25e48c",
+      "writes": 100,
+      "sessions": 5,
+      "roles": [
+        "planner",
+        "planner",
+        "viewer",
+        "reviewer",
+        "decision owner"
+      ],
+      "viewport": [
+        1440,
+        900
+      ],
+      "clock": "Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.",
+      "expected": 500,
+      "missing": 0,
+      "duplicates": 0,
+      "unobserved": 0,
+      "hidden": 0,
+      "breaches": 129,
+      "metLatencyTarget": false,
+      "summary": {
+        "ingestion": {
+          "count": 100,
+          "median": 8.3484,
+          "p95": 40.6114,
+          "p99": 71.9361,
+          "maximum": 85.3163
+        },
+        "processing": {
+          "count": 100,
+          "median": 3.5452,
+          "p95": 13.5027,
+          "p99": 15.9191,
+          "maximum": 48.0425
+        },
+        "persistence": {
+          "count": 100,
+          "median": 8.41555,
+          "p95": 44.7532,
+          "p99": 52.2709,
+          "maximum": 109.1222
+        },
+        "admission": {
+          "count": 100,
+          "median": 0.01035,
+          "p95": 0.0216,
+          "p99": 0.028,
+          "maximum": 0.031
+        },
+        "guard": {
+          "count": 100,
+          "median": 0.44345,
+          "p95": 4.2767,
+          "p99": 14.0581,
+          "maximum": 14.9617
+        },
+        "sessionCommit": {
+          "count": 100,
+          "median": 1.91365,
+          "p95": 21.2646,
+          "p99": 38.9384,
+          "maximum": 125.514
+        },
+        "delivery": {
+          "count": 500,
+          "median": 29.530396,
+          "p95": 94.633057,
+          "p99": 177.697021,
+          "maximum": 1283.208252
+        },
+        "application": {
+          "count": 500,
+          "median": 4.400146,
+          "p95": 8.800049,
+          "p99": 14.5,
+          "maximum": 33.699951
+        },
+        "frames": {
+          "count": 500,
+          "median": 10.749878,
+          "p95": 26.800049,
+          "p99": 30,
+          "maximum": 32.100098
+        },
+        "visible": {
+          "count": 500,
+          "median": 16.199951,
+          "p95": 31.300049,
+          "p99": 34.199951,
+          "maximum": 43.5
+        },
+        "total": {
+          "count": 500,
+          "median": 77.39978,
+          "p95": 186.800049,
+          "p99": 329.299805,
+          "maximum": 1392.699951
+        }
+      },
+      "late_pairs_trial_session_ms": [
+        [
+          0,
+          0,
+          186.80005
+        ],
+        [
+          0,
+          1,
+          309
+        ],
+        [
+          0,
+          2,
+          221.69971
+        ],
+        [
+          0,
+          3,
+          270.99976
+        ],
+        [
+          0,
+          4,
+          171.69995
+        ],
+        [
+          1,
+          2,
+          139.09985
+        ],
+        [
+          1,
+          3,
+          126
+        ],
+        [
+          2,
+          0,
+          109.90015
+        ],
+        [
+          3,
+          2,
+          106.8999
+        ],
+        [
+          3,
+          3,
+          103.5
+        ],
+        [
+          4,
+          3,
+          117.19995
+        ],
+        [
+          4,
+          2,
+          126
+        ],
+        [
+          5,
+          0,
+          114.2998
+        ],
+        [
+          5,
+          2,
+          131.59961
+        ],
+        [
+          6,
+          2,
+          105.99976
+        ],
+        [
+          6,
+          1,
+          110.7998
+        ],
+        [
+          7,
+          1,
+          104.7998
+        ],
+        [
+          7,
+          0,
+          103.69995
+        ],
+        [
+          8,
+          2,
+          109.59985
+        ],
+        [
+          10,
+          4,
+          145.8999
+        ],
+        [
+          10,
+          1,
+          182.3999
+        ],
+        [
+          10,
+          2,
+          146.09985
+        ],
+        [
+          10,
+          3,
+          196.3999
+        ],
+        [
+          10,
+          0,
+          164.09985
+        ],
+        [
+          12,
+          3,
+          106.8999
+        ],
+        [
+          12,
+          2,
+          124.09985
+        ],
+        [
+          15,
+          1,
+          108.59985
+        ],
+        [
+          17,
+          1,
+          101.80005
+        ],
+        [
+          23,
+          1,
+          101.99976
+        ],
+        [
+          24,
+          1,
+          107.80005
+        ],
+        [
+          28,
+          0,
+          109.30005
+        ],
+        [
+          29,
+          3,
+          100.7998
+        ],
+        [
+          29,
+          2,
+          100.8999
+        ],
+        [
+          30,
+          3,
+          107.8999
+        ],
+        [
+          30,
+          0,
+          124.80005
+        ],
+        [
+          41,
+          1,
+          123.6001
+        ],
+        [
+          42,
+          0,
+          293.2002
+        ],
+        [
+          42,
+          4,
+          291
+        ],
+        [
+          42,
+          2,
+          329.2998
+        ],
+        [
+          42,
+          1,
+          290.3999
+        ],
+        [
+          42,
+          3,
+          325.8999
+        ],
+        [
+          43,
+          2,
+          119.8999
+        ],
+        [
+          44,
+          0,
+          150.80005
+        ],
+        [
+          44,
+          2,
+          120.2998
+        ],
+        [
+          45,
+          1,
+          141.19995
+        ],
+        [
+          45,
+          0,
+          101.5
+        ],
+        [
+          45,
+          2,
+          119.2998
+        ],
+        [
+          46,
+          1,
+          160
+        ],
+        [
+          46,
+          0,
+          190.6001
+        ],
+        [
+          46,
+          2,
+          223.59985
+        ],
+        [
+          46,
+          4,
+          157.59985
+        ],
+        [
+          46,
+          3,
+          180.3999
+        ],
+        [
+          47,
+          2,
+          129.8999
+        ],
+        [
+          48,
+          2,
+          107.89966
+        ],
+        [
+          51,
+          2,
+          111.8999
+        ],
+        [
+          51,
+          1,
+          115.5
+        ],
+        [
+          51,
+          0,
+          134.1001
+        ],
+        [
+          53,
+          2,
+          140.89966
+        ],
+        [
+          53,
+          1,
+          155.49976
+        ],
+        [
+          53,
+          0,
+          105.7998
+        ],
+        [
+          54,
+          1,
+          130.30005
+        ],
+        [
+          54,
+          0,
+          115.40015
+        ],
+        [
+          54,
+          3,
+          110.09985
+        ],
+        [
+          54,
+          2,
+          110.19995
+        ],
+        [
+          54,
+          4,
+          110.19995
+        ],
+        [
+          55,
+          0,
+          130.69995
+        ],
+        [
+          55,
+          1,
+          178.7998
+        ],
+        [
+          55,
+          2,
+          133.99976
+        ],
+        [
+          55,
+          4,
+          131.39966
+        ],
+        [
+          55,
+          3,
+          196.19971
+        ],
+        [
+          56,
+          1,
+          137.8999
+        ],
+        [
+          56,
+          2,
+          140.7998
+        ],
+        [
+          56,
+          4,
+          104.8999
+        ],
+        [
+          56,
+          3,
+          105.3999
+        ],
+        [
+          57,
+          3,
+          213
+        ],
+        [
+          57,
+          0,
+          177.90015
+        ],
+        [
+          57,
+          2,
+          191.7998
+        ],
+        [
+          57,
+          1,
+          213.8999
+        ],
+        [
+          57,
+          4,
+          180.09985
+        ],
+        [
+          58,
+          3,
+          198.49976
+        ],
+        [
+          58,
+          0,
+          178.09985
+        ],
+        [
+          58,
+          2,
+          214.09961
+        ],
+        [
+          58,
+          1,
+          227.3999
+        ],
+        [
+          58,
+          4,
+          163.49976
+        ],
+        [
+          59,
+          4,
+          1328.09985
+        ],
+        [
+          59,
+          1,
+          1326.49976
+        ],
+        [
+          59,
+          3,
+          1342.19971
+        ],
+        [
+          59,
+          0,
+          1392.69995
+        ],
+        [
+          59,
+          2,
+          1375.69971
+        ],
+        [
+          62,
+          0,
+          111.5
+        ],
+        [
+          69,
+          3,
+          131.5
+        ],
+        [
+          69,
+          0,
+          114.5
+        ],
+        [
+          69,
+          1,
+          108
+        ],
+        [
+          70,
+          3,
+          116.49976
+        ],
+        [
+          70,
+          0,
+          146.30005
+        ],
+        [
+          71,
+          2,
+          113.99976
+        ],
+        [
+          72,
+          3,
+          126.59985
+        ],
+        [
+          72,
+          1,
+          110.09985
+        ],
+        [
+          74,
+          4,
+          106.69995
+        ],
+        [
+          74,
+          1,
+          123.3999
+        ],
+        [
+          74,
+          0,
+          158.80005
+        ],
+        [
+          74,
+          2,
+          106.09985
+        ],
+        [
+          74,
+          3,
+          107.8999
+        ],
+        [
+          75,
+          2,
+          133.59985
+        ],
+        [
+          75,
+          3,
+          116.3999
+        ],
+        [
+          76,
+          2,
+          126.09985
+        ],
+        [
+          76,
+          3,
+          113
+        ],
+        [
+          79,
+          2,
+          150.19995
+        ],
+        [
+          79,
+          1,
+          132.8999
+        ],
+        [
+          79,
+          4,
+          115.7998
+        ],
+        [
+          80,
+          1,
+          125.59985
+        ],
+        [
+          80,
+          3,
+          107.99976
+        ],
+        [
+          81,
+          0,
+          102.59985
+        ],
+        [
+          81,
+          1,
+          110.7998
+        ],
+        [
+          82,
+          1,
+          108.8999
+        ],
+        [
+          83,
+          2,
+          100.59985
+        ],
+        [
+          84,
+          4,
+          143.2998
+        ],
+        [
+          84,
+          1,
+          246.59985
+        ],
+        [
+          84,
+          3,
+          183.69995
+        ],
+        [
+          84,
+          2,
+          211.8999
+        ],
+        [
+          84,
+          0,
+          150.19995
+        ],
+        [
+          86,
+          0,
+          106.80005
+        ],
+        [
+          89,
+          2,
+          125.69971
+        ],
+        [
+          91,
+          0,
+          100.40015
+        ],
+        [
+          92,
+          0,
+          123.90015
+        ],
+        [
+          95,
+          3,
+          109.09985
+        ],
+        [
+          98,
+          2,
+          118.99976
+        ],
+        [
+          98,
+          0,
+          102.1001
+        ],
+        [
+          98,
+          3,
+          102.19995
+        ]
+      ],
+      "largest_stage_in_late_pair": {
+        "ingestion": 7,
+        "delivery": 107,
+        "persistence": 12,
+        "processing": 3
+      },
+      "sha256": "8f50eb8b90a09d7d06bd187483184e85ba1232021324582ae2491c3e13a2b311"
+    },
+    "edge-final": {
+      "channel": "msedge",
+      "browser": "159.0.4402.78",
+      "start": "2026-12-31T09:43:17.233Z",
+      "finished": "2026-12-31T09:44:11.404Z",
+      "system": "win32 10.0.26300",
+      "memoryBytes": 8379490304,
+      "logicalCpus": 4,
+      "indexSha256": "fb490af78f431befee30c0dcbaca4929462dc7f6e69aea0792ef05645f25e48c",
+      "writes": 100,
+      "sessions": 5,
+      "roles": [
+        "planner",
+        "planner",
+        "viewer",
+        "reviewer",
+        "decision owner"
+      ],
+      "viewport": [
+        1440,
+        900
+      ],
+      "clock": "Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.",
+      "expected": 500,
+      "missing": 0,
+      "duplicates": 0,
+      "unobserved": 0,
+      "hidden": 0,
+      "breaches": 88,
+      "metLatencyTarget": false,
+      "summary": {
+        "ingestion": {
+          "count": 100,
+          "median": 6.89295,
+          "p95": 24.8133,
+          "p99": 47.9371,
+          "maximum": 66.7422
+        },
+        "processing": {
+          "count": 100,
+          "median": 2.4307,
+          "p95": 38.0836,
+          "p99": 64.6415,
+          "maximum": 75.2268
+        },
+        "persistence": {
+          "count": 100,
+          "median": 2.7782,
+          "p95": 24.3443,
+          "p99": 49.4017,
+          "maximum": 57.8658
+        },
+        "admission": {
+          "count": 100,
+          "median": 0.01085,
+          "p95": 0.0223,
+          "p99": 0.0251,
+          "maximum": 0.0258
+        },
+        "guard": {
+          "count": 100,
+          "median": 0.46085,
+          "p95": 5.0696,
+          "p99": 34.374,
+          "maximum": 56.3328
+        },
+        "sessionCommit": {
+          "count": 100,
+          "median": 1.89745,
+          "p95": 8.7853,
+          "p99": 15.9538,
+          "maximum": 20.3504
+        },
+        "delivery": {
+          "count": 500,
+          "median": 28.732544,
+          "p95": 77.740967,
+          "p99": 123.899902,
+          "maximum": 159.900146
+        },
+        "application": {
+          "count": 500,
+          "median": 4.199951,
+          "p95": 9.5,
+          "p99": 14.5,
+          "maximum": 41.399902
+        },
+        "frames": {
+          "count": 500,
+          "median": 13.300049,
+          "p95": 27.5,
+          "p99": 29.900146,
+          "maximum": 31.599854
+        },
+        "visible": {
+          "count": 500,
+          "median": 20.249878,
+          "p95": 32.099854,
+          "p99": 35,
+          "maximum": 55.400146
+        },
+        "total": {
+          "count": 500,
+          "median": 70.250122,
+          "p95": 169.200195,
+          "p99": 255.200195,
+          "maximum": 327.800049
+        }
+      },
+      "late_pairs_trial_session_ms": [
+        [
+          0,
+          0,
+          189.30005
+        ],
+        [
+          0,
+          1,
+          214.7002
+        ],
+        [
+          0,
+          2,
+          211.1001
+        ],
+        [
+          0,
+          4,
+          187.80005
+        ],
+        [
+          0,
+          3,
+          262.2002
+        ],
+        [
+          7,
+          0,
+          107.2002
+        ],
+        [
+          8,
+          1,
+          107.50024
+        ],
+        [
+          15,
+          1,
+          111.90039
+        ],
+        [
+          15,
+          3,
+          112.00024
+        ],
+        [
+          28,
+          2,
+          327.80005
+        ],
+        [
+          28,
+          3,
+          306.30029
+        ],
+        [
+          28,
+          0,
+          222.69995
+        ],
+        [
+          28,
+          1,
+          222.7002
+        ],
+        [
+          28,
+          4,
+          191.80005
+        ],
+        [
+          30,
+          1,
+          111.00024
+        ],
+        [
+          35,
+          0,
+          124.30005
+        ],
+        [
+          38,
+          1,
+          100.2002
+        ],
+        [
+          43,
+          0,
+          128
+        ],
+        [
+          43,
+          3,
+          128.10034
+        ],
+        [
+          48,
+          1,
+          126.1001
+        ],
+        [
+          53,
+          0,
+          102.80005
+        ],
+        [
+          54,
+          3,
+          122.6001
+        ],
+        [
+          54,
+          2,
+          104.7002
+        ],
+        [
+          55,
+          3,
+          118.2002
+        ],
+        [
+          55,
+          0,
+          101.1001
+        ],
+        [
+          55,
+          1,
+          134.7002
+        ],
+        [
+          56,
+          2,
+          128.90015
+        ],
+        [
+          56,
+          0,
+          145.80005
+        ],
+        [
+          56,
+          1,
+          112.30029
+        ],
+        [
+          57,
+          0,
+          231.59985
+        ],
+        [
+          57,
+          4,
+          119.19995
+        ],
+        [
+          57,
+          3,
+          151.6001
+        ],
+        [
+          57,
+          2,
+          138.69995
+        ],
+        [
+          57,
+          1,
+          183.6001
+        ],
+        [
+          58,
+          1,
+          125.7002
+        ],
+        [
+          58,
+          0,
+          133.69995
+        ],
+        [
+          60,
+          0,
+          224.09985
+        ],
+        [
+          60,
+          1,
+          183.7002
+        ],
+        [
+          60,
+          4,
+          178.30005
+        ],
+        [
+          60,
+          2,
+          110.90015
+        ],
+        [
+          60,
+          3,
+          131.2002
+        ],
+        [
+          62,
+          2,
+          115.00024
+        ],
+        [
+          62,
+          3,
+          147.80029
+        ],
+        [
+          63,
+          0,
+          115.1001
+        ],
+        [
+          64,
+          0,
+          158.7002
+        ],
+        [
+          64,
+          2,
+          146.00024
+        ],
+        [
+          64,
+          4,
+          111.10034
+        ],
+        [
+          64,
+          3,
+          111.7002
+        ],
+        [
+          64,
+          1,
+          110.90039
+        ],
+        [
+          65,
+          1,
+          161.10034
+        ],
+        [
+          65,
+          3,
+          164.00024
+        ],
+        [
+          65,
+          0,
+          128.90015
+        ],
+        [
+          65,
+          4,
+          128.1001
+        ],
+        [
+          65,
+          2,
+          105.1001
+        ],
+        [
+          66,
+          1,
+          163
+        ],
+        [
+          66,
+          0,
+          198.5
+        ],
+        [
+          66,
+          4,
+          162.90015
+        ],
+        [
+          66,
+          2,
+          213.30005
+        ],
+        [
+          66,
+          3,
+          179.5
+        ],
+        [
+          68,
+          2,
+          112.60034
+        ],
+        [
+          69,
+          0,
+          109.80005
+        ],
+        [
+          69,
+          1,
+          134.90015
+        ],
+        [
+          70,
+          0,
+          124.8999
+        ],
+        [
+          75,
+          2,
+          129.90015
+        ],
+        [
+          75,
+          0,
+          113.09985
+        ],
+        [
+          76,
+          0,
+          104.3999
+        ],
+        [
+          79,
+          1,
+          113.40015
+        ],
+        [
+          80,
+          1,
+          102.2002
+        ],
+        [
+          80,
+          2,
+          140.90015
+        ],
+        [
+          80,
+          0,
+          135.59985
+        ],
+        [
+          81,
+          0,
+          137.8999
+        ],
+        [
+          81,
+          1,
+          135.30029
+        ],
+        [
+          81,
+          3,
+          119.6001
+        ],
+        [
+          85,
+          0,
+          297.7002
+        ],
+        [
+          85,
+          2,
+          255.2002
+        ],
+        [
+          85,
+          3,
+          298.00024
+        ],
+        [
+          85,
+          4,
+          141.30029
+        ],
+        [
+          85,
+          1,
+          147.00024
+        ],
+        [
+          86,
+          2,
+          251.90015
+        ],
+        [
+          86,
+          1,
+          201.60034
+        ],
+        [
+          86,
+          4,
+          204.7002
+        ],
+        [
+          86,
+          0,
+          235.2002
+        ],
+        [
+          86,
+          3,
+          169.2002
+        ],
+        [
+          87,
+          1,
+          148.40015
+        ],
+        [
+          87,
+          3,
+          157.5
+        ],
+        [
+          88,
+          0,
+          113.09985
+        ],
+        [
+          88,
+          3,
+          113
+        ],
+        [
+          90,
+          0,
+          111.59985
+        ]
+      ],
+      "largest_stage_in_late_pair": {
+        "processing": 13,
+        "delivery": 69,
+        "ingestion": 3,
+        "persistence": 3
+      },
+      "sha256": "7c60a9953f9c4defba69e0dedd2859bbf49782e71f3259994454664b8b9e77c3"
+    },
+    "chrome-748eb20": {
+      "channel": "chrome",
+      "browser": "159.0.8154.113",
+      "start": "2026-12-31T10:14:13.945Z",
+      "finished": "2026-12-31T10:14:51.663Z",
+      "system": "win32 10.0.26300",
+      "memoryBytes": 8379490304,
+      "logicalCpus": 4,
+      "indexSha256": "c1ff0e5e8305cf43a796d38b2e281d63504832185c93add4725dc900950510cb",
+      "writes": 100,
+      "sessions": 5,
+      "roles": [
+        "planner",
+        "planner",
+        "viewer",
+        "reviewer",
+        "decision owner"
+      ],
+      "viewport": [
+        1440,
+        900
+      ],
+      "clock": "Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.",
+      "expected": 500,
+      "missing": 0,
+      "duplicates": 0,
+      "unobserved": 0,
+      "hidden": 0,
+      "breaches": 14,
+      "metLatencyTarget": false,
+      "summary": {
+        "ingestion": {
+          "count": 100,
+          "median": 7.5096,
+          "p95": 13.4015,
+          "p99": 29.0694,
+          "maximum": 41.597
+        },
+        "processing": {
+          "count": 100,
+          "median": 2.422,
+          "p95": 5.52,
+          "p99": 8.6418,
+          "maximum": 9.9667
+        },
+        "persistence": {
+          "count": 100,
+          "median": 1.96205,
+          "p95": 7.8273,
+          "p99": 16.0037,
+          "maximum": 19.6022
+        },
+        "admission": {
+          "count": 100,
+          "median": 0.01255,
+          "p95": 0.0258,
+          "p99": 0.0782,
+          "maximum": 1.3311
+        },
+        "guard": {
+          "count": 100,
+          "median": 0.63215,
+          "p95": 2.5816,
+          "p99": 2.8426,
+          "maximum": 3.1545
+        },
+        "sessionCommit": {
+          "count": 100,
+          "median": 2.51775,
+          "p95": 4.9208,
+          "p99": 6.1552,
+          "maximum": 7.139
+        },
+        "delivery": {
+          "count": 500,
+          "median": 22.016479,
+          "p95": 48.99585,
+          "p99": 59.151855,
+          "maximum": 95.123047
+        },
+        "application": {
+          "count": 500,
+          "median": 5.100098,
+          "p95": 9.5,
+          "p99": 21.899902,
+          "maximum": 43.600098
+        },
+        "frames": {
+          "count": 500,
+          "median": 19.350098,
+          "p95": 26.699951,
+          "p99": 29.900146,
+          "maximum": 47.5
+        },
+        "visible": {
+          "count": 500,
+          "median": 24.149902,
+          "p95": 31.899902,
+          "p99": 38.399902,
+          "maximum": 63.100098
+        },
+        "total": {
+          "count": 500,
+          "median": 64.599976,
+          "p95": 91.399902,
+          "p99": 119.899902,
+          "maximum": 184.100098
+        }
+      },
+      "late_pairs_trial_session_ms": [
+        [
+          0,
+          0,
+          184.1001
+        ],
+        [
+          0,
+          4,
+          122.40015
+        ],
+        [
+          0,
+          3,
+          111.5
+        ],
+        [
+          0,
+          2,
+          119.8999
+        ],
+        [
+          0,
+          1,
+          156.19995
+        ],
+        [
+          3,
+          3,
+          114.7002
+        ],
+        [
+          4,
+          2,
+          102.69995
+        ],
+        [
+          52,
+          0,
+          107.3999
+        ],
+        [
+          52,
+          3,
+          104.1001
+        ],
+        [
+          93,
+          0,
+          106.40015
+        ],
+        [
+          93,
+          1,
+          122.8999
+        ],
+        [
+          93,
+          2,
+          138.1001
+        ],
+        [
+          97,
+          0,
+          116.6001
+        ],
+        [
+          97,
+          2,
+          117
+        ]
+      ],
+      "largest_stage_in_late_pair": {
+        "delivery": 11,
+        "ingestion": 3
+      },
+      "sha256": "03afc7e7f7192f784ee3759a7a9f84573bf1420f26b0e20f8ec3f32a26d224c4"
+    },
+    "edge-748eb20": {
+      "channel": "msedge",
+      "browser": "159.0.4402.78",
+      "start": "2026-12-31T10:16:20.601Z",
+      "finished": "2026-12-31T10:17:26.958Z",
+      "system": "win32 10.0.26300",
+      "memoryBytes": 8379490304,
+      "logicalCpus": 4,
+      "indexSha256": "c1ff0e5e8305cf43a796d38b2e281d63504832185c93add4725dc900950510cb",
+      "writes": 100,
+      "sessions": 5,
+      "roles": [
+        "planner",
+        "planner",
+        "viewer",
+        "reviewer",
+        "decision owner"
+      ],
+      "viewport": [
+        1440,
+        900
+      ],
+      "clock": "Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.",
+      "expected": 500,
+      "missing": 0,
+      "duplicates": 0,
+      "unobserved": 0,
+      "hidden": 0,
+      "breaches": 114,
+      "metLatencyTarget": false,
+      "summary": {
+        "ingestion": {
+          "count": 100,
+          "median": 7.0514,
+          "p95": 40.1007,
+          "p99": 65.1077,
+          "maximum": 83.5231
+        },
+        "processing": {
+          "count": 100,
+          "median": 4.52935,
+          "p95": 17.3505,
+          "p99": 48.649,
+          "maximum": 66.9829
+        },
+        "persistence": {
+          "count": 100,
+          "median": 8.05315,
+          "p95": 34.9052,
+          "p99": 55.2646,
+          "maximum": 78.064
+        },
+        "admission": {
+          "count": 100,
+          "median": 0.01095,
+          "p95": 0.0262,
+          "p99": 0.0818,
+          "maximum": 0.0919
+        },
+        "guard": {
+          "count": 100,
+          "median": 0.54845,
+          "p95": 15.6553,
+          "p99": 17.3738,
+          "maximum": 28.1764
+        },
+        "sessionCommit": {
+          "count": 100,
+          "median": 1.7227,
+          "p95": 7.7153,
+          "p99": 19.1301,
+          "maximum": 26.1361
+        },
+        "delivery": {
+          "count": 500,
+          "median": 28.724976,
+          "p95": 86.760254,
+          "p99": 135.287842,
+          "maximum": 204.829834
+        },
+        "application": {
+          "count": 500,
+          "median": 3.5,
+          "p95": 7.599854,
+          "p99": 26.800049,
+          "maximum": 60.400146
+        },
+        "frames": {
+          "count": 500,
+          "median": 8.299927,
+          "p95": 26.5,
+          "p99": 30.699951,
+          "maximum": 38.199951
+        },
+        "visible": {
+          "count": 500,
+          "median": 12.300049,
+          "p95": 29.900146,
+          "p99": 41.800049,
+          "maximum": 69
+        },
+        "total": {
+          "count": 500,
+          "median": 70.800049,
+          "p95": 188.600098,
+          "p99": 263.899902,
+          "maximum": 363.400146
+        }
+      },
+      "late_pairs_trial_session_ms": [
+        [
+          0,
+          0,
+          209.09985
+        ],
+        [
+          0,
+          1,
+          263.8999
+        ],
+        [
+          0,
+          2,
+          188.90015
+        ],
+        [
+          0,
+          3,
+          295.6001
+        ],
+        [
+          0,
+          4,
+          188.6001
+        ],
+        [
+          1,
+          1,
+          188.6001
+        ],
+        [
+          1,
+          3,
+          170.30005
+        ],
+        [
+          1,
+          2,
+          120.5
+        ],
+        [
+          2,
+          3,
+          104.30005
+        ],
+        [
+          4,
+          2,
+          106.5
+        ],
+        [
+          5,
+          1,
+          178.59985
+        ],
+        [
+          5,
+          3,
+          128
+        ],
+        [
+          5,
+          0,
+          194.7998
+        ],
+        [
+          5,
+          2,
+          171.1001
+        ],
+        [
+          5,
+          4,
+          111.80005
+        ],
+        [
+          19,
+          3,
+          188.80005
+        ],
+        [
+          19,
+          2,
+          119.1001
+        ],
+        [
+          19,
+          0,
+          158.6001
+        ],
+        [
+          22,
+          0,
+          156
+        ],
+        [
+          22,
+          2,
+          155.80005
+        ],
+        [
+          27,
+          2,
+          244.7002
+        ],
+        [
+          27,
+          4,
+          245.30005
+        ],
+        [
+          27,
+          0,
+          242.40015
+        ],
+        [
+          27,
+          3,
+          173.1001
+        ],
+        [
+          27,
+          1,
+          159.30005
+        ],
+        [
+          28,
+          0,
+          146.6001
+        ],
+        [
+          28,
+          2,
+          178.30005
+        ],
+        [
+          28,
+          1,
+          118.30005
+        ],
+        [
+          28,
+          3,
+          101.1001
+        ],
+        [
+          29,
+          2,
+          148.60034
+        ],
+        [
+          29,
+          1,
+          165.2002
+        ],
+        [
+          29,
+          4,
+          132.2002
+        ],
+        [
+          29,
+          3,
+          131.2002
+        ],
+        [
+          29,
+          0,
+          160.6001
+        ],
+        [
+          30,
+          0,
+          189.30005
+        ],
+        [
+          30,
+          2,
+          238.80029
+        ],
+        [
+          30,
+          4,
+          176.2002
+        ],
+        [
+          30,
+          3,
+          274.50024
+        ],
+        [
+          30,
+          1,
+          172.80005
+        ],
+        [
+          31,
+          1,
+          118.69995
+        ],
+        [
+          31,
+          0,
+          122.7998
+        ],
+        [
+          31,
+          4,
+          101.80005
+        ],
+        [
+          31,
+          2,
+          144.30005
+        ],
+        [
+          32,
+          2,
+          120.1001
+        ],
+        [
+          32,
+          1,
+          206.5
+        ],
+        [
+          32,
+          0,
+          166.19995
+        ],
+        [
+          32,
+          3,
+          189.1001
+        ],
+        [
+          32,
+          4,
+          117.90015
+        ],
+        [
+          33,
+          1,
+          112.69995
+        ],
+        [
+          34,
+          3,
+          111.30005
+        ],
+        [
+          35,
+          1,
+          118.3999
+        ],
+        [
+          35,
+          0,
+          122.8999
+        ],
+        [
+          35,
+          2,
+          101.90015
+        ],
+        [
+          37,
+          3,
+          109.80029
+        ],
+        [
+          37,
+          2,
+          126.10034
+        ],
+        [
+          38,
+          0,
+          107.3999
+        ],
+        [
+          40,
+          3,
+          104.80005
+        ],
+        [
+          40,
+          1,
+          108
+        ],
+        [
+          46,
+          0,
+          103.80005
+        ],
+        [
+          46,
+          1,
+          106.40015
+        ],
+        [
+          49,
+          0,
+          110.1001
+        ],
+        [
+          60,
+          3,
+          115.5
+        ],
+        [
+          62,
+          1,
+          115.80005
+        ],
+        [
+          64,
+          2,
+          111.6001
+        ],
+        [
+          64,
+          0,
+          129.09985
+        ],
+        [
+          64,
+          3,
+          101.19995
+        ],
+        [
+          65,
+          3,
+          107.00024
+        ],
+        [
+          68,
+          3,
+          114.00024
+        ],
+        [
+          68,
+          0,
+          130.30005
+        ],
+        [
+          69,
+          0,
+          137.7998
+        ],
+        [
+          69,
+          2,
+          121.6001
+        ],
+        [
+          74,
+          0,
+          125.6001
+        ],
+        [
+          74,
+          1,
+          109.00024
+        ],
+        [
+          75,
+          2,
+          111.80029
+        ],
+        [
+          76,
+          2,
+          118.00024
+        ],
+        [
+          76,
+          4,
+          106.30005
+        ],
+        [
+          77,
+          1,
+          111.2002
+        ],
+        [
+          78,
+          1,
+          110.5
+        ],
+        [
+          78,
+          3,
+          125
+        ],
+        [
+          79,
+          4,
+          114.90015
+        ],
+        [
+          79,
+          1,
+          101.1001
+        ],
+        [
+          79,
+          3,
+          147.50024
+        ],
+        [
+          79,
+          2,
+          114.90015
+        ],
+        [
+          79,
+          0,
+          120.5
+        ],
+        [
+          80,
+          0,
+          363.40015
+        ],
+        [
+          80,
+          1,
+          266.7002
+        ],
+        [
+          80,
+          3,
+          218.2002
+        ],
+        [
+          80,
+          2,
+          318.1001
+        ],
+        [
+          80,
+          4,
+          218.90015
+        ],
+        [
+          81,
+          2,
+          102.6001
+        ],
+        [
+          81,
+          1,
+          121.40015
+        ],
+        [
+          82,
+          1,
+          252.19995
+        ],
+        [
+          82,
+          3,
+          217.5
+        ],
+        [
+          82,
+          2,
+          250.6001
+        ],
+        [
+          82,
+          4,
+          214.1001
+        ],
+        [
+          82,
+          0,
+          196.69995
+        ],
+        [
+          85,
+          2,
+          138.80005
+        ],
+        [
+          85,
+          0,
+          128.8999
+        ],
+        [
+          85,
+          3,
+          105.19995
+        ],
+        [
+          86,
+          1,
+          101.90015
+        ],
+        [
+          89,
+          0,
+          130.59985
+        ],
+        [
+          89,
+          4,
+          130.3999
+        ],
+        [
+          89,
+          2,
+          147.80005
+        ],
+        [
+          89,
+          3,
+          148.69995
+        ],
+        [
+          90,
+          2,
+          106.90015
+        ],
+        [
+          92,
+          1,
+          127.69995
+        ],
+        [
+          93,
+          0,
+          101.19995
+        ],
+        [
+          93,
+          1,
+          121.69995
+        ],
+        [
+          93,
+          4,
+          100.19995
+        ],
+        [
+          93,
+          2,
+          117
+        ],
+        [
+          94,
+          1,
+          138.8999
+        ],
+        [
+          94,
+          3,
+          120.19995
+        ],
+        [
+          95,
+          0,
+          111.1001
+        ],
+        [
+          99,
+          1,
+          112.80005
+        ]
+      ],
+      "largest_stage_in_late_pair": {
+        "ingestion": 18,
+        "delivery": 84,
+        "persistence": 10,
+        "processing": 2
+      },
+      "sha256": "70bcf24e389f2965a7f273143a85a74a56a7dcab22a966f3940baf32f176e638"
+    }
+  },
+  "local_smoke": {
+    "start": "2026-12-31T08:58:21.709321+00:00",
+    "host": "Windows-11-10.0.26300-SP0",
+    "cores": 2,
+    "ram_bytes": 8379490304,
+    "entity_target": 1000,
+    "index_sha256": "fb490af78f431befee30c0dcbaca4929462dc7f6e69aea0792ef05645f25e48c",
+    "transport": "loopback HTTP, two independently authenticated sessions",
+    "checkpoints": [
+      {
+        "total": 1000,
+        "page_ms": 27.3218,
+        "storage": 11063992,
+        "process_rss": 231481344
+      }
+    ],
+    "move_counts": [
+      399,
+      351,
+      250
+    ],
+    "duplicate_move": 1,
+    "population_load_seconds": 0.769973,
+    "statistics_ms": {
+      "http": {
+        "samples": 1,
+        "median": 590.8272,
+        "p95": 590.8272,
+        "p99": 590.8272,
+        "maximum": 590.8272
+      },
+      "intake": {
+        "samples": 1,
+        "median": 106.0386,
+        "p95": 106.0386,
+        "p99": 106.0386,
+        "maximum": 106.0386
+      },
+      "processing": {
+        "samples": 1,
+        "median": 246.5286,
+        "p95": 246.5286,
+        "p99": 246.5286,
+        "maximum": 246.5286
+      },
+      "persistence": {
+        "samples": 1,
+        "median": 79.3398,
+        "p95": 79.3398,
+        "p99": 79.3398,
+        "maximum": 79.3398
+      },
+      "filtered_read": {
+        "samples": 1,
+        "median": 15.7014,
+        "p95": 15.7014,
+        "p99": 15.7014,
+        "maximum": 15.7014
+      }
+    },
+    "reconciled": {
+      "receipts": 14001,
+      "batches": 15,
+      "entities": 1000,
+      "integrity": true
+    },
+    "publications": {
+      "audited_batches": 15,
+      "retained_changes": 15,
+      "history_rows": 14001
+    },
+    "reopened": {
+      "total": 1000,
+      "seq": 14002,
+      "matched": true
+    },
+    "burst": {
+      "target_events_per_s": 100000,
+      "scheduled": 400000,
+      "submitted": 13000,
+      "client_backpressure": 387000,
+      "durable": 13000,
+      "acknowledged_in_window": 9000,
+      "acknowledged_after_window": 4000,
+      "in_window_per_second": 2250.0,
+      "peak_pending_batches": 4,
+      "retries": 0,
+      "drain_seconds": 1.212099,
+      "submitted_per_second": 3250.0,
+      "backpressure_per_second": 96750.0,
+      "failed_per_second": 0.0,
+      "met_offered_rate": false,
+      "errors": 0,
+      "offered_seconds": 4,
+      "wall_seconds": 5.212099,
+      "durable_per_second": 2494.196819,
+      "scope": "Four concurrent batches at most, three retries on HTTP 429, rate includes drain time.",
+      "batch_ms": {
+        "admission": {
+          "count": 13,
+          "median": 1010.0509,
+          "p95": 1105.1632,
+          "p99": 1105.1632,
+          "maximum": 1105.1632
+        },
+        "intake": {
+          "count": 13,
+          "median": 1075.7492,
+          "p95": 1339.4852,
+          "p99": 1339.4852,
+          "maximum": 1339.4852
+        },
+        "processing": {
+          "count": 13,
+          "median": 313.8357,
+          "p95": 358.1778,
+          "p99": 358.1778,
+          "maximum": 358.1778
+        },
+        "guard": {
+          "count": 13,
+          "median": 0.535,
+          "p95": 0.8687,
+          "p99": 0.8687,
+          "maximum": 0.8687
+        },
+        "persistence": {
+          "count": 13,
+          "median": 26.9777,
+          "p95": 221.4672,
+          "p99": 221.4672,
+          "maximum": 221.4672
+        },
+        "session": {
+          "count": 13,
+          "median": 0.622,
+          "p95": 1.2437,
+          "p99": 1.2437,
+          "maximum": 1.2437
+        },
+        "http": {
+          "count": 13,
+          "median": 1473.7634,
+          "p95": 1727.8133,
+          "p99": 1727.8133,
+          "maximum": 1727.8133
+        }
+      },
+      "peak_rss_bytes": 261459968,
+      "peak_store_bytes": 58311160,
+      "min_free_memory_bytes": 1477693440
+    },
+    "sha256": "7b7600f2f61d68eeeca40e09dd4877f340bb84b4387f7640b1c8727014899ea4"
+  },
+  "local_history": {
+    "b2c79bb": {
+      "source_sha256": "25224cf8be4b69e5b2747d96eb22929a514eb7939b3b5694fb132fbfdd4e580d",
+      "wall_ms": [
+        65.7249,
+        36.4328,
+        35.2107,
+        39.2802,
+        36.209,
+        39.0607,
+        34.9719,
+        39.7601,
+        35.338,
+        35.1142,
+        39.0271,
+        36.4346,
+        41.758,
+        35.1917,
+        34.9526,
+        37.2618,
+        34.3767,
+        38.5411,
+        35.4522,
+        37.0861,
+        39.4719,
+        45.1273,
+        45.9483,
+        35.4797,
+        36.409,
+        38.8928,
+        37.955,
+        41.5213,
+        44.0833,
+        50.4432,
+        49.201,
+        52.2892,
+        43.2362,
+        49.8158,
+        35.4397,
+        45.7404,
+        57.5989,
+        60.2019,
+        50.2608,
+        48.6063,
+        46.9897,
+        48.6904,
+        44.6429,
+        43.4687,
+        40.8497,
+        40.9244,
+        40.5581,
+        38.2286,
+        36.7651,
+        41.6918,
+        41.244,
+        41.9622,
+        41.8866,
+        39.8042,
+        38.4143,
+        39.3409,
+        40.5287,
+        44.9551,
+        45.9888,
+        41.3731,
+        42.5354,
+        36.6735,
+        38.8809,
+        41.1803
+      ],
+      "median": 40.5434,
+      "p95": 52.2892
+    },
+    "e92f688": {
+      "source_sha256": "afc574f44e8a73a5e68d0c00be96728a30c1cba2e91924683c4c608c62a344b1",
+      "wall_ms": [
+        33.9416,
+        31.7199,
+        35.6233,
+        31.8544,
+        31.3373,
+        34.7905,
+        27.6255,
+        31.8589,
+        30.8402,
+        30.722,
+        34.3796,
+        39.0729,
+        36.2936,
+        31.3777,
+        39.5729,
+        31.6111,
+        33.8031,
+        34.0631,
+        33.4926,
+        33.2693,
+        41.9644,
+        44.9719,
+        40.2768,
+        35.2886,
+        32.9421,
+        31.475,
+        32.535,
+        33.0469,
+        33.9035,
+        32.0446,
+        47.878,
+        44.0875,
+        43.3692,
+        44.6908,
+        39.3394,
+        37.4512,
+        43.2403,
+        43.6305,
+        37.4817,
+        46.6746,
+        44.6835,
+        53.6895,
+        45.9683,
+        39.6853,
+        31.7277,
+        32.0211,
+        37.3731,
+        33.6069,
+        32.0805,
+        34.2649,
+        36.1538,
+        36.2833,
+        31.0904,
+        39.9015,
+        39.882,
+        34.172,
+        37.5942,
+        35.4246,
+        34.7912,
+        38.4638,
+        46.8059,
+        37.434,
+        33.8593,
+        35.4954
+      ],
+      "median": 35.3566,
+      "p95": 46.6746
+    },
+    "candidate": {
+      "source_sha256": "e5d79bfaee475ed74084fb95ea5650c81b8088304745038c9a035ebd3abb6f2e",
+      "wall_ms": [
+        21.8411,
+        20.1771,
+        20.2701,
+        22.6087,
+        23.8087,
+        20.3082,
+        24.8143,
+        18.7435,
+        20.6128,
+        17.6765,
+        22.4723,
+        20.1445,
+        19.1369,
+        19.3242,
+        20.3735,
+        24.2567,
+        20.0742,
+        16.3238,
+        20.5106,
+        21.0538,
+        18.8966,
+        19.7209,
+        15.8493,
+        20.3452,
+        19.847,
+        23.9798,
+        22.3365,
+        17.9558,
+        21.0918,
+        20.5473,
+        32.8822,
+        26.6327,
+        29.7119,
+        29.4283,
+        25.8267,
+        26.3982,
+        25.7732,
+        21.5984,
+        25.3113,
+        24.1888,
+        24.4493,
+        21.7857,
+        20.3143,
+        21.6491,
+        23.2146,
+        22.0938,
+        22.7881,
+        24.1016,
+        21.5752,
+        23.4788,
+        25.3,
+        20.7856,
+        21.3866,
+        32.4417,
+        19.6158,
+        22.1249,
+        22.6095,
+        25.3076,
+        23.2932,
+        22.6871,
+        21.9885,
+        24.5216,
+        20.8623,
+        19.9528
+      ],
+      "median": 21.8134,
+      "p95": 29.4283,
+      "revision": "51ed7a517d97ade99a90a34c0afeb2bc14a69fc1"
+    }
+  },
+  "population": [
+    {
+      "browser": "159.0.8154.59",
+      "size": 1000,
+      "loadMs": 306,
+      "minimumDisk": 26233065472,
+      "minimumRam": 13020041216,
+      "moved": [
+        399,
+        351,
+        250
+      ],
+      "readMs": [
+        18.3,
+        16.7,
+        17.2,
+        17.4,
+        19.8,
+        17.2,
+        15.5,
+        15.4,
+        15.6,
+        16.9,
+        16.3,
+        14.6,
+        15,
+        15.1,
+        15,
+        29.6,
+        14.9,
+        19.3,
+        17.1,
+        15.4,
+        15,
+        14.8,
+        15.2,
+        14.7,
+        14.9
+      ],
+      "p95": 19.8
+    },
+    {
+      "browser": "159.0.8154.59",
+      "size": 10000,
+      "loadMs": 8396,
+      "minimumDisk": 26287910912,
+      "minimumRam": 12907712512,
+      "moved": [
+        3999,
+        3501,
+        2500
+      ],
+      "readMs": [
+        18.8,
+        16.3,
+        17.7,
+        26.9,
+        17.4,
+        19.7,
+        14.4,
+        18.6,
+        23.3,
+        16.6,
+        16.3,
+        15.2,
+        16.2,
+        21.1,
+        15.4,
+        14.8,
+        38.3,
+        19.5,
+        14.7,
+        14.6,
+        16.2,
+        14.9,
+        14.6,
+        14.7,
+        29.3
+      ],
+      "p95": 29.3
+    },
+    {
+      "browser": "159.0.8154.59",
+      "size": 100000,
+      "loadMs": 55980,
+      "minimumDisk": 28453163008,
+      "minimumRam": 12722544640,
+      "moved": [
+        39999,
+        35001,
+        25000
+      ],
+      "readMs": [
+        22.1,
+        21.7,
+        21,
+        20,
+        20.1,
+        19.1,
+        21.3,
+        23.1,
+        19.8,
+        20.8,
+        18.6,
+        18.4,
+        19.7,
+        19,
+        34.4,
+        22.3,
+        20.9,
+        20.3,
+        19.3,
+        18.5,
+        19.2,
+        19.9,
+        18.7,
+        19.3,
+        20.9
+      ],
+      "p95": 23.1
+    }
+  ],
+  "simulation": {
+    "started_utc": "2026-12-31T09:02:29.600153+00:00",
+    "worker_processes": 2,
+    "logical_cpus": 4,
+    "os": "Windows 2025Server",
+    "arch": "AMD64",
+    "python": "3.14.7",
+    "sqlite": "3.53.1",
+    "role": "DT_PLANNER",
+    "origin": "synthetic",
+    "trials": 3,
+    "clock": "perf_counter_ns (same machine)",
+    "warmup": "No warmup. Cold first day test, warm repeats.",
+    "source_sha256": "9290d7b0737cd8dfe742d598f87ed5caaafd1852d1f3d2ec60a997f4c57f7284",
+    "fixture_sha256": "9f31ec5c143c1206042f9e3112de496e52895b1d9c8de730ac78e3b88af01e33",
+    "cancellation": {
+      "jobs": 4000,
+      "late_publication_denied": true,
+      "elapsed_s": 1.804964
+    },
+    "finished_utc": "2026-12-31T09:06:12.183124+00:00",
+    "results": [
+      {
+        "workload": "day-1",
+        "jobs": 1,
+        "failures": 0,
+        "missing": 0,
+        "duplicates": 0,
+        "elapsed_s": 0.764042,
+        "stage_us": {
+          "submit": {
+            "median": 23404,
+            "p95": 23404,
+            "p99": 23404,
+            "maximum": 23404
+          },
+          "queue": {
+            "median": 150916,
+            "p95": 150916,
+            "p99": 150916,
+            "maximum": 150916
+          },
+          "engine": {
+            "median": 569857,
+            "p95": 569857,
+            "p99": 569857,
+            "maximum": 569857
+          },
+          "return": {
+            "median": 593,
+            "p95": 593,
+            "p99": 593,
+            "maximum": 593
+          },
+          "publish": {
+            "median": 8263,
+            "p95": 8263,
+            "p99": 8263,
+            "maximum": 8263
+          },
+          "retrieve": {
+            "median": 10893,
+            "p95": 10893,
+            "p99": 10893,
+            "maximum": 10893
+          },
+          "end_to_end": {
+            "median": 764042,
+            "p95": 764042,
+            "p99": 764042,
+            "maximum": 764042
+          }
+        },
+        "result_sha256": "1df30e813dd89a19079725945e5f07eff68c0b7c9cc7d2529a220be6c4dd435b",
+        "activities": 48,
+        "staff_min": 2880,
+        "represented_s": 86400,
+        "speed_ratio": 113082.803443,
+        "met_gate": true,
+        "met_100x": true
+      },
+      {
+        "workload": "day-2",
+        "jobs": 1,
+        "failures": 0,
+        "missing": 0,
+        "duplicates": 0,
+        "elapsed_s": 0.046129,
+        "stage_us": {
+          "submit": {
+            "median": 20952,
+            "p95": 20952,
+            "p99": 20952,
+            "maximum": 20952
+          },
+          "queue": {
+            "median": 6146,
+            "p95": 6146,
+            "p99": 6146,
+            "maximum": 6146
+          },
+          "engine": {
+            "median": 1605,
+            "p95": 1605,
+            "p99": 1605,
+            "maximum": 1605
+          },
+          "return": {
+            "median": 354,
+            "p95": 354,
+            "p99": 354,
+            "maximum": 354
+          },
+          "publish": {
+            "median": 7324,
+            "p95": 7324,
+            "p99": 7324,
+            "maximum": 7324
+          },
+          "retrieve": {
+            "median": 9652,
+            "p95": 9652,
+            "p99": 9652,
+            "maximum": 9652
+          },
+          "end_to_end": {
+            "median": 46129,
+            "p95": 46129,
+            "p99": 46129,
+            "maximum": 46129
+          }
+        },
+        "result_sha256": "1df30e813dd89a19079725945e5f07eff68c0b7c9cc7d2529a220be6c4dd435b",
+        "activities": 48,
+        "staff_min": 2880,
+        "represented_s": 86400,
+        "speed_ratio": 1873008.302803,
+        "met_gate": true,
+        "met_100x": true
+      },
+      {
+        "workload": "day-3",
+        "jobs": 1,
+        "failures": 0,
+        "missing": 0,
+        "duplicates": 0,
+        "elapsed_s": 0.0481,
+        "stage_us": {
+          "submit": {
+            "median": 23382,
+            "p95": 23382,
+            "p99": 23382,
+            "maximum": 23382
+          },
+          "queue": {
+            "median": 5620,
+            "p95": 5620,
+            "p99": 5620,
+            "maximum": 5620
+          },
+          "engine": {
+            "median": 1594,
+            "p95": 1594,
+            "p99": 1594,
+            "maximum": 1594
+          },
+          "return": {
+            "median": 344,
+            "p95": 344,
+            "p99": 344,
+            "maximum": 344
+          },
+          "publish": {
+            "median": 7339,
+            "p95": 7339,
+            "p99": 7339,
+            "maximum": 7339
+          },
+          "retrieve": {
+            "median": 9714,
+            "p95": 9714,
+            "p99": 9714,
+            "maximum": 9714
+          },
+          "end_to_end": {
+            "median": 48100,
+            "p95": 48100,
+            "p99": 48100,
+            "maximum": 48100
+          }
+        },
+        "result_sha256": "1df30e813dd89a19079725945e5f07eff68c0b7c9cc7d2529a220be6c4dd435b",
+        "activities": 48,
+        "staff_min": 2880,
+        "represented_s": 86400,
+        "speed_ratio": 1796265.265136,
+        "met_gate": true,
+        "met_100x": true
+      },
+      {
+        "workload": "fast-1",
+        "jobs": 1,
+        "failures": 0,
+        "missing": 0,
+        "duplicates": 0,
+        "elapsed_s": 0.112975,
+        "stage_us": {
+          "submit": {
+            "median": 18796,
+            "p95": 18796,
+            "p99": 18796,
+            "maximum": 18796
+          },
+          "queue": {
+            "median": 5742,
+            "p95": 5742,
+            "p99": 5742,
+            "maximum": 5742
+          },
+          "engine": {
+            "median": 180,
+            "p95": 180,
+            "p99": 180,
+            "maximum": 180
+          },
+          "return": {
+            "median": 253,
+            "p95": 253,
+            "p99": 253,
+            "maximum": 253
+          },
+          "publish": {
+            "median": 77491,
+            "p95": 77491,
+            "p99": 77491,
+            "maximum": 77491
+          },
+          "retrieve": {
+            "median": 10440,
+            "p95": 10440,
+            "p99": 10440,
+            "maximum": 10440
+          },
+          "end_to_end": {
+            "median": 112975,
+            "p95": 112975,
+            "p99": 112975,
+            "maximum": 112975
+          }
+        },
+        "result_sha256": "dbc27a903d79b15e44c82d4df3f570af20edef639a1e9935621fb7c7f50e86e6",
+        "activities": 3,
+        "staff_min": 120,
+        "represented_s": 1800,
+        "speed_ratio": 15932.72848,
+        "met_gate": true,
+        "met_100x": true
+      },
+      {
+        "workload": "fast-2",
+        "jobs": 1,
+        "failures": 0,
+        "missing": 0,
+        "duplicates": 0,
+        "elapsed_s": 0.054819,
+        "stage_us": {
+          "submit": {
+            "median": 31210,
+            "p95": 31210,
+            "p99": 31210,
+            "maximum": 31210
+          },
+          "queue": {
+            "median": 5583,
+            "p95": 5583,
+            "p99": 5583,
+            "maximum": 5583
+          },
+          "engine": {
+            "median": 189,
+            "p95": 189,
+            "p99": 189,
+            "maximum": 189
+          },
+          "return": {
+            "median": 250,
+            "p95": 250,
+            "p99": 250,
+            "maximum": 250
+          },
+          "publish": {
+            "median": 7895,
+            "p95": 7895,
+            "p99": 7895,
+            "maximum": 7895
+          },
+          "retrieve": {
+            "median": 9647,
+            "p95": 9647,
+            "p99": 9647,
+            "maximum": 9647
+          },
+          "end_to_end": {
+            "median": 54819,
+            "p95": 54819,
+            "p99": 54819,
+            "maximum": 54819
+          }
+        },
+        "result_sha256": "dbc27a903d79b15e44c82d4df3f570af20edef639a1e9935621fb7c7f50e86e6",
+        "activities": 3,
+        "staff_min": 120,
+        "represented_s": 1800,
+        "speed_ratio": 32835.270918,
+        "met_gate": true,
+        "met_100x": true
+      },
+      {
+        "workload": "fast-3",
+        "jobs": 1,
+        "failures": 0,
+        "missing": 0,
+        "duplicates": 0,
+        "elapsed_s": 0.045885,
+        "stage_us": {
+          "submit": {
+            "median": 18849,
+            "p95": 18849,
+            "p99": 18849,
+            "maximum": 18849
+          },
+          "queue": {
+            "median": 9293,
+            "p95": 9293,
+            "p99": 9293,
+            "maximum": 9293
+          },
+          "engine": {
+            "median": 193,
+            "p95": 193,
+            "p99": 193,
+            "maximum": 193
+          },
+          "return": {
+            "median": 296,
+            "p95": 296,
+            "p99": 296,
+            "maximum": 296
+          },
+          "publish": {
+            "median": 7490,
+            "p95": 7490,
+            "p99": 7490,
+            "maximum": 7490
+          },
+          "retrieve": {
+            "median": 9721,
+            "p95": 9721,
+            "p99": 9721,
+            "maximum": 9721
+          },
+          "end_to_end": {
+            "median": 45885,
+            "p95": 45885,
+            "p99": 45885,
+            "maximum": 45885
+          }
+        },
+        "result_sha256": "dbc27a903d79b15e44c82d4df3f570af20edef639a1e9935621fb7c7f50e86e6",
+        "activities": 3,
+        "staff_min": 120,
+        "represented_s": 1800,
+        "speed_ratio": 39228.591541,
+        "met_gate": true,
+        "met_100x": true
+      },
+      {
+        "workload": "paired-100",
+        "jobs": 200,
+        "failures": 0,
+        "missing": 0,
+        "duplicates": 0,
+        "elapsed_s": 3.188348,
+        "stage_us": {
+          "submit": {
+            "median": 107645.0,
+            "p95": 107645,
+            "p99": 107645,
+            "maximum": 107645
+          },
+          "queue": {
+            "median": 1758093.5,
+            "p95": 2938203,
+            "p99": 3026676,
+            "maximum": 3045190
+          },
+          "engine": {
+            "median": 170.5,
+            "p95": 229,
+            "p99": 330,
+            "maximum": 619
+          },
+          "return": {
+            "median": 10099.5,
+            "p95": 51702,
+            "p99": 91706,
+            "maximum": 187006
+          },
+          "publish": {
+            "median": 5775.0,
+            "p95": 14432,
+            "p99": 57507,
+            "maximum": 168730
+          },
+          "retrieve": {
+            "median": 23613.0,
+            "p95": 23613,
+            "p99": 23613,
+            "maximum": 23613
+          },
+          "end_to_end": {
+            "median": 3188348.0,
+            "p95": 3188348,
+            "p99": 3188348,
+            "maximum": 3188348
+          }
+        },
+        "result_sha256": "1a01494b5475886514d274004d394b17e880780196bb3e2fdb62b13de2d625d4",
+        "cases": 100,
+        "met": 112
+      },
+      {
+        "workload": "paired-1000",
+        "jobs": 2000,
+        "failures": 0,
+        "missing": 0,
+        "duplicates": 0,
+        "elapsed_s": 62.581915,
+        "stage_us": {
+          "submit": {
+            "median": 2700275.0,
+            "p95": 2700275,
+            "p99": 2700275,
+            "maximum": 2700275
+          },
+          "queue": {
+            "median": 25122446.0,
+            "p95": 57706227,
+            "p99": 59313379,
+            "maximum": 59527448
+          },
+          "engine": {
+            "median": 190.5,
+            "p95": 259,
+            "p99": 309,
+            "maximum": 3046
+          },
+          "return": {
+            "median": 15881.5,
+            "p95": 103083,
+            "p99": 245642,
+            "maximum": 3102503
+          },
+          "publish": {
+            "median": 6038.0,
+            "p95": 23804,
+            "p99": 216997,
+            "maximum": 3059468
+          },
+          "retrieve": {
+            "median": 145394.0,
+            "p95": 145394,
+            "p99": 145394,
+            "maximum": 145394
+          },
+          "end_to_end": {
+            "median": 62581915.0,
+            "p95": 62581915,
+            "p99": 62581915,
+            "maximum": 62581915
+          }
+        },
+        "result_sha256": "8ea37aad541caa886dc9b9c525fe7183e71756261e816a09ed48e8e8fe985c68",
+        "cases": 1000,
+        "met": 1111
+      },
+      {
+        "workload": "paired-2000",
+        "jobs": 4000,
+        "failures": 0,
+        "missing": 0,
+        "duplicates": 0,
+        "elapsed_s": 138.898173,
+        "stage_us": {
+          "submit": {
+            "median": 11916330.0,
+            "p95": 11916330,
+            "p99": 11916330,
+            "maximum": 11916330
+          },
+          "queue": {
+            "median": 72824266.5,
+            "p95": 120837998,
+            "p99": 124482732,
+            "maximum": 126663596
+          },
+          "engine": {
+            "median": 197.0,
+            "p95": 265,
+            "p99": 406,
+            "maximum": 1890
+          },
+          "return": {
+            "median": 21386.0,
+            "p95": 36273,
+            "p99": 308035,
+            "maximum": 1015505
+          },
+          "publish": {
+            "median": 6081.0,
+            "p95": 13712,
+            "p99": 279215,
+            "maximum": 544177
+          },
+          "retrieve": {
+            "median": 287549.0,
+            "p95": 287549,
+            "p99": 287549,
+            "maximum": 287549
+          },
+          "end_to_end": {
+            "median": 138898173.0,
+            "p95": 138898173,
+            "p99": 138898173,
+            "maximum": 138898173
+          }
+        },
+        "result_sha256": "faf977dce06fc446ff2a09f9b556f7113ee2464af53b0da0c050b0ade6e79e3f",
+        "cases": 2000,
+        "met": 2274
+      }
+    ]
+  },
+  "features": {
+    "status": "engineering_only",
+    "message": "Automated measurements only. Separate review and outstanding checks are required.",
+    "build": "9ad829ea3357a171eea4f5a35f16357c3c261f48cfc6e40fb0b3a488825c2a49",
+    "phase": 6,
+    "measured": [
+      "DT-F01.A1",
+      "DT-F01.A2",
+      "DT-F02.A1",
+      "DT-F02.A2",
+      "DT-F03.A1",
+      "DT-F03.A2",
+      "DT-F04.A1",
+      "DT-F04.A2",
+      "DT-F05.A1",
+      "DT-F05.A2",
+      "DT-F06.A1",
+      "DT-F06.A2",
+      "DT-F07.A1",
+      "DT-F07.A2",
+      "DT-F08.A1",
+      "DT-F08.A2",
+      "DT-F09.A1",
+      "DT-F09.A2",
+      "DT-F10.A1",
+      "DT-F11.A1"
+    ]
+  },
+  "handover": {
+    "reset_count": 2,
+    "restart_verified": true,
+    "walkthroughs": [
+      {
+        "plan": "Fast",
+        "elapsed_seconds": 27.105,
+        "staff_min": 136,
+        "actual_finish_xt": "2026-12-25T09:54:00.000Z"
+      },
+      {
+        "plan": "Fast",
+        "elapsed_seconds": 26.587,
+        "staff_min": 136,
+        "actual_finish_xt": "2026-12-25T09:54:00.000Z"
+      },
+      {
+        "plan": "Lean",
+        "elapsed_seconds": 29.446,
+        "staff_min": 83,
+        "actual_finish_xt": "2026-12-25T09:59:00.000Z"
+      }
+    ]
+  },
+  "endurance": {
+    "e92f688ca07a6d9b8aacbc094bbac22d96ba80ec": {
+      "started": "2026-12-31T09:02:23.541834+00:00",
+      "host": "Windows-2025Server-10.0.26100-SP0",
+      "cores": 2,
+      "ram_bytes": 17174360064,
+      "workload": "Loopback HTTP, one planner in two sessions, one reviewer, synthetic records only",
+      "seconds": 1800,
+      "offered_per_second": 50,
+      "target": "Paced endurance and recovery. This does not measure maximum capacity.",
+      "completed_seconds": 1800,
+      "acknowledgements": 90000,
+      "late_cycles": 55,
+      "cycle_s": {
+        "samples": 1800,
+        "median": 0.066715,
+        "p95": 0.272939,
+        "p99": 5.279696,
+        "maximum": 13.997167
+      },
+      "retries": 0,
+      "read_ms": {
+        "samples": 1800,
+        "median": 13.5575,
+        "p95": 40.5374,
+        "p99": 351.6657,
+        "maximum": 3067.0822
+      },
+      "write_ms": {
+        "intake": {
+          "samples": 3600,
+          "median": 33.657,
+          "p95": 95.7854,
+          "p99": 477.2953,
+          "maximum": 8971.4843
+        },
+        "processing": {
+          "samples": 3600,
+          "median": 6.3529,
+          "p95": 18.4858,
+          "p99": 98.7571,
+          "maximum": 3108.1983
+        },
+        "persistence": {
+          "samples": 3600,
+          "median": 16.7229,
+          "p95": 55.9818,
+          "p99": 198.9287,
+          "maximum": 1812.918
+        },
+        "http": {
+          "samples": 3600,
+          "median": 59.64255,
+          "p95": 191.9191,
+          "p99": 854.3068,
+          "maximum": 9602.6114
+        }
+      },
+      "elapsed_s": 1800.000333,
+      "records": 10000,
+      "conflicts": 5200,
+      "seq": 90002,
+      "verified_receipts": 90000,
+      "verified_batches": 3600,
+      "replayed": 25,
+      "reopened": true,
+      "resumed_seq": 90003,
+      "durable_per_s": 49.999991,
+      "pacing": {
+        "start_lag_s": {
+          "samples": 1800,
+          "median": 0.000343,
+          "p95": 0.000666,
+          "p99": 4.279702,
+          "maximum": 12.997174
+        },
+        "dispatch_delay_s": {
+          "samples": 1800,
+          "median": 0.000331,
+          "p95": 0.000572,
+          "p99": 0.000716,
+          "maximum": 0.000812
+        },
+        "active_s": {
+          "samples": 1800,
+          "median": 0.066259,
+          "p95": 0.219476,
+          "p99": 1.013697,
+          "maximum": 9.603531
+        },
+        "late_with_active_at_most_1s": 36,
+        "started_after_deadline": 39,
+        "late_runs": 8,
+        "longest_late_run": 36,
+        "write_detail_ms": {
+          "admission": {
+            "samples": 3600,
+            "median": 6.5659,
+            "p95": 76.3465,
+            "p99": 255.7785,
+            "maximum": 3129.5994
+          },
+          "guard": {
+            "samples": 3600,
+            "median": 0.19765,
+            "p95": 14.2876,
+            "p99": 85.5846,
+            "maximum": 3104.3742
+          },
+          "session": {
+            "samples": 3600,
+            "median": 2.7323,
+            "p95": 6.3284,
+            "p99": 63.0212,
+            "maximum": 503.4236
+          },
+          "outside_phases": {
+            "samples": 3600,
+            "median": 3.5158,
+            "p95": 4.6139,
+            "p99": 5.3028,
+            "maximum": 6681.7079
+          }
+        },
+        "phases": "Admission is part of intake. Guard is part of processing. Outside phases is HTTP minus intake, processing, persistence and session, including any retries."
+      },
+      "sha256": "dad8b34d086ff428b59f1ec93986a1b27af3bd103c38d91b6605947b1084d122"
+    },
+    "51ed7a517d97ade99a90a34c0afeb2bc14a69fc1": {
+      "started": "2026-12-31T09:23:49.972211+00:00",
+      "host": "Windows-2025Server-10.0.26100-SP0",
+      "cores": 2,
+      "ram_bytes": 17174360064,
+      "workload": "Loopback HTTP, one planner in two sessions, one reviewer, synthetic records only",
+      "seconds": 1800,
+      "offered_per_second": 50,
+      "target": "Paced endurance and recovery. This does not measure maximum capacity.",
+      "completed_seconds": 1800,
+      "acknowledgements": 90000,
+      "late_cycles": 41,
+      "cycle_s": {
+        "samples": 1800,
+        "median": 0.083346,
+        "p95": 0.124346,
+        "p99": 6.971831,
+        "maximum": 13.099668
+      },
+      "retries": 0,
+      "read_ms": {
+        "samples": 1800,
+        "median": 16.16885,
+        "p95": 23.9645,
+        "p99": 103.1643,
+        "maximum": 9817.3625
+      },
+      "write_ms": {
+        "intake": {
+          "samples": 3600,
+          "median": 37.214,
+          "p95": 59.5334,
+          "p99": 222.3553,
+          "maximum": 11093.9339
+        },
+        "processing": {
+          "samples": 3600,
+          "median": 14.0543,
+          "p95": 20.1075,
+          "p99": 38.7986,
+          "maximum": 590.4304
+        },
+        "persistence": {
+          "samples": 3600,
+          "median": 18.84435,
+          "p95": 25.5073,
+          "p99": 56.2844,
+          "maximum": 2392.5132
+        },
+        "http": {
+          "samples": 3600,
+          "median": 68.8965,
+          "p95": 99.0488,
+          "p99": 374.8147,
+          "maximum": 11546.8256
+        }
+      },
+      "elapsed_s": 1800.000407,
+      "records": 10000,
+      "conflicts": 5200,
+      "seq": 90002,
+      "verified_receipts": 90000,
+      "verified_batches": 3600,
+      "replayed": 25,
+      "reopened": true,
+      "resumed_seq": 90003,
+      "durable_per_s": 49.999989,
+      "pacing": {
+        "start_lag_s": {
+          "samples": 1800,
+          "median": 0.00036,
+          "p95": 0.00065,
+          "p99": 5.971838,
+          "maximum": 12.099676
+        },
+        "dispatch_delay_s": {
+          "samples": 1800,
+          "median": 0.000348,
+          "p95": 0.000582,
+          "p99": 0.000767,
+          "maximum": 0.000861
+        },
+        "active_s": {
+          "samples": 1800,
+          "median": 0.082762,
+          "p95": 0.108426,
+          "p99": 0.419132,
+          "maximum": 11.547522
+        },
+        "late_with_active_at_most_1s": 32,
+        "started_after_deadline": 34,
+        "late_runs": 7,
+        "longest_late_run": 18,
+        "write_detail_ms": {
+          "admission": {
+            "samples": 3600,
+            "median": 4.4144,
+            "p95": 50.1333,
+            "p99": 87.2521,
+            "maximum": 10732.1958
+          },
+          "guard": {
+            "samples": 3600,
+            "median": 0.2238,
+            "p95": 12.7914,
+            "p99": 28.4206,
+            "maximum": 586.5575
+          },
+          "session": {
+            "samples": 3600,
+            "median": 3.2621,
+            "p95": 5.1316,
+            "p99": 17.4659,
+            "maximum": 205.7806
+          },
+          "outside_phases": {
+            "samples": 3600,
+            "median": 3.78555,
+            "p95": 5.5254,
+            "p99": 6.2547,
+            "maximum": 9353.2749
+          }
+        },
+        "phases": "Admission is part of intake. Guard is part of processing. Outside phases is HTTP minus intake, processing, persistence and session, including any retries."
+      },
+      "sha256": "bb0d9c83cf533b9b3916a05f8b3d9c78ba4814757996673cb6500e2e507aed7f"
+    }
+  },
+  "clock": {
+    "speed": 4,
+    "wall_seconds": 1800,
+    "started_at": 1798707817865,
+    "active": [
+      {
+        "code": "CONT-A",
+        "confirmed": 597,
+        "first_delivery_ms": 23,
+        "p95_confirm_interval_ms": 3232,
+        "max_confirm_interval_ms": 8807,
+        "reissued_batches": 0,
+        "missing_or_duplicate_reports": 0,
+        "gaps": 0
+      },
+      {
+        "code": "CONT-B",
+        "confirmed": 597,
+        "first_delivery_ms": 16,
+        "p95_confirm_interval_ms": 3393,
+        "max_confirm_interval_ms": 9362,
+        "reissued_batches": 0,
+        "missing_or_duplicate_reports": 0,
+        "gaps": 0
+      }
+    ]
+  },
+  "sources": {
+    "population": 52936010987,
+    "handover_simulation_and_clock": 52936015474,
+    "features": 52936006161
+  },
+  "local_versions": {
+    "chrome-before": "b2c79bb",
+    "chrome-after": "e92f688 working copy",
+    "chrome-repeat": "e92f688 working copy",
+    "edge-test": "e92f688 working copy",
+    "chrome-idle": "e92f688",
+    "edge-idle": "e92f688",
+    "chrome-final": "51ed7a5",
+    "edge-final": "51ed7a5",
+    "chrome-748eb20": "748eb20",
+    "edge-748eb20": "748eb20"
+  },
+  "scene_navigation": {
+    "browser": "159.0.8154.113",
+    "cycles": [
+      {
+        "cycle": 0,
+        "warmup": true,
+        "visits": [
+          {
+            "area": "Glass Yard",
+            "interactive_ms": 2568.7521,
+            "feedback_ms": 269.874,
+            "within_budget": 59,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 17,
+              "p99": 33.5,
+              "maximum": 33.5
+            }
+          },
+          {
+            "area": "Cloud Field",
+            "interactive_ms": 1446.3963,
+            "feedback_ms": 333.0363,
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.65,
+              "p95": 16.9,
+              "p99": 17,
+              "maximum": 17
+            }
+          },
+          {
+            "area": "Blue Quay",
+            "interactive_ms": 1086.1722,
+            "feedback_ms": 160.1394,
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.9,
+              "p99": 17,
+              "maximum": 17
+            }
+          }
+        ],
+        "memory": {
+          "documents": 2,
+          "nodes": 995,
+          "jsEventListeners": 103
+        },
+        "heap": 11666256
+      },
+      {
+        "cycle": 1,
+        "warmup": false,
+        "visits": [
+          {
+            "area": "Glass Yard",
+            "interactive_ms": 1163.4444,
+            "feedback_ms": 157.5735,
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.9,
+              "p99": 17.3,
+              "maximum": 17.3
+            }
+          },
+          {
+            "area": "Cloud Field",
+            "interactive_ms": 1149.1679,
+            "feedback_ms": 130.2944,
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.9,
+              "p99": 17.4,
+              "maximum": 17.4
+            }
+          },
+          {
+            "area": "Blue Quay",
+            "interactive_ms": 1146.0914,
+            "feedback_ms": 126.2607,
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.9,
+              "p99": 17.4,
+              "maximum": 17.4
+            }
+          }
+        ],
+        "memory": {
+          "documents": 2,
+          "nodes": 995,
+          "jsEventListeners": 103
+        },
+        "heap": 12082776
+      },
+      {
+        "cycle": 2,
+        "warmup": false,
+        "visits": [
+          {
+            "area": "Glass Yard",
+            "interactive_ms": 1119.02,
+            "feedback_ms": 183.029,
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.9,
+              "p99": 17.3,
+              "maximum": 17.3
+            }
+          },
+          {
+            "area": "Cloud Field",
+            "interactive_ms": 1160.5359,
+            "feedback_ms": 139.0851,
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 17.1,
+              "p99": 18.1,
+              "maximum": 18.1
+            }
+          },
+          {
+            "area": "Blue Quay",
+            "interactive_ms": 1021.3225,
+            "feedback_ms": 157.9412,
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 17.1,
+              "p99": 17.5,
+              "maximum": 17.5
+            }
+          }
+        ],
+        "memory": {
+          "documents": 2,
+          "nodes": 995,
+          "jsEventListeners": 103
+        },
+        "heap": 12689860
+      },
+      {
+        "cycle": 3,
+        "warmup": false,
+        "visits": [
+          {
+            "area": "Glass Yard",
+            "interactive_ms": 1161.6743,
+            "feedback_ms": 171.6953,
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.9,
+              "p99": 17.6,
+              "maximum": 17.6
+            }
+          },
+          {
+            "area": "Cloud Field",
+            "interactive_ms": 1171.1306,
+            "feedback_ms": 159.1063,
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.8,
+              "p99": 16.9,
+              "maximum": 16.9
+            }
+          },
+          {
+            "area": "Blue Quay",
+            "interactive_ms": 1076.172,
+            "feedback_ms": 259.4146,
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.9,
+              "p99": 17.3,
+              "maximum": 17.3
+            }
+          }
+        ],
+        "memory": {
+          "documents": 2,
+          "nodes": 995,
+          "jsEventListeners": 103
+        },
+        "heap": 12831736
+      }
+    ],
+    "errors": [],
+    "note": "Headless local trial. Frame intervals are browser animation callbacks during playback. Retained JS heap excludes GPU memory.",
+    "revision": "748eb20905f57676f78fa5838ca31e347b7a7870",
+    "sha256": "443990ea29bec2a7a95955c9fb7961cd4e5e3a6429fae205e434bc49539e1078",
+    "budget_ms": 33.3,
+    "heap_unit": "bytes"
+  },
+  "input_feedback_probe": {
+    "browser": "159.0.8154.113",
+    "cycles": [
+      {
+        "cycle": 0,
+        "warmup": true,
+        "visits": [
+          {
+            "area": "Glass Yard",
+            "interactive_ms": 1105.1375,
+            "feedback_ms": 78.9577,
+            "customer": {
+              "pointer_to_click_ms": 0.1,
+              "dispatch_ms": 1.8,
+              "pause_frame_ms": 26.2,
+              "next_frame_ms": 28.5,
+              "pointer_to_next_ms": 28.6
+            },
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.8,
+              "p99": 16.8,
+              "maximum": 16.8
+            }
+          },
+          {
+            "area": "Cloud Field",
+            "interactive_ms": 522.1297,
+            "feedback_ms": 97.7878,
+            "customer": {
+              "pointer_to_click_ms": 0.1,
+              "dispatch_ms": 2,
+              "pause_frame_ms": 15.4,
+              "next_frame_ms": 40.4,
+              "pointer_to_next_ms": 40.5
+            },
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.8,
+              "p99": 16.9,
+              "maximum": 16.9
+            }
+          },
+          {
+            "area": "Blue Quay",
+            "interactive_ms": 418.465,
+            "feedback_ms": 76.8138,
+            "customer": {
+              "pointer_to_click_ms": 0.2,
+              "dispatch_ms": 2.3,
+              "pause_frame_ms": 8.1,
+              "next_frame_ms": 21.7,
+              "pointer_to_next_ms": 21.9
+            },
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.8,
+              "p99": 16.8,
+              "maximum": 16.8
+            }
+          }
+        ],
+        "memory": {
+          "documents": 2,
+          "nodes": 995,
+          "jsEventListeners": 116
+        },
+        "heap": 12141472
+      },
+      {
+        "cycle": 1,
+        "warmup": false,
+        "visits": [
+          {
+            "area": "Glass Yard",
+            "interactive_ms": 620.5892,
+            "feedback_ms": 243.8603,
+            "customer": {
+              "pointer_to_click_ms": 0.2,
+              "dispatch_ms": 2.3,
+              "pause_frame_ms": 10.1,
+              "next_frame_ms": 23.9,
+              "pointer_to_next_ms": 24.1
+            },
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.6,
+              "p95": 17,
+              "p99": 22.3,
+              "maximum": 22.3
+            }
+          },
+          {
+            "area": "Cloud Field",
+            "interactive_ms": 1132.6029,
+            "feedback_ms": 107.5949,
+            "customer": {
+              "pointer_to_click_ms": 0.1,
+              "dispatch_ms": 2.5,
+              "pause_frame_ms": 17.5,
+              "next_frame_ms": 44.1,
+              "pointer_to_next_ms": 44.2
+            },
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.8,
+              "p99": 17,
+              "maximum": 17
+            }
+          },
+          {
+            "area": "Blue Quay",
+            "interactive_ms": 686.8448,
+            "feedback_ms": 161.1738,
+            "customer": {
+              "pointer_to_click_ms": 0.3,
+              "dispatch_ms": 2.1,
+              "pause_frame_ms": 6.9,
+              "next_frame_ms": 20.3,
+              "pointer_to_next_ms": 20.6
+            },
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.9,
+              "p99": 18.4,
+              "maximum": 18.4
+            }
+          }
+        ],
+        "memory": {
+          "documents": 2,
+          "nodes": 995,
+          "jsEventListeners": 116
+        },
+        "heap": 12572224
+      },
+      {
+        "cycle": 2,
+        "warmup": false,
+        "visits": [
+          {
+            "area": "Glass Yard",
+            "interactive_ms": 1001.8521,
+            "feedback_ms": 101.1405,
+            "customer": {
+              "pointer_to_click_ms": 0.1,
+              "dispatch_ms": 3.8,
+              "pause_frame_ms": 10,
+              "next_frame_ms": 30.1,
+              "pointer_to_next_ms": 30.2
+            },
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.8,
+              "p99": 17.1,
+              "maximum": 17.1
+            }
+          },
+          {
+            "area": "Cloud Field",
+            "interactive_ms": 1175.0919,
+            "feedback_ms": 153.766,
+            "customer": {
+              "pointer_to_click_ms": 0.2,
+              "dispatch_ms": 2,
+              "pause_frame_ms": 10.6,
+              "next_frame_ms": 21.7,
+              "pointer_to_next_ms": 21.9
+            },
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.6,
+              "p95": 16.9,
+              "p99": 17.4,
+              "maximum": 17.4
+            }
+          },
+          {
+            "area": "Blue Quay",
+            "interactive_ms": 1053.3174,
+            "feedback_ms": 109.8765,
+            "customer": {
+              "pointer_to_click_ms": 0.2,
+              "dispatch_ms": 2.8,
+              "pause_frame_ms": 6.4,
+              "next_frame_ms": 19.6,
+              "pointer_to_next_ms": 19.8
+            },
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.8,
+              "p99": 17.1,
+              "maximum": 17.1
+            }
+          }
+        ],
+        "memory": {
+          "documents": 2,
+          "nodes": 995,
+          "jsEventListeners": 116
+        },
+        "heap": 13195316
+      },
+      {
+        "cycle": 3,
+        "warmup": false,
+        "visits": [
+          {
+            "area": "Glass Yard",
+            "interactive_ms": 726.9302,
+            "feedback_ms": 148.897,
+            "customer": {
+              "pointer_to_click_ms": 0,
+              "dispatch_ms": 3.1,
+              "pause_frame_ms": 8.2,
+              "next_frame_ms": 18.3,
+              "pointer_to_next_ms": 18.3
+            },
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.9,
+              "p99": 17.1,
+              "maximum": 17.1
+            }
+          },
+          {
+            "area": "Cloud Field",
+            "interactive_ms": 516.0588,
+            "feedback_ms": 75.2821,
+            "customer": {
+              "pointer_to_click_ms": 0,
+              "dispatch_ms": 2.4,
+              "pause_frame_ms": 8,
+              "next_frame_ms": 23.5,
+              "pointer_to_next_ms": 23.5
+            },
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.8,
+              "p99": 16.9,
+              "maximum": 16.9
+            }
+          },
+          {
+            "area": "Blue Quay",
+            "interactive_ms": 446.5539,
+            "feedback_ms": 92.8408,
+            "customer": {
+              "pointer_to_click_ms": 0.1,
+              "dispatch_ms": 2.3,
+              "pause_frame_ms": 14.8,
+              "next_frame_ms": 37,
+              "pointer_to_next_ms": 37.1
+            },
+            "within_budget": 60,
+            "frame_ms": {
+              "count": 60,
+              "median": 16.7,
+              "p95": 16.8,
+              "p99": 16.9,
+              "maximum": 16.9
+            }
+          }
+        ],
+        "memory": {
+          "documents": 2,
+          "nodes": 995,
+          "jsEventListeners": 116
+        },
+        "heap": 13338644
+      }
+    ],
+    "errors": [],
+    "note": "Headless local trial. Frame intervals are browser animation callbacks during playback. Retained JS heap excludes GPU memory.",
+    "revision": "748eb20905f57676f78fa5838ca31e347b7a7870",
+    "sha256": "fea3f86211f902496c5c03b106dcd40c14a1b2cc52c5b9916fab014cbe01fd87",
+    "budget_ms": 33.3,
+    "heap_unit": "bytes",
+    "viewport": [
+      1280,
+      720
+    ],
+    "boundary": "customer.pointer_to_next_ms measures pointerdown to the callback after a visible Pause label. feedback_ms includes automation."
+  }
+}
