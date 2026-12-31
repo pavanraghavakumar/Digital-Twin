@@ -5,7 +5,7 @@ import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
 import { IconComponent } from '../../shared/icon';
 import { LabelPipe, XtPipe } from '../api';
 import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace, effortChange, exerciseElapsed, timeChange, formatAssumption } from '../planning/state';
-import type { PlanTotal } from '../planning/totals';
+import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
 import { RunInputsComponent } from '../runs/inputs';
 import { Catalog, DtSimulationService, type Inputs, type Objective } from '../runs/service';
 import { type Evaluations, VersionActionsComponent, versionKey, watchEvaluations } from './evaluation';
@@ -190,14 +190,18 @@ export function optionTotals(rows:readonly Option[]):PlanTotal[]{
 
 @Component({
   selector:'app-option-list',host:{class:'planning'},
-  imports:[RouterLink,OptionGeneratorComponent,OptionCardComponent,QueryStatusComponent,IconComponent],
+  imports:[RouterLink,OptionGeneratorComponent,OptionCardComponent,QueryStatusComponent,IconComponent,PlanTotalsComponent],
   styles:`
-    .saved {display:grid;gap:10px;}
-    .saved h2 {scroll-margin-top:120px;}
-    .counts {display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap;color:var(--muted);font-size:14px;--icon-size:16px;}
-    .counts span {display:inline-flex;gap:6px;align-items:center;}
-    .counts strong {font-weight:600;color:var(--ink);}
+    .saved {display:grid;gap:12px;margin-bottom:14px;container-type:inline-size;}
+    .saved h2 {scroll-margin-top:120px;margin:0;}
+    .saved-title,.scale {display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;}
+    .scale {gap:6px;padding:5px 10px;border-radius:8px;color:#415d74;background:#eaf0f6;font-size:13px;--icon-size:16px;}
+    .scale strong {font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums;}
+    .saved button {padding-inline:12px;--icon-size:17px;}
     .saved app-query-status {margin:0;}
+    @container (max-width:740px){
+      .saved .actions {width:100%;justify-content:space-between;}
+    }
   `,
   template:`
     <div class="intro">
@@ -212,27 +216,23 @@ export function optionTotals(rows:readonly Option[]):PlanTotal[]{
         </div>
       }
     </div>
-    <div class="plan-stack">
-      <div class="saved">
-        <div class="wide-link">
+    <div class="saved">
+      <div class="wide-link">
+        <div class="saved-title">
           <h2 #heading tabindex="-1">Saved options @if(list.value();as values){<span class="view-count">{{values.length}}</span>}</h2>
-          <div class="actions">
-            <app-query-status [view]="list" label="options"/>
-            <button type="button" class="quiet" (click)="evaluations.view.refresh()" [disabled]="evaluations.view.busy()">
-              <app-icon name="refresh"/> Refresh runs
-            </button>
-          </div>
+          @if(scale()>0){<span class="scale"><app-icon name="clock"/> Timeline scale <strong>0–{{scale()}} min</strong></span>}
         </div>
-        @if(evaluations.view.problem()){<app-query-status [view]="evaluations.view" label="run status"/>}
-        @if(list.value()?.length){
-          <div class="counts">
-            @for(item of totals();track item.label){
-              <span><app-icon [name]="item.icon"/>{{item.label}} <strong>{{item.count}}</strong></span>
-            }
-            @if(scale()>0){<span><app-icon name="clock"/> Timeline scale <strong>0–{{scale()}} min</strong></span>}
-          </div>
-        }
+        <div class="actions">
+          <app-query-status [view]="list" label="options"/>
+          <button type="button" class="outline" (click)="evaluations.view.refresh()" [disabled]="evaluations.view.busy()">
+            <app-icon name="refresh"/> Refresh runs
+          </button>
+        </div>
       </div>
+      @if(evaluations.view.problem()){<app-query-status [view]="evaluations.view" label="run status"/>}
+    </div>
+    @if(list.value()?.length){<app-plan-totals [items]="totals()"/>}
+    <div class="plan-stack">
       @if(list.value();as values){
         @if(values.length && !hasReference(values)){
           <p class="warning">No current reference. Changes against a reference are unavailable.

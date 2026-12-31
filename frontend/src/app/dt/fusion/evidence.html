@@ -42,14 +42,17 @@
         </dl>
       </div>
     }@else{
-    <div>
-      <span class="eyebrow">{{view.record.exercise_ref}}</span>
+    <div class="record-identity">
+      <div class="record-meta"><span class="eyebrow">{{view.record.exercise_ref}}</span>
+        <app-basis-label basis="recorded"/>
+      </div>
       <h2>{{view.record.name}}</h2>
-      <div class="secondary">{{view.record.area_name || 'Unspecified'}} · {{view.record.record_type | label}}</div>
-      <div class="secondary">Verified {{details.checked() | date:'HH:mm:ss'}} local</div>
+      <div class="record-meta secondary">
+        <span>{{view.record.area_name || 'Unspecified'}} · {{view.record.record_type | label}}</span>
+        <span>Verified {{details.checked() | date:'HH:mm:ss'}} local</span>
+      </div>
     </div>
-    <div>
-      <app-basis-label basis="recorded"/>
+    <div class="record-summary">
       <h3>{{view.record.availability | label}} · {{view.record.freshness | label}}</h3>
       <span>Observed {{view.record.observed_xt | xt}} · Age {{view.record.age_ms | elapsed}}</span>
       <div class="muted">For decisions · {{view.record.decision_availability | label}}</div>
@@ -110,7 +113,7 @@
           <div class="source-row">
             <div class="source-detail">
               <strong>{{row.source}}</strong>
-              @if(!mapView() || !row.winner || row.value!==field.value){ · {{display(row.field_code,row.value,row.unit)}}}
+              @if(!row.winner || row.value!==field.value || row.unit!==field.unit){ · {{display(row.field_code,row.value,row.unit)}}}
               <span class="source-state" [class.status]="row.winner">{{row.winner ? 'Displayed' : 'Historical only'}}</span>
               @if(row.withdrawn_by){<span class="caution">Withdrawn</span>}
             </div>

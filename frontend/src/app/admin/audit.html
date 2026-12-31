@@ -45,7 +45,7 @@
     </div>
     <div class="actions">
       <button class="primary" [disabled]="records.busy()"><app-icon name="search"/>Search history</button>
-      <button class="quiet" type="button" [disabled]="records.busy()" (click)="clear()">Clear filters</button>
+      <button class="quiet secondary-action" type="button" [disabled]="records.busy()" (click)="clear()"><app-icon name="clearFilter"/>Clear filters</button>
     </div>
   </form>
   <div class="events-heading">

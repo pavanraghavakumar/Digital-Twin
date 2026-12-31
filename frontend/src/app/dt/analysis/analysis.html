@@ -14,7 +14,7 @@
   @if(batch.value();as b){
     <section class="panel paper batch-progress">
       <div class="panel-heading"><h2 data-progress tabindex="-1">Paired case study</h2>
-        <button type="button" class="quiet" (click)="refreshStudy()" [disabled]="batch.busy()">Refresh progress</button>
+        <button type="button" class="quiet secondary-action" (click)="refreshStudy()" [disabled]="batch.busy()"><app-icon name="refresh"/>Refresh progress</button>
       </div>
       <progress aria-label="Terminal cases" [max]="b.total" [value]="b.total-b.pending"></progress>
       <p role="status">{{b.evaluated}} of {{b.total}} evaluated · {{b.pending}} pending · {{b.failed}} failed · {{b.cancelled}} cancelled · {{b.incomplete}} incomplete</p>
@@ -125,7 +125,7 @@
         @if(found.length){Showing {{start+1}}–{{start+found.slice(start,start+pageSize).length}} of {{found.length}} results}
         @else{0 results}
       </p>
-      @if(filter || search){<button type="button" class="quiet" (click)="search='';filter='';offset=0;caseSearch.focus()">Clear filters</button>}</div>
+      @if(filter || search){<button type="button" class="quiet secondary-action" (click)="search='';filter='';offset=0;caseSearch.focus()"><app-icon name="clearFilter"/>Clear filters</button>}</div>
       @for(c of found.slice(start,start+pageSize);track c.case_id+'|'+c.option_version_id){
         <article class="result">
           <h3>{{c.name}} · {{title(c.option_version_id)}} · {{statusOf(c) | label}}</h3>
@@ -162,7 +162,7 @@
       <p>Event effect · {{r.event_effect | label}}</p>
       @if(r.event_effect==='no_effect'){<p class="notice">The prepared event did not change the original activity timeline.</p>}
       @if(r.status==='failed'){<p role="alert">A calculation failed. Its attempt is preserved. Review the failure before retrying.</p>}
-      <button class="quiet" type="button" [disabled]="rehearsal.busy()" (click)="refreshStudy()">Refresh rehearsal</button>
+      <button class="quiet secondary-action" type="button" [disabled]="rehearsal.busy()" (click)="refreshStudy()"><app-icon name="refresh"/>Refresh rehearsal</button>
       <details><summary>Frozen event binding</summary><p class="small-code">{{r.injection.id}} · {{r.injection.effect_sha256}}</p></details>
       @if(!r.comparable){<p role="alert">Conditions differ. No paired result is available.</p>}
       @for(run of [r.control,r.affected,r.revised];track $index){
@@ -450,7 +450,7 @@
   <h2>Study history</h2>
   <div class="actions study-tabs">
     @for(item of sections;track item){<button class="quiet" [attr.aria-pressed]="tab()===item" (click)="nextTab(item)">{{item | label}}</button>}
-    <button class="quiet" [disabled]="history.busy()" (click)="history.refresh()">Refresh history</button>
+    <button class="quiet secondary-action" [disabled]="history.busy()" (click)="history.refresh()"><app-icon name="refresh"/>Refresh history</button>
   </div>
   <app-query-status [view]="history" label="history"/>
   @if(history.value();as h){

@@ -66,9 +66,9 @@
       @if(summary.value();as s){
         <div class="availability-display">
           <div class="summary-line">
-            <strong>{{s.total}} {{s.total===1?'record':'records'}}</strong>
-            <span [class.gap]="s.freshness['stale']">{{s.freshness['stale']}} stale</span>
-            <span [class.gap]="s.freshness['unreported']">{{s.freshness['unreported']}} unreported</span>
+            <span class="current"><app-icon name="checkCircle"/>{{s.freshness['current']}} current</span>
+            <span [class.gap]="s.freshness['stale']"><app-icon name="clock"/>{{s.freshness['stale']}} stale</span>
+            <span [class.gap]="s.freshness['unreported']"><app-icon name="alertCircle"/>{{s.freshness['unreported']}} unreported</span>
           </div>
           @if(s.total){
             <app-availability-chart [summary]="s"/>

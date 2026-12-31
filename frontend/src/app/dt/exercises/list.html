@@ -69,7 +69,7 @@
           <option value="closed">Closed</option>
         </select>
       </label>
-      <button type="button" class="quiet" [disabled]="!filtered()" (click)="clearFilters(); query.focus()">Clear filters</button>
+      <button type="button" class="quiet secondary-action" [disabled]="!filtered()" (click)="clearFilters(); query.focus()"><app-icon name="clearFilter"/>Clear filters</button>
     </div>
     <div class="catalogue-summary">
       <div class="results-title">

@@ -32,7 +32,7 @@
       </select>
     </label>
     @if (search.value || directory.filters()['q'] || segment().key !== 'all') {
-      <button class="quiet" type="button" (click)="clear()" [disabled]="records.busy()">Clear</button>
+      <button class="quiet secondary-action" type="button" (click)="clear()" [disabled]="records.busy()"><app-icon name="clearFilter"/>Clear</button>
     }
     <div class="verification">
       @if (records.busy()) { <span role="status">{{ records.checked() ? 'Refreshing…' : 'Loading…' }}</span> }
@@ -158,7 +158,7 @@
                       </ul>
                     } @else {
                       <div class="no-scopes">No matching assignments.
-                        <button type="button" class="quiet" (click)="scopeFilter.set('');query.focus()">Clear filter</button>
+                        <button type="button" class="quiet secondary-action" (click)="scopeFilter.set('');query.focus()"><app-icon name="clearFilter"/>Clear filter</button>
                       </div>
                     }
                   </section>

@@ -1,3 +1,4 @@
+import { IconComponent } from '../../shared/icon';
 import { ScrollingModule, CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { Component, DestroyRef, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
@@ -8,13 +9,13 @@ import { PictureRecord, queryFilters } from './service';
 
 /** Keep stable row identifiers and rehydrate only as far as the previous window after a live change. */
 @Component({
-  selector:'app-virtual-records',imports:[ScrollingModule,LabelPipe,XtPipe],
+  selector:'app-virtual-records',imports:[IconComponent,ScrollingModule,LabelPipe,XtPipe],
   template:`
     <div class="range-info">
       <span>{{items().length}} loaded · {{page().total}} matching · {{visible()}} in view</span>
       @if(next()){<button class="quiet" type="button" [disabled]="busy()" (click)="more()">Load more records</button>}
     </div>
-    @if(error()){<p role="alert">{{error()}} <button type="button" class="quiet" (click)="retry.emit()">Refresh results</button></p>}
+    @if(error()){<p role="alert">{{error()}} <button type="button" class="quiet secondary-action" (click)="retry.emit()"><app-icon name="refresh"/>Refresh results</button></p>}
     <cdk-virtual-scroll-viewport class="large-records" role="region" aria-label="Matching records" tabindex="0"
       itemSize="96" (scrolledIndexChange)="near($event)">
       <button type="button" class="virtual-record" *cdkVirtualFor="let r of items();let i=index;trackBy:track"
@@ -34,7 +35,8 @@ import { PictureRecord, queryFilters } from './service';
       grid-template-columns:minmax(0,1fr);border-radius:0;border-width:0 0 1px;background:transparent;color:var(--ink);font-size:14px;}
     .virtual-record span {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
     .virtual-record span:last-child {color:var(--muted);}
-    .virtual-record:is(:focus,:hover,[aria-pressed=true]) {background:#15374a;}
+    .virtual-record:is(:focus,:hover) {background:var(--hover);}
+    .virtual-record[aria-pressed=true] {background:var(--selected);box-shadow:inset 3px 0 var(--aqua);}
     .virtual-record b {color:var(--aqua);}
   `],
 })

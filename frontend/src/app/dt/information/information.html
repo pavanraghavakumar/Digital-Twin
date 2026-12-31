@@ -42,7 +42,7 @@
       <label>Conflict<select name="conflict" [(ngModel)]="conflict"><option value="">All records</option>
         <option value="true">In conflict</option><option value="false">No conflict</option></select></label>
       <button type="submit" class="primary">Apply filters</button>
-      <button type="button" class="quiet" (click)="reset()">Clear filters</button>
+      <button type="button" class="quiet secondary-action" (click)="reset()"><app-icon name="clearFilter"/>Clear filters</button>
     </form>
   </section>
   <app-query-status [view]="view" label="information"/>

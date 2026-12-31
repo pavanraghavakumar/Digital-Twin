@@ -7,11 +7,20 @@ test.use({trace:'off',screenshot:'off',video:'off'});
 
 test('Saved options stay together with differing amounts of evidence',async({page})=>{
   test.setTimeout(180_000);
-  const {fast,ready,url,get}=await prepare(page);
+  const {fast,ready,url,get,comparison}=await prepare(page);
+  await page.goto(url('/decisions'));
+  const recent=page.getByRole('link',{name:'Frozen choices',exact:true});
+  await expect(recent).toHaveAttribute('href',comparison);
+  await recent.locator('.projections').click();
+  await expect(page).toHaveURL(comparison);
   await page.goto(url('/options')+'&baseline='+ready.id);
   const panel=page.locator('app-option-list .saved-options');
   const cards=panel.locator('app-option-card');
   await expect(cards).toHaveCount(3);
+  const totals=page.locator('app-option-list app-plan-totals');
+  await expect(totals.locator('dt')).toHaveText(['Candidate plans','Generated plans','Revised plans','Dismissed plans']);
+  await expect(totals.locator('a,button,[tabindex]')).toHaveCount(0);
+  await expect(page.locator('app-option-list .saved .scale')).toContainText('Timeline scale');
   const option=cards.filter({has:link(page,'Inspect Fast')});
   const open=button(option,'Details for Fast v1');
   const source=await get('/options/'+fast.option_id);

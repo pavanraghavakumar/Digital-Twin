@@ -1,3 +1,4 @@
+import { IconComponent } from '../../shared/icon';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { ChangeDetectorRef, Component, ElementRef, ViewEncapsulation, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
@@ -19,7 +20,7 @@ export { project, verifiedSnapshot } from './projection';
 
 @Component({
   selector:'app-information',providers:[InformationApi],
-  imports:[FormsModule,DatePipe,NgTemplateOutlet,RouterLink,ScrollingModule,LabelPipe,QueryStatusComponent,SiteEvidenceComponent,EvidenceComponent,IntakeComponent,JourneyBarComponent],
+  imports:[IconComponent,FormsModule,DatePipe,NgTemplateOutlet,RouterLink,ScrollingModule,LabelPipe,QueryStatusComponent,SiteEvidenceComponent,EvidenceComponent,IntakeComponent,JourneyBarComponent],
   templateUrl:'./information.html',styleUrls:['../planning/planning.css','./information.css'],
   encapsulation:ViewEncapsulation.None,host:{class:'planning information'},
 })

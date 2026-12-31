@@ -1,9 +1,32 @@
 @if (reading(); as current) {
+  <div class="distribution">
+    <div class="ring">
+      <app-domain-chart #chart [data]="segments()" [active]="current.count ? current.id : ''"
+        (inspect)="point($event)" (select)="point($event,true)"/>
+      <span class="total"><strong>{{summary().total}}</strong> {{summary().total===1?'record':'records'}}</span>
+    </div>
+    <div class="statuses" role="listbox" tabindex="0" aria-label="Availability by record"
+      aria-orientation="vertical" aria-describedby="availability-help"
+      [attr.aria-activedescendant]="'availability-'+active()?.id"
+      (keydown)="key($event)" (pointerleave)="preview.set(null)" (pointercancel)="preview.set(null)">
+      @for (part of segments(); track part.id) {
+        <div role="option" [id]="'availability-'+part.id" [attr.aria-label]="part.description"
+          [attr.aria-selected]="part.id===active()?.id" [attr.data-state]="part.id"
+          [class.inspected]="part.id===current.id" [style.--swatch]="part.color"
+          (click)="inspect(part.index)" (pointerenter)="$event.pointerType==='mouse' && preview.set(part.index)">
+          <span>{{part.label}}</span> <strong>{{part.count}}</strong> <span>{{part.percent}}</span>
+        </div>
+      }
+    </div>
+  </div>
   <div class="inspect">
-    <output aria-label="Inspected availability" [attr.data-state]="current.key">
+    <output aria-label="Inspected availability" [attr.data-state]="current.id">
       <strong>{{current.label}}</strong> {{current.count}} of {{summary().total}} · {{current.percent}}
     </output>
     <div class="controls">
+      <button type="button" aria-label="Reset availability view" title="Reset chart angle" (click)="chart.reset()">
+        <app-icon name="rotate"/>
+      </button>
       <button type="button" aria-label="Previous availability status" title="Previous status" (click)="step(-1)">
         <app-icon name="right"/>
       </button>
@@ -12,38 +35,8 @@
       </button>
     </div>
   </div>
-  <div class="plot">
-    <div class="availability-band" role="listbox" tabindex="0" aria-label="Availability by record"
-      aria-orientation="horizontal" aria-describedby="availability-help"
-      [attr.aria-activedescendant]="'availability-'+active()?.key"
-      (keydown)="key($event)" (pointerleave)="preview.set(null)" (pointercancel)="preview.set(null)">
-      @for (part of segments(); track part.key) {
-        <span role="option" [id]="'availability-'+part.key" [attr.aria-label]="part.description"
-          [attr.aria-selected]="part.key===active()?.key" [attr.data-state]="part.key"
-          [class.empty-segment]="!part.count" [class.end]="part.end" [class.inspected]="part.key===current.key"
-          [style.flex-grow]="part.count" (click)="inspect(part.index)"
-          (pointerenter)="$event.pointerType==='mouse' && preview.set(part.index)">
-          @if (part.count) {
-            <i aria-hidden="true"><b>{{part.percent}}</b></i>
-          }
-        </span>
-      }
-    </div>
-    <div class="scale" aria-hidden="true">
-      @for (tick of ticks; track tick) {
-        <span [style.left.%]="tick"><b>{{tick}}%</b></span>
-      }
-    </div>
-  </div>
-  <ul class="counts" aria-label="Availability breakdown">
-    @for (part of segments(); track part.key) {
-      <li [attr.data-state]="part.key" [class.inspected]="part.key===current.key">
-        <strong>{{part.count}}</strong> {{part.label}}
-      </li>
-    }
-  </ul>
   <div class="sr-only" id="availability-help">
-    Select a bar segment or use the arrow keys to inspect each status, including zero counts.
-    Home and End select the first and last statuses.
+    Select a slice or use the arrow keys to inspect each status, including zero counts.
+    Home and End select the first and last statuses. Drag the chart to rotate or tilt it.
   </div>
 }

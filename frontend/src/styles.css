@@ -48,6 +48,14 @@ button.primary, a.cta {
 button.primary:enabled:hover, a.cta:hover { background: var(--navy); box-shadow: 0 4px 12px #00183140; }
 button.quiet { color: var(--blue); }
 button.outline, .intro > .quiet, .intro .actions .quiet, .refresh .quiet, .paging button { color: var(--ink); background: var(--surface); border-color: var(--control); }
+button.secondary-action {
+  background:#f7fafc; border-color:#bdcede; border-radius:9px; color:#174c77;
+  box-shadow:0 1px 2px #17365c0a; font-weight:600; --icon-size:16px; gap:7px; padding-inline:12px;
+}
+button.secondary-action:enabled:hover { background:#e8f2fc; border-color:#82aacd; color:#054f8f; }
+button.secondary-action:enabled:active { background:#dcebf9; box-shadow:inset 0 1px 3px #17365c14; }
+button.secondary-action:focus-visible { outline:2px solid #1669b3; outline-offset:2px; }
+button.secondary-action:disabled { background:#f3f5f8; color:#627286; border-color:#dbe3ec; opacity:1; box-shadow:none; }
 button.icon-button { width:40px; padding:0; flex-shrink:0; color:var(--muted); }
 button.icon-button:enabled:hover { color:var(--ink); }
 app-icon { display:inline-flex; flex-shrink:0; align-items:center; justify-content:center; }

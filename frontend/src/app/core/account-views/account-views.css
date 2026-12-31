@@ -54,11 +54,10 @@ dd code { font:13px/1.5 var(--mono); }
 .role-list strong { flex:1; min-width:6ch; }
 .role-list app-icon { color:#116867; --icon-size:17px; }
 .scope-layout { grid-template-columns:minmax(0,1fr); }
-.scope-controls { display:grid; gap:8px 22px; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); }
-.scope-controls > p { grid-column:1/-1; }
+.scope-controls { gap:8px; }
 .scope-field { display:flex; flex-direction:column; gap:6px; }
-.scope-field > .muted, .picker label { font-size:13px; color:#384f67; font-weight:600; line-height:1.5; }
-.roles, .scope-field strong { display:flex; gap:6px; flex-wrap:wrap; align-items:center; min-height:44px; }
+.scope-field > .muted, .picker label, .roles .muted { font-size:13px; color:#384f67; font-weight:600; line-height:1.5; }
+.roles { display:flex; gap:6px 10px; flex-wrap:wrap; align-items:center; margin-inline-start:auto; min-width:0; }
 .roles .tag { color:#006056; background:#dcf5ef; }
 .permissions { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,264px),1fr)); gap:10px; }
 .permissions li {
@@ -113,8 +112,7 @@ form.body label { display:block; font-size:14px; margin-bottom:5px; }
 .secret .reveal:hover { background:#e8f3fb; color:var(--ink); }
 @container (max-width:605px) {
   .permission-search { width:100%; }
-  .scope-controls { grid-template-columns:minmax(0,1fr); gap:12px; }
-  .roles { min-height:0; }
+  .roles { width:100%; }
 }
 @media (max-width:1050px) {
   .columns,.columns:has(#identity-heading) { grid-template-columns:minmax(0,1fr); }

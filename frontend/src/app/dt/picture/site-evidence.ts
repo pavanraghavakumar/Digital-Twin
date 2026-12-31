@@ -1,3 +1,4 @@
+import { IconComponent } from '../../shared/icon';
 import {Component, computed, inject, input} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {LabelPipe, XtPipe} from '../api';
@@ -8,7 +9,7 @@ import {DtPictureService, type PictureRecord} from './service';
 /** A separate snapshot of exercise evidence. Never combine it with operational receipts. */
 @Component({
   selector:'app-site-evidence',
-  imports:[RouterLink,LabelPipe,XtPipe,QueryStatusComponent,PlanTotalsComponent],
+  imports:[IconComponent,RouterLink,LabelPipe,XtPipe,QueryStatusComponent,PlanTotalsComponent],
   template:`
     <section aria-label="Exercise evidence" class="panel">
       <div class="heading">
@@ -20,7 +21,7 @@ import {DtPictureService, type PictureRecord} from './service';
             <p>Conflicts are linked reports that disagree. Reports without a matching record appear in the queue below.</p>
           }
         </div>
-        <button type="button" class="quiet" [disabled]="snapshot.busy()" (click)="snapshot.refresh()">Refresh summary</button>
+        <button type="button" class="quiet secondary-action" [disabled]="snapshot.busy()" (click)="snapshot.refresh()"><app-icon name="refresh"/>Refresh summary</button>
       </div>
       <app-query-status [view]="snapshot" label="exercise summary"/>
       @if (snapshot.value(); as data) {

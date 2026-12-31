@@ -67,7 +67,7 @@ export interface PickerSettings<T> {
             }
           </div>
           <div class="picker-footer">
-            <button type="button" class="quiet" [disabled]="!count" (click)="clear.emit();selectedOnly.set(false);search.focus()">Clear selection</button>
+            <button type="button" class="quiet secondary-action" [disabled]="!count" (click)="clear.emit();selectedOnly.set(false);search.focus()"><app-icon name="close"/>Clear selection</button>
             <button #done type="button" class="primary" (click)="closePicker()">Done</button>
           </div>
         </div>

@@ -153,7 +153,7 @@
     <label>From EX<input type="datetime-local" step="1" [value]="from()" (change)="from.set($any($event.target).value)"/></label>
     <label>Through EX<input type="datetime-local" step="1" [attr.aria-invalid]="!bounds()" [attr.aria-describedby]="bounds()?null:'timeline-bounds'"
       [value]="to()" (change)="to.set($any($event.target).value)"/></label>
-    <button type="button" class="quiet" [disabled]="!kind()&&!from()&&!to()" (click)="clearFilters()">Clear filters</button>
+    <button type="button" class="quiet secondary-action" [disabled]="!kind()&&!from()&&!to()" (click)="clearFilters()"><app-icon name="clearFilter"/>Clear filters</button>
   </div>
   @if(!bounds()){<p id="timeline-bounds" class="field-error" role="alert">Enter a valid range. The end must be at or after the start.</p>}
   <div class="plan-grid history-grid">

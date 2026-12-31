@@ -69,12 +69,20 @@
         </section>
       }
       @case ('access') {
+        @let scope = inspected();
         <section class="panel" aria-labelledby="scope-heading">
           <header class="panel-heading">
             <h2 id="scope-heading" class="section-heading"><app-icon name="layers"/>Access scope</h2>
+            @if (scope) {
+              <div class="roles">
+                <span class="muted">Assigned roles</span>
+                @for (role of scope.roles; track role) { <span class="tag">{{role}}</span> }
+                @empty { <span>No roles listed</span> }
+              </div>
+            }
           </header>
           <div class="body scope-controls">
-            @if (inspected(); as scope) {
+            @if (scope) {
               @if (scopes().length > 1) {
                 <div class="stack picker">
                   <label for="inspect-scope">Workspace</label>
@@ -87,13 +95,6 @@
               } @else {
                 <div class="scope-field"><span class="muted">Workspace</span><strong>{{scope.name}}</strong></div>
               }
-              <div class="scope-field">
-                <span class="muted">Assigned roles</span>
-                <div class="roles">
-                  @for(role of scope.roles; track role){ <span class="tag">{{role}}</span> }
-                  @empty{ <span>No roles listed</span> }
-                </div>
-              </div>
               @if (!scope.active) {
                 <p class="warning">This assignment has no active exercise package.</p>
               } @else if (scopes().length>1) {
@@ -107,8 +108,8 @@
         <section class="panel" aria-labelledby="permissions-heading">
           <header class="panel-heading">
             <h2 id="permissions-heading" class="section-heading"><app-icon name="key"/>Granted permissions</h2>
-            <span class="tag">{{ inspected()?.permissions.length ?? 0 }}</span>
-            @if(inspected()?.permissions.length){
+            <span class="tag">{{ scope?.permissions.length ?? 0 }}</span>
+            @if(scope?.permissions.length){
               <label class="permission-search">
                 <app-icon name="search"/>
                 <input type="search" placeholder="Find a permission" aria-label="Find a permission" aria-controls="grant-list"
@@ -118,7 +119,7 @@
           </header>
           <div class="body">
             <p [class.sr-only]="!search().trim()" class="muted" role="status" aria-atomic="true">
-              {{visiblePermissions().length}} of {{inspected()?.permissions.length ?? 0}} permissions · {{ inspected()?.name || 'No workspace assigned' }}
+              {{visiblePermissions().length}} of {{scope?.permissions.length ?? 0}} permissions · {{ scope?.name || 'No workspace assigned' }}
             </p>
             <ul class="permissions" id="grant-list">
               @for (code of visiblePermissions(); track code) {
@@ -130,9 +131,9 @@
                 </li>
               } @empty {
                 <li class="muted no-results">
-                  @if(inspected()?.permissions.length){
+                  @if(scope?.permissions.length){
                     No permissions match your search.
-                    <button type="button" class="quiet" (click)="search.set('')">Clear search</button>
+                    <button type="button" class="quiet secondary-action" (click)="search.set('')"><app-icon name="close"/>Clear search</button>
                   } @else { No permissions are available for this scope. }
                 </li>
               }

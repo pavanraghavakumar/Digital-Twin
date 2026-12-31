@@ -5,6 +5,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, from, map, mergeMap, of, reduce, switchMap } from 'rxjs';
 import { DtStreamService } from '../../core/stream';
+import { IconComponent } from '../../shared/icon';
 import { LabelPipe, XtPipe } from '../api';
 import { DtDecisionService, Execution } from './service';
 import { DtComparisonService } from '../comparisons/service';
@@ -12,7 +13,7 @@ import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
 import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace } from '../planning/state';
 
 @Component({
-  selector:'app-decision-list',host:{class:'planning'},imports:[RouterLink,QueryStatusComponent,XtPipe,DatePipe,PlanTotalsComponent],
+  selector:'app-decision-list',host:{class:'planning'},imports:[RouterLink,QueryStatusComponent,XtPipe,DatePipe,PlanTotalsComponent,IconComponent],
   styles:[`
     .decision-card .wide-link {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
     .decision-card h2 {margin:.45rem 0}
@@ -20,6 +21,23 @@ import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace }
     .decision-card summary {cursor:pointer;font-weight:600;color:#095492}
     .decision-card .review {display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:9px;padding:10px 14px}
     .selected-card .review {background:#07568d;color:white}
+    .recent {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:12px;padding:0;margin:12px 0 0;list-style:none}
+    .recent li {min-width:0;container-type:inline-size}
+    .recent a {
+      display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-content:center;
+      height:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fafcfe;color:var(--ink);
+    }
+    .recent .symbol {width:38px;height:38px;border-radius:10px;--icon-size:20px;background:#e3effd;color:#135c94}
+    .recent .arrow {color:#22658c;--icon-size:18px}
+    .recent strong {display:block;font-weight:650;font-size:15px;line-height:1.35}
+    .recent .meta {display:flex;gap:5px 10px;align-items:center;flex-wrap:wrap;font-weight:450;color:var(--muted);font-size:13px;margin-top:6px}
+    .recent .projections {background:#e0f4ee;color:#056151;font-weight:600;font-size:12px;border-radius:6px;padding:2px 7px}
+    .recent a:is(:hover,:focus-visible) {background:#f1f9fa;border-color:#6aaca9;color:#045953}
+    .recent a:is(:hover,:focus-visible) .symbol {background:#09695f;color:white}
+    @container (max-width:360px) {
+      .recent a {grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:12px}
+      .recent .symbol {display:none}
+    }
   `],
   template:`<header class="intro"><div><div class="eyebrow">Planning · Approvals</div><h1>Decisions</h1></div>
     <a [routerLink]="ws.link('comparisons')" [queryParams]="ws.query">Open comparisons</a></header>
@@ -58,15 +76,25 @@ import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace }
         }
         @if(comparisons.value();as evidence){
           @if(evidence.length){
-            <h3 class="section-rule">Recent comparisons</h3>
-            @for(item of recent();track item.id){
-              <div class="run-row">
-                <div class="wide-link">
-                  <a [routerLink]="ws.link('comparisons',item.id)" [queryParams]="ws.query">{{item.name}}</a>
-                  <span>{{item.runs.length}} projections · {{item.created_at|date:'medium'}} local</span>
-                </div>
-              </div>
-            }
+            <h3 class="section-rule" id="recent-heading">Recent comparisons</h3>
+            <ul class="recent" aria-labelledby="recent-heading">
+              @for(item of recent();track item.id){
+                <li>
+                  <a [routerLink]="ws.link('comparisons',item.id)" [queryParams]="ws.query"
+                    [attr.aria-labelledby]="'comparison-name-'+$index" [attr.aria-describedby]="'comparison-meta-'+$index">
+                    <app-icon class="symbol" name="panel"/>
+                    <span>
+                      <strong [id]="'comparison-name-'+$index">{{item.name}}</strong>
+                      <span class="meta" [id]="'comparison-meta-'+$index">
+                        <span class="projections">{{item.runs.length}} {{item.runs.length===1?'projection':'projections'}}</span>
+                        <time [attr.datetime]="item.created_at">{{item.created_at|date:'medium'}} local</time>
+                      </span>
+                    </span>
+                    <app-icon class="arrow" name="arrow"/>
+                  </a>
+                </li>
+              }
+            </ul>
           }@else{
             <h3 class="section-rule">Prepare a comparison</h3>
             <div class="task-sequence">

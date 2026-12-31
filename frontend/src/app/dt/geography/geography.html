@@ -293,7 +293,7 @@
           <input type="search" [value]="query()" (input)="query.set($any($event.target).value)" placeholder="Name, team or reference">
         </label>
         @if(query()){
-          <button type="button" class="clear-query" (click)="query.set('')">Clear search</button>
+          <button type="button" class="clear-query secondary-action" (click)="query.set('')"><app-icon name="close"/>Clear search</button>
         }
         <div class="scroll list" aria-label="Linked area records" role="group">
           @for(row of filtered();track row.key){

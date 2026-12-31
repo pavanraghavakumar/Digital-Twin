@@ -52,7 +52,7 @@
   <div class="section-line">
     <div class="actions">
       <button class="primary" type="submit" [disabled]="records.busy()"><app-icon name="search"/>Apply filters</button>
-      <button class="quiet" type="button" [disabled]="records.busy()" (click)="clear()">Clear filters</button>
+      <button class="quiet secondary-action" type="button" [disabled]="records.busy()" (click)="clear()"><app-icon name="clearFilter"/>Clear filters</button>
     </div>
     <span class="muted">Exact matches · Both dates included</span>
   </div>

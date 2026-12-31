@@ -52,7 +52,8 @@
 .readings > div + div {border-inline-start:1px solid #d5e2f1}
 .readings dt {font-size:13px; font-weight:550}
 .readings dd {margin-top:5px; font-size:1.14rem; font-weight:650}
-.source-details {display:grid; gap:10px; padding-block:2px}
+.source-details {display:grid; gap:12px; padding-block:2px}
+.source-details > div + div {border-top:1px solid #e3ebf4;padding-top:12px}
 .source-details dd {font-weight:550}
 @container source (max-width:420px) {
   .readings {grid-template-columns:1fr; padding:0 12px}
@@ -62,10 +63,11 @@
   .source-details > div {flex-direction:column; align-items:start; gap:3px}
   .source-details dd {margin-left:23px}
 }
-.availability-display {display:grid;gap:10px}
-.summary-line {display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;color:var(--muted);font-size:var(--label-size)}
-.summary-line strong {margin-right:auto;font-size:1rem;color:var(--ink)}
-.summary-line .gap {color:var(--amber);font-weight:600}
+.availability-display {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.summary-line {display:flex;gap:6px;flex-wrap:wrap;color:var(--muted);font-size:13px;font-weight:550}
+.summary-line span {display:inline-flex;align-items:center;gap:6px;padding:4px 9px;--icon-size:15px;background:#f0f4f8;border-radius:7px}
+.summary-line .current {background:#e2f7ef;color:#05644f}
+.summary-line .gap {background:#fff0db;color:#8d4900}
 .steps a {font-weight:600}
 .steps .actions {gap:6px 10px}
 .steps .actions a:not(.cta) {

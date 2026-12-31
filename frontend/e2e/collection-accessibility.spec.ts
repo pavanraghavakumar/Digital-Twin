@@ -210,6 +210,15 @@ test('Card and list layouts keep every assignment, scoped link, filter and guide
             box.left<next.right && next.left<box.right && box.top<next.bottom && next.top<box.bottom));
         }).map(node=>node.getAttribute('data-exercise')),
       }));
+      const clear=button(page,'Clear filters');
+      const clearance=await clear.evaluate(el=>{
+        const bounds=el.getBoundingClientRect();
+        return [...el.closest('.catalogue-filters')!.querySelectorAll('input,select')].map(field=>{
+          const box=field.getBoundingClientRect();
+          return Math.max(bounds.left-box.right,bounds.top-box.bottom);
+        });
+      });
+      expect(Math.min(...clearance),'Clear filters is separate from each input at '+width).toBeGreaterThanOrEqual(6);
       expect(metrics.overflow).toBe(0);
       expect(metrics.clipped).toEqual([]);
       expect(metrics.obscuredTitles,`${mode} at ${width} × ${height}`).toEqual([]);

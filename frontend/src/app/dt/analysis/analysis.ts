@@ -1,3 +1,4 @@
+import { IconComponent } from '../../shared/icon';
 import { ObjectiveOutcomePipe } from '../runs/objective';
 import { Component, ElementRef, computed, effect, inject, linkedSignal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -96,7 +97,7 @@ export function visibleCells<T extends Pick<Cell,'name'|'sample_id'|'case_no'|'s
 
 @Component({
   selector:'app-analysis',host:{class:'planning'},
-  imports:[FormsModule,RouterLink,DatePipe,DecimalPipe,KeyValuePipe,PercentPipe,LabelPipe,ObjectiveOutcomePipe,XtPipe,
+  imports:[IconComponent,FormsModule,RouterLink,DatePipe,DecimalPipe,KeyValuePipe,PercentPipe,LabelPipe,ObjectiveOutcomePipe,XtPipe,
     QueryStatusComponent,SubmitProblemComponent,RunInputsComponent,PlaybackLauncherComponent,BasisLabelComponent,SelectionPickerComponent,
     DepthBarComponent,DistributionComponent,SampleReplayComponent],
   templateUrl:'./analysis.html',styleUrls:['./analysis.css','../planning/picker-choice.css'],

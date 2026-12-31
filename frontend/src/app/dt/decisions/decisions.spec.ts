@@ -43,7 +43,10 @@ describe('Decision evidence totals',()=>{
     fixture.detectChanges();
     expect(fixture.componentInstance.totals().map(item=>item.count)).toEqual([2,2,1,0]);
     const el=fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.run-row a')?.getAttribute('href')).toBe('/dt/exercises/north/comparisons/recent?generation=n1');
+    const cards=el.querySelectorAll('.recent a');
+    expect(cards[0]?.getAttribute('href')).toBe('/dt/exercises/north/comparisons/recent?generation=n1');
+    expect(cards[0]?.querySelector('time')?.getAttribute('datetime')).toBe(now);
+    expect(Array.from(cards,a=>a.querySelector('.projections')?.textContent)).toEqual(['2 projections','1 projection']);
     expect(el.querySelector('app-plan-totals :is(a,button)')).toBeNull();
     expect(el.textContent).toContain('No decision recorded');
   });

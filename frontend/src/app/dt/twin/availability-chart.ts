@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { IconComponent } from '../../shared/icon';
+import { DomainChartComponent } from '../exercises/domain-chart';
 import { availability, type Summary } from '../picture/service';
 
 type AvailabilityData = Pick<Summary,'total'|'counts'>;
+const colors={known_available:'#04816c',known_limited:'#b6690c',known_unavailable:'#c54049',unknown:'#65758c'};
 
 // The service verifies every count and the total before publishing a summary.
 // Only round text. Very small categories must not be labelled as zero or 100%.
@@ -15,19 +17,17 @@ function share(count:number,total:number) {
 
 export function availabilitySegments({total,counts}:AvailabilityData) {
   if(!total)return [];
-  let cumulative=0;
   return availability.map(([key,label],index)=>{
     const count=counts[key]!;
-    cumulative+=count;
     const percent=share(count,total);
-    return {key,label,count,index,percent,end:count>0 && cumulative===total,
+    return {id:key,color:colors[key],label,count,index,percent,
       description:label+' · '+count+' of '+total+' · '+percent};
   });
 }
 
 @Component({
   selector:'app-availability-chart',
-  imports:[IconComponent],
+  imports:[IconComponent,DomainChartComponent],
   changeDetection:ChangeDetectionStrategy.OnPush,
   templateUrl:'./availability-chart.html',
   styleUrl:'./availability-chart.css',
@@ -35,7 +35,6 @@ export function availabilitySegments({total,counts}:AvailabilityData) {
 export class AvailabilityChartComponent {
   readonly summary=input.required<AvailabilityData>();
   readonly segments=computed(()=>availabilitySegments(this.summary()));
-  readonly ticks=[0,25,50,75,100];
   private readonly selected=signal<number|null>(null);
   readonly preview=signal<number|null>(null);
   readonly active=computed(()=>{
@@ -43,6 +42,12 @@ export class AvailabilityChartComponent {
     return index===null ? rows.find(row=>row.count>0) : rows[index];
   });
   readonly reading=computed(()=>this.segments()[this.preview() ?? -1] ?? this.active());
+
+  point(id:string,select=false) {
+    const part=this.segments().find(row=>row.id===id);
+    if(select && part)this.inspect(part.index);
+    else this.preview.set(part?.index ?? null);
+  }
 
   inspect(index:number) {
     this.preview.set(null);

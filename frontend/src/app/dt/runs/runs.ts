@@ -1,3 +1,4 @@
+import { IconComponent } from '../../shared/icon';
 import { ObjectiveOutcomePipe } from './objective';
 import { Component, ElementRef, OnInit, afterRenderEffect, computed, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -189,7 +190,7 @@ export function runSummary(rows:readonly Pick<Run,'status'|'objective_met'>[]){
 
 @Component({
   selector:'app-runs',host:{class:'planning'},
-  imports:[RunSetupComponent,ObjectiveOutcomePipe,DatePipe,XtPipe,LabelPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,RouterLink,PlanTotalsComponent,RunHistoryPagerComponent],
+  imports:[IconComponent,RunSetupComponent,ObjectiveOutcomePipe,DatePipe,XtPipe,LabelPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,RouterLink,PlanTotalsComponent,RunHistoryPagerComponent],
   styles:`
     .history-heading {scroll-margin-block-start:96px;}
     .history-heading h2 {display:flex;align-items:center;gap:9px;}
@@ -219,7 +220,7 @@ export function runSummary(rows:readonly Pick<Run,'status'|'objective_met'>[]){
     <div class="intro history-heading" #historyHeading>
       <h2 id="history-title" tabindex="-1">Run history @if(runs.value();as list){<span class="view-count">{{list.length}}</span>}</h2>
       <div class="actions"><app-query-status [view]="runs" label="runs"/>
-        <button class="quiet" type="button" [disabled]="runs.busy()" (click)="runs.refresh()">Refresh runs</button>
+        <button class="quiet secondary-action" type="button" [disabled]="runs.busy()" (click)="runs.refresh()"><app-icon name="refresh"/>Refresh runs</button>
       </div>
     </div>
     @if(runs.value()?.length){

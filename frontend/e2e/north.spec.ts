@@ -62,6 +62,22 @@ test('North Hall initial state, read-only role, accessible layout and recoverabl
   await row(page,'TF-02').getByRole('button').press('Enter');
   await expect(page.locator('.evidence-stack')).toContainText('TF-02');
   await expect(page.getByRole('button',{name:/assumption/i})).toHaveCount(0);
+  const drawer=page.locator('#evidence-view');
+  const evidence=page.getByRole('region',{name:'Evidence details'});
+  // This record fits on tall displays. Exercise the independent scroll area on a short laptop.
+  await page.setViewportSize({width:1440,height:560});
+  await expect(drawer).toHaveCSS('position','sticky');
+  await expect(evidence).toHaveCSS('overflow-y','auto');
+  await evidence.evaluate(el=>el.scrollTop=el.scrollHeight);
+  await expect.poll(()=>evidence.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+  await row(page,'SV-07').getByRole('button').click();
+  await expect(evidence.locator('.record-identity')).toContainText('SV-07');
+  await expect(evidence).toHaveJSProperty('scrollTop',0);
+  await page.setViewportSize({width:1180,height:800});
+  await row(page,'TF-02').getByRole('button').click();
+  await expect(drawer).toHaveCSS('position','static');
+  await expect(evidence.locator('.record-identity')).toBeInViewport();
+  await expect(evidence).toHaveCSS('overflow-y','visible');
   await narrow(page);
   const source='**/api/v1/dt/exercises/*/records?*';
   await page.route(source,route=>route.abort('failed'),{times:1});

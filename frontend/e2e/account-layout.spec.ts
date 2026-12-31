@@ -31,6 +31,16 @@ test('account pages keep roles scoped, filter grants and hide password fields ac
         clipped:[...el.querySelectorAll('section,li,header,button,dd,.body')].filter(n=>n.scrollWidth>n.clientWidth+1).length,
       }));
       expect(layout,view+' at '+width).toEqual({overflow:0,clipped:0});
+      if(view==='access'){
+        const picker=account.getByRole('combobox',{name:'Workspace'});
+        const unused=await picker.evaluate(el=>{
+          const body=el.closest('.scope-controls')!;
+          const style=getComputedStyle(body);
+          return body.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-el.getBoundingClientRect().width;
+        });
+        expect(Math.abs(unused),'Workspace spans the panel at '+width).toBeLessThan(1);
+        await expect(account.locator('.panel-heading .roles .tag')).toBeVisible();
+      }
       if(view==='security'&&width>=1280){
         const tops=await account.locator('.deadlines dt').evaluateAll(items=>items.map(i=>i.getBoundingClientRect().top));
         expect(Math.max(...tops)-Math.min(...tops)).toBeLessThanOrEqual(1);

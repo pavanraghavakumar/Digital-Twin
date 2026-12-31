@@ -77,7 +77,7 @@ Charts always show a 3D projection. Read the front face or top ring against the 
 | Graph | Reading the display |
 | --- | --- |
 | Dashboard | Point to a ring segment to see its share of all assignments. Click a segment or legend entry to filter the list. Rotate, tilt and reset the chart without filtering. Report quality uses open exercises as the denominator. Unknown counts stay unknown. |
-| Digital twin | Select a section of the availability bar or use the arrow keys to read counts and shares, including zero counts. Stale and unreported are separate freshness indicators. |
+| Digital twin | Select a slice of the ring or a status row to inspect availability. Drag to rotate or tilt. Use the arrow keys to check all four counts and shares, including zeros. Check freshness separately. |
 | System overview | Select Chart. Point to a staff-minute bar, tap it or use the record numbers to inspect the value and basis. A zero remains selectable at the origin. Use Table to check missing entries. |
 | Scenario analysis | Expand completion or effort statistics. Select a column or use the arrow keys to read its count and percentage. Page through long distributions. Bin counts use the observations for that statistic. |
 | Activity trends | Choose UTC day or action. A bar measures the share of events in the current page. Open its row to inspect individual events. |

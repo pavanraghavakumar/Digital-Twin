@@ -96,7 +96,7 @@
           <span>{{filterLabels[filter()]}} @if (domain()) { · {{domainName() ?? 'Domain unavailable'}} }
             · {{visible().length}} {{visible().length===1?'result':'results'}}</span>
           @if (filtered()) {
-            <button class="quiet" type="button" (click)="clearFilters()"><app-icon name="close"/>Clear filter</button>
+            <button class="quiet secondary-action" type="button" (click)="clearFilters()"><app-icon name="close"/>Clear filter</button>
           }
         </div>
         <div id="activity-list">

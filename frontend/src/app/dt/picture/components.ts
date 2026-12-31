@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, output } from '@angular/core';
+import { Component, ElementRef, effect, inject, input, output, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ElapsedPipe } from '../../shared/primitives';
 import { IconComponent } from '../../shared/icon';
@@ -7,7 +7,7 @@ import { PictureRecord, Summary, availability, queryFilters } from './service';
 import { EvidencePanelComponent } from '../fusion/evidence';
 
 @Component({
-  selector:'app-record-filter',imports:[ReactiveFormsModule],
+  selector:'app-record-filter',imports:[IconComponent,ReactiveFormsModule],
   template:`
     <form [formGroup]="form" class="filter-grid picture-filters" (ngSubmit)="submit()">
       <label>Find a record<input formControlName="q" type="search" autocomplete="off" placeholder="Name or reference" maxlength="120"></label>
@@ -35,7 +35,7 @@ import { EvidencePanelComponent } from '../fusion/evidence';
         <option value="">All records</option><option value="true">Open conflict</option><option value="false">No conflict</option>
       </select></label>
       <div class="actions"><button type="submit" class="primary">Apply</button>
-        <button type="button" class="quiet" (click)="form.reset(); applied.emit({})">Clear</button></div>
+        <button type="button" class="quiet secondary-action" (click)="form.reset(); applied.emit({})"><app-icon name="clearFilter"/>Clear</button></div>
     </form>`,
 })
 export class RecordFilterComponent {
@@ -149,12 +149,14 @@ export class SiteOverviewComponent {
   selector:'app-record-detail-drawer',imports:[EvidencePanelComponent,IconComponent],
   template:`
     <aside class="panel drawer" aria-label="Record evidence">
-      <div class="panel-heading"><h2>Evidence</h2>
-        @if (selected()) { <button class="quiet" type="button" (click)="close.emit()">Close details</button> }
+      <div class="panel-heading"><h2><app-icon name="book"/> Evidence</h2>
+        @if (selected()) { <button class="outline" type="button" (click)="close.emit()">Close details</button> }
       </div>
       @if (selected(); as id) {
-        @if (!visible()) {<p class="warning inset" role="status">The selected record is outside this page or filter. Its evidence remains open.</p>}
-        <app-evidence-panel [recordId]="id"/>
+        <div #body class="evidence-body" tabindex="0" role="region" aria-label="Evidence details">
+          @if (!visible()) {<p class="warning inset" role="status">The selected record is outside this page or filter. Its evidence remains open.</p>}
+          <app-evidence-panel [recordId]="id"/>
+        </div>
       } @else {
         <div class="empty choose-evidence">
           <app-icon name="layers"/>
@@ -168,4 +170,12 @@ export class RecordDetailDrawerComponent {
   readonly selected=input<string|null>(null);
   readonly visible=input(true);
   readonly close=output();
+  private readonly body=viewChild<ElementRef<HTMLElement>>('body');
+
+  constructor(){
+    effect(()=>{
+      const body=this.body();
+      if(this.selected() && body)body.nativeElement.scrollTop=0;
+    });
+  }
 }

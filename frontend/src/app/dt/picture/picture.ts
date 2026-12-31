@@ -90,8 +90,13 @@ export class PicturePageComponent {
     if (id) this.priorFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     void this.router.navigate([], {relativeTo:this.route,queryParamsHandling:'merge',
       queryParams:{selected:id,generation:this.scoped.current().generation}}).then(() => {
-        if (id) document.getElementById('evidence-view')?.focus({preventScroll:window.innerWidth>=1100});
-        else this.priorFocus?.focus();
+        if (!id) { this.priorFocus?.focus(); return; }
+        const drawer=document.getElementById('evidence-view');
+        if (!drawer) return;
+        drawer.focus({preventScroll:true});
+        if (getComputedStyle(drawer).position!=='sticky' || drawer.getBoundingClientRect().top>window.innerHeight-150) {
+          drawer.scrollIntoView({block:'start'});
+        }
       });
   }
 }

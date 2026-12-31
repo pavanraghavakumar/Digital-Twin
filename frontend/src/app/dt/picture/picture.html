@@ -40,19 +40,21 @@
           <app-record-table [rows]="data.rows.items" [selected]="selected()" [highlight]="highlight()" (select)="select($event)"/>
         }
       } @else { <p class="empty" role="status">No records match these filters. Clear the filters to see all records.</p> }
-      <div class="paging">
+      <div class="record-footer">
         <span>{{data.rows.total>50?loaded().length:data.rows.items.length}} shown of {{data.rows.total}}</span>
+        <div class="gap-footer" role="group" aria-label="Filter by freshness">
+          <button type="button" class="secondary-action" [attr.aria-pressed]="filters()['freshness']==='stale'"
+            (click)="apply(data.summary.filters['stale']!)">{{data.summary.freshness['stale']}} stale</button>
+          <button type="button" class="secondary-action" [attr.aria-pressed]="filters()['freshness']==='unreported'"
+            (click)="apply(data.summary.filters['unreported']!)">{{data.summary.freshness['unreported']}} unreported</button>
+        </div>
         <div class="actions">
           @if (cursor()) { <a queryParamsHandling="merge" [routerLink]="[]" [queryParams]="{cursor:null}">First page</a> }
           @if (data.rows.next_cursor) { <a queryParamsHandling="merge" [routerLink]="[]" [queryParams]="{cursor:data.rows.next_cursor}">Next page</a> }
+          @if (comparison(); as id) {
+            <a [routerLink]="['../comparisons',id]" [queryParams]="{generation:data.rows.generation}">Compare plans</a>
+          }
         </div>
-      </div>
-      <div class="gap-footer">
-        <button type="button" class="quiet" (click)="apply(data.summary.filters['stale']!)">{{data.summary.freshness['stale']}} stale</button>
-        <button type="button" class="quiet" (click)="apply(data.summary.filters['unreported']!)">{{data.summary.freshness['unreported']}} unreported</button>
-        @if (comparison(); as id) {
-          <a [routerLink]="['../comparisons',id]" [queryParams]="{generation:data.rows.generation}">Compare plans</a>
-        }
       </div>
     </section>
     <app-record-detail-drawer id="evidence-view" tabindex="-1" [selected]="selected()" [visible]="selectedVisible()" (close)="select(null)"/>

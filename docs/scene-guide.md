@@ -46,7 +46,13 @@ Open **Digital twin** and read **01 Exercise data**. The current count shows how
 
 The card shows the named area when all records belong to one area. Check the package, record types, speed and pause settings before opening **View feed controls**. Read-only users see **View feed details**. **02 Common operating picture** breaks down availability, which is a separate measure from freshness.
 
+Select a slice of the availability ring or a status row to read its count and percentage. Use the arrow keys to move between all four statuses, including those with zero records. Drag the ring to rotate or tilt it. These controls leave the record filters unchanged.
+
+Choose **Inspect site picture** and select a record. On wide screens, scroll the **Evidence** panel to read earlier reports while keeping the record list in view. On narrow screens the page moves to the evidence below the list. Selecting another record brings its summary to the top. **Close details** returns focus to the record or marker.
+
 ## Check the result and decision
+
+On **Plan options**, the counts above the saved options describe the current list. A generated plan can also be a candidate, so the counts can overlap. Read the timelines against the scale beside **Saved options**. On **Decisions**, when there is no decision yet, select any part of a **Recent comparisons** card to open the saved evidence.
 
 In **Digital twin**, **03 Simulate and compare** shows the objective, plan version, frozen baseline and deadline for the selected run. Check the projected finish, staff effort, objective status and number of matching versions. **Open full result** opens that run. When you select a different run, the URL keeps that selection. Choose **Follow latest run** to return to the newest one.
 

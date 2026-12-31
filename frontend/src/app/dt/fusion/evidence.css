@@ -2,6 +2,30 @@
 .source-state {margin-inline-start:6px}
 .original {justify-self:start}
 .caution {color:var(--amber)}
+.record-meta {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px 10px}
+.record-summary {background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+.record-summary h3 {margin:0 0 4px;font-size:14px}
+@container evidence (min-width:0px) {
+  .evidence-stack {padding:14px 16px;gap:12px}
+  .record-identity h2 {font-size:17px;line-height:1.35}
+  .field-grid {gap:12px}
+  .field-head {gap:4px 12px}
+  .field-head h3 {font-size:14px;line-height:1.4;margin:0}
+  .freshness {font-size:12px;margin:0}
+  .source-row {padding:8px 0 0;gap:4px 10px;align-items:center}
+  .source-row + .source-row {margin-top:8px;border-color:var(--line)}
+  .field .source-row {font-size:13px}
+  .source-state {font-size:12px;color:var(--muted)}
+  .source-state.status {color:#066752;background:#e2f6ef;border-radius:6px;padding:2px 6px}
+  .original,.field .primary {font-size:13px;padding:5px 9px;min-height:34px}
+  .original {border-color:var(--line);background:var(--surface)}
+  .field .primary {margin-top:10px}
+  .stamps {font-size:12px}
+}
+@container evidence (min-width:376px) {
+  .field .source-row {grid-template-columns:minmax(0,1fr) auto}
+  .original {grid-area:1/2/3/3;max-width:10rem}
+}
 :host(.map-report) {container:report / inline-size;--icon-size:16px;font-variant-numeric:tabular-nums}
 :host(.map-report) .empty {min-height:min(34rem,70dvh)}
 :host(.map-report) .evidence-stack {padding:0;gap:12px}

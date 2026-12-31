@@ -45,6 +45,13 @@ test('filters open from the visible field, with no stray clicks from label, gap 
     await page.setViewportSize(viewport);
     await filters.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await expect.poll(()=>filters.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+    const clear=filters.getByRole('button',{name:'Clear filters'});
+    await expect(clear).toHaveCSS('border-top-style','solid');
+    await expect(clear).not.toHaveCSS('border-top-color','rgba(0, 0, 0, 0)');
+    const key=filters.locator('input[name=key]');
+    await key.fill('test');
+    await clear.click();
+    await expect(key).toHaveValue('');
     for(const name of ['match','status','age','conflict']){
       const control=filters.locator('select[name="'+name+'"]');
       const label=control.locator('..');

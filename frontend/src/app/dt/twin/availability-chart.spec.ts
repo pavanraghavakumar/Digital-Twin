@@ -14,23 +14,24 @@ describe('Availability by record',()=>{
     const parts=availabilitySegments(summary(0,1,2,0));
     expect(parts.map(p=>p.count)).toEqual([0,1,2,0]);
     expect(parts.map(p=>p.percent)).toEqual(['0%','33.3%','66.7%','0%']);
-    expect(parts.filter(p=>p.end).map(p=>p.key)).toEqual(['known_unavailable']);
+    expect(parts.filter(p=>p.count).map(p=>p.id)).toEqual(['known_limited','known_unavailable']);
     expect(availabilitySegments(summary(1,99999,0,0)).map(p=>p.percent))
       .toEqual(['<0.1%','>99.9%','0%','0%']);
-    expect(availabilitySegments(summary(0,0,0,9)).at(-1)).toMatchObject({percent:'100%',end:true});
+    expect(availabilitySegments(summary(0,0,0,9)).at(-1)).toMatchObject({percent:'100%',id:'unknown'});
   });
 
-  it('connects the plotted values to a passive count legend, pointer selection and current summary',()=>{
+  it('keeps the ring geometry, selectable rows and current summary in sync',()=>{
     const fixture=TestBed.createComponent(AvailabilityChartComponent);
     const host=fixture.nativeElement as HTMLElement;
     fixture.componentRef.setInput('summary',summary(7,0,2,1));
     fixture.detectChanges();
-    const labels=host.querySelectorAll<HTMLElement>('.counts li');
-    expect(Array.from(labels,li=>li.textContent?.trim())).toEqual(['7 Available','0 Limited','2 Unavailable','1 Unknown']);
-    expect(host.querySelector('.counts :is(button,a,[tabindex])')).toBeNull();
     const values=host.querySelectorAll<HTMLElement>('[role=option]');
-    expect(Array.from(values,el=>el.style.flexGrow)).toEqual(['7','0','2','1']);
-    expect(host.querySelectorAll('.scale span')).toHaveLength(5);
+    expect(Array.from(values,el=>el.getAttribute('aria-label'))).toEqual([
+      'Available · 7 of 10 · 70%','Limited · 0 of 10 · 0%','Unavailable · 2 of 10 · 20%','Unknown · 1 of 10 · 10%',
+    ]);
+    const faces=()=>Array.from(host.querySelectorAll('.ring path.surface'),path=>path.getAttribute('data-count'));
+    expect(faces()).toEqual(['7','2','1']);
+    expect(host.querySelectorAll('.ring path[data-domain]')).toHaveLength(6);
     values[3]!.dispatchEvent(Object.assign(new Event('pointerenter'),{pointerType:'mouse'}));
     fixture.detectChanges();
     expect(host.querySelector('output')?.textContent).toContain('1 of 10 · 10%');
@@ -39,14 +40,16 @@ describe('Availability by record',()=>{
     expect(host.querySelector('output')?.textContent).toContain('7 of 10 · 70%');
     values[2]!.click();
     fixture.detectChanges();
-    expect(labels[2]!.classList.contains('inspected')).toBe(true);
+    expect(values[2]!.classList.contains('inspected')).toBe(true);
     expect(host.querySelector('output')?.textContent).toContain('2 of 10 · 20%');
     fixture.componentRef.setInput('summary',summary(5,0,0,0));
     fixture.detectChanges();
     expect(values[2]!.getAttribute('aria-selected')).toBe('true');
     expect(host.querySelector('output')?.textContent).toContain('0 of 5 · 0%');
-    expect(host.querySelectorAll('.end')).toHaveLength(1);
-    expect(values[0]!.classList.contains('end')).toBe(true);
+    expect(faces()).toEqual(['5']);
+    fixture.componentRef.setInput('summary',summary(0,0,0,0));
+    fixture.detectChanges();
+    expect(host.querySelector('.ring')).toBeNull();
   });
 
   it('inspects zero and narrow segments by keyboard and touch controls in the same order',()=>{

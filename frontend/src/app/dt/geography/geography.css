@@ -166,7 +166,7 @@ input[type=checkbox] { inline-size: 1.15rem; block-size: 1.15rem; min-height: 0;
 .view-badge { color:var(--aqua); display:inline-flex; align-items:center; gap:8px; }
 .view-badge::before {content:''; display:block; width:7px; height:7px; border-radius:50%; background:currentColor}
 .selection-badge { flex: 1 1 10rem; font-size: .87rem; text-align: end; color: var(--ink); }
-.inspect,.clear-query {
+.inspect {
   background: none;
   color: var(--blue);
   border-color: transparent;
