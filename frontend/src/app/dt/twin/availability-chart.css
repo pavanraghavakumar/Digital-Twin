@@ -34,7 +34,7 @@ output strong {color:var(--ink)}
 @container availability (max-width:540px) {
   [role=option] {grid-template-columns:minmax(0,1fr) auto;row-gap:1px}
   [role=option] span:first-child {grid-column:1/-1;gap:5px}
-  [role=option] strong {font-size:13px;overflow-wrap:anywhere}
+  [role=option] .quantity {font-size:13px;overflow-wrap:anywhere}
 }
 @container availability (max-width:250px) {
   [role=option] {padding-inline:4px;font-size:13px}
