@@ -412,6 +412,20 @@ def schedule_prediction(p, b, data, at):
     return selection.score, None
 
 
+class BusinessAvailability(Strict):
+    """The baseline preserves only the reviewed status and its journal receipt."""
+
+    availability: Literal["known_available", "known_limited", "known_unavailable"]
+    fingerprint: Digest
+    confidence: int = Field(ge=1, le=100)
+    quality: int = Field(ge=1, le=100)
+    observed_at: Time
+    received_at: Time
+    mapping_seq: int = Field(gt=0)
+    receipt_seq: int = Field(gt=0)
+    receipt_sha256: Digest
+
+
 class CapturedEvidence(Strict):
     reports: list[EvidenceItem]
     assumptions: list[Assumption]
@@ -419,11 +433,13 @@ class CapturedEvidence(Strict):
     winner_id: str | None
     placement: dict
     committed_seq: int
+    business_availability: BusinessAvailability | None = None
 
 
-def check_baseline(baseline, at):
+def check_baseline(baseline, at, *, synthetic_qa=False):
     """Check the sealed inputs, including non-winning evidence, before opening labels."""
     error = "FUTURE_OR_UNBOUND_EVIDENCE"
+    business_refs = set()
 
     def timely(item):
         if item.observed_xt is None or item.received_xt is None:
@@ -474,7 +490,27 @@ def check_baseline(baseline, at):
                     and instant(assumption.adopted_xt) <= at,
                     error,
                 )
-            if field.adopted_id is not None:
+            if "business_availability" in evidence.model_fields_set:
+                # Journal timestamps use server time. They do not establish
+                # availability at a historical exercise instant.
+                require(synthetic_qa, "HISTORICAL_BUSINESS_INPUT")
+                stamp = evidence.business_availability
+                require(
+                    stamp is not None
+                    and field.field_code == "availability"
+                    and field.adopted_id is None
+                    and record.assumption_id is None
+                    and record.exercise_ref not in business_refs
+                    and stamp.confidence <= stamp.quality
+                    and instant(stamp.observed_at)
+                    <= instant(stamp.received_at)
+                    <= instant(baseline.created_at)
+                    and stamp.availability == field.effective_value == record.decision_availability
+                    and record.reported_availability == (field.reported_value or "unknown"),
+                    error,
+                )
+                business_refs.add(record.exercise_ref)
+            elif field.adopted_id is not None:
                 require(
                     any(
                         a.id == field.adopted_id and a.current and a.value == field.effective_value
@@ -493,6 +529,36 @@ def check_baseline(baseline, at):
                     and all(reports.get(r.report_id) == r for r in conflict.evidence),
                     error,
                 )
+    return bool(business_refs)
+
+
+def check_queue_evidence(baseline, row):
+    """A planning override cannot become a recorded observation in a queue prediction."""
+    observed = {
+        record.exercise_ref: (
+            field.reported_value or "unknown",
+            field.observed_xt,
+            field.received_xt,
+            field.evidence["conflict"] is not None,
+        )
+        for record in baseline.records
+        for field in record.fields
+        if field.field_code == "availability"
+    }
+    require(
+        len(observed) == len(row["observations"])
+        and observed
+        == {
+            item["exercise_ref"]: (
+                item["availability"],
+                item["observed_xt"],
+                item["received_xt"],
+                item["conflicting"],
+            )
+            for item in row["observations"]
+        },
+        "QUEUE_OBSERVATIONS",
+    )
 
 
 def prediction(client, p, episode):
@@ -535,7 +601,9 @@ def prediction(client, p, episode):
         and baseline.records,
         "BASELINE_PIN",
     )
-    check_baseline(baseline, at)
+    has_business = check_baseline(baseline, at, synthetic_qa=p.origin == "synthetic_qa")
+    if is_queue:
+        check_queue_evidence(baseline, row)
     replay = get(path + "replay" if is_queue else path)
     # Only the transport sequence may advance between two independent reads.
     require(
@@ -553,7 +621,7 @@ def prediction(client, p, episode):
         if winner is None
         else ("recommended" if winner == b.option_version_id else "other_option")
     )
-    return result, (instant(row["deadline_xt"]), choice)
+    return result, (instant(row["deadline_xt"]), choice, has_business)
 
 
 def queue_scores(rows, majority):
@@ -753,6 +821,7 @@ def evaluate(client, protocol_raw, protocol_sha256, read_references):
     predictions = [prediction(client, p, e) for e in held]
     require(user == check_reviewer(client, p, held), "REVIEWER_CHANGED")
     # No labels are loaded until all pinned forecasts have been verified.
+    require(p.source_sha256 == source_pin(), "SOURCE_DIGEST")
     check_authority(p)
     raw_labels = read_references()
     check_authority(p)
@@ -762,10 +831,12 @@ def evaluate(client, protocol_raw, protocol_sha256, read_references):
         comparator = max(ACTIONS, key=counts.__getitem__)
     rows = []
     observations = []
+    with_business = 0
     for e, (forecast, selection) in zip(held, predictions, strict=True):
         label = labels[e.key]
         if p.model == "schedule":
-            deadline, choice = selection
+            deadline, choice, has_business = selection
+            with_business += has_business
             if label.outcome == "missed":
                 require(instant(label.observed_xt) >= deadline, "PREMATURE_MISS")
             observations.append((choice, label.outcome))
@@ -830,6 +901,7 @@ def evaluate(client, protocol_raw, protocol_sha256, read_references):
     )
     if p.model == "schedule":
         report["observed_options"] = choice_outcomes(observations)
+        provenance["held_out_with_business_inputs"] = with_business
     # Keep separate slice results visible. A good overall score cannot establish
     # support for a domain with no observations or an underpowered subgroup.
     report["missing_domains"] = sorted(
@@ -840,8 +912,8 @@ def evaluate(client, protocol_raw, protocol_sha256, read_references):
         for item in [overall, *report["slices"].values(), *report["strata"].values()]
     )
     check_authority(p)
-    require(p.source_sha256 == source_pin(), "SOURCE_DIGEST")
     require(user == check_reviewer(client, p, held), "REVIEWER_CHANGED")
+    require(p.source_sha256 == source_pin(), "SOURCE_DIGEST")
     check_authority(p)
     return report
 

@@ -1,0 +1,33 @@
+# Firefox ESR role checks, 31 December 2026
+
+## Result for #103, #104 and #106
+
+The isolated browser pass finished with exit code 0 on Windows. It used Mozilla Firefox ESR 153.9.0 in headless mode and GeckoDriver 0.37.1. The Mozilla release SHA-512 checksum and the GeckoDriver Windows release SHA-256 checksum matched before extraction. Temporary browser binaries were removed after the run.
+
+The Angular build came from `b2c79bb`. The launcher compared the login entry, allowing only per-response CSP nonce attributes to vary, then compared the full served JavaScript entry against the selected build. The entry was `main-RP6UQFQP.js` with SHA-256 `db39d09c6d7952b57c7233381297216d5a976aec34ff227116be72ed1a2c31e6`.
+
+| Check | Result on the completed run |
+|---|---|
+| Public overview | English labels, unknown effort, conversion from 75 staff-minutes to 1.25 staff-hours and Escape dismissal passed. |
+| Native zoom | The overview viewport measured 1,366 CSS pixels at 100%, 1,093 at 125%, 911 at 150% and 683 at 200%. The table and detail dialog fit the page at each tested zoom. |
+| Administrator and auditor | Both roles reached the expected dashboard via keyboard. The administrator opened the grant dialog and settings. The auditor opened audit details. Each role lacked the other role's management links. Both signed out. |
+| Planner | Four assigned exercises, search for EX-NORTH-01, guide, filter clearing, keyboard focus, List and Cards passed at 200%. The planner inspected TF-02, could capture a baseline and reached planning, comparison, decisions and review. |
+| Practice | The planner opened the 53-item Yard, selected the scripted tour, checked playback controls, retained the exercise generation in 3D Combat and completed the first turn via keyboard. |
+| Decision owner, reviewer and viewer | Each received only North Hall, opened the same exercise generation, saw no capture control both before and after a refresh, and signed out. |
+| Page resources | Resource timing entries checked on the public and authenticated screens used the loopback application origin. |
+
+The first attempt timed out on a WebDriver call reading the overview. After bounding native navigation and using a direct connection in the disposable Firefox profile, a fresh run completed. This is one successful repeat. The cause of the initial stall remains unconfirmed. Firefox reported headless compositor, taskbar, WebGL texture and internal form-actor messages. Nine cropped-to-viewport captures were reviewed locally. They show the two platform roles, the exercise directory header, planner guide, record selection, practice view and the three read-only baseline views. The local artifacts are `artifacts/firefox31/check2.log` and `artifacts/firefox31/screens2/`.
+
+## Repeat on an isolated store
+
+Build the production frontend. Set `FIREFOX_ESR` and `GECKODRIVER` to absolute local executable paths. From the repository root run
+
+```powershell
+.\backend\.venv\Scripts\python.exe frontend/e2e/firefox_esr.py --screens artifacts/firefox31/repeat
+```
+
+Use `--web` to select another production browser directory. This run used `--web artifacts/perf31/web/browser`. The launcher binds an ephemeral loopback port, creates a new SQLite database, uses the existing test grants and passes a generated password only to the test process. The browser and driver receive a fresh profile without those credentials in their environment. The launcher does not sign in to the operator service.
+
+## Remaining verification
+
+These checks cover keyboard interaction, visible role boundaries, responsive layout and a subset of 3D practice. They do not exercise the background simulation worker, every route or each approval, measure graphics performance or verify physical disconnection. The read-only roles saw the same generic baseline help as the planner, although the capture control was correctly absent. Keep the complete browser matrix, graphics budget, assistive technology, independent security and witnessed release acceptance open.

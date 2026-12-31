@@ -84,11 +84,11 @@ test('profile actual information intake through visible list and map on five ses
   const samples:Sample[]=[];
   const operations:string[]=[];
   const start=new Date().toISOString();
-  const built=resolve('dist/aimi/browser/index.html');
+  const built=resolve(process.env['AIMI_E2E_WEB'] || 'dist/aimi/browser','index.html');
   const entryHash=createHash('sha256').update(readFileSync(built)).digest('hex');
   const iterations=Number(process.env['AIMI_PROFILE_SAMPLES']??20);
   expect(Number.isInteger(iterations)&&iterations>=5&&iterations<=500).toBeTruthy();
-  const directory=resolve('../artifacts');
+  const directory=resolve(process.env['AIMI_PROFILE_OUTPUT'] || '../artifacts');
   let completed=false;
   try {
     const pages=await Promise.all(contexts.map(c=>c.newPage()));
@@ -158,6 +158,15 @@ test('profile actual information intake through visible list and map on five ses
       (!server.some(stage=>stage===k)||s.session===0)).map(s=>s[k]!))]));
     mkdirSync(directory,{recursive:true});
     const expected=iterations*users.length;
+    // Separate slow commits from browser scheduling delays for each paired observation.
+    // Missing deliveries, duplicates and hidden windows are never counted as passes.
+    const late=samples.filter(s=>s.total!=null && s.total>=100);
+    const worst=late.map(s=>{
+      const stages={ingestion:s.ingestion,processing:s.processing,persistence:s.persistence,
+        delivery:s.delivery??0,application:s.application??0,frames:s.frames??0};
+      const longest=Object.entries(stages).sort((a,b)=>b[1]-a[1])[0][0];
+      return {trial:s.trial,session:s.session,longest,total:s.total};
+    });
     const withinBudget=samples.filter(s=>s.total!=null && s.total>=0 && s.total<100 && s.events===1 && !s.hidden);
     const report={browser:browser.version(),unit:'ms',sessions:users.length,expected,
       start,finished:new Date().toISOString(),indexSha256:entryHash,channel:process.env['AIMI_BROWSER']??browser.browserType().name(),
@@ -169,7 +178,7 @@ test('profile actual information intake through visible list and map on five ses
       metLatencyTarget:completed && withinBudget.length===expected && samples.length===expected,
       clock:'Same host. Server monotonic stages rebased to request UTC. Browser performance.timeOrigin + now. Two frame callbacks after matching list and map DOM. Includes the first write.',
       missing:samples.filter(s=>s.total==null).length,duplicates:samples.filter(s=>s.events>1).length,
-      breaches:samples.filter(s=>s.total!=null&&s.total>=100).length,summary,samples};
+      breaches:late.length,lateObservations:worst,summary,samples};
     writeFileSync(resolve(directory,'information-latency.json'),JSON.stringify(report,null,2)+'\n');
     console.log('Information latency',JSON.stringify(summary),'missing',report.missing,'over budget',report.breaches);
     const cleanup=await Promise.allSettled(contexts.map(c=>c.close()));

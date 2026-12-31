@@ -32,6 +32,30 @@ def scope_for(db, user="author", scope="scope", permission="dt.exercise.read", *
     )
 
 
+def test_scoped_read_snapshot_rechecks_the_live_assignment(store):
+    db, *_ = store
+    expected = scope_for(db)
+    db.execute("BEGIN")
+    try:
+        assert scope_for(db) == expected
+        assert expected.assignment_id
+        assert all("assignment_id" not in item for item in grants(db, "author"))
+        with pytest.raises(Conflict, match="STALE_GENERATION"):
+            scope_for(db, generation="old")
+        db.execute(
+            """UPDATE core_role_assignment SET revoked_at=10,revoke_reason='replaced' WHERE id=?""",
+            (expected.assignment_id,),
+        )
+        with pytest.raises(Problem, match="NOT_FOUND"):
+            scope_for(db)
+        db.execute("""INSERT INTO core_role_assignment(id,user_id,scope_id,role_code,granted_at)
+                      VALUES('replacement','author','scope','DT_PLANNER',11)""")
+        assert scope_for(db).assignment_id == "replacement"
+        assert scope_for(db) != expected
+    finally:
+        db.rollback()
+
+
 def test_data_migration_is_exact_idempotent_and_refuses_drift(store):
     db, _, _ = store
     migrate(db)

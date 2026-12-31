@@ -39,13 +39,23 @@ test('every library scene has instructions, a matching timeline and a local resu
       const card=library.getByRole('button',{name:'Open '+battle.name,exact:true});
       await expect(card.locator('.mission')).toHaveText(battle.objective.split('.')[0]+'.');
       await expect(card.locator('.duration')).toHaveText(battle.seconds+'s');
-      await expect(card.locator('.teams span')).toHaveText([battle.blue.length+' Blue',battle.red.length+' Red']);
-      await expect(card.locator('img')).toHaveAttribute('src','/battles/'+battle.id+'.webp');
-      const size=await card.locator('img').evaluate(async(el:HTMLImageElement)=>{
-        await el.decode();
-        return [el.naturalWidth,el.naturalHeight];
-      });
-      expect(size).toEqual([840,420]);
+      const teams=card.locator('.teams');
+      await expect(teams.locator('span:not([aria-hidden="true"])')).toHaveText([
+        battle.blue.length+' Blue',battle.red.length+' Red',
+      ]);
+      const roster=teams.locator('.roster');
+      await expect(roster).toHaveAttribute('aria-hidden','true');
+      await expect(roster.locator('i:not(.opponent)')).toHaveCount(battle.blue.length);
+      await expect(roster.locator('i.opponent')).toHaveCount(battle.red.length);
+      const preview=card.locator('img');
+      await expect(preview).toHaveAttribute('src','/battle-library/'+battle.id+'.webp');
+      const sizes=await preview.evaluate(async(el:HTMLImageElement,id)=>{
+        const fallback=new Image();
+        fallback.src='/battles/'+id+'.webp';
+        await Promise.all([el.decode(),fallback.decode()]);
+        return [el,fallback].map(image=>[image.naturalWidth,image.naturalHeight]);
+      },battle.id);
+      expect(sizes).toEqual([[864,486],[840,420]]);
       await card.click();
       await expect(control('Play')).toBeEnabled();
       await expect(player.locator('header .title')).toContainText('Practice');

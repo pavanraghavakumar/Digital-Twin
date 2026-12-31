@@ -31,7 +31,11 @@ output strong {color:var(--ink)}
   .ring {width:min(100%,150px)}
   output {display:grid}
 }
+@container availability (max-width:540px) {
+  [role=option] {grid-template-columns:minmax(0,1fr) auto;row-gap:1px}
+  [role=option] span:first-child {grid-column:1/-1;gap:5px}
+  [role=option] strong {font-size:13px;overflow-wrap:anywhere}
+}
 @container availability (max-width:250px) {
-  [role=option] {padding-inline:4px;font-size:13px;grid-template-columns:minmax(0,1fr) auto 49px}
-  [role=option] span:first-child {gap:5px}
+  [role=option] {padding-inline:4px;font-size:13px}
 }

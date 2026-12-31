@@ -145,7 +145,8 @@ def main():
     from aimi.dt.fixture.repository import seed
     from aimi.dt.packages import seed_examples
 
-    if not (ROOT / "frontend/dist/aimi/browser/index.html").is_file():
+    web = Path(os.environ.get("AIMI_E2E_WEB") or ROOT / "frontend/dist/aimi/browser").resolve()
+    if not (web / "index.html").is_file():
         raise RuntimeError("Build the Angular bundle with npm run build before running Playwright.")
     # The npm launcher also cleans this private parent if Playwright kills
     # the server. Direct launches keep Python's ordinary temporary directory.
@@ -179,7 +180,7 @@ def main():
         stop = Event()
         thread = Thread(target=feed_loop, args=(port, token, secret, stop), daemon=True) if secret else None
         heartbeat = Path(work) / "worker-heartbeat.json"
-        app = create_app(path, feed_token=token, heartbeat=heartbeat)
+        app = create_app(path, web=web, feed_token=token, heartbeat=heartbeat)
         worker = None
         shutdown = Path(work) / "worker.stop"
         if thread:

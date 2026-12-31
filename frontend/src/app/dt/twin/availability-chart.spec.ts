@@ -29,6 +29,9 @@ describe('Availability by record',()=>{
     expect(Array.from(values,el=>el.getAttribute('aria-label'))).toEqual([
       'Available · 7 of 10 · 70%','Limited · 0 of 10 · 0%','Unavailable · 2 of 10 · 20%','Unknown · 1 of 10 · 10%',
     ]);
+    for(const option of Array.from(values)){
+      expect(option.textContent?.replace(/\s+/g,' ').trim()).toBe(option.getAttribute('aria-label'));
+    }
     const faces=()=>Array.from(host.querySelectorAll('.ring path.surface'),path=>path.getAttribute('data-count'));
     expect(faces()).toEqual(['7','2','1']);
     expect(host.querySelectorAll('.ring path[data-domain]')).toHaveLength(6);

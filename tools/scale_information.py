@@ -272,7 +272,7 @@ def offered_load(actor, source, population, seconds, *, ledger=None, home=None):
     )
 
 
-def trial(home, out, limit, burst, duration=1, *, restart_midway=False):
+def trial(home, out, limit, burst, duration=1, *, restart_midway=False, web=DEFAULT_WEB):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
@@ -282,6 +282,7 @@ def trial(home, out, limit, burst, duration=1, *, restart_midway=False):
         cores=psutil.cpu_count(logical=False),
         ram_bytes=psutil.virtual_memory().total,
         entity_target=limit,
+        index_sha256=sha256((web / "index.html").read_bytes()).hexdigest(),
         synthetic_test_inputs=True,
         transport="loopback HTTP, two independently authenticated sessions",
         checkpoints=[],
@@ -293,6 +294,7 @@ def trial(home, out, limit, burst, duration=1, *, restart_midway=False):
         ROOT / "backend/aimi/core/http/operations.py",
         ROOT / "backend/aimi/core/http/middleware.py",
         ROOT / "backend/aimi/dt/access.py",
+        ROOT / "backend/aimi/core/permissions/__init__.py",
         Path(__file__),
     ]
     data["source_sha256"] = {f.relative_to(ROOT).as_posix(): sha256(f.read_bytes()).hexdigest() for f in code}
@@ -302,7 +304,7 @@ def trial(home, out, limit, burst, duration=1, *, restart_midway=False):
         out.write_text(json.dumps(data, indent=2) + "\n", "utf8")
 
     try:
-        base = start(home, DEFAULT_WEB, port, 180) + "/api/v1/"
+        base = start(home, web, port, 180) + "/api/v1/"
         keys = json.loads((home / "credentials.json").read_bytes())
         with ExitStack() as stack, ThreadPoolExecutor(max_workers=2) as pool:
             operator = Actor(stack, base, "demo-planner", keys["demo-planner"], True)
@@ -376,7 +378,7 @@ def trial(home, out, limit, burst, duration=1, *, restart_midway=False):
                     reader.web.close()
                     stop(home)
                     data["midway"] = ledger.verify(home, before["generation"], sid, current)
-                    base = start(home, DEFAULT_WEB, port, 180) + "/api/v1/"
+                    base = start(home, web, port, 180) + "/api/v1/"
                     operator = Actor(stack, base, "demo-planner", operator.password, False)
                     reader = Actor(stack, base, "reviewer", reader.password, False)
                     reopened = timed(reader, "snapshot?limit=25")[0]
@@ -395,7 +397,7 @@ def trial(home, out, limit, burst, duration=1, *, restart_midway=False):
         data["reconciled"] = ledger.verify(home, before["generation"], sid, current)
         data["publications"] = ledger.verify_publications(home, before["generation"])
         assert data["reconciled"]["receipts"] + 1 == before["seq"]
-        base = start(home, DEFAULT_WEB, port, 180) + "/api/v1/"
+        base = start(home, web, port, 180) + "/api/v1/"
         with ExitStack() as stack:
             operator = Actor(stack, base, "demo-planner", password, False)
             after = timed(operator, "snapshot?limit=1")[0]
@@ -416,6 +418,7 @@ def trial(home, out, limit, burst, duration=1, *, restart_midway=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--web", type=Path, default=DEFAULT_WEB, help="Use this isolated production bundle")
     parser.add_argument("--entities", type=int, default=100100)
     parser.add_argument("--burst", action="store_true")
     parser.add_argument("--restart-midway", action="store_true", help="Restart after half the entity load")
@@ -430,4 +433,7 @@ if __name__ == "__main__":
     with TemporaryDirectory() as temp:
         if args.seconds < 1 or args.seconds > 3600:
             parser.error("Use 1 to 3,600 seconds per trial")
-        trial(Path(temp), args.out, args.entities, args.burst, args.seconds, restart_midway=args.restart_midway)
+        trial(
+            Path(temp), args.out, args.entities, args.burst, args.seconds,
+            restart_midway=args.restart_midway, web=args.web.resolve(),
+        )

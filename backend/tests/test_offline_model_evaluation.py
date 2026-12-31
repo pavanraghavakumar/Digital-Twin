@@ -17,6 +17,7 @@ from test_admin_support import runtime as runtime
 from test_admin_support import store as store
 from test_auto_study import drain, pair
 from test_batches import candidates
+from test_business_bridge import capture, info, link, publish, register
 from test_simulation_support import planning as planning
 
 from aimi.dt.picture.common import checksum, instant, iso
@@ -247,6 +248,48 @@ def test_automatic_schedule_keeps_every_paired_outlook_in_the_result_digest(plan
                 pinned, pinned.episodes[1].binding, altered, instant(x.ready["baseline_xt"])
             )
     assert x.request(url) == row
+
+
+def test_qa_preserves_the_selected_business_receipt_and_original_exercise_observation(planning):
+    x = planning
+    source = register(x)
+    record = publish(x, source, "first")
+    info(x, payload=link(x, record))
+    baseline = x.request("/baselines", capture(x, "Reviewed source"))
+    x.conditions["baseline_id"] = baseline["id"]
+    row = x.request("/recommendations", candidates(x))
+    protocol_data, labels = protocol(row, baseline["baseline_xt"], x.xid, "owner")
+    publish(x, source, "later", "unavailable")
+    x.client.cookies.set("aimi_session", "owner")
+    report = run(x.client, protocol_data, labels)
+    assert report["overall"]["n"] == 1 and report["release"] == "hold"
+    assert report["validation_status"] == "Unvalidated"
+    assert report["provenance"]["held_out_with_business_inputs"] == 1
+    assert x.request("/recommendations/" + row["id"]) == row
+    saved = x.request("/baselines/" + baseline["id"])
+    mapped = next(r for r in saved["records"] if r["exercise_ref"] == "TF-02")
+    assert mapped["reported_availability"] != mapped["decision_availability"] == "known_available"
+    field = next(f for f in mapped["fields"] if f["field_code"] == "availability")
+    receipt = field["evidence"]["business_availability"]
+    assert receipt["receipt_seq"] == record["seq"]
+    assert not any(t in json.dumps(report) for t in (receipt["fingerprint"], receipt["receipt_sha256"]))
+    at = instant(saved["baseline_xt"])
+    with pytest.raises(ev.Hold, match="HISTORICAL_BUSINESS_INPUT"):
+        ev.check_baseline(ev.BaselineDetail.model_validate(saved), at, synthetic_qa=False)
+    late = iso(instant(saved["created_at"]) + 1)
+    for changes in (
+        {"observed_at": late},
+        {"received_at": late},
+        {"confidence": receipt["quality"] + 1},
+        {"availability": "known_unavailable"},
+        {"fingerprint": "bad"},
+        {"mapping_seq": 0},
+        {"receipt_seq": 0},
+        {"private_name": "excluded"},
+    ):
+        field["evidence"]["business_availability"] = receipt | changes
+        with pytest.raises((ev.Hold, ValidationError)):
+            ev.check_baseline(ev.BaselineDetail.model_validate(saved), at, synthetic_qa=True)
 
 
 def test_unsupported_schedule_never_opens_references_or_changes_saved_public_view(planning):
@@ -492,10 +535,24 @@ def test_reviewer_or_candidate_change_during_scoring_withholds_report(qa, monkey
     with pytest.raises(ev.Hold, match="REVIEWER_CHANGED"):
         run(None, p, raw)
     monkeypatch.setattr(ev, "check_reviewer", lambda *args: "original")
-    sources = iter([p["source_sha256"], checksum("shifted candidate")])
+    sources = iter([p["source_sha256"], p["source_sha256"], checksum("shifted candidate")])
     monkeypatch.setattr(ev, "source_pin", lambda: next(sources))
     with pytest.raises(ev.Hold, match="SOURCE_DIGEST"):
         run(None, p, raw)
+
+
+def test_source_change_during_forecasting_keeps_private_labels_sealed(qa, monkeypatch):
+    p, _ = qa
+    raw = json.dumps(p).encode()
+
+    def replay(*args):
+        monkeypatch.setattr(ev, "source_pin", lambda: checksum("changed before unblinding"))
+        return ("idle", "idle"), None
+
+    monkeypatch.setattr(ev, "check_reviewer", lambda *args: "original")
+    monkeypatch.setattr(ev, "prediction", replay)
+    with pytest.raises(ev.Hold, match="SOURCE_DIGEST"):
+        ev.evaluate(None, raw, digest(raw), lambda: pytest.fail("changed candidate opened labels"))
 
 
 def test_reject_viewer_with_unexpected_permissions_or_global_grant(qa, monkeypatch):
@@ -642,7 +699,7 @@ def test_future_receipt_or_modified_replay_blocks_labels(trial, monkeypatch):
     x.client.cookies.set("aimi_session", "model-viewer")
     verified_read = ev.read
     raw = json.dumps(p).encode()
-    for fault in ("field", "record", "support", "binding", "replay", "sequence", "package"):
+    for fault in ("field", "record", "support", "binding", "replay", "sequence", "package", "ref"):
 
         def corrupt(*args, **kwargs):
             data = verified_read(*args, **kwargs)
@@ -657,6 +714,13 @@ def test_future_receipt_or_modified_replay_blocks_labels(trial, monkeypatch):
                     field["evidence"]["reports"][0]["received_xt"] = future
                 if fault == "binding":
                     field["evidence"]["reports"][0]["entity_id"] = "other"
+                if fault == "ref":
+                    record = next(
+                        r
+                        for r in data["records"]
+                        if r["exercise_ref"] == row["observations"][0]["exercise_ref"]
+                    )
+                    record["exercise_ref"] = "another-record"
             if fault == "replay" and args[1].endswith("replay"):
                 data["trace"][0]["reason"] = "Changed"
             if fault == "sequence" and args[1].endswith("replay"):
@@ -668,9 +732,12 @@ def test_future_receipt_or_modified_replay_blocks_labels(trial, monkeypatch):
             return data
 
         monkeypatch.setattr(ev, "read", corrupt)
-        error = {"replay": "REPLAY_CHANGED", "sequence": "REPLAY_CHANGED", "package": "QUEUE_PIN"}.get(
-            fault, "FUTURE_OR_UNBOUND_EVIDENCE"
-        )
+        error = {
+            "replay": "REPLAY_CHANGED",
+            "sequence": "REPLAY_CHANGED",
+            "package": "QUEUE_PIN",
+            "ref": "QUEUE_OBSERVATIONS",
+        }.get(fault, "FUTURE_OR_UNBOUND_EVIDENCE")
         with pytest.raises(ev.Hold, match=error):
             ev.evaluate(x.client, raw, digest(raw), lambda: pytest.fail("labels opened before verification"))
 

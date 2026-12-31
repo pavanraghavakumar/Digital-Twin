@@ -39,26 +39,36 @@ def grants(db: sqlite3.Connection, user_id: str, *, scope_id: str | None = None)
 
 def _grants(db, user_id, scope_id, action=None):
     """Optionally materialise only one action. Always read the live assignment."""
+    # Pairs of optional OR predicates force SQLite to walk unrelated scopes
+    # and role permissions on every stream check. Only fixed SQL fragments are
+    # selected here. User, exercise and action always remain bound values.
+    terms = ["u.id=?", "u.status='active'"]
+    parameters = [user_id]
+    if scope_id is not None:
+        terms.append("a.scope_id=?")
+        parameters.append(scope_id)
+    if action is not None:
+        terms.append("p.permission_code=?")
+        parameters.append(action)
     rows = db.execute(
-        """
-      SELECT a.role_code,r.scope_kind,a.scope_id,e.id,e.package_id,p.permission_code
+        f"""
+      SELECT a.role_code,r.scope_kind,a.scope_id,e.id,e.package_id,p.permission_code,a.id
         FROM core_user u JOIN core_role_assignment a ON a.user_id=u.id AND a.revoked_at IS NULL
         JOIN core_role r ON a.role_code=r.code
         JOIN core_role_permission p ON p.role_code=r.code
         LEFT JOIN dt_exercise_scope s ON s.id=a.scope_id
         LEFT JOIN dt_exercise e ON e.id=s.active_id AND e.scope_id=s.id
-       WHERE u.id=? AND u.status='active' AND (? IS NULL OR a.scope_id=?)
-         AND (? IS NULL OR p.permission_code=?)
+       WHERE {" AND ".join(terms)}
          AND NOT (p.permission_code='dt.decision.record' AND EXISTS (
            SELECT 1 FROM core_role_assignment admin WHERE admin.user_id=u.id
            AND admin.role_code='PLATFORM_ADMIN' AND admin.scope_id IS NULL AND admin.revoked_at IS NULL))
          AND ((r.scope_kind='global' AND a.scope_id IS NULL)
            OR (r.scope_kind='exercise' AND a.scope_id IS NOT NULL AND e.id IS NOT NULL))
        ORDER BY a.role_code,a.scope_id,p.permission_code""",
-        (user_id, scope_id, scope_id, action, action),
+        parameters,
     )
     by_scope = {}
-    for role, kind, scope, generation, package, permission in rows:
+    for role, kind, scope, generation, package, permission, assignment in rows:
         if (role, permission) not in BINDINGS or ROLES[role][1] != kind:
             continue
         if not allowed_identity(user_id, role):
@@ -69,6 +79,8 @@ def _grants(db, user_id, scope_id, action=None):
                 role_code=role, scope_id=scope, generation=generation, content_version=package, permissions=[]
             ),
         )
+        if action is not None:
+            item["assignment_id"] = assignment
         item["permissions"].append(permission)
     return list(by_scope.values())
 
@@ -161,7 +173,25 @@ def access_scope(
     # action), global calls and explicit role selection.
     matches = _grants(db, user_id, scope_id, permission) if scope_id and role is None and permission else []
     if matches:
-        effective = min((g["role_code"] for g in matches), key=MATRIX[permission].index)
+        selected = min(matches, key=lambda g: MATRIX[permission].index(g["role_code"]))
+        effective = selected["role_code"]
+        # For a scoped read within one snapshot the join above already checked
+        # the active actor, assignment, role, permission and current exercise.
+        # Keep the assignment identity so revoke/regrant fails the send check.
+        # Every poll and every post-encoding check still opens a fresh snapshot.
+        if permission == "dt.exercise.read" and db.in_transaction:
+            if generation is not None and generation != selected["generation"]:
+                raise Conflict("STALE_GENERATION", correlation_id)
+            return AccessScope(
+                user_id,
+                effective,
+                permission,
+                scope_id,
+                selected["generation"],
+                correlation_id,
+                operation_id,
+                selected["assignment_id"],
+            )
     else:
         effective = authorize(db, user_id, permission, scope_id=scope_id, role=role).role
     scope = resolve(

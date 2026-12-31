@@ -8,6 +8,7 @@ import argparse
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -21,12 +22,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from aimi.cli.demo import locked  # noqa: E402 - use the trusted checkout without installing the app
+from aimi.cli.preflight import check_web  # noqa: E402
 from aimi.core.archives.files import ArchiveError, check_space, digest  # noqa: E402
 from aimi.core.offline import files, material, private, protect, recover, regular  # noqa: E402
 
 MANIFEST = "release.json"
 SIGNATURE = "release.sig"
-ARTIFACTS = ("backend/aimi", "backend/migrations", "fixtures", "frontend/dist/aimi/browser")
+WEB = "frontend/dist/aimi/browser"
+ARTIFACTS = ("backend/aimi", "backend/migrations", "fixtures", WEB)
 LOCKS = ("backend/uv.lock", "backend/pyproject.toml", "frontend/package-lock.json", "contracts/openapi.json")
 # The catalogue checks the evaluator digest on an installed offline release.
 # Only its source belongs on the media. Reports, labels, protocols and keys do not.
@@ -99,17 +102,39 @@ def verify(media, trust):
     return count
 
 
-def prepare(destination, secret, *, allow_download=False):
+def check_browser_input(web):
+    """Only sign a production build, never a mixed staging or operator directory."""
+    if error := check_web(web):
+        raise ValueError(error)
+    for path in files(web):
+        name = path.relative_to(web).as_posix()
+        if name == "index.html" or path.suffix == ".map":
+            continue
+        if re.fullmatch(r"(?:(?:main|chunk|worker)-[\w-]+\.js|styles-[\w-]+\.css)", name):
+            continue
+        if re.fullmatch(r"decoders/(?:draco|basis)/[\w.-]+\.(?:js|wasm|md)", name):
+            continue
+        source = ROOT / "frontend/public" / name
+        if not source.is_file() or digest(path) != digest(source):
+            raise ValueError("Unexpected browser content. Use a clean production build.")
+
+
+def prepare(destination, secret, *, allow_download=False, web=None):
     if destination.exists():
         raise ValueError("Select a new media directory.")
-    material(secret, destination)
+    sources = {key: ROOT / key for key in ARTIFACTS}
+    if web is not None:
+        sources[WEB] = web
+    material(secret, destination, *sources.values())
+    if any(destination.resolve().is_relative_to(src.resolve()) for src in sources.values()):
+        raise ValueError("Keep the media directory separate from the release inputs.")
+    check_browser_input(sources[WEB])
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         base = Path(tmp) / "release"
         base.mkdir()
-        for key in ARTIFACTS:
-            src = ROOT / key
+        for key, src in sources.items():
             for f in files(src):
-                relative = f.relative_to(ROOT)
+                relative = Path(key) / f.relative_to(src)
                 if "__pycache__" in relative.parts or f.suffix in (".pyc", ".pyo", ".map"):
                     continue
                 path = base / relative
@@ -118,8 +143,7 @@ def prepare(destination, secret, *, allow_download=False):
         for key in (*LOCKS, REVIEW_SOURCE):
             (base / key).parent.mkdir(exist_ok=True, parents=True)
             shutil.copyfile(ROOT / key, base / key)
-        if not (base / "frontend/dist/aimi/browser/index.html").is_file():
-            raise ValueError("Build the production frontend first.")
+        check_browser_input(base / WEB)
         requirements = base / "dependencies.txt"
         subprocess.run(
             [
@@ -222,6 +246,9 @@ def main():
             sub.add_argument(arg, type=Path)
         if name == "prepare":
             sub.add_argument(
+                "--web", type=Path, help="Use only this complete production browser build for the web bundle"
+            )
+            sub.add_argument(
                 "--allow-download",
                 action="store_true",
                 help="Use the registry on the preparation machine only",
@@ -234,7 +261,7 @@ def main():
     elif args.task == "recovery-key":
         private(args.key, os.urandom(32))
     elif args.task == "prepare":
-        prepare(args.destination, args.secret, allow_download=args.allow_download)
+        prepare(args.destination, args.secret, allow_download=args.allow_download, web=args.web)
     elif args.task == "verify":
         print(verify(args.media, args.public), "signed files verified")
     elif args.task == "install":

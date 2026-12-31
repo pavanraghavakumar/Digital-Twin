@@ -14,7 +14,7 @@
           [attr.aria-selected]="part.id===active()?.id" [attr.data-state]="part.id"
           [class.inspected]="part.id===current.id" [style.--swatch]="part.color"
           (click)="inspect(part.index)" (pointerenter)="$event.pointerType==='mouse' && preview.set(part.index)">
-          <span>{{part.label}}</span> <strong>{{part.count}}</strong> <span>{{part.percent}}</span>
+          <span>{{part.label}} </span><strong> · {{part.count}} of {{summary().total}} · </strong><span> {{part.percent}}</span>
         </div>
       }
     </div>

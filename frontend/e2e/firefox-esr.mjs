@@ -8,8 +8,9 @@ import { dirname, join } from 'node:path';
 import { createServer } from 'node:net';
 
 const {
-  AIMI_ESR_ADMIN_PASSWORD: adminPassword, AIMI_ESR_AUDITOR_PASSWORD: auditorPassword,
-  AIMI_ESR_PLANNER_PASSWORD: plannerPassword, ...driverEnv
+  AIMI_ESR_FIXTURE_SECRET: fixture, AIMI_ESR_SCREENS: screens,
+  AIMI_ESR_ADMIN_PASSWORD: adminPassword = fixture, AIMI_ESR_AUDITOR_PASSWORD: auditorPassword = fixture,
+  AIMI_ESR_PLANNER_PASSWORD: plannerPassword = fixture, ...driverEnv
 } = process.env;
 const url = process.env.AIMI_BASE_URL;
 const binary = process.env.FIREFOX_ESR;
@@ -44,9 +45,11 @@ try {
   console.log('ESR driver ready');
   const { sessionId, capabilities } = await call('/session', { capabilities: { alwaysMatch: {
     browserName: 'firefox',
+    timeouts: {pageLoad: 45_000},
     'moz:firefoxOptions': { binary, args: ['-headless'], prefs: {
       'intl.accept_languages': 'en-US, en',
       'browser.shell.checkDefaultBrowser': false,
+      'network.proxy.type': 0,
       'network.captive-portal-service.enabled': false,
       'network.connectivity-service.enabled': false,
       'datareporting.healthreport.uploadEnabled': false,
@@ -65,6 +68,7 @@ try {
   };
   console.log('ESR session ready', capabilities.browserVersion);
   await call(session + '/url', { url });
+  console.log('ESR loaded the loopback overview');
   await waitFor("document.querySelector('tbody tr')");
   const text = await run('return document.body.innerText');
   for (const word of ['System overview', 'Local API', '75 staff-minutes', '120 staff-minutes', 'Unknown']) {
@@ -143,6 +147,20 @@ try {
       assert(await run("return !document.querySelector('.page > header app-synthetic-banner, .page > footer')"));
       assert(await run('return document.documentElement.scrollWidth <= window.innerWidth'));
       assert(await run('return window.devicePixelRatio >= ' + (initial[1] * 1.99)));
+      assert(await run("return performance.getEntriesByType('resource').every(r => new URL(r.name).origin === location.origin)"),
+        'The role page requested a resource outside this loopback origin');
+    };
+    const capture = async name => {
+      if (!fixture || !screens) return;
+      await local();
+      const png = await call(session + '/screenshot');
+      await writeFile(join(screens, name + '.png'), Buffer.from(png, 'base64'));
+    };
+    const enter = async (element) => {
+      await waitFor(element + '?.getClientRects().length');
+      await run(element + '.focus()');
+      assert(await run('return document.activeElement === ' + element), 'Keyboard focus did not reach ' + element);
+      await press('\uE007');
     };
     const signIn = async (name, password) => {
       await waitFor("document.querySelector('.welcome button.primary:enabled')");
@@ -180,11 +198,12 @@ try {
       assert(await run("return !document.querySelector('.directory, .audit, app-setting, nav.areas')"));
     };
     await run("document.querySelector('.sign-in').click()");
-    await signIn('admin', adminPassword);
+    await signIn(fixture ? 'manager' : 'admin', adminPassword);
     await openFromDashboard('/admin/dashboard', '/admin/users');
     await waitFor("document.querySelector('.directory tbody tr')");
     assert(await run("return !document.querySelector('nav a[href*=audit]')"));
     await checkLayout();
+    await capture('administrator');
     await run("document.querySelector('.directory button[aria-label^=\"Grant role\"]').click()");
     await waitFor("document.querySelector('[role=dialog] select')");
     await checkLayout();
@@ -202,6 +221,7 @@ try {
     await waitFor("document.querySelector('.audit tbody tr')");
     assert(await run("return !document.querySelector('nav a[href*=users], nav a[href*=settings]')"));
     await checkLayout();
+    await capture('auditor');
     await run("document.querySelector('.audit tbody button').click()");
     await waitFor("document.querySelector('[role=dialog]')?.innerText.includes('Operation ID')");
     await checkLayout();
@@ -210,7 +230,7 @@ try {
     await signOut();
     console.log('PASS Firefox ESR 200% zoom, keyboard sign-in, role dashboards, users, settings, audit detail and sign-out.');
     if (plannerPassword) {
-      await signIn('demo-planner', plannerPassword);
+      await signIn(fixture ? 'training-planner' : 'demo-planner', plannerPassword);
       await waitFor("location.pathname === '/dt/dashboard' && document.querySelector('app-exercise-dashboard')");
       await waitFor(current + "?.getAttribute('href') === '/dt/dashboard'");
       assert.equal(await run("return document.querySelectorAll('nav.areas a[aria-current=page]').length"), 1);
@@ -223,6 +243,31 @@ try {
       await waitFor("location.pathname === '/dt/exercises' && document.querySelector('app-exercises')");
       await waitFor(current + "?.getAttribute('href') === '/dt/exercises'");
       console.log('PASS Firefox ESR dashboard landing and keyboard navigation to Exercises at 200% zoom.');
+      if (fixture) {
+        const search = '.catalogue-filters input[type=search]';
+        const north = ".exercise-row[data-exercise=EX-NORTH-01]";
+        const count = n => "document.querySelectorAll('.exercise-row').length === " + n;
+        await waitFor(count(4));
+        await checkLayout();
+        await capture('planner-cards');
+        await type(search, 'EX-NORTH-01');
+        await waitFor(count(1) + " && document.querySelector('" + north + "')");
+        await enter("document.querySelector('" + north + " .guide-link')");
+        await waitFor("document.querySelector('dialog.guide-panel[open] .instructions a')");
+        await checkLayout();
+        await capture('planner-guide');
+        await press('\uE00C');
+        await waitFor("!document.querySelector('dialog.guide-panel[open]')");
+        await enter("document.querySelector('.catalogue-filters button.secondary-action:enabled')");
+        await waitFor(count(4) + " && document.activeElement === document.querySelector('" + search + "')");
+        for (const layout of ['List', 'Cards']) {
+          const control = "document.querySelector('.layout-switch button[aria-label=" + layout + "]')";
+          await enter(control);
+          await waitFor(control + ".getAttribute('aria-pressed') === 'true' && " + count(4));
+          await checkLayout();
+        }
+        console.log('PASS Firefox ESR 200% zoom, scoped catalogue, search, guide, focus return and layout switch.');
+      }
       const open = async (code, label) => {
         await waitFor("document.querySelectorAll('.exercise-row').length >= 2");
         await checkLayout();
@@ -240,6 +285,8 @@ try {
       await press('\uE007');
       await waitFor("document.querySelector('.evidence-stack')?.innerText.includes('TF-02')");
       await checkLayout();
+      await capture('planner-evidence');
+      const pictureUrl = new URL(await run('return location.href'));
       for (const [label, page] of [
         ['Baselines', 'app-baselines'], ['Plan options', 'app-option-list'], ['Simulation runs', 'app-runs'],
         ['Compare results', 'app-comparison-list'], ['Decisions', 'app-decision-list'],
@@ -253,6 +300,9 @@ try {
         assert(await run('return document.activeElement === ' + link), 'Keyboard focus did not reach ' + label);
         await press('\uE007');
         await waitFor("document.querySelector('" + page + "')");
+        if (fixture && page === 'app-baselines') {
+          await waitFor("document.querySelector('app-baselines .intro button.primary:enabled')");
+        }
         await checkLayout();
       }
       console.log('PASS Firefox ESR keyboard access to planning, approval history and review at 200% zoom.');
@@ -294,9 +344,38 @@ try {
       await waitFor("document.querySelector('app-combat .history button')");
       await waitFor("document.querySelector('app-combat .earned')?.textContent.includes('No points')");
       await checkLayout();
+      await capture('planner-practice');
       console.log('PASS Firefox ESR 200% zoom, 3D Combat guide, move and first result using the keyboard.');
       await signOut();
       console.log('PASS Firefox ESR 200% zoom, exercise selection, keyboard evidence, both banners and Yard playback.');
+      if (fixture) {
+        // These three fixtures each have one North Hall grant. Verify no Yard
+        // scope or planner controls survive the previous authenticated session.
+        for (const name of ['decision-owner', 'reviewer', 'viewer']) {
+          await signIn(name, fixture);
+          await waitFor("location.pathname === '/dt/dashboard'");
+          await enter(directory);
+          await waitFor("document.querySelector('.exercise-row[data-exercise=EX-NORTH-01]')");
+          assert.equal(await run("return document.querySelectorAll('.exercise-row').length"), 1);
+          await enter("document.querySelector('.exercise-row a[aria-label=\"Open picture\"]')");
+          await waitFor("document.querySelector('.picture-table')?.innerText.includes('TF-02')");
+          const opened = new URL(await run('return location.href'));
+          assert.equal(opened.pathname, pictureUrl.pathname);
+          assert.equal(opened.searchParams.get('generation'), pictureUrl.searchParams.get('generation'));
+          await checkLayout();
+          await enter("document.querySelector('.picture-heading .refresh a')");
+          await waitFor("document.querySelector('app-baselines .plan-empty')");
+          assert(await run("return !document.querySelector('app-baselines .intro button.primary')"));
+          await checkLayout();
+          await capture(name);
+          await call(session + '/refresh', {});
+          await waitFor("document.querySelector('app-baselines .plan-empty')");
+          assert(await run("return !document.querySelector('app-baselines .intro button.primary')"));
+          await checkLayout();
+          await signOut();
+          console.log('PASS Firefox ESR', name, 'single exercise, read-only baselines, reload and sign-out.');
+        }
+      }
     }
   }
 } finally {

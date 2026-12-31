@@ -1,0 +1,72 @@
+{
+  "source": {
+    "snapshot_utc": "2026-12-31T08:39:13.474789+00:00",
+    "checkout": "b2c79bb9c2d973d016d071fd4c18b040b7feb4a9",
+    "backend_packages": "33f843c3738ca6526ad1c1a2a860325abf1726077b6cbbc4ddc0523259227cb9",
+    "frontend_build": "6a06f62253645e010b2e6fc7f30b577db60b3c66b969a9358dabd603f5e79b3d",
+    "source_tools": {
+      "essential_rehearsal.py": "7101b1a04cfca2179057279335b9ea6f56d77363bd80400e4582b3724360218c",
+      "evaluate_offline_models.py": "32d80d38a0d7820c21d3feac70710a11a9dc1d45356ef6aa4ebf84b41703ff98",
+      "offline.py": "80a3db0541ee647a90026188372c94352a48b919af79593e3641f17b254216cc",
+      "rehearsal_guard.py": "16ae9af030880c7af040896ae3134c0f55f26db36903ddd02ee6c73e93893f37",
+      "rehearse_disconnected.py": "4d2932a0bc7b4f3e8555f4d30f31cbfd55d622605cba14e459df9f979a442559",
+      "scale_information.py": "299dd864a11999aad3c67b1f77ab6aaceb80fc6651e8f731d6d9e462966b29e6",
+      "verify_runtime.py": "ae61f77e47f7588477a416f24d12d6188c83f3f8927e89b84b41cd560e9d7bfb"
+    },
+    "fusion_py_sha256": "3eb56cb8a2e14953e166dbf0c31c263039c7f281ea287e50250a0d1843251fe2"
+  },
+  "trial": {
+    "started_utc": "2026-12-31T08:39:18.664640+00:00",
+    "finished_utc": "2026-12-31T08:43:37.469827+00:00",
+    "release_manifest_sha256": "2312cdb9ad8381cd8dbf7aa6aad133883fc95aa54d2455d844c56aff2e001f32",
+    "signed_files": 1901,
+    "schema": "v24_analysis",
+    "verified_stores": 2,
+    "served": {
+      "schema": "v24_analysis",
+      "worker": "running",
+      "feed": "paused",
+      "routes": 130,
+      "assets": 205,
+      "entry_sha256": "2c294c159db5cbdd6a106295b284cfaf179e08fc698e10fc9a54a1af8b7e85af",
+      "assets_sha256": "e71cd309ffbd116fd8329e026d618767e2d0fcdf01e0a0f3f54f8a362552a1a2"
+    },
+    "records": 12,
+    "duplicate_receipts_after_restore": 12,
+    "sequence": 13,
+    "counts": {
+      "available": 4,
+      "limited": 4,
+      "unavailable": 4,
+      "unknown": 0
+    },
+    "verified": [
+      "empty client package caches",
+      "Python loopback checks on client, installer, recovery, launchers, API, worker and feed",
+      "installation",
+      "installed evaluator and model source match the reviewed checkout",
+      "login and password rotation",
+      "worker and feed",
+      "encrypted backup rehearsal",
+      "empty scratch after rehearsal",
+      "original unchanged",
+      "both logical database contents",
+      "rotated key restored both stores, two crossed keys rejected with empty scratch",
+      "previous backup unchanged and still restorable after rotation",
+      "only outstanding sessions revoked at recovery, prior cookie rejected",
+      "restored login and projection",
+      "planner denied administration before and after recovery",
+      "duplicate submission retained every original receipt and sequence",
+      "installed release after restart"
+    ],
+    "empty_client_caches_before_and_after": [
+      "UV_CACHE_DIR",
+      "PIP_CACHE_DIR",
+      "NPM_CONFIG_CACHE",
+      "XDG_CACHE_HOME"
+    ],
+    "guarded_python_processes": 21,
+    "unexpected_socket_denials": 0,
+    "limits": "One host, local build cache, temporary keys and synthetic records. Python socket checks do not attest native code, OS network isolation, hardware, key custody or independent review."
+  }
+}

@@ -18,7 +18,7 @@ import httpx
 import offline
 from essential_rehearsal import Actor
 from scale_information import rows, timed
-from verify_runtime import compare
+from verify_runtime import check_public_assets, compare
 
 from aimi.cli.demo import MODULES, owned, validate_state
 from aimi.core.auth.session import SESSION
@@ -133,6 +133,27 @@ def check_children(home):
         )
 
 
+def logical_rows(db):
+    """Stream the schema and typed values in key order without exporting them."""
+    for row in db.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name"):
+        yield ("schema", row)
+    tables = db.execute(
+        """SELECT name,wr FROM pragma_table_list
+           WHERE schema='main' AND type='table' AND name<>'sqlite_schema' ORDER BY name"""
+    )
+    for name, without_rowid in tables:
+        yield ("table", name)
+        table = '"' + name.replace('"', '""') + '"'
+        if without_rowid:
+            keys = db.execute("SELECT name FROM pragma_table_info(?) WHERE pk>0 ORDER BY pk", (name,))
+            order = ",".join('"' + col.replace('"', '""') + '"' for (col,) in keys)
+            records = db.execute(f"SELECT * FROM {table} ORDER BY {order}")
+        else:
+            records = db.execute(f"SELECT rowid,* FROM {table} ORDER BY rowid")
+        for row in records:
+            yield ("row", row)
+
+
 def store_content(home, *, revoke_at=None):
     """Compare schema and all rows, including audit history, without exporting data."""
     result = {}
@@ -152,8 +173,11 @@ def store_content(home, *, revoke_at=None):
             require(db.execute("PRAGMA integrity_check").fetchall() == [("ok",)], "Database integrity failed")
             require(not db.execute("PRAGMA foreign_key_check").fetchone(), "Unresolved foreign key")
             digest = hashlib.sha256()
-            for line in db.iterdump():
-                digest.update(line.encode("utf-8") + b"\n")
+            # SQL dump quoting truncates text at embedded NULs. Use the same
+            # interpreter for both snapshots and preserve SQLite types, escaped
+            # control bytes and row boundaries in each tuple's representation.
+            for row in logical_rows(db):
+                digest.update(repr(row).encode("utf-8") + b"\n")
             result[name] = digest.digest()
     return result
 
@@ -187,8 +211,40 @@ def prepare_command(*args):
     )
 
 
-def offline_command(root, task, *args):
-    guarded(root, task, verifier("import offline; offline.main()", task, *args), cwd=root)
+def offline_command(root, task, *args, stage=None):
+    guarded(root, stage or task, verifier("import offline; offline.main()", task, *args), cwd=root)
+
+
+def check_wrong_key(backup, scratch, key):
+    """A damaged file or a full volume cannot substitute for a wrong-key check."""
+    try:
+        offline.verify_backup(backup, scratch, key)
+    except ValueError as exc:
+        if str(exc) != "Wrong key or altered recovery volume.":
+            raise
+    else:
+        raise RuntimeError("Recovery accepted a key for the other volume")
+    require(not any(scratch.iterdir()), "Rejected recovery retained temporary data")
+
+
+def check_rotation(root, restored, backup, key, scratch):
+    """Prove both keys against their own copies and reject every crossed pair."""
+    rotated = key.with_name("rotated")
+    new_backup = backup.with_name("rotated.enc")
+    recovered_again = root / "rotated-recovery"
+    previous = offline.digest(backup)
+    state = store_content(restored)
+    offline_command(root, "recovery-key", rotated, stage="rotate-key")
+    offline_command(root, "protect", restored, new_backup, rotated, stage="rotate-protect")
+    check_wrong_key(backup, scratch, rotated)
+    check_wrong_key(new_backup, scratch, key)
+    offline_command(root, "restore", new_backup, recovered_again, rotated, stage="rotate-restore")
+    # The first recovery revoked all outstanding sessions. Nobody has signed
+    # into this home yet, so even those revocation timestamps must match.
+    require(store_content(restored) == state == store_content(recovered_again), "Key rotation changed data")
+    require(offline.digest(backup) == previous, "Key rotation changed the previous backup")
+    offline_command(root, "verify-backup", backup, scratch, key, stage="verify-rollback")
+    require(not any(scratch.iterdir()), "Rollback verification retained temporary data")
 
 
 def check_planner_access(web):
@@ -301,7 +357,7 @@ def operate(runtime, home, credential=None, retry=None):
             require(not (home / "processes.json").exists(), "Launcher registry survived shutdown")
 
 
-def trial(root):
+def trial(root, web=None):
     def folder(name):
         path = root / name
         path.mkdir()
@@ -311,7 +367,8 @@ def trial(root):
     keys = folder("test-keys")
     secret, trust = keys / "sign", keys / "verify"
     prepare_command("signing-key", secret, trust)
-    prepare_command("prepare", root / "media", secret)
+    check_public_assets(offline.ROOT / "frontend", web or offline.ROOT / offline.WEB)
+    prepare_command("prepare", root / "media", secret, *(["--web", web] if web is not None else []))
     # No preparer's private signing material is needed by the client.
     secret.unlink()
     env = client_environment(folder("client-environment"))
@@ -378,6 +435,7 @@ def client(root):
     started_ms = time_ns() // 1_000_000
     offline_command(root, "restore", backup, restored, key)
     check_restored_stores(home, restored, state, started_ms, time_ns() // 1_000_000)
+    check_rotation(root, restored, backup, key, scratch)
     after, _, replayed, _ = operate(runtime, restored, credential, retry)
     require(after == before, "Restart changed the authenticated projection")
     require(served == replayed, "Restart changed the verified service or assets")
@@ -405,6 +463,8 @@ def client(root):
             "empty scratch after rehearsal",
             "original unchanged",
             "both logical database contents",
+            "rotated key restored both stores, two crossed keys rejected with empty scratch",
+            "previous backup unchanged and still restorable after rotation",
             "only outstanding sessions revoked at recovery, prior cookie rejected",
             "restored login and projection",
             "planner denied administration before and after recovery",
@@ -419,6 +479,7 @@ def main():
     parser.add_argument(
         "scratch", type=Path, help="Existing private test directory with room for two releases"
     )
+    parser.add_argument("--web", type=Path, help="Isolated production browser build to sign and test")
     args = parser.parse_args()
     require(sys.flags.optimize == 0, "Run without optimization so authenticated test checks are active")
     require(
@@ -426,7 +487,7 @@ def main():
         "Use a private local folder",
     )
     with TemporaryDirectory(prefix="aimi-rehearsal-", dir=args.scratch.resolve()) as tmp:
-        result = trial(Path(tmp))
+        result = trial(Path(tmp), args.web)
     print(json.dumps(result, indent=2))
 
 

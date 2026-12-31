@@ -132,6 +132,7 @@ class _Batch:
 
     def __init__(self, j, source_id, reports):
         self.j = j
+        self.source_id = source_id
         self.prior = {}
         self.ids = defaultdict(set)
         self.links = set()
@@ -201,9 +202,21 @@ class _Batch:
         single = (
             existing
             and not corrected
-            and not j.db.execute(
-                "SELECT 1 FROM info_source WHERE generation=? LIMIT 1 OFFSET 1", (j.g,)
-            ).fetchone()
+            and (
+                not j.db.execute(
+                    "SELECT 1 FROM info_source WHERE generation=? AND id<>? LIMIT 1",
+                    (j.g, self.source_id),
+                ).fetchone()
+                # Only probe the receipt index for a multi-source directory.
+                # Disabled sources still contribute their historical evidence.
+                or not j.db.execute(
+                    """SELECT 1 FROM info_source s WHERE generation=? AND id<>?
+                       AND EXISTS(SELECT 1 FROM info_report r
+                                  WHERE r.generation=s.generation AND r.source_id=s.id)
+                       LIMIT 1""",
+                    (j.g, self.source_id),
+                ).fetchone()
+            )
         )
         # Only the first accepted row for a subject can supersede a stored
         # projection before its first new history entry is written. In a
@@ -218,14 +231,14 @@ class _Batch:
             marks = ",".join("?" * len(group))
             args = (j.g, *group)
             prior = []
-            for rid, key, version, area, status, conflict, expiry, state in j.db.execute(
-                f"""SELECT id,business_key,version,area,status,has_conflict,stale_at,
+            for rid, key, version, area, status, conflict, expiry, position, state in j.db.execute(
+                f"""SELECT id,business_key,version,area,status,has_conflict,stale_at,rowid,
                     CASE WHEN ? THEN state_json END
                     FROM info_record WHERE generation=? AND id IN ({marks})""",
                 (bool(single), *args),
             ):
                 records[rid] = (key, version)
-                indexed[rid] = (area, status, conflict, expiry)
+                indexed[rid] = (area, status, conflict, expiry, position)
                 if single:
                     values, observed = first[rid]
                     if not all(
@@ -255,11 +268,26 @@ class _Batch:
                                     WHERE generation=? AND record_id IN ({marks}))"""
                 claim_args = (j.g, j.g, *prior)
             else:
-                active = f"""r.record_id IN ({marks}) AND NOT EXISTS(
-                            SELECT 1 FROM info_report c WHERE c.generation=r.generation AND c.corrects_id=r.id)"""
-                claim_args = args
-            # _observe uses a total order (including source/native key). SQL
-            # sorting here can force a full generation scan on a short refresh.
+                # Resolve the latest active claim *per field and source* in
+                # SQLite before materialising large JSON payloads. The input is
+                # bounded by the subjects in this batch. Match order() exactly,
+                # including native-key ties, never insertion or sequence order.
+                # An area owns its point, so detached coordinates cannot compete.
+                active = f"""r.id IN (
+                  SELECT id FROM (
+                    SELECT a.id,row_number() OVER (
+                      PARTITION BY a.record_id,a.source_id,f.field
+                      ORDER BY a.observed_at DESC,a.received_at DESC,
+                               (a.source_code||'/'||a.native_id) DESC
+                    ) AS priority
+                    FROM info_report a INDEXED BY info_subject
+                    CROSS JOIN info_claim f ON f.generation=a.generation AND f.report_id=a.id
+                    WHERE a.generation=? AND a.record_id IN ({marks})
+                      AND a.id IS NOT ? AND f.field NOT IN ('x_m','y_m')
+                      AND NOT EXISTS (SELECT 1 FROM info_report c
+                                      WHERE c.generation=a.generation AND c.corrects_id=a.id)
+                  ) WHERE priority=1)"""
+                claim_args = (j.g, *args, corrected)
             for row in j.db.execute(
                 f"""SELECT r.id,r.record_id,r.source_id,r.source_code,r.native_id,r.seq,r.interval_minutes,
                     r.trust,r.quality,r.observed_at,r.received_at,r.claims_json FROM info_report r
@@ -410,12 +438,15 @@ class _Batch:
                 increments[j.g, area, status, conflict, minute] += 1
             else:
                 old = indexed[rid]
+                # Reuse the row locator read under this same IMMEDIATE write
+                # transaction. Keep both public identity predicates as guards.
+                address = (old[4], j.g, rid)
                 if old[:3] != (area, status, conflict):
-                    transfers.append((*state[3:], j.g, rid))
+                    transfers.append((*state[3:], *address))
                 elif old[3] != expiry:
-                    expiry_updates.append((state[3], *state[6:10], state[11], j.g, rid))
+                    expiry_updates.append((state[3], *state[6:10], state[11], *address))
                 else:
-                    plain_updates.append((state[3], *state[6:9], state[11], j.g, rid))
+                    plain_updates.append((state[3], *state[6:9], state[11], *address))
         _insert(j.db, "info_record", initial)
         _insert(j.db, "info_alias", self.aliases)
         _insert(j.db, "info_report", self.reports)
@@ -436,19 +467,19 @@ class _Batch:
         if plain_updates:
             j.db.executemany(
                 """UPDATE info_record SET name=?,version=?,seq=?,received_at=?,state_json=?
-                   WHERE generation=? AND id=?""",
+                   WHERE rowid=? AND generation=? AND id=?""",
                 plain_updates,
             )
         if expiry_updates:
             j.db.executemany(
                 """UPDATE info_record SET name=?,version=?,seq=?,received_at=?,stale_at=?,state_json=?
-                   WHERE generation=? AND id=?""",
+                   WHERE rowid=? AND generation=? AND id=?""",
                 expiry_updates,
             )
         if transfers:
             j.db.executemany(
                 """UPDATE info_record SET name=?,area=?,status=?,version=?,seq=?,received_at=?,
-                   stale_at=?,has_conflict=?,state_json=? WHERE generation=? AND id=?""",
+                   stale_at=?,has_conflict=?,state_json=? WHERE rowid=? AND generation=? AND id=?""",
                 transfers,
             )
         self.fresh.clear()

@@ -58,7 +58,11 @@
     } @empty {
       <section class="panel paper plan-empty">
         <h2>No baselines have been saved for this exercise.</h2>
-        <p>Check the latest site records before capturing a starting point for your plans.</p>
+        @if(ws.can('dt.baseline.create')){
+          <p>Check the latest site records before capturing a starting point for your plans.</p>
+        } @else {
+          <p>A planner can save the first baseline. You can review the latest site records now.</p>
+        }
         <a [routerLink]="ws.link('picture')" [queryParams]="ws.query">Review site records</a>
       </section>
     }
