@@ -24,6 +24,12 @@ describe('story rendering under load',()=>{
     expect(next(300,12,false)).toBe(1.5);
     expect(next(250,6)).toBe(1.5);
   });
+  it('reacts to sustained low frame rates while leaving ordinary 30 fps playback sharp',()=>{
+    const next=sequence();
+    expect(next(34,90)).toBe(1);
+    expect(next(55,5)).toBe(1);
+    expect(next(55)).toBe(.75);
+  });
   it('steps down only after sustained slow frames and immediately restores paused detail',()=>{
     const next=sequence();
     expect(next(200,6)).toBe(1);

@@ -1,0 +1,43 @@
+<header>
+  <div><small>{{data.exercise.code}} · Objective walkthrough</small><h2 mat-dialog-title>{{data.exercise.name}}</h2></div>
+  <button type="button" mat-dialog-close>Close</button>
+</header>
+<div class="body">
+  <div class="goal">
+    <strong>{{data.objective.name}}</strong>
+    <span>Deadline {{data.objective.deadline_xt|xt}} EX</span>
+  </div>
+  <p>No completed run matches this objective. This preview illustrates the tasks without calculating a result.</p>
+  <div class="layout">
+    <section aria-label="3D walkthrough">
+      @if(data.area;as area){
+        <app-exercise-scene [area]="area" [sites]="sites()" [exerciseName]="data.exercise.name"
+          [selected]="selected()" [walkthrough]="true" (picked)="inspect($event)"/>
+      }@else if(failed()){
+        <p role="status">3D graphics are unavailable. Step through the objective using the task list.</p>
+      }@else{
+        <canvas #screen [attr.data-ready]="ready()" [attr.aria-label]="data.exercise.name+' 3D walkthrough'"></canvas>
+        <p>{{data.tour?'Scripted area tour · Drag to orbit and scroll to zoom.':'Task stations · Figures illustrate the first staffing option for each task.'}}</p>
+      }
+      <div class="actions">
+        <button class="play primary" type="button" [disabled]="!ready()" (click)="playing()?pause():play()">
+          {{playing()?'Pause':at()>=duration?'Replay':'Play'}}
+        </button>
+        <button type="button" (click)="choose(0)">Reset</button>
+        <span>Task {{step()+1}} of {{steps.length}}</span>
+        <progress aria-label="Walkthrough progress" [max]="duration" [value]="at()"></progress>
+      </div>
+    </section>
+    <aside aria-label="Objective tasks">
+      <h3>Objective tasks</h3>
+      @for(t of steps;track t.code;let i=$index){
+        <button type="button" [attr.aria-current]="i===step()?'step':null" (click)="choose(i)">
+          <small>{{i+1}} · {{t.code}}</small>
+          <strong>{{t.name}}</strong>
+          @for(mode of t.modes;track $index){<span>{{mode.staff}} staff · {{mode.duration_min}} min</span>}
+          @if(t.required_refs.length){<span>Required records · {{t.required_refs.join(', ')}}</span>}
+        </button>
+      }
+    </aside>
+  </div>
+</div>

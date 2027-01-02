@@ -12,7 +12,6 @@ import { AuthService } from './core/session';
 import { accountPages, auditPages, managementPages, platformDashboards } from './core/pages';
 import { ExerciseMenu } from './core/exercise-menu';
 import { WorkspaceTools } from './core/workspace-tools';
-import { WorkflowHeader } from './core/workflow-header';
 import { DtExerciseService } from './dt/api';
 import { ProblemHandler } from './core/api';
 
@@ -25,7 +24,6 @@ import { ProblemHandler } from './core/api';
 export class AppComponent {
   readonly auth = inject(AuthService);
   readonly menu = inject(ExerciseMenu);
-  readonly workflow = inject(WorkflowHeader);
   private readonly exercises = inject(DtExerciseService);
   private directoryRequest?: Subscription;
   readonly operator = computed(() => this.auth.allowed('dt.exercise.read'));
@@ -37,7 +35,7 @@ export class AppComponent {
   readonly route = signal(inject(Location).path(true) || '/');
   readonly loadFailed = signal(false);
   reload() { window.location.reload(); }
-  readonly loginPage = computed(() => /^\/login\/?(?:[?#]|$)/.test(this.route()) && !this.auth.store.session());
+  readonly loginPage = computed(() => /^\/(?:login\/?)?(?:[?#]|$)/.test(this.route()) && !this.auth.store.session());
   readonly protectedArea = computed(() => /^\/(dt|admin|account)(\/|$)/.test(this.route()));
   readonly exerciseLibrary = computed(() => /^\/dt\/exercises\/?(?:[?#]|$)/.test(this.route()));
   readonly dashboard = computed(() => /^\/dt\/dashboard\/?(?:[?#]|$)/.test(this.route()));
@@ -63,7 +61,6 @@ export class AppComponent {
   readonly drawer = viewChild<ElementRef<HTMLDialogElement>>('drawer');
   readonly navigation = [
     ...platformDashboards.map(page=>({...page,url:'/admin/'+page.path})),
-    {url:'/', label:'System overview', group:'Workspace', icon:'overview', permission:'core.config.manage'},
     {url:'/dt/dashboard', label:'Dashboard', group:'Workspace', icon:'overview', permission:'dt.exercise.read'},
     {url:'/dt/exercises', label:'Exercises', group:'Workspace', icon:'layers', permission:'dt.exercise.read'},
     {url:'/dt/combat', label:'3D Combat', group:'Workspace', icon:'package', permission:'dt.exercise.read'},

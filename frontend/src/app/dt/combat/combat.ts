@@ -1,12 +1,13 @@
+import { LiveTime } from '../../shared/live-time';
 import { Component, computed, DestroyRef, ElementRef, inject, signal, viewChild, afterNextRender } from '@angular/core';
 import { IconComponent } from '../../shared/icon';
-import { actions, cues, duration, exchange, heightField, moves, opening, position, rounds, scoreLabel, suggestions, turnSummary, units, type Exchange, type Move } from './scenario';
+import { actions, cues, duration, exchange, flightTime, heightField, moves, opening, position, rounds, scoreLabel, suggestions, turnSummary, units, type Exchange, type Move } from './scenario';
 import { AreaReliefComponent, type PlacedObject } from '../geography/relief';
 import type { CombatScene, Viewpoint } from './scene';
 import { BattleSoundComponent } from '../combat-audio/battle-sound';
 
 @Component({
-  selector:'app-combat', imports:[IconComponent,AreaReliefComponent,BattleSoundComponent], templateUrl:'./combat.html',
+  selector:'app-combat', imports:[LiveTime, IconComponent,AreaReliefComponent,BattleSoundComponent], templateUrl:'./combat.html',
   styleUrls:['./combat.css','./valley.css'],
 })
 export class CombatComponent {
@@ -18,8 +19,6 @@ export class CombatComponent {
   private loading?: AbortController;
   private request = 0;
   private previous = 0;
-  private ambient = 0;
-  private onScreen = false;
   private dirty = true;
   private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   readonly ready = signal(false);
@@ -43,7 +42,7 @@ export class CombatComponent {
       return {key:unit.name,label:unit.name,x,y:-z,kind:'armour',visual:null,elevation:this.elevation?.(x,z)};
     });
     if(!this.reduced)for(const {red,phase,from,to} of cues(turn,time)) {
-      const p=Math.min(1,phase/.55);
+      const p=Math.min(1,phase/flightTime);
       const x=from.x*(1-p)+to.x*p,z=from.z*(1-p)+to.z*p;
       placed.push({key:red?'red-effect':'blue-effect',label:'Simulated exchange',kind:'flare',visual:null,
         x,y:-z,elevation:this.elevation?.(x,z)});
@@ -52,7 +51,9 @@ export class CombatComponent {
   });
   readonly error = signal('');
   readonly markers = signal<ReturnType<CombatScene['render']>>([]);
-  readonly views: Viewpoint[] = ['Valley','Overhead','Blue','Red'];
+  readonly views: Viewpoint[] = this.reduced?['Valley','Overhead','Blue','Red']:
+    ['Valley','Cinema','Aerial','Overhead','Blue','Red'];
+  readonly manual=signal(false);
   readonly camera = signal<Viewpoint>('Valley');
   readonly playing = signal(false);
   readonly time = signal(duration);
@@ -74,8 +75,7 @@ export class CombatComponent {
   constructor(){
     afterNextRender(()=>{
       const visibility=new IntersectionObserver(([entry])=>{
-        this.onScreen=!!entry?.isIntersecting;
-        if(this.onScreen)this.dirty=true;
+        if(entry?.isIntersecting)this.dirty=true;
       });
       visibility.observe(this.viewport().nativeElement);
       this.destroy.onDestroy(()=>visibility.disconnect());
@@ -117,7 +117,7 @@ export class CombatComponent {
       if(this.destroy.destroyed || controller.signal.aborted)return;
       this.photo=photo;
       this.elevation=heightField(new Uint8Array(data));
-      this.scene=new CombatScene(this.canvas().nativeElement,()=>this.fail(),new Uint8Array(data),photo);
+      this.scene=new CombatScene(this.canvas().nativeElement,()=>this.fail(),new Uint8Array(data),photo,()=>this.manual.set(true));
       this.view(this.camera());
       this.ready.set(true);
       this.request=requestAnimationFrame(this.frame);
@@ -151,20 +151,15 @@ export class CombatComponent {
         this.time.update(t=>Math.min(duration,t+elapsed*this.rate()));
         if(this.settled()){this.playing.set(false);this.dirty=true;}
       }
-      // The practice area is below the library. Never animate ambient smoke
-      // behind its modal or spend software rendering time on an idle frame.
-      const drifting=!this.reduced && (this.playing() ||
-        (!this.turn() && this.onScreen && !this.scene?.light && !this.viewport().nativeElement.closest('[inert]')));
-      if(drifting)this.ambient+=elapsed;
-      if(this.scene && (drifting || this.dirty || this.scene.needsDraw || this.playing())) {
-        try {this.markers.set(this.scene.render(this.turn(),this.time(),this.reduced,this.turn()?this.time():this.ambient));}
+      if(this.scene && (this.dirty || this.scene.needsDraw || this.playing())) {
+        try {this.markers.set(this.scene.render(this.turn(),this.time(),this.reduced));}
         catch {this.fail();return;}
       }
       this.dirty=false;
     }
     this.request=requestAnimationFrame(this.frame);
   };
-  view(name:Viewpoint) {this.focus.set(null);this.camera.set(name);this.scene?.view(name);}
+  view(name:Viewpoint) {this.manual.set(false);this.focus.set(null);this.camera.set(name);this.scene?.view(name);}
   inspect(name:string) { this.focus.set(name);this.scene?.centre(name); }
   aim(event:KeyboardEvent) {
     switch (event.key) {
@@ -225,7 +220,6 @@ export class CombatComponent {
   latest() { this.selected.set(this.history().length-1);this.seek(duration); }
   restart() {
     this.rate.set(1);
-    this.ambient=0;
     this.focus.set(null);
     this.history.set([]);
     this.selected.set(0);

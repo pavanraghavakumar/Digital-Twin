@@ -69,6 +69,8 @@ test('saved simulation drives the scene, clock and model states across land, sea
   const camera=box.getByRole('combobox',{name:'Camera',exact:true});
   const blueprint=box.getByRole('complementary',{name:'Activity blueprint'});
   const map=blueprint.getByRole('img',{name:'Illustrative activity map'});
+  // Inspection, service and reporting have fixed work areas in the saved run.
+  await expect(map.locator('polyline')).toHaveCount(0);
   await page.setViewportSize({width:1536,height:710});
   await expect.poll(()=>box.evaluate(el=>{
     const rect=(selector:string)=>el.querySelector(selector)!.getBoundingClientRect();

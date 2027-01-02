@@ -2,6 +2,7 @@ import { Component, DestroyRef, inject, input, output, signal } from '@angular/c
 import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../../core/session';
 import { IconComponent } from '../../shared/icon';
+import { canCreateExercise } from './access';
 
 @Component({
   selector:'app-creator-launcher',imports:[IconComponent],
@@ -41,18 +42,14 @@ export class CreatorLauncherComponent {
   private readonly auth=inject(AuthService);
   private readonly destroy=inject(DestroyRef);
 
-  private allowed(){
-    return this.auth.allowed('dt.exercise.manage') && this.auth.allowed('core.role.manage');
-  }
-
   async open(){
-    if(this.disabled() || this.opening() || !this.allowed())return;
+    if(this.disabled() || this.opening() || !canCreateExercise(this.auth))return;
     const owner=this.auth.store.revision;
     this.opening.set(true);
     this.failed.set(false);
     try{
       const {CreatorDialogComponent}=await import('./dialog');
-      if(this.destroy.destroyed || owner!==this.auth.store.revision || !this.allowed())return;
+      if(this.destroy.destroyed || owner!==this.auth.store.revision || !canCreateExercise(this.auth))return;
       const ref=this.dialogs.open(CreatorDialogComponent,{
         width:'min(1020px,96vw)',maxWidth:'100vw',maxHeight:'96dvh',autoFocus:'first-heading',
         restoreFocus:true,closeOnNavigation:true,

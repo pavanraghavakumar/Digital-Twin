@@ -195,7 +195,7 @@
         <section class="decision" aria-label="Simulation output">
           <span class="eyebrow">AI simulation · Projected</span>
           <div aria-live="polite">
-            <h3>{{step.instant_xt|xt:true}} EX · {{names[step.action]}}</h3>
+            <h3>{{step.instant_xt|xt:true}} EX <app-live-time/> · {{names[step.action]}}</h3>
             <p>{{step.reason}}</p>
             <dl class="queue-state">
               <div><dt>Waiting</dt><dd>{{step.waiting}}</dd></div>
@@ -205,10 +205,12 @@
               <div><dt>Remaining</dt><dd>{{step.remaining}}</dd></div>
             </dl>
           </div>
-          <label>Simulation minute {{minute()}}
-            <input type="range" min="0" [max]="data.trace.length-1" [value]="minute()" step="1" aria-label="Simulation minute"
-              [attr.aria-valuetext]="step.instant_xt+' '+names[step.action]" (input)="move($any($event.target).valueAsNumber)">
-          </label>
+          <div>Simulation minute {{minute()}}
+            <app-step-controls amount="1 min" [increment]="1">
+              <input type="range" min="0" [max]="data.trace.length-1" [value]="minute()" step="1" aria-label="Simulation minute"
+                [attr.aria-valuetext]="step.instant_xt+' '+names[step.action]" (input)="move($any($event.target).valueAsNumber)">
+            </app-step-controls>
+          </div>
           <div class="actions">
             <button (click)="move(minute()-1)" [disabled]="minute()===0">Previous minute</button>
             <button (click)="move(minute()+1)" [disabled]="minute()===data.trace.length-1">Next minute</button>

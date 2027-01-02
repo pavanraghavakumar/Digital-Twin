@@ -1,4 +1,5 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { ExerciseCalendar, wallStamp } from '../exercise-time';
 import { axisOffset, clockLabel } from './timeline';
 
 @Component({
@@ -30,5 +31,9 @@ export class DeadlineAxisComponent {
   readonly deadline=input.required<string>();
   readonly instant=computed(()=>Date.parse(this.deadline()));
   readonly offset=computed(()=>axisOffset(this.start(),this.end(),this.deadline()));
-  readonly label=clockLabel;
+  private readonly calendar=inject(ExerciseCalendar);
+  label(time:number,start:number){
+    const offset=this.calendar.offset();
+    return clockLabel(wallStamp(time,offset),wallStamp(start,offset));
+  }
 }

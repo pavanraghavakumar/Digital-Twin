@@ -1,10 +1,4 @@
-@if(globe()&&!projected()){
-  <div class="view reference">
-    <app-area-relief [items]="[]" [boundary]="[]" [area]="area()" [records]="true"
-      [globeOnly]="true" (resumeScene)="globe.set(false)"/>
-  </div>
-  <p class="guide">These defence training camps are fictional. Choose Exercise scene to return to the recorded positions.</p>
-}@else{
+@if(!globe()){
 <div class="controls" role="group" aria-label="Exercise camera">
   @if(state()==='fallback'){
     <span role="status">3D is unavailable. Showing the local grid.</span>
@@ -25,8 +19,8 @@
         }@else{ {{item.label}} }
       </button>
     }
-    @if(!projected()){
-      <button class="globe" type="button" (click)="globe.set(true)">
+    @if(!walkthrough()){
+      <button class="globe" type="button" (click)="openGlobe()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.3" ry="10"/><path d="M2 12h20"/></svg>
         India globe
       </button>
@@ -40,14 +34,17 @@
     </button>
   }
 </div>
-<div class="view">
+}
+<app-exercise-globe [(opened)]="globe" [exercise]="location()" [basis]="projected()?'Projected':'Recorded'"
+  [detail]="sites().length+' located · '+profile().title">
+<div class="view" [class.preview]="globe()">
   @for(key of [surface()];track key){
     <canvas #screen [hidden]="state()==='fallback'" role="img" tabindex="0"
       [attr.aria-label]="profile().title+' 3D area. Left and right rotate, plus and minus zoom, F focuses, T looks down and Home fits the area.'"
       (keydown)="shortcut($event)"></canvas>
   }
   @if(state()==='fallback'){
-    <app-area-relief [items]="fallbackItems()" [area]="area()" [total]="sites().length" [boundary]="bounds"
+    <app-area-relief [items]="fallbackItems()" [area]="area()" [exercise]="location()" [total]="sites().length" [boundary]="bounds"
       [records]="true" [selected]="selected()" (picked)="picked.emit($event)"/>
   }@else if(state()==='loading'){
     <span role="status" class="notice">Opening {{profile().title}}…</span>
@@ -65,20 +62,44 @@
     @if(!sites().length){<span class="notice" role="status">No matching positions in this area.</span>}
   }
 </div>
+</app-exercise-globe>
+@if(canCross()&&!globe()){
+  <div class="crossing" role="group" aria-label="Bridge crossing simulation">
+    <button type="button" (click)="toggleCrossing()">
+      @if(running()){Pause crossing}@else if(crossing()===24){Replay crossing}
+      @else if(crossing()!==null){Resume crossing}@else{Play crossing}
+    </button>
+    @if(crossing()!==null){
+      <span class="playback-clock">{{crossing()!.toFixed(1)}} / 24 s
+        <app-live-time dark/>
+        <input class="sr-only" aria-label="Crossing time in seconds" type="range" min="0" max="24" step=".1" [value]="crossing()" (input)="seekCrossing(+$any($event.target).value)">
+      </span>
+      <button type="button" (click)="stopCrossing()">End preview</button>
+    }@else{
+      <span>Preview two vehicles crossing the bridge in 3D.</span>
+    }
+  </div>
+}
 <div class="caption">
   @if(choice();as site){
     <span class="number" [attr.data-tone]="site.tone">{{site.index}}</span>
-    <span><strong>{{site.label}}</strong> · {{site.status}}
+    <span><strong>{{site.work?.caption ?? site.label}}</strong> · {{site.status}}
+      @if(site.work; as work){ · <b [attr.data-activity-kind]="work.kind">{{activityLabels[work.kind]}}</b> }
       @if(site.activity && site.percent!==undefined){ · {{site.activity}} · {{site.percent}}% }
     </span>
     <span class="position">E {{site.x}} · N {{site.y}} · Z {{site.height}} m</span>
   }@else{<span>{{profile().feature}} · Select a model to inspect it.</span>}
 </div>
 <p class="guide">
-  @if(projected()){
-    Site locations come from the saved baseline. Carts show projected task progress. Use Play or step between events above.
+  @if(globe()){
+    Open the teal exercise pin to expand the scene. Gold pins open separate fictional camps.
+  }@else if(walkthrough()){
+    Markers show reported positions. Task previews illustrate the objective without simulating a result.
+  }@else if(projected()){
+    Saved times drive the illustrations. Positions stay on the baseline. Use Fit area for the map or Focus for a close-up.
+  }@else if(crossing()!==null){
+    The moving convoy is illustrative. Numbered markers keep their reported positions.
   }@else{
     Positions follow confirmed reports. Terrain and model sizes are illustrative. Drag to orbit. Select a model, then choose Focus.
   }
 </p>
-}

@@ -4,15 +4,22 @@ import { renderContext } from '../render-context';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { airImpact, airborne, mountPose, naval, pose, sea, seedOf, terrain, town, trajectory, water, type Simulation, type Unit } from './battles';
 import { craft, wingTip } from './models';
-import { animateWalker, coverLayout, coverMesh, patrolCinema, patrolPose, patrolSize, type PatrolBurst } from './patrol';
-import { directorFrame } from './action-view';
+import type { SoldierKits } from './soldier';
+import { coverLayout, coverMesh, patrolCinema, patrolSize, type PatrolBurst } from './patrol';
+import { animatePatrolMember } from './patrol-movement';
+import { directorDistance, directorFrame, trackingFrame } from './action-view';
 import { eyeHeight } from './scenery';
 import { riverHalfWidth, streetCentres, streetEnd, streetHalfWidth } from './street-layout';
 import { horizon } from './world';
 import { atmosphere } from './atmosphere';
 import { snowTracks } from './snow-tracks';
+import { impactCloud } from './impact-cloud';
+import { deckCamera, deckCrew } from './deck-crew';
+import { Materials } from '../exercise-scene/kit';
+import { workPad } from '../run-playback/work-pad';
+import type { WorkPad } from '../run-playback/scene';
 
-export type Camera = 'Director'|'Overview'|'Follow'|'Overhead';
+export type Camera = 'Director'|'Overview'|'Follow'|'Overhead'|'Deck';
 export interface Tag {
   id:number;x:number;y:number;
   bounds?:{left:number;right:number;top:number;bottom:number};
@@ -20,34 +27,45 @@ export interface Tag {
 const vec=(p:{x:number;y:number;z:number})=>new T.Vector3(p.x,p.y,p.z);
 const patrolScale=(pixelSize:number)=>T.MathUtils.clamp(pixelSize*18,1,6);
 
-// Project all model envelopes before placing a badge. In Overhead, adding
-// height in world space used to position the label on top of the model.
-function practiceTags(tags:Tag[],sim:Simulation,time:number,focus:number,width:number,height:number){
-  const placed:Tag[]=[];
-  const boxes=tags.map(({id,bounds})=>({
-    id,left:bounds!.left*width/100,right:bounds!.right*width/100,
-    top:bounds!.top*height/100,bottom:bounds!.bottom*height/100,
-  }));
-  for(const box of boxes.sort((a,b)=>Number(b.id===focus)-Number(a.id===focus))){
-    if(time>=sim.units[box.id]!.lost)continue;
-    const mid=(box.left+box.right)*.5,level=(box.top+box.bottom)*.5;
-    const candidates=[[mid,box.top-17],[mid,box.bottom+17],[box.left-21,level],[box.right+21,level]] as const;
-    for(const [x,y] of candidates){
-      if(x<19||x>width-19||y<15||y>height-49)continue;
-      if(boxes.some(b=>x+18>b.left&&x-18<b.right&&y+14>b.top&&y-14<b.bottom))continue;
-      if(placed.some(p=>Math.abs(p.x*width/100-x)<39&&Math.abs(p.y*height/100-y)<29))continue;
-      placed.push({id:box.id,x:100*x/width,y:100*y/height});
-      break;
-    }
+// A warm centre at each outlet falls off to a translucent blue tip.
+// Both nozzles stay in aircraft space through turns, rolls and camera cuts.
+function exhaustPlumes(){
+  const group=new T.Group();
+  const shape=new T.CylinderGeometry(.028,.193,1,16,6,true).translate(0,.5,0).rotateZ(Math.PI/2);
+  const uv=shape.getAttribute('uv'),colours:number[]=[];
+  for(let i=0;i<uv.count;i++){
+    const t=uv.getY(i),blue=T.MathUtils.smoothstep(t,0,.48);
+    colours.push(1-.82*blue,.46-.18*blue,.12+.88*blue,.74*(1-t)**1.65);
   }
-  return placed;
+  shape.setAttribute('color',new T.Float32BufferAttribute(colours,4));
+  const glow=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,
+    blending:T.AdditiveBlending});
+  // Attenuate the rim for soft edges against a bright sky or snowfield.
+  glow.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`
+      #include <color_vertex>
+      vec3 eyeDir=normalize(-(modelViewMatrix*vec4(position,1.)).xyz);
+      float facing=abs(dot(eyeDir,normalize(normalMatrix*normal)));
+      vColor.a*=smoothstep(.01,.72,facing);
+    `);
+  };
+  group.position.set(-4.98,-.22,0);
+  for(const side of [-1,1]){
+    const plume=new T.Mesh(shape,glow);
+    plume.position.z=side*.59;
+    group.add(plume);
+  }
+  return group;
 }
 
 export class Viewer {
+  private readonly impacts?:ReturnType<typeof impactCloud>;
   private readonly world=new T.Scene();
   private readonly lens=new T.PerspectiveCamera(46,1,.25,660);
   private readonly controls:OrbitControls;
   private readonly objects:ReturnType<typeof craft>[];
+  private readonly work=new Map<number,ReturnType<typeof workPad>['work']>();
+  private readonly taskPalette?:Materials;
   private readonly cover?:ReturnType<typeof coverMesh>;
   private readonly modelBoxes:T.Box3[];
   private readonly renderer?:T.WebGLRenderer;
@@ -58,14 +76,20 @@ export class Viewer {
   private readonly glow:T.Sprite[]=[];
   private readonly lines:T.Mesh[]=[];
   private readonly wakes=new Map<number,T.Mesh>();
+  private readonly plumes=new Map<number,T.Group>();
+  private readonly crews=new Map<number,ReturnType<typeof deckCrew>>();
   private readonly contacts=new Map<number,T.PlaneGeometry>();
   private tracks?:ReturnType<typeof snowTracks>;
+  private readonly starts:number[];
   private readonly light=new T.PointLight('#ff8d33',0,24);
   private readonly observer:ResizeObserver;
   private readonly abort=new AbortController();
   private count=0;
   private streaks=0;
   private manual=false;
+  private zoomFactor=1;
+  private requestedZoom=1;
+  private zoomTick=0;
   private mode:Camera='Director';
   private tracking=0;
   private readonly relative=new T.Vector3();
@@ -74,11 +98,36 @@ export class Viewer {
   private width=0;
   private height=0;
   get software(){ return !!this.context; }
-  get adjusted(){return this.manual;}
+  get adjusted(){return this.manual||this.requestedZoom!==1;}
+  private get trackingLens(){
+    return !this.manual&&(this.mode==='Director'||this.mode==='Follow'||this.mode==='Deck');
+  }
+  private get magnifiedDirector(){
+    return this.manual&&this.mode==='Director'&&this.zoomFactor>1;
+  }
+  get manualView(){return this.manual;}
   get loaded(){return this.landscape?.loaded??Promise.resolve();}
 
+  private readonly frameProjection=new T.Matrix4();
+  private readonly unitProjection=new T.Matrix4();
+  private readonly frameVolume=new T.Frustum();
+
+  // Count active units whose model bounds intersect the last rendered camera
+  // frame. A partially obscured unit still counts, a disabled wreck does not.
+  activeInFrame(sim:Simulation,hp:readonly number[]){
+    const counts={Blue:0,Red:0};
+    const view=this.frameProjection.multiplyMatrices(this.lens.projectionMatrix,this.lens.matrixWorldInverse);
+    for(const {id,side} of sim.units){
+      const {group}=this.objects[id]!;
+      if(!group.visible||hp[id]!<=0)continue;
+      this.frameVolume.setFromProjectionMatrix(this.unitProjection.multiplyMatrices(view,group.matrixWorld));
+      if(this.frameVolume.intersectsBox(this.modelBoxes[id]!))counts[side]++;
+    }
+    return counts;
+  }
+
   constructor(private readonly canvas:HTMLCanvasElement,sim:Simulation,lost:()=>void,forceCPU=false,
-              private readonly wake?:()=>void){
+              private readonly wake?:()=>void,pads?:readonly (WorkPad|null)[]){
     const context=forceCPU?null:renderContext(canvas);
     this.lightProfile=!!context?.light;
     if(context) {
@@ -90,6 +139,10 @@ export class Viewer {
       this.weather=atmosphere(sim.battle,seedOf(sim.battle,sim.run),context.light);
       if(this.weather)this.world.add(this.weather.object);
       this.world.add(this.light);
+      if(sim.events.length){
+        this.impacts=impactCloud(context.light);
+        this.world.add(this.impacts.mesh);
+      }
       for(let i=0;i<170;i++){
         const sprite=new T.Sprite(new T.SpriteMaterial({map:this.landscape.mist,transparent:true,depthWrite:false}));
         this.glow.push(sprite);this.world.add(sprite);
@@ -105,7 +158,19 @@ export class Viewer {
       if(!context)throw new Error('No supported drawing surface');
       this.context=context;
     }
-    this.objects=sim.units.map(u=>craft(u,patrolSize(sim,u,!!this.renderer)));
+    const kits:SoldierKits|undefined=this.renderer?new Map():undefined;
+    if(pads?.some(Boolean))this.taskPalette=new Materials();
+    this.objects=sim.units.map(u=>{
+      const model=craft(u,patrolSize(sim,u,!!this.renderer),kits);
+      const pad=pads?.[u.id];
+      if(pad && this.taskPalette){
+        const setup=workPad(this.taskPalette,pad,sim.battle,u,model.group);
+        this.work.set(u.id,setup.work);
+        model.group=setup.group;
+      }
+      return model;
+    });
+    this.starts=sim.units.map(u=>pose(sim,u,0).x);
     const pieces=coverLayout(sim);
     if(pieces.length){
       const height=town(sim.battle)?()=>.40:this.landscape?.groundHeight??((x:number,z:number)=>terrain(sim.battle,x,z));
@@ -121,7 +186,14 @@ export class Viewer {
     let wakeGeometry:T.PlaneGeometry|undefined;
     this.objects.forEach((model,i)=>{
       this.world.add(model.group);
+      if(this.work.has(i))return;
       const {kind}=sim.units[i]!;
+      if(this.renderer&&airborne(kind)&&kind!=='helicopter'){
+        const jets=exhaustPlumes();
+        model.group.add(jets);
+        this.plumes.set(i,jets);
+      }
+      if(sim.battle.elimination&&naval(kind))this.crews.set(i,deckCrew(sim.units[i]!,model.group,this.landscape?.mist,kits));
       if(naval(kind) && this.landscape?.wake){
         wakeGeometry??=new T.PlaneGeometry(35,17,40,14).rotateX(-Math.PI/2).translate(-9,0,0);
         const wake=new T.Mesh(wakeGeometry,this.landscape.wake);
@@ -140,14 +212,29 @@ export class Viewer {
           depthWrite:false,opacity:foot?.41:.66,polygonOffset:true,polygonOffsetFactor:-1}));
       if(!deck)this.contacts.set(i,footprint);
       model.group.add(shade);
+      if(foot)for(const member of model.walkers.slice(5)){
+        const contact=new T.Mesh(new T.PlaneGeometry(1.64,1.1).rotateX(-Math.PI/2),shade.material);
+        contact.position.y=-.036;
+        member.boots[0]?.add(contact);
+      }
     });
     this.controls=new OrbitControls(this.lens,canvas);
     this.controls.enablePan=false;
+    this.controls.zoomToCursor=true;
     this.controls.minDistance=7;
     this.controls.maxDistance=220;
     this.controls.maxPolarAngle=Math.PI*.486;
-    // A click focuses the canvas for keyboard input. Only a real drag,
-    // wheel or pinch should suspend the automatic camera.
+    // Keep the moving subject in frame during wheel zoom. In a free view,
+    // OrbitControls zooms into the part of the scene under the mouse.
+    canvas.addEventListener('wheel',event=>{
+      if(!event.deltaY||event.ctrlKey||event.metaKey||event.altKey)return;
+      if(!this.trackingLens&&!(event.deltaY>0&&this.magnifiedDirector))return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const pixels=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?canvas.clientHeight:1);
+      this.adjust(0,Math.exp(T.MathUtils.clamp(pixels*.0018,-.36,.36)));
+    },{capture:true,passive:false,signal:this.abort.signal});
+    // Clicking the canvas for keyboard focus must not suspend tracking.
     let gesture=false;
     this.controls.addEventListener('start',()=>{gesture=true;});
     this.controls.addEventListener('end',()=>{gesture=false;});
@@ -179,9 +266,31 @@ export class Viewer {
     this.dirty=true;
   }
   camera(mode:Camera,id=0){
-    this.tracking=id;this.mode=mode;this.manual=false;this.invalidate();
+    this.tracking=id;this.mode=mode;this.manual=false;
+    this.zoomFactor=this.requestedZoom=1;
+    this.invalidate();
+  }
+  holdDirector(){
+    // Hand the current frame to OrbitControls, including any zoom in progress.
+    this.manual=true;
+    this.requestedZoom=this.zoomFactor;
+    this.invalidate();
   }
   adjust(angle:number,zoom:number) {
+    if(this.trackingLens&&angle===0){
+      if(this.zoomFactor===this.requestedZoom)this.zoomTick=performance.now();
+      this.requestedZoom=T.MathUtils.clamp(this.requestedZoom/zoom,.55,3.8);
+      if(Math.abs(this.requestedZoom-1)<.0001)this.requestedZoom=1;
+      this.invalidate();return;
+    }
+    // A close-up can use lens magnification as well as camera distance.
+    // Unwind that magnification first so manual zoom can reach the full scene.
+    if(this.magnifiedDirector&&zoom>1){
+      const factor=Math.min(this.zoomFactor,zoom);
+      this.zoomFactor/=factor;
+      this.requestedZoom=this.zoomFactor;
+      zoom/=factor;
+    }
     this.manual=true;
     this.lens.position.sub(this.controls.target).applyAxisAngle(new T.Vector3(0,1,0),angle)
       .multiplyScalar(zoom).add(this.controls.target);
@@ -193,7 +302,8 @@ export class Viewer {
     const high=air?(sim.battle.id==='escort'?41:sim.battle.id==='coast'?22:27):seaFight?6:3;
     const chapter=Math.floor(t/8);
     const cue=sim.events.find(e=>e.at>=chapter*8 && e.end<chapter*8+8);
-    const pick=this.mode==='Follow'?this.tracking:chapter===0?0:cue?.source??0;
+    const deck=this.mode==='Deck';
+    const pick=this.mode==='Follow'||deck?this.tracking:chapter===0?0:cue?.source??0;
     const id=this.mode==='Director'&&!this.objects[pick]!.group.visible?
       Math.max(0,this.objects.findIndex(o=>o.group.visible)):pick;
     const subject=sim.units[id]!;
@@ -203,32 +313,62 @@ export class Viewer {
     const original=object.position.clone();
     const close=cinema&&practice&&!reduced&&this.mode==='Follow'&&subject.kind==='patrol'?
       patrolCinema(sim,subject,t,this.lens.aspect):undefined;
-    const zoom=close?.zoom??1;
+    // Lens movement uses elapsed wall time, even when playback is paused.
+    if(this.zoomFactor!==this.requestedZoom){
+      const now=performance.now();
+      this.zoomFactor=reduced?this.requestedZoom:
+        T.MathUtils.damp(this.zoomFactor,this.requestedZoom,23,Math.max(0,now-this.zoomTick)/1000);
+      this.zoomTick=now;
+      if(Math.abs(this.zoomFactor-this.requestedZoom)<.002)this.zoomFactor=this.requestedZoom;
+    }
+    const tight=practice&&sim.battle.elimination;
+    const base=close?.zoom??(tight&&this.mode==='Director'?1.17:tight&&(this.mode==='Follow'||deck)?1.10:1);
+    const zoom=base*this.zoomFactor;
     if(this.lens.zoom!==zoom){
       this.lens.zoom=zoom;
       this.lens.updateProjectionMatrix();
     }
-    this.controls.minDistance=close?3.5:7;
+    const trackBattle=practice&&sim.battle.elimination&&(this.mode==='Director'||this.mode==='Follow');
+    const free=this.manual&&this.mode==='Director';
+    this.controls.enablePan=free;
+    this.controls.screenSpacePanning=!free;
+    if(!free)this.controls.minDistance=deck?1.1:close||trackBattle?3.5:7;
     const afloat=naval(subject.kind),flying=airborne(subject.kind);
-    const aim=subject.kind==='carrier'?2.75:afloat?1.65:flying?.15:subject.kind==='patrol'?.96:1.24;
+    const aim=this.work.has(id)?1.08:subject.kind==='carrier'?2.75:afloat?1.65:flying?.15:subject.kind==='patrol'?.96:1.24;
     original.y=Math.max(original.y,0)+aim;
     if(close){
       // Retain the same local pivot when the user takes control.
       original.add(this.relative.set(-.48,.11,.23*Math.sign(close.z))
         .applyAxisAngle(new T.Vector3(0,1,0),object.rotation.y));
     }
-    const auto=cinema&&this.mode==='Director'&&air?sim.units.find(u=>{
+    const auto=cinema&&!trackBattle&&this.mode==='Director'&&air?sim.units.find(u=>{
       if(t<u.lost||!airborne(u.kind))return false;
       const landing=airImpact(sim,u);
       return landing&&t<landing.at+1.1;
     }):undefined;
     const falling=auto??(this.mode==='Follow'&&t>=subject.lost?subject:undefined);
     const landing=falling&&practice&&!reduced&&!this.manual?airImpact(sim,falling):undefined;
-    const scene=!landing&&practice&&this.mode==='Director'&&!this.manual&&!reduced?
-      directorFrame(sim,t,this.lens.aspect,this.lens.fov):undefined;
+    const automatic=!landing&&practice&&this.mode==='Director'&&!this.manual&&!reduced;
+    // A brief moving deck shot at selected exchanges. Stay with the actual
+    // firing ship, then return to the action camera.
+    const insert=automatic&&seaFight&&sim.battle.elimination?
+      sim.events.find((e,i)=>i%9===0&&this.crews.has(e.source)&&t>=e.at-.94&&t<e.end+.53&&t<sim.units[e.source]!.lost):undefined;
+    const onDeck=deck&&afloat?subject:insert?sim.units[insert.source]:undefined;
+    const frame=onDeck?deckCamera(this.objects[onDeck.id]!.group,onDeck.kind==='carrier',reduced?0:t,ratio):undefined;
+    if(frame){
+      this.controls.minDistance=1.1;
+      original.copy(frame.target);
+    }
+    let scene=this.manual?undefined:frame??(automatic?directorFrame(sim,t,this.lens.aspect,this.lens.fov):undefined);
+    if(trackBattle&&!scene&&!this.manual&&!close&&!landing){
+      const street=town(sim.battle)&&!flying;
+      scene=trackingFrame(subject.kind,object.position,object.rotation.y,this.lens.aspect,
+        street||subject.kind==='patrol'?.31:.68,street?.39:flying?.21:afloat?.31:.36,
+        this.mode==='Director'?directorDistance(subject.kind):1);
+    }
     if(falling&&landing){
       const progress=T.MathUtils.smoothstep(t,falling.lost,landing.at);
-      const d=falling.kind==='bomber'?24:16.5;
+      const d=falling.kind==='bomber'?19.5:13.5;
       target.copy(this.objects[falling.id]!.group.position);
       target.y+=.15+progress*2.1;
       // Start on the normal Follow axis then ease to the side, keeping
@@ -240,13 +380,17 @@ export class Viewer {
       target.copy(scene.target);
       this.lens.position.copy(scene.position);
     }else if(this.manual){
-      if(this.mode==='Follow'){
+      if(this.mode==='Follow'||deck){
         this.lens.position.add(original.clone().sub(target));target.copy(original);
       }
     }else if(close){
       target.copy(original);
       this.relative.set(close.x,close.y,close.z).applyAxisAngle(new T.Vector3(0,1,0),object.rotation.y);
       this.lens.position.copy(original).add(this.relative);
+    }else if(this.mode==='Follow'&&this.work.has(id)){
+      target.copy(original);
+      this.relative.set(1.34,2.24,6.78);
+      this.lens.position.copy(target).addScaledVector(this.relative,Math.max(1,1.07/this.lens.aspect));
     }else if(this.mode==='Follow' || (this.mode==='Director'&&!reduced&&chapter%3!==1)){
       const side=subject.side==='Blue'?1:-1;
       const dist=subject.kind==='carrier'?39:subject.kind==='frigate'?23:subject.kind==='bomber'?24:
@@ -272,7 +416,7 @@ export class Viewer {
         this.lens.position.copy(target).add(this.relative);
       }
     }else{
-      target.set(0,high,0);
+      target.set(0,this.work.size===sim.units.length?1:high,0);
       if(this.mode==='Overhead'){
         // Fit the occupied floor and the highest flying model. Projected
         // positions can wait indefinitely or use different local clocks.
@@ -305,6 +449,15 @@ export class Viewer {
       this.lens.position.copy(target).addScaledVector(this.relative,ratio);
     }
     const eye=this.lens.position;
+    // A small lens kick only while directing a close tank shot. Manual
+    // orbits, reduced motion and saved task projections stay steady.
+    if(automatic&&sim.battle.domain==='Land'){
+      const fire=sim.events.find(e=>t>=e.at&&t<e.at+.36&&sim.units[e.source]!.kind==='tank');
+      if(fire){
+        const age=t-fire.at,range=eye.distanceTo(this.objects[fire.source]!.group.position);
+        eye.y+=.125*(1-T.MathUtils.smoothstep(range,8,27))*Math.sin(age*47)*Math.exp(-age*10);
+      }
+    }
     eye.y=eyeHeight(eye,target,(x,z)=>{
       if(sim.battle.id==='harbour'&&Math.abs(x)<76&&Math.abs(Math.abs(z)-55)<10)return 15.5;
       return this.landscape?.groundHeight(x,z)??terrain(sim.battle,x,z);
@@ -344,19 +497,19 @@ export class Viewer {
     const depth=-p.clone().applyMatrix4(this.lens.matrixWorldInverse).z;
     return 2*depth/(this.canvas.height*this.lens.projectionMatrix.elements[5]!);
   }
-  private patrolFlash({tip,direction,age,smoke,light}:PatrolBurst){
+  private patrolFlash({tip,direction,age,smoke,light,origin,axis,size=1}:PatrolBurst){
     // Keep a small bright core visible in a wide Director shot without
     // enlarging it over the hands and shoulders in Follow.
     const pixel=this.pixelSize(tip);
     if(pixel<=0)return;
-    const scale=patrolScale(pixel);
+    const scale=patrolScale(pixel)*size;
     // The prop can point away from Follow. Keep the hot core beyond
     // the helmet in projection without drawing it through the model.
     const along=Math.abs(tip.clone().sub(this.lens.position).normalize().dot(direction));
     const length=(.31+.21*light)*(1+T.MathUtils.smoothstep(along,.78,.98)*.8);
     const end=tip.clone().addScaledVector(direction,scale*length);
     const centre=tip.clone().lerp(end,.72);
-    const haze=.21+age*1.04,fade=.43*(1-age/.6);
+    const haze=(.21+age*1.04)*size,fade=.43*(1-age/.6);
     const ctx=this.context;
     if(ctx){
       const glow=(at:T.Vector3,size:number,opacity:number,core:string,edge:string)=>{
@@ -380,6 +533,15 @@ export class Viewer {
       }
       ctx.restore();
       return;
+    }
+    // A brief streak leaves the release point along the barrel's axis.
+    // It fades near the squad. Only the scored event travels to impact.
+    if(age<.21){
+      const head=origin.clone().addScaledVector(axis,.42+age*54);
+      const tail=head.clone().addScaledVector(axis,-Math.min(2.65,.27+age*35));
+      const alpha=1-T.MathUtils.smoothstep(age,.075,.21);
+      this.beam(tail,head,.026*scale,'#ffc263',alpha);
+      this.beam(tail,head,.011*scale,'#fff7d6',alpha);
     }
     this.puff(smoke,haze,'#bdbeb9',fade);
     if(light<=0)return;
@@ -417,12 +579,13 @@ export class Viewer {
     const centre=vec(landing);
     if(!wet&&this.landscape)centre.y=this.landscape.groundHeight(landing.x,landing.z);
     const plume=centre.clone();plume.y+=.45;
+    this.impacts?.hit(plume,age,u.id,1.62,wet?'spray':'fire');
     const flash=Math.max(0,1-age/1.12);
     if(flash){
       const radius=5+13*Math.min(1,age*3.7);
       this.puff(plume,radius,wet?'#e8faff':'#ff5813',flash);
       this.puff(plume,radius*.62,'#fff6c1',flash);
-      this.light.position.copy(plume);this.light.position.y+=2;this.light.intensity=flash*22;
+      this.light.position.copy(plume);this.light.position.y+=2;this.light.intensity=flash*flash*525;
       for(let i=0;i<12;i++){
         const theta=i*2.4+u.id;
         const spread=(wet?3.4:6.8)*(1+i%3*.27);
@@ -441,11 +604,11 @@ export class Viewer {
         wet?'#c1e4ee':age<.45?'#ff892b':'#37383b',fade*.86);
     }
   }
-  render(sim:Simulation,t:number,reduced:boolean,motion?:readonly {time:number;moving:boolean}[],includeLabels=true,cinema=false):Tag[]{
+  render(sim:Simulation,t:number,reduced:boolean,motion?:readonly {time:number;moving:boolean;finished?:boolean}[],includeLabels=true,cinema=false):Tag[]{
     if(this.sizeChanged){this.resize();this.sizeChanged=false;}
     const b=sim.battle;
     if(this.landscape)this.landscape.clock.value=reduced?0:t;
-    if(this.landscape&&!motion&&b.id==='snow'){
+    if(this.landscape&&!motion&&b.domain==='Land'&&!town(b)){
       if(this.tracks?.sim!==sim){
         if(this.tracks){this.world.remove(this.tracks.mesh);this.tracks.dispose();}
         this.tracks=snowTracks(sim,this.landscape.groundHeight);
@@ -455,14 +618,25 @@ export class Viewer {
       this.tracks.seek(t);
     }else if(this.tracks)this.tracks.mesh.visible=false;
     this.count=this.streaks=0;this.light.intensity=0;
+    this.impacts?.begin();
     const bursts:PatrolBurst[]=[];
     for(const u of sim.units) {
       // Practice uses the game clock. A projection uses a separate saved
       // interval for each actor, including waits, overlaps and incomplete work.
       const track=motion?.[u.id],local=track?.time??t;
+      const work=this.work.get(u.id);
+      if(work){
+        work.seek(track?track.time/b.seconds:0,!!track?.moving,!!track?.finished,reduced);
+        continue;
+      }
       const model=this.objects[u.id]!,p=pose(sim,u,local);
       const down=u.lost<=t;
       const pace=track?(track.moving?1:0):p.pace;
+      const jets=this.plumes.get(u.id);
+      if(jets){
+        jets.visible=!reduced&&!down&&track?.moving!==false;
+        jets.scale.x=1.07+.14*Math.sin(22*local+u.id);
+      }
       const wake=this.wakes.get(u.id);
       if(wake){
         // All hulls ride the same water, even when their individual saved
@@ -492,11 +666,13 @@ export class Viewer {
         const mount=mountPose(sim,u,local);
         model.mount(mount.angle,reduced?0:mount.recoil);
       }
+      if(model.drive&&!reduced)model.drive(Math.abs(p.x-this.starts[u.id]!)/model.group.scale.x);
       const drop=down&&!track?airImpact(sim,u):undefined;
       model.group.visible=!(down && (u.kind==='patrol'||(drop&&t>=drop.at)||(naval(u.kind)&&t-u.lost>13)));
       model.walkers.forEach((walker,i)=>{
         if(walker.knees.length){
-          const burst=animateWalker(walker,patrolPose(sim,u,local,pace,i,reduced,model.walkers.length>5));
+          const burst=animatePatrolMember(walker,sim,u,i,local,pace,reduced,model.walkers.length>5,
+            this.landscape?.groundHeight);
           if(burst&&!down&&!motion)bursts.push(burst);
           return;
         }
@@ -512,12 +688,18 @@ export class Viewer {
         model.rotor.rotation.y=reduced?0:rotation;
       }
       model.hull.material.color.set(down?'#393535':'#ffffff');
+      this.crews.get(u.id)?.update(sim,t,reduced,bursts);
       if(drop&&!reduced&&!this.context)this.descent(sim,u,t);
       if(this.context || drop || !model.group.visible || track?.moving===false)continue;
       const centre=model.group.position;
-      if(down){this.smoke(centre,reduced?0:t,false);continue;}
+      if(down){
+        if(reduced||!this.impacts)this.smoke(centre,reduced?0:t,false);
+        else this.impacts.wreck(centre,t-u.lost,u.id,model.group.scale.x);
+        continue;
+      }
+      if(wake?.visible)this.impacts?.bow(centre,p.yaw,model.group.scale.x,pace,t);
       if(u.kind==='patrol')continue;
-      if(airborne(u.kind)&&u.kind!=='helicopter'&&!reduced) {
+      if(jets?.visible) {
         // Trace each outlet along its own recent path. Reconstructing from
         // the cursor makes backwards seeks match forward playback.
         for(const side of [-1,1]){
@@ -527,15 +709,18 @@ export class Viewer {
               .applyEuler(new T.Euler(q.bank,q.yaw,q.pitch,'YZX')).add(vec(q));
           };
           let from=exhaust(local);
-          this.puff(from,.46*model.group.scale.x,'#ffb972',.67);
+          const scale=model.group.scale.x;
+          this.puff(from,.86*scale,'#ffae63',.72);
           for(let i=0;i<4 && local>i*.38;i++){
             const to=exhaust(Math.max(0,local-(i+1)*.38));
-            this.beam(from,to,(.10+i*.045)*model.group.scale.x,'#dfeefa',.29-i*.07);
+            this.beam(from,to,(.085+i*.043)*scale,'#dfeefa',.15-i*.045);
             from=to;
           }
         }
       }else if(pace>0&&!airborne(u.kind)&&!naval(u.kind)&&!reduced){
-        for(let j=0;j<4;j++){
+        if(u.kind==='tank'&&this.impacts&&!town(b)){
+          this.impacts.treads(centre,p.yaw,pace,local,u.id,b.id==='snow');
+        }else for(let j=0;j<4;j++){
           const s=(t*.61+j*.25)%1;
           const trail=new T.Vector3(-2.82-s*4,.35+s*.74,j%2?.92:-.92)
             .applyAxisAngle(new T.Vector3(0,1,0),p.yaw).add(centre);
@@ -573,51 +758,83 @@ export class Viewer {
           if(f<1)for(let i=0;i<8;i++)this.beam(flight(i/8),flight((i+1)/8),patrol?.066:.22,'#ffdc8c',.96);
           continue;
         }
+        const cannon=kind==='tank';
+        if(cannon&&t-e.at<1.34){
+          const elapsed=t-e.at;
+          const source=sim.units[e.source]!,base=pose(sim,source,e.at);
+          const yaw=base.yaw+mountPose(sim,source,e.at).angle;
+          const axis=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+          this.impacts?.cannon(a,axis,elapsed,e.at,b.id==='snow');
+          const intensity=1-T.MathUtils.smoothstep(elapsed,.045,.29);
+          if(intensity>0){
+            const flame=a.clone().addScaledVector(axis,1.45);
+            this.puff(flame,6.25,'#ff8424',intensity);
+            this.puff(flame,3.21,'#fff6bc',intensity);
+            this.beam(a,flame,.36,'#fff7d5',intensity);
+            this.light.position.copy(flame);this.light.intensity=365*intensity;
+          }
+        }
         if(f<1) {
           const head=flight(f);
           // The two local gestures still share one flight and one impact.
           const scale=patrol?patrolScale(this.pixelSize(head)):1;
-          this.beam(flight(Math.max(0,f-(patrol?.095:.17))),head,patrol?.065*scale:.30,'#ff9b40',.97);
-          this.beam(flight(Math.max(0,f-(patrol?.05:.09))),head,patrol?.033*scale:.19,'#fff5bd',1);
-          this.puff(head,patrol?.56*scale:3.4,'#ffba4c',1);
+          this.beam(flight(Math.max(0,f-(patrol?.095:cannon?.082:.17))),head,patrol?.065*scale:cannon?.19:.30,'#ff9b40',.97);
+          this.beam(flight(Math.max(0,f-(patrol?.05:cannon?.038:.09))),head,patrol?.033*scale:cannon?.117:.19,'#fff5bd',1);
+          if(cannon)for(let i=1;i<9;i++){
+            const s=f-.026*i;
+            if(s<0)break;
+            this.puff(flight(s),.33+.087*i,'#fee1b2',.56-i*.06);
+          }
+          const deckShot=naval(kind)&&sim.battle.elimination;
+          this.puff(head,patrol?.56*scale:deckShot?1.55:3.4,'#ffba4c',1);
           if(e.effect==='trail')for(let i=0;i<9;i++){
             const k=f-i*.064;if(k<.064)break;
             this.beam(flight(k-.064),flight(k),.16+.046*i,'#e5e2d8',.62-.06*i);
           }
-          if(!patrol&&f<.24)this.puff(a,5.2,'#fff2aa',1-f*4);
-          if(!patrol&&!airborne(kind)){
+          if(!patrol&&!cannon&&f<.24)this.puff(a,deckShot?2.4:5.2,'#fff2aa',1-f*4);
+          if(!cannon&&!patrol&&!airborne(kind)){
             const plume=a.clone();plume.y+=f*1.6;plume.x+=f;
             this.puff(plume,2.2+f*4,'#dad2c1',.6*(1-f));
           }
         }else{
           const age=t-e.end, splash=!e.hit&&sea(b)&&end.y<2;
+          const flying=airborne(sim.units[e.target]!.kind);
+          const near=Math.min(1,this.lens.position.distanceTo(end)*.057);
+          if((!patrol||e.lost)&&(!flying||e.hit)){
+            const size=(flying&&e.lost?.54:e.lost?1.42:e.hit?.94:.63)*near;
+            this.impacts?.hit(end,age,e.at,size,splash?'spray':!e.hit?'earth':flying?'air':sea(b)?'ship':'fire');
+          }
           if(age<.72){
-            const size=(e.lost&&airborne(sim.units[e.target]!.kind)?5:patrol&&!e.lost?2.3:e.lost?18:10)*(1-age/.72);
+            const size=(e.lost&&flying?5:patrol&&!e.lost?2.3:e.lost?18:10)*(1-age/.72)*near;
             this.puff(end,size,splash?'#d4f4ff':e.hit?'#ff7219':'#d2b693',1.0);
             this.puff(end,size*.5,splash?'#f2fdff':'#fff2b7',1);
             // Each trial leaves the same short-lived spray or falling embers
             // at a given time, including when the user seeks backwards.
-            if(splash||e.hit)for(let i=0;i<9;i++){
-              const angle=e.at+i*2.4,spread=(splash?3:6)*(1+i%3*.35);
+            if(splash||e.hit)for(let i=0;i<(patrol?6:19);i++){
+              const angle=e.at+i*2.4,spread=(splash?3:patrol?2:7)*(1+i%3*.35);
               const particle=(s:number)=>end.clone().add(new T.Vector3(
                 Math.cos(angle)*s*spread,(splash?16:8+i%4)*s-13*s*s,Math.sin(angle)*s*spread));
-              this.beam(particle(Math.max(0,age-.09)),particle(age),splash?.24:.12,
-                splash?'#dcf8ff':'#ffbe68',1-age/.72);
+              const tip=particle(age);
+              if(tip.distanceToSquared(this.lens.position)<7)continue;
+              this.beam(particle(Math.max(0,age-.062)),tip,splash?.17:.046,
+                splash?'#dcf8ff':i%3?'#ffb343':'#fff9be',1-age/.72);
             }
             if(e.hit){
               this.light.position.copy(end);this.light.position.y+=2;this.light.intensity=390*(1-age/.72);
             }
           }
-          if(!e.lost)this.smoke(end,age,splash,(1-age/3)*(e.hit?1:.6));
+          if(!e.lost)this.smoke(end,age,splash,(1-age/3)*(e.hit?1:.6)*near);
         }
       }
       for(let i=this.count;i<this.glow.length;i++)this.glow[i]!.visible=false;
       for(let i=this.streaks;i<this.lines.length;i++)this.lines[i]!.visible=false;
+      this.impacts?.finish();
       this.renderer!.render(this.world,this.lens);
     }
     this.dirty=false;
+    if(this.zoomFactor!==this.requestedZoom)this.invalidate();
     const labels:Tag[]=[];
-    if(!includeLabels)return labels;
+    if(!motion||!includeLabels)return labels;
     // Saved activities have their own layout pass. Include all visible models
     // as obstacles, even those too near another model to display their name.
     const pv=new T.Matrix4().multiplyMatrices(this.lens.projectionMatrix,this.lens.matrixWorldInverse);
@@ -631,7 +848,7 @@ export class Viewer {
       const left=50+50*min.x,right=50+50*max.x,top=50-50*max.y,bottom=50-50*min.y;
       labels.push({id,x:(left+right)/2,y:top,bounds:{left,right,top,bottom}});
     }
-    return motion?labels:practiceTags(labels,sim,t,this.tracking,this.width,this.height);
+    return labels;
   }
 
   // WebGL-free path projects the same 3D models through the same camera.
@@ -700,9 +917,25 @@ export class Viewer {
       if(!group.visible)continue;
       group.updateMatrixWorld();
       const meshes:T.Object3D[]=[];
-      group.traverse(child=>{if(child instanceof T.Mesh)meshes.push(child);});
+      group.traverseVisible(child=>{if(child instanceof T.Mesh)meshes.push(child);});
       for(const mesh of meshes){
         if(!(mesh instanceof T.Mesh)||!frustum.intersectsObject(mesh))continue;
+        if(mesh instanceof T.InstancedMesh){
+          // The work kit stores one colour and transform per instance, with
+          // indexed geometry. Project each through the same software camera.
+          const vertices=mesh.geometry.getAttribute('position'),indices=mesh.geometry.index;
+          const matrix=new T.Matrix4(),tint=new T.Color();
+          for(let j=0;j<mesh.count;j++){
+            mesh.getMatrixAt(j,matrix);matrix.premultiply(mesh.matrixWorld);
+            mesh.getColorAt(j,tint);
+            const pts=Array.from({length:vertices.count},(_,n)=>
+              project(new T.Vector3().fromBufferAttribute(vertices,n).applyMatrix4(matrix)));
+            const at=(i:number)=>pts[indices?indices.getX(i):i]!;
+            const colour=tint.getStyle();
+            for(let i=0;i<(indices?.count??vertices.count);i+=3)polygon([at(i),at(i+1),at(i+2)],colour);
+          }
+          continue;
+        }
         const pos=mesh.geometry.getAttribute('position'),colour=mesh.geometry.getAttribute('color');
         const at=(i:number)=>project(new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld));
         for(let i=0;i<pos.count;i+=3){
@@ -765,15 +998,18 @@ export class Viewer {
     }else this.release();
   }
   private release(){
+    this.impacts?.dispose();
     if(this.weather){this.world.remove(this.weather.object);this.weather.dispose();}
     const materials=new Set<T.Material>(),geometries=new Set<T.BufferGeometry>();
     this.world.traverse(o=>{
       if(o instanceof T.InstancedMesh)o.dispose();
+      if(o instanceof T.InstancedMesh && this.taskPalette && o.material===this.taskPalette.paint)return;
       if(o instanceof T.DirectionalLight)o.shadow.dispose();
       if(o instanceof T.Mesh)geometries.add(o.geometry);
       if((o instanceof T.Mesh||o instanceof T.Sprite)&&o.material!==this.landscape?.wake)materials.add(o.material);
     });
     materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());
+    this.taskPalette?.dispose();
     this.landscape?.dispose();this.renderer?.dispose();
     // Each player owns its canvas. Release the GPU context when changing scenarios.
     this.renderer?.forceContextLoss();

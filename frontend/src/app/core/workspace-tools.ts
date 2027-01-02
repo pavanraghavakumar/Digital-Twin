@@ -1,23 +1,20 @@
-import {Component, DestroyRef, ElementRef, computed, inject, input, linkedSignal, signal, viewChild} from '@angular/core';
-import {NavigationStart, Router, RouterLink} from '@angular/router';
+import {Component, ElementRef, computed, inject, input, linkedSignal, signal, viewChild} from '@angular/core';
+import {NavigationStart, Router} from '@angular/router';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {DatePipe} from '@angular/common';
-import {Subscription, forkJoin, map, of, timeout} from 'rxjs';
 import {IconComponent, type IconName} from '../shared/icon';
 import {AuthService} from './session';
-import {ApiClient} from './api';
-import {AdminApi} from '../admin/api';
+import {WorkspaceNotifications, type Notice} from './workspace-notifications';
 import {ExerciseMenu} from './exercise-menu';
-import {DtExerciseService} from '../dt/api';
 import {searchTerms} from '../dt/exercises/catalogue';
 
 type Destination = {label:string; detail:string; icon:IconName; commands:string[]; generation?:string; exercise?:boolean};
 type Area = {url:string; label:string; group:string; icon:IconName};
-type Notice = Destination & {key:string};
 
 @Component({
   selector:'app-workspace-tools',
-  imports:[IconComponent,RouterLink,DatePipe],
+  imports:[IconComponent,DatePipe],
+  providers:[WorkspaceNotifications],
   templateUrl:'./workspace-tools.html',
   styleUrl:'./workspace-tools.css',
   host:{
@@ -30,9 +27,6 @@ export class WorkspaceTools {
   readonly areas=input.required<readonly Area[]>();
   private readonly auth=inject(AuthService);
   private readonly menu=inject(ExerciseMenu);
-  private readonly exercises=inject(DtExerciseService);
-  private readonly client=inject(ApiClient);
-  private readonly admin=inject(AdminApi);
   private readonly router=inject(Router);
   private readonly host=inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly field=viewChild.required<ElementRef<HTMLInputElement>>('field');
@@ -76,83 +70,30 @@ export class WorkspaceTools {
     }
   });
   readonly active=linkedSignal<number>(()=>this.results().length ? 0 : -1);
-  readonly busy=signal(false);
-  readonly problem=signal(false);
-  readonly checked=signal<Date|null>(null);
-  private request?:Subscription;
-  private readonly extra=signal<Notice[]>([]);
-  readonly notifications=computed(()=>{
-    const items:Notice[]=[];
-    if(this.auth.store.warning()){
-      items.push({key:'session',label:'Session ending soon',detail:'Use Keep working to extend your session.',
-        icon:'clock',commands:['/account/security']});
-    }
-    for(const row of this.menu.choices()){
-      if(row.review)items.push({key:JSON.stringify([row.id,row.generation,row.review]),
-        label:row.name,detail:row.review,icon:'alertCircle',
-        commands:['/dt/exercises',row.id,'picture'],generation:row.generation});
-    }
-    return [...items,...this.extra()];
-  });
-  // A resolved issue that later returns is new. Read state belongs to this session only.
-  readonly read=linkedSignal<Notice[],Set<string>>({
-    source:this.notifications,
-    computation:(items,previous)=>new Set(items.map(item=>item.key).filter(key=>previous?.value.has(key))),
-  });
-  readonly unread=computed(()=>this.notifications().filter(item=>!this.read().has(item.key)).length);
+  readonly inbox=inject(WorkspaceNotifications);
 
   constructor(){
     this.router.events.pipe(takeUntilDestroyed()).subscribe(event=>{
       if(event instanceof NavigationStart)this.close();
     });
-    this.auth.store.accessLost.pipe(takeUntilDestroyed()).subscribe(()=>{
-      this.close();
-      this.extra.set([]);
-      this.read.set(new Set());
-      this.checked.set(null);
-      this.problem.set(false);
+    this.auth.store.accessLost.pipe(takeUntilDestroyed()).subscribe(()=>this.close());
+  }
+
+  openNotice(event:MouseEvent,item:Notice){
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0)return;
+    event.preventDefault();
+    this.inbox.markRead(item,()=>{
+      if(this.panel()==='notifications'){
+        this.close();
+        void this.router.navigateByUrl(item.href);
+      }
     });
-    inject(DestroyRef).onDestroy(()=>this.request?.unsubscribe());
-  }
-
-  refresh(){
-    if(this.busy())return;
-    this.busy.set(true);
-    this.problem.set(false);
-    const health=this.auth.allowed('core.config.manage') ? this.client.health().pipe(map((h):Notice[]=>{
-      if(h.status==='ok')return [];
-      const detail=[h.database!=='ok' && 'Database unavailable',h.worker==='offline' && 'Worker offline',
-        h.feed==='offline' && 'Feed offline',h.failed_jobs && h.failed_jobs+' failed jobs'].filter(Boolean).join(' · ');
-      return [{key:'health:'+detail,icon:'server',label:'Service degradation',
-        detail:detail || 'Check system overview',commands:['/']}];
-    })) : of([]);
-    const audit=this.auth.allowed('core.audit.read') ? this.admin.audit({
-      action:'auth.failed',from_at:new Date(Date.now()-86_400_000).toISOString(),
-    }).pipe(map((page):Notice[]=>page.total ? [{
-      key:'audit:'+page.total+':'+page.items[0]?.seq,icon:'lock',label:'Failed sign-ins',
-      detail:page.total+' in the past 24 hours',commands:['/admin/audit/authentication'],
-    }] : [])) : of([]);
-    // No background polling that could extend an idle login. Directory and scoped
-    // status reads already update the badge while an exercise is in use.
-    this.request=forkJoin({directory:this.operator()?this.exercises.directory(false):of([]),health,audit})
-      .pipe(timeout(10_000)).subscribe({
-        next:({health,audit})=>{
-          this.extra.set([...health,...audit]);
-          this.checked.set(new Date());
-          this.busy.set(false);
-        },
-        error:()=>{this.problem.set(true);this.busy.set(false);},
-      });
-  }
-
-  markRead(item?:Notice){
-    this.read.set(item ? new Set([...this.read(),item.key]) : new Set(this.notifications().map(row=>row.key)));
   }
   toggleBell(){
     if(this.panel()==='notifications'){ this.close(); return; }
     this.close();
     this.panel.set('notifications');
-    this.refresh();
+    this.inbox.refresh();
   }
   search(){
     if(this.panel()==='notifications')this.close();
@@ -165,8 +106,6 @@ export class WorkspaceTools {
   }
   close(restore=false){
     const old=this.panel();
-    this.request?.unsubscribe();
-    this.busy.set(false);
     this.query.set('');
     this.panel.set(null);
     if(restore && old==='notifications')this.bell().nativeElement.focus();

@@ -7,7 +7,7 @@ import type { MapMarker } from './scene';
     <div class="drawing">
     <svg role="img" [attr.aria-label]="paths().length?'Illustrative activity map':'Locations from the saved baseline'" viewBox="0 0 320 156">
       @for(path of paths();track $index){
-        <polyline [attr.points]="path" [class.selected]="focus()===$index"/>
+        @if(path){<polyline [attr.points]="path" [class.selected]="focus()===$index"/>}
       }
       @for(m of markers();track m.id){
         <g [class.selected]="m.selected" [class.done]="m.done" [class.resource]="m.compact">
@@ -36,7 +36,7 @@ import type { MapMarker } from './scene';
       }
     }
     </div>
-    <span>{{paths().length?'Illustrative routes':'Saved locations · North up'}}</span>`,
+    <span>{{paths().length?'Illustrative work areas':'Saved locations · North up'}}</span>`,
   styles:`
     :host {display:block;min-width:0;text-align:center}
     .drawing {position:relative}

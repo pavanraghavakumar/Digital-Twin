@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { EarthRelief, indiaTexture, readPlaces, type Place } from './earth-data';
 import { camps, type Camp } from './camps';
+import { exerciseLabel } from './exercise-location';
 
 // These are view coordinates, never a conversion of an exercise's local grid.
 export const india={latitude:21,longitude:78};
@@ -8,6 +9,7 @@ export type Centre=typeof india;
 export const earthLimit=22;
 export interface EarthFrame {
   centre:Centre;
+  exercise?:ReturnType<typeof exerciseLabel>;
   tags:(Place&{x:number;y:number;left:boolean})[];
   pins:{site:Camp|null;x:number;y:number;angle:number}[];
   places:readonly Place[];
@@ -154,7 +156,7 @@ export class IndiaGlobe {
     this.ground=new T.Mesh(this.relief.geometry(),this.surface);
     this.world.add(this.ground);
   }
-  draw(gl:T.WebGLRenderer,width:number,height:number,view:Centre,zoom:number){
+  draw(gl:T.WebGLRenderer,width:number,height:number,view:Centre,zoom:number,exercisePoint?:Centre){
     const camera=this.camera;
     camera.aspect=width/height;
     camera.fov=2*Math.atan(halfFov/Math.min(1,camera.aspect))/rad;
@@ -217,7 +219,10 @@ export class IndiaGlobe {
       }
       if(tags.length>=Math.min(zoom<6?9:15,Math.ceil(width*height/20500)))break;
     }
-    return {centre:view,tags,pins,height:Math.round(this.relief!.metres(view)),places:this.directory,
+    // Existing cities and camps remain accessible. Fit the exercise badge
+    // around their final screen positions, without evicting any place.
+    const exercise=exercisePoint&&exerciseLabel(project(exercisePoint),width,height,pins,!!chosen,boxes);
+    return {centre:view,tags,pins,exercise,height:Math.round(this.relief!.metres(view)),places:this.directory,
       place:chosen?.name,scale:centreScale(width,height,zoom)};
   }
   pick(canvas:HTMLCanvasElement,x:number,y:number):Centre|undefined{

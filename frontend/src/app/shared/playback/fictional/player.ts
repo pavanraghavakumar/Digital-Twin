@@ -1,3 +1,4 @@
+import { LiveTime } from '../../live-time';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -20,7 +21,7 @@ interface CastPair {A:Board;B:Board;runs:LanternRuns}
 
 @Component({
   selector:'app-fictional-player',
-  imports:[StoryStage,StoryMap,StoryScorecard,IconComponent,BattleSoundComponent],
+  imports:[LiveTime, StoryStage,StoryMap,StoryScorecard,IconComponent,BattleSoundComponent],
   templateUrl:'./player.html',
   styleUrl:'./player.css',
 })
@@ -80,8 +81,8 @@ export class FictionalPlayerComponent {
   constructor(){
     effect(()=>{
       const identity=this.session.session(),scope=this.session.scope(),origin=this.origin;
-      if(!identity||identity.forced||identity.actor!==origin.actor||scope?.exercise!==origin.origin||
-        scope.generation!==origin.originGeneration||!scope.permissions.includes('dt.exercise.read')||
+      if(!identity||identity.forced||identity.actor!==origin.actor||scope?.exercise!==origin.exercise||
+        scope.generation!==origin.generation||!scope.permissions.includes('dt.exercise.read')||
         !identity.grants.some(g=>g.exercise===origin.exercise&&g.generation===origin.generation&&g.permissions.includes('dt.exercise.read')))this.close();
     });
     this.session.accessLost.pipe(takeUntilDestroyed()).subscribe(()=>this.close());
@@ -156,8 +157,10 @@ export class FictionalPlayerComponent {
     this.playing.set(false);
   }
   private record(){
-    this.progress.set(this.viewed.snapshot());
-    this.seconds.set({A:Math.floor(this.viewed.seconds('A')),B:Math.floor(this.viewed.seconds('B'))});
+    const progress=this.viewed.snapshot();
+    if(this.progress().A!==progress.A||this.progress().B!==progress.B)this.progress.set(progress);
+    const A=Math.floor(this.viewed.seconds('A')),B=Math.floor(this.viewed.seconds('B'));
+    if(this.seconds().A!==A||this.seconds().B!==B)this.seconds.set({A,B});
   }
   private advance(){
     const key=this.active(),clock=this.clock;

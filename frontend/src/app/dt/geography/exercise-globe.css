@@ -1,0 +1,42 @@
+:host { display:block; min-width:0; container: exercise-globe / inline-size; }
+.open {
+  display:grid; grid-template-columns:minmax(0,1fr) clamp(15rem,33%,23rem);
+  gap:1px; color:#e1f4ff; background:#375468; overflow:hidden;
+  border-radius:0 0 9px 9px; isolation:isolate;
+}
+.earth { position:relative; min-width:0; min-height:clamp(31rem,55cqi,36rem); }
+.open .local {
+  display:flex; min-width:0; flex-direction:column; justify-content:center;
+  background:linear-gradient(155deg,#14374f,#071c2f);
+  --exercise-preview-height:clamp(12rem,24cqi,20rem);
+}
+.identity,.entry { display:grid; gap:.38rem; padding:.85rem 1rem; overflow-wrap:anywhere; }
+.identity span { color:#8ff0e3; font-size:.72rem; letter-spacing:.09em; text-transform:uppercase; font-weight:700; }
+.identity strong { font-size:1.06rem; color:#fff; line-height:1.25; }
+.identity small,.entry { color:#c4ddeb; font-size:.82rem; }
+.entry button {
+  display:flex; justify-content:space-between; gap:.55rem; align-items:center;
+  padding:.55rem .85rem; min-height:40px; border:1px solid var(--action-secondary-border); border-radius:var(--action-radius);
+  background:var(--action-primary); color:var(--action-primary-text); font:inherit; font-weight:650; cursor:pointer;
+}
+.entry button:enabled:hover { background:var(--action-primary-hover); }
+.entry button:focus-visible { outline:3px solid #ffe58f; outline-offset:3px; }
+@media (prefers-reduced-motion:no-preference) {
+  .entering .local { z-index:1; animation:approach .31s ease-in both; }
+  .entering .earth { opacity:.45; transition:opacity .28s; }
+  @keyframes approach { to { transform:translateX(-48%) scale(1.48); } }
+}
+@container exercise-globe (max-width:49rem) {
+  .open { grid-template-columns:minmax(0,1fr); }
+  .earth { min-height:30rem; }
+  .open .local { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); --exercise-preview-height:11.25rem; }
+  .identity,.entry { padding:.55rem .7rem; gap:.22rem; align-self:center; }
+  .identity strong { font-size:.91rem; }
+  .entry { font-size:.76rem; }
+  .entering .local { animation:none; }
+}
+@container exercise-globe (max-width:26rem) {
+  .earth { min-height:33rem; }
+  .open .local { display:flex; --exercise-preview-height:12rem; }
+  .identity,.entry { width:100%; box-sizing:border-box; }
+}

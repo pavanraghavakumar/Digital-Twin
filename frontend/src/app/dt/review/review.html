@@ -1,7 +1,7 @@
 <header class="intro"><div><div class="eyebrow">Review · Exercise evidence</div><h1>Decision review</h1>
   <p>Compare recorded outcomes with the projection saved at approval.</p></div>
   <a [routerLink]="ws.link('picture')" [queryParams]="ws.query">Return to picture</a></header>
-<app-query-status [view]="history" label="decisions"/>
+@if(!history.value()?.length || history.problem()){<app-query-status [view]="history" label="decisions"/>}
 @if(history.value();as rows){
   @if(rows.length){
     <div class="paired review-selection panel paper">
@@ -12,8 +12,22 @@
         <option value="">Latest attempt</option>
         @for(a of attempts.value();track a.id){<option [value]="a.id" [selected]="a.id===execution()">Attempt {{a.attempt_no}} · {{a.started_xt|xt}} · {{a.state|label}}</option>}
       </select></label>
+      @if(verification();as status){
+        <details class="verification">
+          <summary><app-icon name="checkCircle"/>@if(status.common){
+            Last verified · <time [attr.datetime]="status.common.toISOString()">{{status.common|date:'HH:mm:ss':'UTC'}} UTC</time>
+          }@else{Verification times}</summary>
+          <div class="verification-list">
+            @for(check of status.checks;track check.label){
+              <span>{{check.label}} <time [attr.datetime]="check.at.toISOString()">{{check.at|date:'dd MMM yyyy, HH:mm:ss':'UTC'}} UTC</time></span>
+            }
+          </div>
+        </details>
+      }@else if(checking()){
+        <span class="verification" role="status">Checking decision and execution records…</span>
+      }
     </div>
-    <app-query-status [view]="attempts" label="attempts"/>
+    @if(attempts.problem()){<app-query-status [view]="attempts" label="attempts"/>}
   }@else{
     <section class="panel paper">
       <h2>Review the evidence before approval</h2>
@@ -23,7 +37,7 @@
     </section>
   }
 }
-<app-query-status [view]="review" label="review"/>
+@if(review.problem()){<app-query-status [view]="review" label="review"/>}
 @if(review.value();as r){
   @let d=r.decision;
   <div class="plan-stack">
@@ -41,6 +55,7 @@
     }
     @if(d.id===id() && (!execution() || execution()===r.execution?.id)){
       <app-outcome-report [exercise]="exerciseTitle()" [review]="r" [notes]="visibleNotes()??[]"
+        [projection]="verifiedProjection()"
         [stale]="review.state()!=='ready' || notes.state()!=='ready'"/>
       @if(manualStatus();as status){
         <app-training-observations [review]="r" [status]="status" [current]="currentReview()"
@@ -76,9 +91,13 @@
       <app-query-status [view]="projection" label="projection"/>
       <div class="paired compare-times">
         <div class="measure"><app-basis-label basis="projected"/><strong>{{r.projected_finish_xt|xt}}</strong>
-          <p>{{r.projected_staff_min|effort}} · {{r.projected_staff_min|effort:true}}</p></div>
+          <p>Combined work · {{teamTime(r.projected_staff_min)}}</p>
+          @if(r.projected_staff_min!=null){<small>{{r.projected_staff_min|effort}}</small>}</div>
         <div class="measure"><app-basis-label basis="recorded"/>
-          @if(r.actual_finish_xt){<strong class="good">{{r.actual_finish_xt|xt}}</strong><p>{{r.actual_staff_min|effort}} · {{r.actual_staff_min|effort:true}}</p>}
+          @if(r.actual_finish_xt){<strong class="good">{{r.actual_finish_xt|xt}}</strong>
+            <p>Combined work · {{teamTime(r.actual_staff_min)}}</p>
+            @if(r.actual_staff_min!=null){<small>{{r.actual_staff_min|effort}}</small>}
+          }
           @else{<p>No outcome observed</p>}
         </div>
       </div>
@@ -95,7 +114,7 @@
       }
       @if(r.actual_finish_xt){
         <strong [class.good]="r.objective_met" [class.miss]="r.objective_met===false">{{r.objective_met | objectiveOutcome:true}}</strong>
-        <p>{{time(r.delta_min)}} · {{remaining(r.remaining_min)}} · {{effort(r.delta_staff_min)}}</p>
+        <p>{{time(r.delta_min)}} · {{remaining(r.remaining_min)}} · {{workChange(r.delta_staff_min)}}</p>
         @if(r.execution && projection.value();as run){
           @for(row of r.activities;track row.activity_code){
             @if(row.activity_code==='INSPECT' && row.projected_finish_xt && row.actual_finish_xt){
@@ -104,12 +123,24 @@
           }
         }
       }
+      <p class="work-help">Combined work adds up each person’s time. Recorded reports give the total work and finish time only.</p>
       <table class="comparison"><caption>Activity variance</caption><thead><tr><th>Activity</th><th>Projected</th><th>Recorded</th><th>Change</th><th>Evidence</th></tr></thead>
         <tbody>@for(row of r.activities;track row.activity_code){
           <tr><th scope="row">{{row.activity_code}}</th>
-            <td data-label="Projected">{{row.projected_finish_xt|xt}} · {{row.projected_staff_min|effort}}</td>
-            <td data-label="Recorded">@if(row.actual_finish_xt) { {{row.actual_finish_xt|xt}} · {{row.actual_staff_min|effort}} }@else{No outcome observed}</td>
-            <td data-label="Change">{{time(row.delta_min)}} · {{effort(row.delta_staff_min)}}</td>
+            <td data-label="Projected">
+              @if(teams().get(row.activity_code);as team){
+                <span class="work-amount">{{team}}</span>
+                <small>Combined work · {{teamTime(row.projected_staff_min)}}</small>
+              }@else{<span class="work-amount">Combined work · {{teamTime(row.projected_staff_min)}}</span>}
+              <small>Finish · {{row.projected_finish_xt|xt}}</small>
+            </td>
+            <td data-label="Recorded">
+              @if(row.actual_finish_xt || row.actual_staff_min!=null){
+                <span class="work-amount">Combined work · {{teamTime(row.actual_staff_min)}}</span>
+                <small>Finish · {{row.actual_finish_xt|xt}}</small>
+              }@else{No outcome observed}
+            </td>
+            <td data-label="Change">{{time(row.delta_min)}}<small>{{workChange(row.delta_staff_min)}}</small></td>
             <td data-label="Evidence">{{row.observation}}
               @if(row.source_report_id){<button type="button" class="quiet" (click)="report(row.source_report_id)">Report · {{row.received_xt|xt}}</button>}
             </td></tr>
@@ -127,7 +158,7 @@
   </div>
 }
 <section class="paper panel history">
-  <header class="intro"><div><h2 #evidenceHeading tabindex="-1" class="cursor">Showing what was known at {{cursor()|xt:true}} EX</h2>
+  <header class="intro"><div><h2 #evidenceHeading tabindex="-1" class="cursor">Showing what was known at {{cursor()|xt:true}} EX <app-live-time/></h2>
     <p>Evidence appears on receipt, even when observed earlier.
       @if(review.value()){ Moving this cursor leaves the approval and outcome above unchanged. }
       @else{ Move the cursor to see which reports were available at that time. }
@@ -135,8 +166,10 @@
     @if(newer()){<p class="warning" role="status">Newer information is available. This view is pinned to the selected time.</p>}</div>
     <button class="quiet" type="button" (click)="at.set(last())">Latest evidence</button></header>
   @if(totals().length){<app-plan-totals [items]="totals()"/>}
-  <input aria-label="Evidence time" class="at" type="range" [min]="first()" [max]="last()" step="1000"
-    [value]="cursor()" [attr.aria-valuetext]="cursor()|xt:true" (input)="at.set($any($event.target).valueAsNumber)"/>
+  <app-step-controls amount="1 min" [increment]="60000">
+    <input aria-label="Evidence time" class="at" type="range" [min]="first()" [max]="last()" step="1000"
+      [value]="cursor()" [attr.aria-valuetext]="cursor()|xt:true" (input)="at.set($any($event.target).valueAsNumber)"/>
+  </app-step-controls>
   <div class="bar-labels"><span>{{first()|xt}}</span><strong>{{cursor()|xt:true}}</strong><span>{{last()|xt}}</span></div>
   <div class="actions cursor-controls">
     <button class="quiet" type="button" [disabled]="event(-1)==null" (click)="step(-1)">Previous event</button>
@@ -256,8 +289,4 @@
     </div>
   }
 </section>
-@if(!skipped()){
-  <section class="panel paper history optional-chapter"><h2>Optional chapter</h2>
-    <app-fictional-entry/><button type="button" class="quiet" (click)="skipped.set(true)">Skip</button>
-  </section>
-}
+<app-exercise-simulation [pinned]="simulationRun()"/>

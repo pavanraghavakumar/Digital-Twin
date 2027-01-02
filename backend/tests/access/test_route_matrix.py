@@ -17,6 +17,7 @@ from aimi.dt.information.storage import opened
 
 API = "/api/v1"
 ADMIN = "PLATFORM_ADMIN"
+CREATORS = (ADMIN, "DT_DECISION_OWNER")
 AUDIT = "SECURITY_AUDITOR"
 SERVICE = "INGEST_SERVICE"
 MIXED = "planner A + viewer B"
@@ -35,15 +36,17 @@ POLICY = {
     "GET /api/v1/auth/bootstrap": "pre-login",
     "POST /api/v1/auth/login": "challenge",
     "GET /api/v1/auth/me": "signed in",
+    "GET /api/v1/notifications": "signed in",
+    "POST /api/v1/notifications/read": "signed in",
     "POST /api/v1/auth/password": "human",
     "POST /api/v1/auth/logout": "signed in",
     "GET /api/v1/internal/feed/heartbeat": SERVICE,
     "GET /api/v1/admin/users": ADMIN,
-    "GET /api/v1/dt/creator": ADMIN,
+    "GET /api/v1/dt/creator": CREATORS,
     "POST /api/v1/dt/creator/provider": ADMIN,
-    "POST /api/v1/dt/creator/generate": ADMIN,
-    "POST /api/v1/dt/creator/validate": ADMIN,
-    "POST /api/v1/dt/creator/save": ADMIN,
+    "POST /api/v1/dt/creator/generate": CREATORS,
+    "POST /api/v1/dt/creator/validate": CREATORS,
+    "POST /api/v1/dt/creator/save": CREATORS,
     "POST /api/v1/admin/users": ADMIN,
     "PATCH /api/v1/admin/users/{id}": ADMIN,
     "POST /api/v1/admin/users/{id}/role-assignments": ADMIN,
@@ -419,7 +422,7 @@ def test_all_operations(tmp_path, role):
                     and entries[0]["operation_id"]
                     and entries[0]["action"].startswith("security.")
                 )
-                if signed and POLICY[operation] in (ADMIN, AUDIT):
+                if signed and POLICY[operation] in (ADMIN, AUDIT, CREATORS):
                     assert entries[0]["actor_user_id"] == user
                     assert entries[0]["actor_role_code"] == (role if role in ROLES else None)
                     if role in ROLES and ROLES[role][1] == "exercise":
@@ -471,6 +474,14 @@ def test_all_operations(tmp_path, role):
             if category in ("contract", "public", "shell"):
                 call(operation, replacements={"id": "001", "asset:path": "login"})
         who = call("GET /api/v1/auth/me", expected=200 if signed else 401).json()
+        alerts = call("GET /api/v1/notifications", expected=200 if signed else 401).json()
+        if signed:
+            assert alerts["actor"] == user
+            assert all(
+                row["scope_id"] in who["scopes"] for row in alerts["items"] if row["kind"] == "exercise"
+            )
+            call("POST /api/v1/notifications/read", body={"keys": []}, omit_csrf=True, expected=403)
+        call("POST /api/v1/notifications/read", body={"keys": []}, expected=200 if signed else 401)
         if signed:
             assert who["user_id"] == user and "password_hash" not in who
             assert (foreign in who["scopes"]) == (role == MIXED)
@@ -503,7 +514,8 @@ def test_all_operations(tmp_path, role):
             if signed and not operation.startswith("GET "):
                 response = call(operation, expected=403, omit_csrf=True, **kw)
                 assert response.json()["code"] == "CSRF_FAILED"
-            allowed = POLICY[operation] == role
+            policy = POLICY[operation]
+            allowed = role in policy if isinstance(policy, tuple) else policy == role
             return call(operation, expected=code if allowed else 403 if signed else 401, **kw)
 
         protected("GET /api/v1/dt/creator")

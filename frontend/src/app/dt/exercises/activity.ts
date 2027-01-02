@@ -75,7 +75,7 @@ export function selectActivity(entries:ReturnType<typeof overview>['entries'], f
     if (order==='clock') {
       const time = (entry:typeof a) => {
         const value = Date.parse(entry.row.clock_xt);
-        return Number.isFinite(value) ? value : -Infinity;
+        return Number.isFinite(value) ? value+(entry.row.feed?.calendar_offset_ms ?? 0) : -Infinity;
       };
       const difference = time(b)-time(a);
       if (difference) return difference;

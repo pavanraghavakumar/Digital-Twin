@@ -97,7 +97,6 @@
             <span class="workspace-title" [title]="workspaceTitle()">{{ workspaceTitle() }}</span>
           </div>
           @if (!user.forced) {
-            <ng-container [ngTemplateOutlet]="workflow.content()" [ngTemplateOutletContext]="{$implicit: workspaceExercise()?.name}"/>
             <app-workspace-tools [areas]="areas()"/>
           }
           <button type="button" class="profile-trigger" [cdkMenuTriggerFor]="accountMenu" [cdkMenuPosition]="profilePosition">
@@ -134,7 +133,7 @@
         @if (failure()) { <div role="alert" class="problem">{{ failure() }}</div> }
       } @else {
         <div class="mast">
-          <a class="wordmark" routerLink="/"><img src="/brand.svg" alt="" width="34" height="34">
+          <a class="wordmark" routerLink="/login"><img src="/brand.svg" alt="" width="34" height="34">
             <strong>AIMI Labs</strong>
             @if (!loginPage()) { <span>Digital Twin</span> }
           </a>

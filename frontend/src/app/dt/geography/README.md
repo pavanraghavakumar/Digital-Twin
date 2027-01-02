@@ -2,7 +2,8 @@
 
 Choose an area with linked records, such as **Coordination desk** in North Hall.
 The **Fit positions** and **Full area** views use the local grid in the exercise
-package. The **India globe** is an independent geographic reference.
+package. **India globe** links the active training exercise to its local
+scene. Earth imagery and the seven sample camps remain reference material.
 
 ## Inspect a record
 
@@ -40,15 +41,46 @@ their footprints would obstruct reported facilities or roster entries.
 If the local ground texture is missing the terrain keeps its relief and
 colours.
 
+## View an exercise in 3D
+
+Choose **View 3D simulation** above the map to replay the latest successful run for a current objective. The player uses the saved activity times and locations where available. If no run matches, the objective walkthrough shows required tasks, staffing options and the exercise area or a station diagram. Its viewing time has no bearing on predicted completion. Use **Simulation runs** for a calculated result.
+
 ## Visit Lantern Basin
 
-Select **Lantern Basin** in the training areas. Orbit or zoom the opening
+Open **EX-LANTERN-01** and select **Lantern Basin** above its map. Orbit or zoom the opening
 preview, then choose **Story A** or **Story B**. Only playback or **Next
 event** counts towards the 45 seconds for each story. Moving the time
 slider pauses the story and skips viewing credit for the interval. The
 motor pool, guard post and tents are fictional scenery. The saved schedules
 remain the source of arrival times. Use **Compare endings** once both
 stories are viewed.
+
+## Open the exercise from Earth
+
+1. Open **Area map** or **Training areas**, choose a site and select **India
+   globe**. The teal pin opens the current exercise. The gold pins open
+   separate fictional camps. A long exercise name may appear as **3D scene**
+   on a phone. Check the full title beside the preview.
+2. For example, in **Pier Watch**, select the boat marked 5. The same boat,
+   its availability and its east and north coordinates remain selected in
+   the coastal scene beside the globe. The preview is the existing 3D view.
+   It accepts camera movements and site selection. On narrow screens it
+   appears below the globe.
+3. Choose the teal pin or **Open in 3D** for the full scene. If the pin is
+   outside the view, choose **Find exercise**, then **+** at 22×. Use
+   **Exercise scene** to return even if the background imagery fails.
+4. In a saved **Plan timeline** with an exercise area, open **India globe**.
+   Playback pauses on entry. **Next event** and **Play** advance the
+   projection in the preview. Return to the expanded scene and check the
+   same plan, time and selection. The projection uses the saved baseline.
+   Recorded updates and scripted tours keep their own labels and clocks.
+
+The teal marker represents the exercise environment at a **fictional
+training location**. Exercises using the same terrain share one illustrative
+map reference. Only the active exercise is linked. Local metres have no
+Earth origin in these packages. No GPS position is assigned to a person,
+vehicle, site or event. Record-only areas link back to their local grid,
+and unknown packages without a training reference retain the globe controls.
 
 ## Explore Earth
 
@@ -71,8 +103,8 @@ stories are viewed.
    zoom through eight levels. **Camp close-up** centres the camp at level 7.
    **District** resets the district camera. **Back to globe** or zooming out
    from level 1 restores the previous globe position and zoom.
-6. Choose **Back to exercise** to return to the same local selection. North Hall
-   has no geographic origin. Its exercise objects are never plotted on Earth.
+6. Choose **Back to exercise** on a record map, or **Exercise scene** beside
+   a 3D preview, to return to the same local selection.
 
 Elevation and depth are regional estimates sampled by bilinear interpolation.
 The renderer amplifies land relief 8× to make terrain visible. The numeric
@@ -142,6 +174,11 @@ The GIBS archive stores 64 JPEGs in row-major order, rows 11–18 and columns
 The renderer blends the perimeter with the global texture.
 
 ## Verification
+
+On the disposable collection server, set `AIMI_E2E_COLLECTION=1` and run
+`npm run e2e -- exercise-globe.spec.ts`. Include `AIMI_CREATOR_E2E=1`
+with the local language model installed to create a new maritime exercise
+and test the same selection on both sides of the transition.
 
 From `frontend`, run `npm run test` for coordinate, projection, height, scale
 and model checks. After a production build, run

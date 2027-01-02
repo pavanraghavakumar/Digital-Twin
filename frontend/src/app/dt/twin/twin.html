@@ -36,7 +36,7 @@
         <p class="coverage">{{summary.problem()?'Site coverage unavailable':'Checking site coverage…'}}</p>
       }
       <dl class="readings">
-        <div><dt><app-icon name="clock"/>Exercise time</dt><dd>{{stream.clock()|xt:true}}</dd></div>
+        <div><dt><app-icon name="clock"/>Exercise time</dt><dd>{{stream.clock()|xt:true:(feed.calendar_offset_ms ?? null):(feed.calendar_offset_ms != null)}} <app-live-time/></dd></div>
         <div><dt><app-icon name="history"/>Last report</dt>
           <dd>{{x.latest_report_xt ? (x.latest_report_xt|xt:true) : 'No reports yet'}}</dd>
         </div>

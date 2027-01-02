@@ -20,9 +20,6 @@ import { SiteEvidenceComponent } from '../picture/site-evidence';
       display:inline-flex;align-items:center;justify-content:center;gap:7px;
       border-radius:10px;padding-inline:15px;--icon-size:17px;
     }
-    .report-actions .outline {border-color:var(--control);color:var(--ink)}
-    .report-actions .outline:hover {background:var(--hover);border-color:var(--blue)}
-    .report-actions .primary:hover:enabled {background:#0b456b}
     @media(max-width:700px){
       .toolbar label,.report-actions {flex:1 1 100%}
       .report-actions button {flex:1;min-width:0;padding-inline:8px}

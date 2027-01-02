@@ -1,10 +1,11 @@
-import { battles, extendedBattle, randomSource, seedOf, simulate, snapshot, validOrder, type Battle } from './battles';
+import { battles, extendedBattle, randomSource, resultOf, seedOf, simulate, validOrder, type Battle } from './battles';
 import { practiceBattle, type Practice } from './custom';
 
 export type Outcome='Blue'|'Draw'|'Red';
 export interface SampleRequest {
   battleId:Battle['id'];
   extended?:true;
+  elimination?:true;
   /** Validated game definition for an exercise. Omitted for library scenes. */
   practice?:Practice;
   run:number;
@@ -66,7 +67,9 @@ export function createSampler(request:SampleRequest){
     battles.find(b=>b.id===request?.battleId) : practiceBattle(request.practice);
   if(!base||base.id!==request.battleId)throw new RangeError('Choose a listed practice scenario.');
   if(request.extended!==undefined&&request.extended!==true)throw new RangeError('Invalid practice length.');
-  const battle=request.extended?extendedBattle(base):base;
+  if(request.elimination!==undefined&&request.elimination!==true)throw new RangeError('Invalid finish rule.');
+  const timed=request.extended?extendedBattle(base):base;
+  const battle:Battle=request.elimination?{...timed,elimination:true}:timed;
   const {run,trials}=request;
   if(!uint32(run)||run===0)throw new RangeError('Invalid practice variation.');
   if(!Number.isInteger(trials)||trials<1||trials>10000)throw new RangeError('Choose 1 to 10,000 trials.');
@@ -79,17 +82,21 @@ export function createSampler(request:SampleRequest){
   const seed=seedOf(battle,run);
   const counts:Record<Outcome,number>={Blue:0,Draw:0,Red:0};
   const margins=new Int32Array(trials);
+  // An eliminated team may have scored more hits. Keep the actual winner
+  // separate from the score distribution when choosing a representative trial.
+  const outcomes:Outcome[]=[];
   let completed=0,blueTotal=0,redTotal=0;
-  const score=(streams:number[])=>snapshot(simulate(battle,run,orders,streams),battle.seconds);
+  const score=(streams:number[])=>resultOf(simulate(battle,run,orders,streams));
   return {
     step(limit:number):number {
       if(!Number.isSafeInteger(limit)||limit<1)throw new RangeError('Choose a positive trial step.');
       const stop=Math.min(completed+limit,trials);
       while(completed<stop){
-        const {blue,red}=score(trialStreams(seed,completed+1,locked));
+        const {blue,red,outcome}=score(trialStreams(seed,completed+1,locked));
         blueTotal+=blue;
         redTotal+=red;
-        counts[blue>red?'Blue':blue<red?'Red':'Draw']++;
+        counts[outcome]++;
+        outcomes.push(outcome);
         margins[completed++]=blue-red;
       }
       return completed;
@@ -102,11 +109,11 @@ export function createSampler(request:SampleRequest){
       const random=randomSource(mix(mix(seed)));
       const draw=Math.floor(random()*trials);
       const outcome:Outcome=draw<counts.Blue?'Blue':draw<counts.Blue+counts.Draw?'Draw':'Red';
-      const first=outcome==='Blue'?counts.Red+counts.Draw:outcome==='Draw'?counts.Red:0;
-      const median=sorted[first+Math.floor((counts[outcome]-1)/2)]!;
+      const candidates=margins.filter((_,i)=>outcomes[i]===outcome).sort();
+      const median=candidates[Math.floor((candidates.length-1)/2)]!;
       let chosen=0,ties=0;
       for(let i=0;i<trials;i++){
-        if(margins[i]!==median)continue;
+        if(outcomes[i]!==outcome||margins[i]!==median)continue;
         ties++;
         if(random()<1/ties)chosen=i+1;
       }

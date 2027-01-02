@@ -335,6 +335,15 @@ def summary(db, generation, instant, group_by="area", **filters):
     )
 
 
+def report_gaps(db, generation, instant):
+    """Identify affected records using the same readiness filter and clock as the dashboard."""
+    return [
+        (row["id"], row["freshness"], row["observed_xt"])
+        for row in _select(db, generation, instant, {"readiness_only": True})
+        if row["freshness"] in ("stale", "unreported")
+    ]
+
+
 def freshness_summary(db, generation, instant):
     result = summary(db, generation, instant)
     last = db.execute("SELECT MAX(received_xt) FROM dt_report WHERE exercise_id=?", (generation,)).fetchone()[

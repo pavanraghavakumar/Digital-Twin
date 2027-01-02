@@ -5,6 +5,7 @@ import { EDIT_TAG } from '../core/api';
 import { InvalidPayload } from '../core/identity';
 import { ScopeGrant, SessionStore } from '../core/session';
 import { ExerciseMenu } from '../core/exercise-menu';
+import { ExerciseCalendar, exerciseLabel, type CalendarOffset } from './exercise-time';
 import type {
   ListExercisesResponse, ManageExercisesResponse, GetExerciseStatusResponse, ImportPackageResponse,
   GetFeedResponse, OpenExerciseResponse, CloseExerciseResponse, ResetExerciseResponse, ResetDemoResponse,
@@ -45,13 +46,16 @@ export function writeOptions(generation?:string, version?:number) {
 
 export function confirmed<T extends {data_origin?: string}>(result:T) { return synthetic(result); }
 
-@Pipe({name:'xt'})
+@Pipe({name:'xt',pure:false})
 export class XtPipe implements PipeTransform {
-  transform(instant: string | number | null | undefined, seconds=false) {
-    if (instant == null) return 'Unknown';
-    const date = new Date(instant);
-    if (!Number.isFinite(date.valueOf())) return 'Unknown';
-    return date.toISOString().slice(11,seconds ? 19 : 16);
+  private readonly calendar = inject(ExerciseCalendar);
+  private last?: {instant:unknown;seconds:boolean;offset:CalendarOffset;date:boolean;label:string};
+  transform(instant: string | number | null | undefined, seconds=false, offset:CalendarOffset=this.calendar.offset(), date=false) {
+    const old=this.last;
+    if(old && old.instant===instant && old.seconds===seconds && old.offset===offset && old.date===date)return old.label;
+    const label=exerciseLabel(instant,offset,seconds,date);
+    this.last={instant,seconds,offset,date,label};
+    return label;
   }
 }
 
@@ -101,6 +105,7 @@ export class DtExerciseService {
   private readonly http = inject(HttpClient);
   private readonly api = inject(ScopedApi);
   private readonly menu = inject(ExerciseMenu);
+  private readonly calendar = inject(ExerciseCalendar);
 
   list(cursor?:string) {
     return this.http.get<ListExercisesResponse>(base+'/dt/exercises',{params:cursor ? {cursor} : {}})
@@ -146,6 +151,7 @@ export class DtExerciseService {
       if (value.id !== this.api.current().exercise || !Number.isSafeInteger(value.seq) || value.seq < 0 ||
           !Number.isFinite(Date.parse(value.clock_xt)) || !value.feed || !Array.isArray(value.views)) throw new InvalidPayload();
       scoped(value.feed,value.generation);
+      this.calendar.set(value.generation, value.feed.calendar_offset_ms);
       this.menu.status(value);
       return value;
     }));

@@ -7,6 +7,7 @@ import { Problem, ProblemHandler } from '../../core/api';
 import type { CombatBrief, Draft, GetCreatorResponse, SaveExerciseDraftResponse } from '../../core/openapi';
 import { AuthService } from '../../core/session';
 import { IconComponent } from '../../shared/icon';
+import { canCreateExercise } from './access';
 import { DraftEditorComponent } from './editor';
 import { Checked, Regeneration, Section, combatIssue, combatSection, displayValue, fields, groups, normalizeDraft, replaceSection, roleName, suggestsCombat, trainingIssue, validDraft } from './model';
 import { PracticeEditorComponent } from './practice-editor';
@@ -69,6 +70,7 @@ export class CreatorDialogComponent {
   readonly confirmed=signal(false);
   readonly saved=signal<SaveExerciseDraftResponse|null>(null);
   readonly planners=computed(()=>this.review()?.assignments.filter(a=>a.role==='DT_PLANNER').map(a=>a.username).join(', '));
+  readonly ownerCreation=!this.auth.allowed('core.role.manage');
   readonly busy=signal<Action|null>(null);
   readonly notice=signal('');
   readonly problem=signal<Problem|null>(null);
@@ -282,8 +284,7 @@ export class CreatorDialogComponent {
   }
 
   private authorized(){
-    return this.owner===this.auth.store.revision && this.auth.allowed('dt.exercise.manage')
-      && this.auth.allowed('core.role.manage');
+    return this.owner===this.auth.store.revision && canCreateExercise(this.auth);
   }
 
   private request<T>(action:Action,request:Observable<T>,accept:(value:T)=>void){

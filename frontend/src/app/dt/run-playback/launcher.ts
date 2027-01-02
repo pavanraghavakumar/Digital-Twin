@@ -7,26 +7,22 @@ import { sampleSource, type Rank, type SampleSource } from './sample';
 
 import type { Setting } from '../encounters/battles';
 
-export interface RunSelection {id:string;choices:string[];scene?:Setting;sample?:SampleSource;battle?:boolean;reviewPractice?:boolean}
+export interface RunSelection {id:string;choices:string[];scene?:Setting;sample?:SampleSource;battle?:boolean;reviewPractice?:boolean;exerciseTitle?:string}
 @Component({
   selector:'app-playback-launcher',
   imports:[BattlePreviewComponent],
   host:{'[class.featured]':'!!previewRun()'},
   styles:[`
     :host {display:inline-flex;align-items:center;flex-wrap:wrap;gap:.4rem;max-width:100%}
-    .battle-start {display:inline-flex;align-items:center;gap:.55rem;padding:.65rem 1rem;border-radius:9px;
-      color:white;background:#07568d;border:1px solid #07568d;font-weight:650}
-    .battle-start:enabled:hover {background:#06395f;color:white}
-    .battle-start svg {flex:none}
+    button.primary {display:inline-flex;align-items:center;gap:.55rem;padding:.65rem 1rem}
+    button svg {flex:none}
     :host(.featured) {isolation:isolate;position:relative;display:flex;overflow:hidden;align-content:flex-end;
       min-height:var(--preview-height,clamp(214px,33vh,390px));padding:14px;box-sizing:border-box;
       background:linear-gradient(120deg,#174968,#041f32);border-radius:14px;color:white}
     :host(.featured)::after {content:"";position:absolute;inset:35% 0 0;pointer-events:none;z-index:-1;
       background:linear-gradient(transparent,#00162afa)}
     :host(.featured) app-battle-preview {z-index:-2}
-    :host(.featured) button {color:#fff;background:#061d32ba;border:1px solid #ffffff75;min-height:42px;padding:.6rem .85rem}
-    :host(.featured) button.battle-start {background:#75effc;color:#07273e;border-color:transparent}
-    :host(.featured) button:enabled:hover {color:#052c44;background:#fff}
+    :host(.featured) button {min-height:42px;padding:.6rem .85rem;border-color:var(--action-secondary-border)}
     :host(.featured) button:focus-visible {outline:3px solid white;outline-offset:2px}
     .distinction {width:100%;font-size:.8rem;color:#fff;margin:0 0 2px;text-shadow:0 1px 4px #00112b}
     @media(max-width:600px){:host(.featured){min-height:190px;padding:10px}
@@ -40,14 +36,19 @@ export interface RunSelection {id:string;choices:string[];scene?:Setting;sample?
       <span class="distinction">Training setting · Open the timeline for calculated results</span>
     }
     @if(battleAction() && player.canPlay()){
-      <button #battle type="button" class="battle-start" [disabled]="player.opening()"
+      <button #battle type="button" class="primary battle-start" [disabled]="player.opening()"
         [attr.aria-label]="'Play 3D battle · '+name()" (click)="open(battle,true)" title="Play a fictional battle. Your saved projection stays unchanged.">
         <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path fill="currentColor" d="M1 1Q1 0 2 0L13 7Q14 8 13 9L2 16Q1 16 1 15Z"/></svg>
         Play 3D battle
       </button>
     }
-    <button #launch type="button" class="quiet" [disabled]="player.opening()"
-      [attr.aria-label]="(battleAction()||timelineOnly()?'Plan timeline':'Play in 3D')+' · '+name()" (click)="open(launch)">{{battleAction()||timelineOnly()?'Plan timeline':'Play in 3D'}}</button>
+    <button #launch type="button" [class]="study()?'primary':previewRun()?'outline':'quiet'" [disabled]="player.opening()"
+      [attr.aria-label]="(battleAction()||timelineOnly()?'Plan timeline':'Play in 3D')+' · '+name()" (click)="open(launch)">
+      @if(study()){
+        <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path fill="currentColor" d="M1 1Q1 0 2 0L13 7Q14 8 13 9L2 16Q1 16 1 15Z"/></svg>
+      }
+      {{battleAction()||timelineOnly()?'Plan timeline':'Play in 3D'}}
+    </button>
     @if(player.opening()){<span role="status">Opening…</span>}
     @if(player.failed()){<p role="alert">The player could not load. Try again, or use the saved timeline.</p>}`,
 })
@@ -110,10 +111,17 @@ export class PlaybackDialog {
           trigger.isConnected && id===current() && !this.dialog.openDialogs.length;
         if(!currentControl())return;
         if(window.innerWidth===width)window.scrollTo({...scroll,behavior:'instant'});
-        requestAnimationFrame(()=>{
+        // A background tab may not paint for a long time. Restore keyboard
+        // focus once the dialog is gone, then check the layout on the next paint.
+        const restore=()=>{
           if(!currentControl() || (document.activeElement!==document.body &&
               document.activeElement!==trigger && document.activeElement?.isConnected))return;
           trigger.focus({preventScroll:true});
+        };
+        queueMicrotask(restore);
+        requestAnimationFrame(()=>{
+          restore();
+          if(document.activeElement!==trigger || !currentControl())return;
           const rect=trigger.getBoundingClientRect();
           if(rect.top<64 || rect.bottom>window.innerHeight)trigger.scrollIntoView({block:'center',behavior:'instant'});
         });

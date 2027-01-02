@@ -95,6 +95,68 @@ test('planner sidebar opens 3D combat, plays two turns and reviews a previous re
   expect(writes).toEqual([]);
 });
 
+test('Valley Cinema tracks both sides, rewinds and hands off to manual zoom',async({page})=>{
+  test.setTimeout(120_000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  page.on('console',message=>{
+    if(message.type()==='error'&&/webgl|shader|glsl/i.test(message.text()))errors.push(message.text().slice(0,600));
+  });
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await enter(page);
+  await page.getByRole('link',{name:'3D Combat',exact:true}).click();
+  const scene=page.locator('app-combat'),stage=scene.locator('.stage'),canvas=stage.locator('canvas');
+  const button=(name:string)=>scene.getByRole('button',{name,exact:true});
+  const slider=scene.getByLabel('Turn playback in seconds');
+  const seek=async(seconds:number)=>{
+    await slider.evaluate((input:HTMLInputElement,t)=>{
+      input.value=String(t);
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    },seconds);
+    await expect(scene.locator('.playback-clock')).toContainText(seconds.toFixed(1)+' / 6 s');
+    await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  };
+  await expect(scene.locator('.marker')).toHaveCount(6);
+  await captureScreen(page,'forest',stage);
+  await button('Aerial').click();
+  await expect(scene.locator('.marker')).toHaveCount(0);
+  await captureScreen(page,'aerial',stage);
+  await button('Cinema').click();
+  await expect(scene.locator('.marker')).toHaveCount(0);
+  await expect(button('Cinema')).toHaveAttribute('aria-pressed','true');
+  await scene.locator('.choice').first().click();
+  await seek(.9);
+  await captureScreen(page,'advance',stage);
+  await seek(1.5);
+  await captureScreen(page,'muzzle',stage);
+  await seek(2.3);
+  await captureScreen(page,'impact',stage);
+  await seek(2.6);
+  await captureScreen(page,'plume',stage);
+  await seek(3.2);
+  await captureScreen(page,'response',stage);
+  await seek(4.1);
+  await captureScreen(page,'return',stage);
+  await seek(1.5);
+  await expect(button('Play')).toBeVisible();
+  await canvas.hover();
+  await page.mouse.wheel(0,180);
+  await expect(button('Cinema')).toHaveAttribute('aria-pressed','false');
+  await seek(3.8);
+  await expect(button('Cinema')).toHaveAttribute('aria-pressed','false');
+  await button('Cinema').click();
+  await expect(button('Cinema')).toHaveAttribute('aria-pressed','true');
+  await button('Valley').click();
+  await expect(scene.locator('.marker')).toHaveCount(6);
+  await captureScreen(page,'crossing',stage);
+  await button('Aerial').click();
+  await captureScreen(page,'pass',stage);
+  await button('Skip').click();
+  await expect(scene.locator('.next')).toContainText('No points this turn');
+  await expect(scene.locator('.history button')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
 test('a graphics failure preserves 3D models and permits a hardware retry',async({page})=>{
   await page.addInitScript(()=>{
     const context=HTMLCanvasElement.prototype.getContext;

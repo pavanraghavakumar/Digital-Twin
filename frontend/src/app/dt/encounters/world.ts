@@ -1,10 +1,13 @@
 import * as T from 'three';
+import { broadleafCrown, broadleafMaterial } from './broadleaf';
+import { pineCrown, pineMaterial } from './conifers';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { randomSource, sea, terrain, town, type Battle } from './battles';
 import { addInstallations } from './installations';
 import { Parts } from './models';
 import { Scenery } from './scenery';
 import { oceanSurface, rippleField } from './sea-surface';
+import { fallbackSurface, prepareTexture } from './surface-textures';
 import { riverHalfWidth, settlementLots, streetCentres, streetEnd, streetHalfWidth } from './street-layout';
 
 export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light=false) {
@@ -14,11 +17,13 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
   let disposed=false;
   const rng=randomSource(seed);
   const scenery=new Scenery();
-  const sky=night?'#0c203b':dusk?(snow?'#384e85':'#536da3'):'#407bc1';
-  const haze=night?'#56637c':dusk?(snow?'#e5af9b':'#f1a46b'):'#bddae5';
+  const sky=night?'#101f36':dusk?(snow?'#454f72':dry?'#536da3':'#526586'):dry?'#407bc1':'#416f9c';
+  const haze=night?'#46556e':dusk?(snow?'#bbadad':dry?'#f1a46b':'#dbac89'):
+    b.id==='fog'?'#c4cdd0':b.id==='storm'?'#7b91a2':marine?'#a6c1d4':dry?'#bddae5':'#a7c0cc';
   world.background=new T.Color(haze);
   world.fog=new T.FogExp2(haze,b.id==='fog'?.014:b.id==='storm'?.009:night?.0064:.0042);
-  const sun=new T.DirectionalLight(night?'#aecaff':dusk?'#ffbe7c':'#ffe8c6',night?1.6:dusk?2.6:3.26);
+  const sun=new T.DirectionalLight(night?'#b7c9e2':dusk?'#ffcf9e':marine?'#fff6e6':'#ffefd5',
+    night?1.44:dusk?2.55:b.id==='fog'||b.id==='storm'?1.89:3.14);
   sun.position.set(-65,dusk?34:75,-54);
   sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-84,right:84,bottom:-84,top:84,far:240,near:1});
@@ -26,9 +31,10 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
   sun.shadow.camera.updateProjectionMatrix();
   // A cool fill separates shaded silhouettes from the terrain when the
   // camera turns into the key light, including on the lightweight renderer.
-  const fill=new T.DirectionalLight(night?'#90bbff':snow?'#a1c9ff':'#bbdbff',night?.46:dusk?.83:light?.76:.42);
+  const fill=new T.DirectionalLight(night?'#9fbbe1':snow?'#abc3df':'#c3d6e8',night?.42:dusk?.65:light?.67:.36);
   fill.position.set(56,28,64);
-  world.add(sun,fill,new T.HemisphereLight(night?'#a0b7de':'#e2efff',night?'#3c4762':'#998773',night?1.16:.87));
+  const bounce=night?'#434758':marine?'#506678':snow?'#b1bdcc':dry?'#b19675':'#777653';
+  world.add(sun,fill,new T.HemisphereLight(night?'#a0b7de':'#dae9fa',bounce,night?1.13:.92));
   const dome=new T.SphereGeometry(430,48,32);
   const colours:number[]=[],verts=dome.getAttribute('position');
   for(let i=0;i<verts.count;i++){
@@ -45,24 +51,25 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
   const skyFile=dusk?'industrial_sunset_02_puresky':'kloofendal_48d_partly_cloudy_puresky';
   // The procedural sky and hemisphere lighting are already in the scene.
   // Avoid the expensive environment-map convolution on software WebGL.
-  if(!light)loading.push(new HDRLoader().loadAsync('/battles/'+skyFile+'_1k.hdr').then(texture=>{
-    if(disposed){texture.dispose();return;}
+  if(!light)loading.push(prepareTexture(()=>new HDRLoader().loadAsync('/battles/'+skyFile+'_1k.hdr'),texture=>{
     textures.push(texture);texture.mapping=T.EquirectangularReflectionMapping;
     world.background=world.environment=texture;
-    world.backgroundIntensity=night?.018:dusk?(snow?.39:.62):.52;
-    world.environmentIntensity=night?.08:dusk?.42:.31;
-    if(marine){
-      // Fade the lower, much darker half of the HDR into the distant water.
+    world.backgroundIntensity=night?.016:dusk?(snow?.36:dry?.62:.49):b.id==='storm'?.25:dry?.52:.46;
+    world.environmentIntensity=night?.08:dusk?.35:marine?.36:.28;
+    {
+      // Blend the lower half of the sky into the horizon. This also keeps
+      // the edge of an open valley out of high flight camera shots.
       const veil=new T.ShaderMaterial({
-        uniforms:{haze:{value:new T.Color(haze)}},side:T.BackSide,transparent:true,depthWrite:false,
+        uniforms:{haze:{value:new T.Color(haze)},lower:{value:marine?-.035:-.13}},
+        side:T.BackSide,transparent:true,depthWrite:false,
         vertexShader:`varying float rise;
           void main(){
             rise=normalize(position-cameraPosition).y;
             gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
           }`,
-        fragmentShader:`varying float rise; uniform vec3 haze;
+        fragmentShader:`varying float rise; uniform vec3 haze; uniform float lower;
           void main(){
-            gl_FragColor=vec4(haze,1.-smoothstep(-.035,.125,rise));
+            gl_FragColor=vec4(haze,1.-smoothstep(lower,.125,rise));
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
           }`,
@@ -71,14 +78,14 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
     }
     skydome.visible=false;orb.visible=night;
     redraw();
-  }).catch(()=>{}));
+  },()=>disposed));
   const lots=settlementLots(b);
   const padLevel=(x:number,z:number)=>town(b)&&Math.abs(z)<42?.25:terrain(b,x,z);
   const pads=lots.map(site=>({...site,y:padLevel(site.x,site.z)}));
   const cells=186;
   const ground=new T.PlaneGeometry(600,600,cells,cells).rotateX(-Math.PI/2);
   const pos=ground.getAttribute('position'),paint:number[]=[];
-  const stone=new T.Color(snow?'#efefed':dry?'#bfa78b':'#66775e');
+  const stone=new T.Color(snow?'#e3e6ea':dry?'#bfa78b':'#627756');
   for(let i=0;i<pos.count;i++) {
     const x=pos.getX(i),z=pos.getZ(i),h=terrain(b,x,z);
     // Continue the river beyond the bridge without ridges cutting through
@@ -112,18 +119,26 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
   const ocean=ripples?oceanSurface(b,clock,haze,ripples):null;
   if(ripples)textures.push(ripples);
   const stoneMaterial=new T.MeshStandardMaterial({roughness:1,color:marine?'#98a38a':'#c2ac95'});
+  const colourRocks=(map:T.Texture)=>{
+    textures.push(map);map.wrapS=map.wrapT=T.RepeatWrapping;
+    map.colorSpace=T.SRGBColorSpace;map.repeat.set(marine?5:2,marine?3:1);map.anisotropy=4;
+    stoneMaterial.map=map;stoneMaterial.color.setScalar(marine?.86:1.13);
+    stoneMaterial.needsUpdate=true;
+  };
   if(ocean)world.add(new T.Mesh(ground,ocean.surface));
   else {
     const land=new T.Mesh(ground,new T.MeshStandardMaterial({vertexColors:true,roughness:.97}));
     land.receiveShadow=true;world.add(land);
     const surface=dry||snow?'aerial_rocks_02':'aerial_grass_rock';
     for(const type of light?['diff']:['diff','nor_gl']){
-      loading.push(new T.TextureLoader().loadAsync('/battles/'+surface+'_'+type+'_1k.jpg').then(texture=>{
-        if(disposed){texture.dispose();return;}
+      const read=()=>new T.TextureLoader().loadAsync('/battles/'+surface+'_'+type+'_1k.jpg');
+      loading.push(prepareTexture(read,texture=>{
         textures.push(texture);texture.wrapS=texture.wrapT=T.RepeatWrapping;
         texture.repeat.setScalar(b.domain==='Air'?10:17);texture.anisotropy=4;
         if(type==='diff'){
           texture.colorSpace=T.SRGBColorSpace;
+          // Share the photograph and its recovery path. Only the UV scales differ.
+          if(dry)colourRocks(texture.clone());
           land.material.map=texture;
           land.material.color.setScalar(snow?2.25:dry?2.08:3.75);
           land.material.onBeforeCompile=shader=>{
@@ -156,7 +171,7 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
           };
         }else{land.material.normalMap=texture;land.material.normalScale.setScalar(snow?.33:.89);}
         land.material.needsUpdate=true;redraw();
-      }).catch(()=>{}));
+      },()=>disposed,type==='diff'?()=>fallbackSurface(dry||snow):undefined));
     }
   }
   const p=new Parts();
@@ -181,20 +196,16 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
       // including large rotated outcrops in the narrow channels.
       const channel=b.id==='harbour'?67:Math.abs(Math.abs(x)-73)<s*1.3+6?64:44;
       const shore=marine?side*Math.max(Math.abs(z),channel+s*.99):b.id==='outpost'?side*(70+(Math.abs(z)-44)*.74+s):z;
-      const y=marine?-2:terrain(b,x,shore)-s*.19;
+      const y=marine?-2:groundHeight(x,shore)-s*.19;
       item.position.set(x,y,shore);item.scale.set(s,s*(marine?.32:.53),s*.53);
       item.rotation.set(0,rng()*(marine?.4:3),rng()*.21);
       item.updateMatrix();rocks.setMatrixAt(i,item.matrix);
       scenery.cluster(x,y,shore,s*1.35,s*(marine?.61:.91),s*(marine?.96:1.35))(rocks,i,item.matrix.clone());
     }
     rocks.castShadow=rocks.receiveShadow=true;world.add(rocks);
-    loading.push(new T.TextureLoader().loadAsync('/battles/aerial_rocks_02_diff_1k.jpg').then(texture=>{
-      if(disposed){texture.dispose();return;}
-      textures.push(texture);texture.wrapS=texture.wrapT=T.RepeatWrapping;
-      texture.colorSpace=T.SRGBColorSpace;texture.repeat.set(marine?5:2,marine?3:1);texture.anisotropy=4;
-      stoneMaterial.map=texture;stoneMaterial.color.setScalar(marine?.86:1.13);
-      stoneMaterial.needsUpdate=true;redraw();
-    }).catch(()=>{}));
+    if(marine)loading.push(prepareTexture(
+      ()=>new T.TextureLoader().loadAsync('/battles/aerial_rocks_02_diff_1k.jpg'),
+      texture=>{colourRocks(texture);redraw();},()=>disposed,()=>fallbackSurface(true)));
   }else stoneMaterial.dispose();
   if(marine){
     for(const side of [-1,1]){
@@ -226,17 +237,19 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
     }
   }else{
     if(!dry){
-      // Reuse the same two geometries across the forest. Keep the seeded
-      // placement, crown colours and silhouette identical for each replay.
-      const count=snow?510:320,tree=new T.Object3D(),colour=new T.Color();
+      // Instance each species across its seeded locations on the hillside.
+      const count=snow?510:light?510:930,tree=new T.Object3D(),colour=new T.Color();
       const surface={roughness:.97,metalness:0,side:T.DoubleSide} as const;
       const trunks=new T.InstancedMesh(new T.CylinderGeometry(.18,.18,1,10),
         new T.MeshStandardMaterial({...surface,color:'#503e30'}),count);
-      // Layered branches and their snow caps share one draw call. The
-      // winter mesh uses fewer triangles per tree than the broadleaf crown.
-      const crowns=new T.InstancedMesh(snow?new T.ConeGeometry(1,1,8):new T.IcosahedronGeometry(1,1),
-        new T.MeshStandardMaterial(surface),count*(snow?8:4));
-      trunks.count=crowns.count=0;
+      const crowns=snow?undefined:new T.InstancedMesh(broadleafCrown(light),
+        broadleafMaterial(),Math.ceil(count/4));
+      const pines=new T.InstancedMesh(pineCrown(light?28:48,snow),pineMaterial(),count);
+      if(crowns){
+        crowns.count=0;crowns.castShadow=crowns.receiveShadow=true;
+        world.add(crowns);
+      }
+      trunks.count=pines.count=0;
       for(let i=0;i<count;i++){
         const x=(rng()-.5)*290,z=(rng()-.5)*260;
         if(town(b)){
@@ -244,34 +257,30 @@ export function horizon(b:Battle,world:T.Scene,seed:number,redraw:()=>void,light
         }else if((Math.abs(x)<70&&Math.abs(z)<(b.id==='runway'?70:59))||
           (b.id==='runway'&&Math.abs(x)<123&&Math.abs(z)<16)||
           lots.some(site=>Math.abs(site.x-x)<8&&Math.abs(site.z-z)<8))continue;
-        const y=snow?groundHeight(x,z):terrain(b,x,z),s=snow?3+rng()*7:1.8+rng()*6;
+        const y=groundHeight(x,z),s=snow?3+rng()*7:3+rng()*8.4;
         if(snow&&(y>19||Math.abs(groundHeight(x+1,z)-groundHeight(x-1,z))>1.8||
           Math.abs(groundHeight(x,z+1)-groundHeight(x,z-1))>1.8))continue;
         const cluster=scenery.cluster(x,y+s*.59,z,s*.61,s*.76,s*.61);
         tree.position.set(x,y+s*.23,z);tree.scale.set(1,s*.64,1);tree.rotation.y=0;
         tree.updateMatrix();cluster(trunks,trunks.count,tree.matrix.clone());trunks.setMatrixAt(trunks.count++,tree.matrix);
-        if(snow){
-          for(let j=0;j<4;j++)for(const cap of [false,true]){
-            const r=s*(.245-j*.036)*(cap?.91:1);
-            tree.position.set(x,y+s*(.33+j*.167+(cap?.041:0)),z);
-            tree.scale.set(r,s*(.46-j*.031)*(cap?.94:1),r);
-            tree.rotation.y=i+j*.86;
-            tree.updateMatrix();
-            cluster(crowns,crowns.count,tree.matrix.clone());
-            crowns.setMatrixAt(crowns.count,tree.matrix);
-            crowns.setColorAt(crowns.count++,colour.set(cap?(j<2?'#839bb0':'#c6d5e1'):i%2?'#153733':'#274741'));
-          }
+        if(!crowns||i%4!==0){
+          const r=s*(.21+.058*Math.sin(i*43));
+          tree.position.set(x,y-.16,z);
+          tree.scale.set(r,s,r);tree.rotation.y=i*2.4;tree.updateMatrix();
+          cluster(pines,pines.count,tree.matrix.clone());
+          pines.setMatrixAt(pines.count,tree.matrix);
+          const tint=snow?(i%3===0?'#9dabb6':'#cfdee6'):
+            i%3===0?'#576d41':i%3===1?'#355845':'#456240';
+          pines.setColorAt(pines.count++,colour.set(tint));
           continue;
         }
-        for(let j=0;j<4;j++) {
-          tree.position.set(x+Math.sin(i+j*3.9)*s*.197,y+s*(.58+j*.133),z+Math.cos(i+j)*s*.145);
-          tree.scale.set(s*(.34-j*.034),s*.258,s*(.3-j*.037));tree.rotation.y=j*2;
-          tree.updateMatrix();cluster(crowns,crowns.count,tree.matrix.clone());crowns.setMatrixAt(crowns.count,tree.matrix);
-          crowns.setColorAt(crowns.count++,colour.set(j%2?'#3f5131':'#34452d'));
-        }
+        tree.position.set(x,y,z);
+        tree.scale.set(s*.39,s,s*.35);tree.rotation.y=i*2.4;
+        tree.updateMatrix();cluster(crowns,crowns.count,tree.matrix.clone());crowns.setMatrixAt(crowns.count,tree.matrix);
+        crowns.setColorAt(crowns.count++,colour.set(i%3===0?'#7e8947':i%3===1?'#617a39':'#536b39'));
       }
-      trunks.castShadow=trunks.receiveShadow=crowns.castShadow=crowns.receiveShadow=true;
-      world.add(trunks,crowns);
+      trunks.castShadow=trunks.receiveShadow=pines.castShadow=pines.receiveShadow=true;
+      world.add(trunks,pines);
     }
     if(b.id==='snow'){
       // Reflective snow poles along the training perimeter, clear of the

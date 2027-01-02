@@ -1,0 +1,51 @@
+.coach,.coach-status,.game-report {
+  color:#e0edf8;background:#0b2639;border:1px solid #31536b;
+  border-radius:8px;font-size:.83rem;font-variant-numeric:tabular-nums;
+}
+.coach-status,.coach summary,.game-report summary {padding:.45rem .75rem}
+.coach-status span,.coach-body small,.game-report small {color:#b6cfe1}
+.coach summary,.game-report summary {cursor:pointer}
+.coach summary {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.15rem .8rem;list-style:none}
+.coach summary::-webkit-details-marker {display:none}
+.coach summary b,.game-report summary {color:#8be9ce;font-weight:650}
+.coach[open] .review-toggle::after {transform:rotate(225deg);margin-bottom:0}
+.coach summary:focus-visible,.game-report summary:focus-visible {outline:2px solid #8defff;outline-offset:-2px;border-radius:8px}
+.coach-body {padding:.35rem .75rem .65rem;display:grid;gap:.45rem}
+.coach p,.game-report p {margin:0}
+.coach table,.game-report table {width:100%;border-collapse:collapse;table-layout:fixed;font-size:.8rem}
+.coach caption,.game-report caption {text-align:left;color:#bbd4e8;padding-bottom:.26rem}
+.coach :is(th,td),.game-report :is(th,td) {padding:.28rem .14rem;text-align:right;overflow-wrap:anywhere;border-top:1px solid #31536b}
+.coach :is(th,td):first-child,.game-report :is(th,td):first-child {text-align:left}
+.coach thead,.game-report thead {color:#bcdaec}
+.moves button.coach-pick {background:#103f42;border-color:#54d6bf}
+@container (min-width:781px){
+  .moves button {display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr auto;align-items:start}
+  .moves button span {grid-column:1/-1}
+}
+.moves button span.win-chance,.win-chance {display:flex;align-items:center;gap:.55rem;color:#adeaef;font-weight:600;flex-wrap:wrap}
+.win-chance i {height:5px;border-radius:6px;display:block;background:#3a586e;flex:1 1 38px}
+.win-chance i i {background:#85d7f9}
+.coach-pick .win-chance i i {background:#7ce6c9}
+.actions .coach summary {grid-template-columns:1fr auto}
+.actions .coach summary>span:first-of-type {grid-row:2;grid-column:1/-1}
+.actions .coach table {font-size:.75rem}
+.message.result {width:min(94%,31rem);max-height:96%;overflow:auto;z-index:3;background:#06182b}
+.result-controls {display:flex;gap:.45rem;flex-wrap:wrap}
+.result-controls button {flex:auto;padding-inline:.5rem}
+.game-report {text-align:left}
+.game-report>*:not(summary){margin:0 .65rem .45rem}
+.game-report table {width:calc(100% - 1.3rem)}
+.game-report small {display:block}
+.game-report tr>*:first-child {width:27%}
+.game-report tr>*:nth-child(2) {width:23%}
+.game-report tr>*:last-child {width:20%}
+@container (max-width:780px){
+  .coach summary {grid-template-columns:1fr auto;padding:6px 9px;font-size:.79rem}
+  .coach summary>span:first-of-type {grid-row:2;grid-column:1/-1}
+  .coach table {font-size:.75rem}
+  .moves button span.win-chance {font-size:.74rem;gap:.3rem}
+}
+@media(max-width:520px){
+  .message.result {padding:.65rem}
+  .game-report table {font-size:.72rem}
+}

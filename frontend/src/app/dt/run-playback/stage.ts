@@ -1,10 +1,30 @@
 import { BoxGeometry, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight, Mesh,
   MeshStandardMaterial, OrthographicCamera, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
-import type { Projection } from './projection';
 import {canvasViewport} from '../../shared/webgl-viewport';
+import { discard, Materials } from '../exercise-scene/kit';
+import { taskModel } from '../exercise-scene/task-model';
+import { activityKind } from './activity-kind';
 import { stationLayout } from './station-layout';
 
-type WorkerFigure={root:Group;limbs:Mesh[]};
+type StationPose={
+  activity:{activity_code:string;activity_name?:string|null;binding:string|null;staff:number};
+  progress:number;finished:boolean;state?:string;
+};
+
+/** Preserve the staff count, including the operators already at the workbench.
+ * The support team stays clear of the animated task and the progress strip. */
+export function stationWork(palette:Materials,activity:StationPose['activity']){
+  const count=Math.min(12,Math.max(0,activity.staff));
+  const work=taskModel(palette,activityKind(activity.activity_code,activity.activity_name),count);
+  work.root.position.set(0,.062,.04);
+  work.root.scale.setScalar(.48);
+  const remaining=count-work.operators;
+  const support=Array.from({length:remaining},(_,person)=>{
+    const row=Math.floor(person/4),rowSize=Math.min(4,remaining-row*4);
+    return new Vector3((person%4-(rowSize-1)/2)*.8,.05,1.24+row*.64);
+  });
+  return {work,support};
+}
 
 /** Generic station diagrams only. No coordinates or movement here represent ground observations. */
 export class ProjectedStage {
@@ -18,9 +38,10 @@ export class ProjectedStage {
   private readonly tube=new CylinderGeometry(.16,.20,.5,8);
   private readonly head=new SphereGeometry(.15,10,6);
   private readonly paints=new Map<number,MeshStandardMaterial>();
-  private readonly teams:{figures:WorkerFigure[];bar:Mesh}[]=[];
+  private readonly palette=new Materials();
+  private readonly teams:{work:ReturnType<typeof taskModel>;bar:Mesh}[]=[];
   private readonly resize:ResizeObserver;
-  constructor(private canvas:HTMLCanvasElement,rows:Projection[],low:boolean,failed:()=>void,private reduced=false) {
+  constructor(private canvas:HTMLCanvasElement,rows:StationPose[],low:boolean,failed:()=>void,private reduced=false) {
     const context=canvas.getContext('webgl2',{antialias:!low,powerPreference:'low-power'});
     if(!context || context.isContextLost())throw new Error('WebGL 2 unavailable');
     this.renderer=new WebGLRenderer({canvas,context,antialias:!low,powerPreference:'low-power'});
@@ -58,16 +79,12 @@ export class ProjectedStage {
         box(0,.98,-1.82,2.7,1.1,.22,0xa5cfec);
         box(0,1,-1.68,2.42,.84,.04,0x1c516c);
       }
-      const count=Math.min(12,Math.max(0,activity.staff));
-      const figures=Array.from({length:count},(_,person)=>{
-        // Centre the last row, including a crew of one. Keep each worker
-        // in the same lane when the operator rewinds the projection.
-        const rowSize=Math.min(4,count-Math.floor(person/4)*4);
-        return this.worker(pad,((person%4)-(rowSize-1)/2)*.72,detailed);
-      });
-      for(let j=0;j<7;j++)box(0,.08,2.4-j*.38,.08,.03,.21,0xabccda);
+      const {work,support}=stationWork(this.palette,activity);
+      pad.add(work.root);
+      for(const position of support)this.worker(pad,position,detailed);
+      box(0,.056,.67,3.38,.012,.026,0x70a6b7);
       box(0,.14,3.05,3.5,.15,.16,0x172738);
-      this.teams.push({figures,bar:box(0,.16,3.05,1,.16,.18,0x86bdff)});
+      this.teams.push({work,bar:box(0,.16,3.05,1,.16,.18,0x86bdff)});
     });
     this.resize=new ResizeObserver(()=>{
       try{
@@ -86,11 +103,12 @@ export class ProjectedStage {
     if(!existing){existing=new MeshStandardMaterial({color});this.paints.set(color,existing);}
     return existing;
   }
-  private worker(pad:Group,x:number,detailed:boolean):WorkerFigure{
-    const root=new Group(),limbs:Mesh[]=[];
+  private worker(pad:Group,position:Vector3,detailed:boolean){
+    const root=new Group();
     const jacket=new Mesh(this.tube,this.paint(0x4daaea)),head=new Mesh(this.head,this.paint(0xdeab86));
-    jacket.position.y=detailed ? .51 : .40;
-    jacket.scale.set(.92,detailed ? .72 : 1.16,.74);
+    // The low-detail silhouette doubles as the legs and must meet the floor.
+    jacket.position.y=detailed ? .51 : .345;
+    jacket.scale.set(.92,detailed ? .72 : 1.38,.74);
     head.position.y=.81;
     head.scale.setScalar(.81);
     const cap=new Mesh(this.tube,this.paint(0xffbf3e));
@@ -100,17 +118,17 @@ export class ProjectedStage {
       for(const side of [-1,1]){
         const leg=new Mesh(this.slab,this.paint(0x102937));
         const arm=new Mesh(this.slab,this.paint(0x91dcff));
-        leg.scale.set(.106,.35,.13);leg.position.set(side*.082,.185,0);
+        leg.scale.set(.106,.36,.13);leg.position.set(side*.082,.18,0);
         arm.scale.set(.08,.30,.10);arm.position.set(side*.20,.5,0);
-        limbs.push(leg,arm);root.add(leg,arm);
+        root.add(leg,arm);
       }
       const stripe=new Mesh(this.tube,this.paint(0xbaf3db));
       stripe.position.y=.48;stripe.scale.set(.96,.076,.8);
       root.add(stripe);
     }
-    root.position.x=x;
+    root.position.copy(position);
+    root.rotation.y=Math.PI+Math.atan2(position.x,position.z);
     pad.add(root);
-    return {root,limbs};
   }
   cameraView(focus:number,zoom:number){
     if(this.focus===focus && this.zoom===zoom)return;
@@ -148,7 +166,7 @@ export class ProjectedStage {
     this.renderer.setSize(width,height,false);
     canvasViewport(this.renderer);
   }
-  render(rows:Projection[]){
+  render(rows:StationPose[]){
     this.teams.forEach((team,i)=>{
       const row=rows[i];
       if(!row)return;
@@ -156,22 +174,17 @@ export class ProjectedStage {
       team.bar.scale.x=3.5*ratio;
       team.bar.position.x=-1.75+team.bar.scale.x/2;
       team.bar.material=this.paint(row.finished?0x66e3cc:0x86bdff);
-      team.figures.forEach(({root,limbs},n)=>{
-        const walk=Math.min(1,ratio*3);
-        const stride=this.reduced || walk>=1 || walk<=0?0:Math.sin(walk*Math.PI*6)*.42;
-        root.position.z=1.55-walk*1.73+Math.floor(n/4)*.53;
-        root.position.y=.062+.03*Math.abs(stride);
-        limbs.forEach((part,j)=>{
-          const swing=(j===0 || j===3)?stride:-stride;
-          part.rotation.x=swing;
-          part.position.z=-Math.sin(swing)*part.scale.y/2;
-        });
-      });
+      // A preview has progress only. In a projection, honour delayed and
+      // incomplete states even when there is a partial interval to display.
+      const active=row.state===undefined?ratio>0&&ratio<1:row.state==='In progress';
+      team.work.seek(ratio,active,row.finished,this.reduced);
     });
     this.renderer.render(this.scene,this.camera);
   }
   dispose(){
     this.resize.disconnect();this.scene.clear();
+    for(const team of this.teams)discard(team.work.root);
+    this.palette.dispose();
     for(const shape of [this.slab,this.head,this.tube])shape.dispose();
     for(const material of this.paints.values())material.dispose();
     this.renderer.dispose();

@@ -60,7 +60,7 @@ def test_creator_admin_csrf_generation_and_team_guards(runtime):
     assert info.status_code == 200 and info.json()["can_save"]
     assert any(s["id"] == "scope" and s["generation"] == "gen" for s in info.json()["scopes"])
     inputs = dict(SCOPE, draft=draft())
-    for user in ("author", "owner", "audit", "none"):
+    for user in ("author", "audit", "none"):
         client.cookies.set("aimi_session", user)
         assert client.get(ROOT).status_code == 403
         call(client, "generate", dict(description="Prepare flood support."), 403)
@@ -76,6 +76,63 @@ def test_creator_admin_csrf_generation_and_team_guards(runtime):
     call(client, "validate", dict(inputs, roles=["PLATFORM_ADMIN"]), 422)
     call(client, "generate", dict(description="Run a diversion", section="title"), 422)
     assert not db.execute("SELECT 1 FROM dt_package WHERE code LIKE 'EX-AI-%'").fetchone()
+
+
+def test_owner_creates_only_from_assigned_team_without_admin_permissions(runtime, monkeypatch):
+    client, db, other, generation = runtime
+    grant(db, "owner", "DT_VIEWER", other)
+    client.cookies.set("aimi_session", "owner")
+    monkeypatch.setattr("aimi.dt.creator.vault.managed", lambda: True)
+    key_changes = []
+    monkeypatch.setattr("aimi.dt.creator.vault.change", key_changes.append)
+    info = client.get(ROOT).json()
+    assert info["can_save"] and not info["key_management_enabled"]
+    assert [s["id"] for s in info["scopes"]] == ["scope"]
+    call(client, "provider", dict(action="remove"), 403)
+    assert not key_changes
+    inputs = dict(SCOPE, draft=draft())
+    call(client, "validate", inputs, 403, headers={"X-CSRF-Token": "invalid"})
+    assert call(client, "validate", inputs, 422)["code"] == "INCOMPLETE_TEAM"
+    body, _ = prepare(client, db)
+    foreign = dict(scope_id=other, generation=generation)
+    call(client, "validate", dict(inputs, **foreign), 404)
+    call(client, "save", dict(body, **foreign), 404)
+    call(client, "save", dict(body, confirmed=False), 422)
+    call(client, "save", dict(body, draft=dict(draft(), teams=4)), 409)
+    key = str(uuid4())
+    saved = call(client, "save", body, key=key)
+    assert saved["can_open"] and saved["code"] == body["code"]
+    assert client.get(ROOT).status_code == 401  # Confirming a new assignment requires a fresh session.
+    token(db, "owner", "fresh-owner")
+    client.cookies.set("aimi_session", "fresh-owner")
+    assert call(client, "save", body, key=key) == saved
+    assert {s["id"] for s in client.get(ROOT).json()["scopes"]} == {"scope", saved["id"]}
+    access = grants(db, "owner", scope_id=saved["id"])
+    assert len(access) == 1 and access[0]["role_code"] == "DT_DECISION_OWNER"
+    assert set(access[0]["permissions"]) == {"dt.exercise.read", "dt.decision.record"}
+    assert db.execute(
+        """SELECT count(*) FROM core_audit_event WHERE action='dt.creator.published'
+        AND actor_user_id='owner' AND actor_role_code='DT_DECISION_OWNER' AND scope_id=?""",
+        (saved["id"],),
+    ).fetchone()[0] == 1
+    assert not db.execute("PRAGMA foreign_key_check").fetchall()
+
+
+def test_owner_revocation_blocks_preview_replay_and_publication(runtime):
+    client, db, other, _ = runtime
+    grant(db, "owner", "DT_DECISION_OWNER", other)
+    grant(db, "none", "DT_REVIEWER", "scope")
+    client.cookies.set("aimi_session", "owner")
+    key, inputs = str(uuid4()), dict(SCOPE, draft=draft())
+    preview = call(client, "validate", inputs, key=key)
+    body = dict(inputs, confirmed=True, token=preview["token"], code=preview["code"])
+    db.execute(
+        """UPDATE core_role_assignment SET revoked_at=granted_at+1,revoke_reason='Owner reassigned'
+           WHERE user_id='owner' AND scope_id='scope'"""
+    )
+    call(client, "validate", inputs, 404, key=key)
+    call(client, "save", body, 404)
+    assert not db.execute("SELECT 1 FROM dt_package WHERE code=?", (body["code"],)).fetchone()
 
 
 def test_creator_local_generation_receipt_is_deduplicated_and_field_constrained(runtime, monkeypatch):

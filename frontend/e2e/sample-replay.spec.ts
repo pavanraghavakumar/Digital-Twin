@@ -32,12 +32,23 @@ test('a chosen Monte Carlo sample replays only its matched plans on one clock',a
   const picker=page.locator('app-sample-replay');
   await picker.getByLabel('Replay plan').selectOption(fast.option_version_id);
   await expect(picker.getByLabel('Saved sample')).toHaveValue('');
+  const active=picker.getByRole('button',{pressed:true});
+  const launch=picker.getByRole('button',{name:/Play in 3D/});
+  await expect(launch).toHaveCount(0);
+  await picker.getByLabel('Saved sample').selectOption(typical.run_id!);
+  await expect(active).toContainText('Typical');
+  await expect(picker.getByRole('status')).toContainText('Case '+typical.case_no);
+  await picker.getByLabel('Replay plan').selectOption(lean.option_version_id);
+  await expect(picker.getByLabel('Saved sample')).toHaveValue('');
+  await expect(active).toHaveCount(0);
+  await expect(launch).toHaveCount(0);
+  await picker.getByLabel('Replay plan').selectOption(fast.option_version_id);
   for(const [label,index] of [['Favourable',0],['Delayed',6],['Typical',3]] as const){
     await press(picker.getByRole('button',{name:new RegExp(label)}));
+    await expect(active).toContainText(label);
     await expect(picker.getByLabel('Saved sample')).toHaveValue(ordered[index]!.run_id);
   }
   expect(reads).toEqual([]);
-  const launch=picker.getByRole('button',{name:/Play in 3D/});
   await press(launch);
   const box=dialog(page),compare=box.getByLabel('Compare at this time');
   await expect(compare).toHaveValue(typical.run_id);

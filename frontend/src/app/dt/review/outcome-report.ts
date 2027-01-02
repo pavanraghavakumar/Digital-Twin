@@ -1,6 +1,9 @@
-import { Component, computed, input, linkedSignal, ViewEncapsulation } from '@angular/core';
-import type { Note, ReviewDecisionResponse } from '../../core/openapi';
-import { effortChange, timeChange } from '../planning/state';
+import { Component, computed, inject, input, linkedSignal, ViewEncapsulation } from '@angular/core';
+import { ExerciseCalendar, exerciseLabel } from '../exercise-time';
+import type { Note, ReviewDecisionResponse, Run } from '../../core/openapi';
+import { timeChange } from '../planning/state';
+import { suggestedChecks } from './follow-ups';
+import { plannedTeams, teamTime, workChange } from './team-time';
 
 export function reportEvidence(review:ReviewDecisionResponse,notes:readonly Note[]) {
   const d=review.decision,a=review.execution;
@@ -24,7 +27,13 @@ export function reportEvidence(review:ReviewDecisionResponse,notes:readonly Note
   templateUrl:'./outcome-report.html',styleUrl:'./outcome-report.css',encapsulation:ViewEncapsulation.None,
 })
 export class OutcomeReportComponent {
+  private readonly calendar=inject(ExerciseCalendar);
+  clock(value:unknown) {
+    const offset=this.calendar.offset();
+    return typeof value!=='string' ? value : exerciseLabel(value,offset,true,true)+(offset==null?' UTC':' local');
+  }
   readonly review=input.required<ReviewDecisionResponse>();
+  readonly projection=input<Run|null>(null);
   readonly notes=input.required<readonly Note[]>();
   readonly exercise=input.required<string>();
   readonly stale=input(false);
@@ -32,11 +41,15 @@ export class OutcomeReportComponent {
   readonly snapshot=computed(()=>{
     const exercise=this.exercise(),review=this.review(),notes=this.notes();
     const evidence=this.stale()?null:reportEvidence(review,notes);
-    return exercise.trim() && evidence?{exercise,review,...evidence}:null;
+    if(!exercise.trim() || !evidence)return null;
+    const run=this.projection();
+    return {exercise,review,...evidence,teams:plannedTeams(review,run),
+      checks:suggestedChecks(review,run,evidence.gaps.length>0)};
   });
   readonly generated=linkedSignal(()=>{this.snapshot();return false;});
   readonly time=timeChange;
-  readonly effort=effortChange;
+  readonly teamTime=teamTime;
+  readonly workChange=workChange;
   print(){
     if(this.generated() && this.snapshot())window.print();
   }

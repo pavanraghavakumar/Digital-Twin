@@ -16,7 +16,7 @@ export class StoryResolution {
       this.slow=this.fast=0;
       if(!playing)return native;
     }else{
-      this.slow=elapsed>80?this.slow+1:0;
+      this.slow=elapsed>48?this.slow+1:0;
       this.fast=elapsed<34?this.fast+1:0;
       if(this.slow>=6){
         this.level=Math.min(2,this.level+1);

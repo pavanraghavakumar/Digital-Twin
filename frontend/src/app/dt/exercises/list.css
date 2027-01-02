@@ -59,11 +59,10 @@
   margin:0;
   font-size:23px; line-height:1.24; letter-spacing:-.027em; font-weight:650; color:#182c3e;
 }
-.directory-heading .photo-credit {
-  width:38px; min-height:38px; border-radius:9px; color:white; background:#041f3c99; border:1px solid #ffffff69;
+@container (max-width:725px) {
+  .directory-heading .photo-credit span { display:none; }
+  .directory-heading .photo-credit { width:40px; padding:0; }
 }
-.directory-heading .photo-credit:hover { background:#0c4864; }
-.directory-heading .photo-credit:focus-visible { outline-color:var(--ice); }
 .empty-result { text-align:center; grid-column:1/-1; }
 .layout-switch {
   flex:none; display:inline-flex; align-items:center; padding:3px; gap:3px;
@@ -209,14 +208,8 @@
   min-height:40px; padding:8px 11px; border-radius:9px; gap:7px; text-align:center;
   font-size:14px; font-weight:600; line-height:1.25; --icon-size:17px;
 }
-.directory-cards .cta app-icon { color:#98e6ff; }
-.directory-cards .actions .minor { color:#124b75; border-color:#d5dee6; background:var(--surface); }
-.directory-cards .actions .minor:hover { background:#e9f4ff; border-color:#98badc; }
 .cover-view .exercise-facts { padding-block:4px 5px; }
 .cover-view .card-controls .actions:not(:empty) { border:0; padding-block:0 14px; }
-.cover-view .card-controls .cta { background:#10334f; box-shadow:none; }
-.cover-view .card-controls .cta:hover { background:#0b4e69; }
-.cover-view .card-controls .minor { border-color:#cddae5; }
 .directory-cards .exercise-admin {
   display:flex; grid-column:1/-1; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;
 }

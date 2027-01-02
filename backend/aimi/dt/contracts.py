@@ -23,6 +23,8 @@ class FeedStatus(Synthetic):
     speed: Literal[1, 2, 4]
     pause_points_on: bool
     clock_xt: str
+    calendar_offset_ms: int | None = None
+    next_pause_xt: str | None = None
     last_contact_at: str | None
     last_confirmed_at: str | None
     items_sent: int

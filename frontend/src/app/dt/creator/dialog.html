@@ -177,7 +177,10 @@
               <option [value]="s.id" [selected]="s.id===teamId()">{{s.name}} · {{s.code}}</option>
             }
           </select>
-          <p id="team-help">Choose a team with separate planner, decision owner and reviewer accounts and an assigned feed service. Review the full team after validation.</p>
+          <p id="team-help">
+            @if (ownerCreation) { Only exercises where you are a decision owner are listed. }
+            Choose a team with separate planner, decision owner and reviewer accounts and an assigned feed service. Review the full team after validation.
+          </p>
           @if(!info?.can_save || !info?.scopes?.length){
             <p class="warning">Saving requires permission and an existing exercise team.</p>
           }
@@ -272,6 +275,10 @@
         <h4>Open the Digital Twin</h4>
         @if (result.can_open) {
           <p>Sign in again to activate your new access. After sign-in, open Exercises and search for {{result.code}}.</p>
+          @if (ownerCreation) {
+            <p><strong>Assigned planners</strong> · {{planners()}}</p>
+            <p>A planner prepares the simulations and comparison for your decision.</p>
+          }
         } @else {
           <p>Ask an assigned planner to sign in again and find {{result.code}} under Exercises.</p>
           <p><strong>Assigned planners</strong> · {{planners()}}</p>
@@ -328,8 +335,12 @@
         <button class="primary" type="button" [disabled]="!canSave()" (click)="save()">Save exercise</button>
       }
       @case ('saved') {
-        <button type="button" mat-dialog-close class="outline">Done</button>
-        @if(twinUrl(); as url){ <a class="cta" [href]="url">Open Digital Twin <app-icon name="arrow"/></a> }
+        @if (ownerCreation && result?.can_open) {
+          <a class="cta" href="/login">Sign in again <app-icon name="arrow"/></a>
+        } @else {
+          <button type="button" mat-dialog-close class="outline">Done</button>
+          @if(twinUrl(); as url){ <a class="cta" [href]="url">Open Digital Twin <app-icon name="arrow"/></a> }
+        }
       }
     }
   }

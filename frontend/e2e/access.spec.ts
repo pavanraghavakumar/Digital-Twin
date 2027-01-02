@@ -161,6 +161,12 @@ test('exercise selection stays on Exercises and each sidebar page opens its own 
   const scoped=nav.locator('a[href^="/dt/exercises/"]');
   const rows=page.locator('.exercise-row');
   await expect(rows).toHaveCount(2);
+  // The directory starts on the newest assignment. Select the planner exercise
+  // explicitly before checking its header and sidebar on every destination.
+  await expect(rows.first()).toHaveClass(/\bcurrent-exercise\b/);
+  await rows.filter({hasText:'EX-NORTH-01'}).getByRole('link',{name:'Open picture'}).click();
+  await expect(title).toHaveText('North Hall garrison readiness');
+  await nav.getByRole('link',{name:'Exercises',exact:true}).click();
   await expect(page.locator('.current-exercise')).toContainText('North Hall garrison readiness');
   await expect(title).toHaveText('Exercise library');
   await expect(page.locator('.workspace-context')).toHaveText('Digital Twin');
@@ -200,6 +206,7 @@ test('exercise selection stays on Exercises and each sidebar page opens its own 
     await expect(rows).toHaveCount(0);
     await expect(nav.locator('[aria-current=page]')).toHaveCount(1);
     await expect(title).toHaveText('North Hall garrison readiness');
+    await expect(page.locator('.topbar #exercise-workflow,.topbar .step-toggle')).toHaveCount(0);
     await expect.poll(()=>page.locator('main h1').evaluate(el=>el.getBoundingClientRect().top)).toBeLessThan(450);
     if(path==='twin'||path==='options'||path==='comparisons'){
       await expect(page.locator('main app-exercise-arena,main app-battle-preview')).toHaveCount(0);

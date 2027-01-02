@@ -21,7 +21,7 @@ const cases=[
 
 for(const example of cases){
   test('real offline generation and simulation · '+example.domain,async({page,browser})=>{
-    test.setTimeout(950_000);
+    test.setTimeout(1_130_000);
     const errors:string[]=[];
     page.on('pageerror',e=>errors.push(e.message));
     const login=async(target:typeof page,username:string)=>{
@@ -142,10 +142,18 @@ for(const example of cases){
       };
       await button(controls,'4×').click();
       await expect(button(controls,'4×')).toHaveAttribute('aria-pressed','true');
-      expect((await api('/feed')).speed).toBe(4);
+      const initialFeed=await api('/feed');
+      expect(initialFeed.speed).toBe(4);
+      const startAt=Date.now();
       await startFeed('Start');
-      await expect.poll(async()=>(await api('/feed')).state,{timeout:60_000}).toBe('paused');
-      await expect(controls).toContainText('Batch 1 confirmed');
+      await expect.poll(async()=>(await api('/feed')).state,{timeout:95_000}).toBe('paused');
+      const firstPause=await api('/feed');
+      expect(firstPause.batch_no).toBeGreaterThan(initialFeed.batch_no);
+      expect(Date.parse(firstPause.clock_xt)-Date.parse(initialFeed.clock_xt)).toBe(300_000);
+      const anchor=Date.parse(initialFeed.clock_xt)+firstPause.calendar_offset_ms;
+      expect(anchor).toBeGreaterThanOrEqual(startAt-1000);
+      expect(Date.now()-anchor).toBeGreaterThanOrEqual(75_000);
+      await expect(controls).toContainText('Batch '+firstPause.batch_no+' confirmed');
       await expect(button(controls,'Resume')).toBeEnabled();
       await captureScreen(planner,'first-pause-'+example.domain,controls);
       const updates=planner.locator('app-update-queue');
@@ -237,7 +245,9 @@ for(const example of cases){
       await button(replay,'Next event').click();
       await expect.poll(async()=>Number(await slider.inputValue())).toBeGreaterThan(0);
       const offset=await slider.inputValue();
-      const instant=new Date(Date.parse(baseline.baseline_xt)+Number(offset)*60_000).toISOString().slice(11,19);
+      const localClock=(page:typeof planner,xt:number)=>page.evaluate(ms=>
+        new Date(ms).toTimeString().slice(0,8),xt+firstPause.calendar_offset_ms);
+      const instant=await localClock(planner,Date.parse(baseline.baseline_xt)+Number(offset)*60_000);
       await expect(slider).toHaveAttribute('aria-valuetext',instant);
       await expect(replay.locator('.count')).toHaveText(instant+' EX');
       const moment=await replay.locator('.count').innerText();
@@ -307,8 +317,11 @@ for(const example of cases){
       await captureScreen(planner,'awaiting-attempt-'+example.domain,planner.locator('app-exercise-status-bar'));
       await expect(button(controls,'Start')).toHaveCount(0);
       await startFeed('Resume');
-      await expect.poll(async()=>(await api('/feed')).state,{timeout:60_000}).toBe('paused');
-      await expect(controls).toContainText('Batch 2 confirmed');
+      await expect.poll(async()=>(await api('/feed')).state,{timeout:95_000}).toBe('paused');
+      const secondPause=await api('/feed');
+      expect(secondPause.batch_no).toBeGreaterThan(firstPause.batch_no);
+      expect(secondPause.calendar_offset_ms).toBe(firstPause.calendar_offset_ms);
+      await expect(controls).toContainText('Batch '+secondPause.batch_no+' confirmed');
       await expect(button(controls,'Resume')).toBeEnabled();
       expect(Date.parse((await api('/feed')).clock_xt)-Date.parse(baseline.baseline_xt)).toBe(300_000);
       const pending=await api(reviewPath);
@@ -317,7 +330,7 @@ for(const example of cases){
       await planner.goto(route('picture'));
       await expect(button(controls,'Resume')).toBeEnabled();
       await expect(button(controls,'Start')).toHaveCount(0);
-      await expect(controls).toContainText('Batch 2 confirmed');
+      await expect(controls).toContainText('Batch '+secondPause.batch_no+' confirmed');
       await captureScreen(planner,'second-pause-'+example.domain,planner.locator('app-exercise-status-bar'));
       await updates.locator('summary').click();
       await expect(updates).toContainText(pending.execution.id.slice(0,8));
@@ -347,7 +360,7 @@ for(const example of cases){
         await captureScreen(reader,'creator-review-'+example.domain,review.locator('.compare-times'));
         await reader.reload();
         await expect(review.getByLabel('Execution attempt')).toHaveValue(pending.execution.id);
-        await expect(review).toContainText(outcome.actual_finish_xt.slice(11,16));
+        await expect(review).toContainText((await localClock(reader,Date.parse(outcome.actual_finish_xt))).slice(0,5));
       }finally{await reader.close();}
       expect((await api('/runs/'+reference)).result_sha256).toBe(projection.result_sha256);
       expect((await api('/decisions')).items).toEqual(choices);

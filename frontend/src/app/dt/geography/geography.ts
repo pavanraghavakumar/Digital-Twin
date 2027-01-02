@@ -1,3 +1,4 @@
+import { LiveTime } from '../../shared/live-time';
 import { Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -17,12 +18,14 @@ import type { CameraAction, YardRenderer } from './renderer';
 import { initialSelection } from './selection';
 import { cameraShortcut } from './viewport';
 import { AreaReliefComponent } from './relief';
+import { ExerciseGlobe } from './exercise-globe';
+import { legacyLocation } from './exercise-location';
 import { areaLandscape, recordedSites } from '../exercise-scene/locations';
 import { ExerciseScene } from '../exercise-scene/view';
 import { IconComponent } from '../../shared/icon';
 import { DtReviewService } from '../review/service';
 import { SyntheticLayersComponent } from '../picture/synthetic-layers';
-import { FictionalEntryComponent } from '../../shared/playback/fictional/entry';
+import { ExerciseSimulationEntry } from '../run-playback/exercise-entry';
 
 interface Row {key:string;label:string;record:PictureRecord|null;visual:Visual|null;kind:string;status:string}
 const disabledGraphics='Hardware acceleration is unavailable. Showing simplified 3D models with software rendering.';
@@ -35,7 +38,7 @@ const menu:{command:CameraAction;label:string}[]=[
 
 @Component({
   selector:'app-geography',templateUrl:'./geography.html',styleUrl:'./geography.css',
-  imports:[RouterLink,IconComponent,LabelPipe,XtPipe,DecimalPipe,EvidencePanelComponent,FictionalEntryComponent,SyntheticLayersComponent,AreaReliefComponent,ExerciseScene],
+  imports:[LiveTime, RouterLink,IconComponent,LabelPipe,XtPipe,DecimalPipe,EvidencePanelComponent,ExerciseSimulationEntry,SyntheticLayersComponent,AreaReliefComponent,ExerciseScene,ExerciseGlobe],
 })
 export class Geography {
   readonly session=inject(SessionStore);
@@ -106,6 +109,12 @@ export class Geography {
   readonly modes:{mode:Mode,label:string}[]=[{mode:'live',label:'Live · Recorded'},{mode:'track',label:'Track replay · Recorded'},{mode:'scripted',label:'Yard tour · Scripted'}];
   readonly offline=computed(()=>['retrying','resync'].includes(this.stream.connection()));
   readonly scene=computed(()=>this.index()?.scene??null);
+  readonly globe=signal(false);
+  readonly globeExercise=computed(()=>{
+    const status=this.stream.status.value(),area=this.snapshot();
+    return status && area && area.generation===this.session.scope()?.generation &&
+      status.generation===area.generation?legacyLocation(status.code,status.name):null;
+  });
   readonly landscape=computed(()=>{
     const area=this.snapshot();
     if(!area || area.generation!==this.session.scope()?.generation || area.scene_id)return null;
@@ -125,7 +134,7 @@ export class Geography {
     if(this.landscape())return this.offline()||this.error()?'Updates interrupted. Showing the last confirmed positions.':
       'Choose a number to inspect its latest report. Use Play in 3D on a saved projection to replay a plan.';
     if(!this.scene()){
-      if(this.snapshot()?.scene_id==='lantern-basin')return 'For playback, open Lantern Basin below the area records.';
+      if(this.stream.status.value()?.code==='EX-LANTERN-01')return 'Open Lantern Basin above the map to compare the two stories.';
       return this.error()?'Use Linked items while the scene is unavailable. Retry area to check again.':
         'This map shows exercise reports. Select a position or a linked item to inspect its evidence. Practice games run separately in 3D Combat.';
     }
@@ -280,6 +289,7 @@ export class Geography {
     this.mode.set('live');this.time.set(0);this.evidence.set(false);this.changes.set([]);
   }
   private cleanup(){
+    this.globe.set(false);
     this.clearExtension();
     this.briefing?.unsubscribe();this.player=undefined;this.playing.set(false);this.index.set(null);this.frame.set([]);
     this.current.clear();this.fresh.clear();this.work.clear();this.summary.set(null);this.follow.set(false);
@@ -414,6 +424,7 @@ export class Geography {
     }catch{if(epoch===this.epoch)this.loss();}
   }
   private loss(){
+    this.globe.set(false);
     this.pause();this.disposeCanvas();
     this.changes.update(log=>['Graphics lost · Paused at last confirmed cursor',...log].slice(0,20));
     this.surfaces.update(([key])=>[(key??0)+1]);

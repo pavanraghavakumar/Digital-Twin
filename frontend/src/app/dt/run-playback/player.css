@@ -1,6 +1,5 @@
 :host {display:flex;flex-direction:column;height:100%;max-height:98dvh;min-height:0}
 :host h2.battle-title[mat-dialog-title] {position:absolute;overflow:hidden;clip-path:inset(50%);height:1px;width:1px;padding:0;margin:0}
-:host .mat-mdc-dialog-actions button.battle-switch {background:#66e6f5;color:#05273e}
 :host .mat-mdc-dialog-actions {gap:.35rem}
 @media(max-width:680px){:host .mat-mdc-dialog-actions {padding:4px;justify-content:center}
   :host .mat-mdc-dialog-actions button {padding:.42rem .55rem;font-size:.8rem;margin:0}}
@@ -23,16 +22,12 @@
 .mat-mdc-dialog-actions [role=status] {font-size:.86rem;color:var(--amber)}
 .intro>*,.actions>*,.viewer>* {min-width:0;max-width:100%}
 .transport {background:#061b32;border:1px solid #315069;border-radius:12px;padding:8px 12px;margin-bottom:10px}
-.transport .actions {gap:6px 10px}
-.transport .count {font-family:var(--mono);letter-spacing:.01em;margin-inline-end:auto}
-.transport button.primary,.transport button.primary:enabled:hover {min-width:76px;background:#75e8f7;color:#06213a;border-color:#75e8f7}
-.transport button.primary:enabled:hover {background:#b8f9ff}
-.transport button.quiet {background:var(--surface);border-color:var(--line);color:#ddf0ff}
-.transport button.quiet:enabled:hover {background:var(--selected);border-color:var(--selected-line)}
-.transport input[type=range]{display:block;accent-color:var(--ice);cursor:pointer;width:100%;margin:0}
+.transport .actions {gap:6px 10px;justify-content:center;align-items:center}
+.transport .count {font-family:var(--mono);letter-spacing:.01em}
+.transport button.primary {min-width:76px}
 .transport label {display:flex;align-items:center;gap:8px;white-space:nowrap}
 .transport select {margin:0;min-inline-size:74px;width:auto}
-.transport .bar-labels {font-variant-numeric:tabular-nums}
+.transport .bar-labels {font-variant-numeric:tabular-nums;align-items:center;justify-content:center;gap:8px 14px}
 .transport .bar-labels span:is(:first-child,:last-child) {white-space:nowrap;flex:none}
 .time-messages {display:flow-root}
 .time-messages p {margin:0 0 8px;font-size:.875rem}
@@ -106,11 +101,10 @@ canvas {display:block;width:100%;height:var(--stage-height)}
   .playback-body .intro .run-heading {font-size:.9rem}
   .playback-body .intro .run-heading p {font-size:.8rem}
   .transport {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px;padding:6px 10px}
-  .transport .actions {grid-row:1/3;gap:6px}
+  .transport .actions {gap:8px}
   .transport .actions span {display:none}
   .transport .count {font-size:1rem}
-  .transport input[type=range] {min-height:24px}
-  .transport .bar-labels {gap:2px}
+  .transport .bar-labels {gap:10px}
   .transport .bar-labels span:nth-child(2) {text-align:center;font-size:.73rem}
   :host .playback-body.mat-mdc-dialog-content {scroll-padding-block-start:90px}
 }
@@ -123,9 +117,8 @@ canvas {display:block;width:100%;height:var(--stage-height)}
   .playback-body .intro .compare-select {flex:0 0 min(29vw,26rem)}
   .transport {display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:20px;
     align-items:center;padding:6px 12px;margin-bottom:8px}
-  .transport .actions {grid-row:1/3;gap:7px}
-  .transport .count {margin-inline-end:8px}
-  .transport input[type=range] {min-height:26px}
+  .transport .actions {gap:7px}
+  .transport .playback-clock {margin-inline-end:8px}
   .transport .bar-labels {line-height:1.2}
   :host .playback-body.mat-mdc-dialog-content {scroll-padding-block-start:74px}
   /* The dialog caps its height at 1150px. Reserve the title, run context,
@@ -153,12 +146,12 @@ canvas {display:block;width:100%;height:var(--stage-height)}
   .mat-mdc-dialog-actions button {padding-inline:8px;font-size:.85rem}
   .transport {padding:8px 10px;margin-bottom:10px}
   .transport .actions {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);gap:5px}
-  .transport .actions label {grid-area:1/3}
+  .transport .playback-clock {grid-column:1/-1;justify-self:center}
+  .transport .actions label {grid-area:2/3}
   .transport .actions span {display:none}
   .transport select {min-inline-size:0;width:100%;padding-inline-start:8px}
-  .transport input[type=range] {min-height:28px}
   .transport button {min-height:42px;padding:6px 4px}
-  .transport .count {font-size:clamp(15px,4vw,20px);margin:0}
+  .transport .count {font-size:clamp(15px,4vw,20px);margin:0;justify-self:center}
   .transport .actions button.primary {min-width:0}
   .transport .bar-labels {flex-wrap:wrap;font-size:.75rem}
   .transport .bar-labels span:nth-child(2) {flex:1 1 8rem;text-align:center}

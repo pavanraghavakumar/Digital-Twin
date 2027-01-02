@@ -241,6 +241,18 @@ const readiness:Record<Code,TrainingBrief> = {
   },
 };
 
+// This gallery describes the public, bundled illustrations. Exercise names
+// and uploaded package data are never used to construct an image URL.
+export const sceneGallery = [
+  ...Object.entries(readiness).map(([code,brief])=>({
+    code,name:brief.name,domain:domains[brief.domain],src:'/exercise-photos/'+code+'.jpg',
+    source:code==='EX-LANTERN-01'?'Coral island model · Joint training reference':
+      code==='EX-NORTH-01'?'Winter Stores service park · Garrison reference':brief.training.area,
+  })),
+  {code:'Reference',name:'Winter Stores',domain:domains.logistics,
+    src:'/exercise-photos/reference.jpg',source:'Service vehicle and stores'},
+];
+
 export interface Profile {
   illustration: Illustration;
   domain: Domain;

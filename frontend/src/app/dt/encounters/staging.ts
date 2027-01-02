@@ -109,7 +109,7 @@ function route(sim:Simulation,u:Unit){
   let from=0;
   for(const [i,phase] of sim.phases.entries()){
     const choice=u.side==='Blue'?phase.blue:phase.red;
-    const share=shares[i]!*(choice===0?1:choice===1?.74:.56);
+    const share=shares[i]!*(choice===0?1:choice===1?.74:.56)*(sim.finish?.at ? .74 : 1);
     // Ships need a longer run-in. Patrols and vehicles move in staggered
     // bursts. Leave a real hold at the end of each chapter.
     const duration=tempo*(i===0?6.4:4.1)+offset;
@@ -131,6 +131,26 @@ function route(sim:Simulation,u:Unit){
       start=Math.max(start,e.end+.68);
     }
     advanceUntil(limit);
+  }
+  // Keep some of each original lane for late movement. A survivor uses
+  // staggered windows between its exchanges, always inside its own lane.
+  if(sim.finish){
+    const until=Math.min(u.lost,sim.finish.at);
+    let ready=sim.battle.seconds+offset*6;
+    const shift=(end:number)=>{
+      const span=Math.min(tempo*3.2,end-ready);
+      if(span<1.12||from>=1)return;
+      const distance=Math.min(1-from,.078*span/(tempo*3.2));
+      legs.push({start:ready,stop:ready+span,from,distance});
+      from+=distance;
+      ready+=span+8+offset*7;
+    };
+    for(const event of involved){
+      if(event.at<sim.battle.seconds)continue;
+      while(ready+1.45<event.at&&from<1)shift(event.at-.32);
+      ready=Math.max(ready,event.end+.68);
+    }
+    while(ready+1.13<until&&from<1)shift(until);
   }
   byUnit.set(u.id,legs);
   return legs;

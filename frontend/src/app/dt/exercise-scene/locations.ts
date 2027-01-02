@@ -1,5 +1,6 @@
 import type { BaselineDetail, CapturedRecord, GetRunPlaybackResponse, PictureRecord } from '../../core/openapi';
 import type { Projection } from '../run-playback/projection';
+import { activityKind, type ActivityKind } from '../run-playback/activity-kind';
 import type { Run } from '../runs/service';
 
 // Artwork is local and illustrative. Locations always come from a scoped area
@@ -24,6 +25,7 @@ export type MarkerTone = 'ready'|'pending'|'warning'|'working'|'unknown';
 export interface Site {
   key:string; label:string; x:number; y:number; height:number; yaw:number|null;
   index:number; status:string; tone:MarkerTone; activity?:string; progress?:number; percent?:number;
+  work?:{kind:ActivityKind;staff:number;active:boolean;finished:boolean;caption?:string};
   resource?:'team'|'transport'|'waypoint';
 }
 
@@ -82,7 +84,22 @@ export function projectedSites(area:Landscape,records:CapturedRecord[],rows:Proj
     if(!p)return [];
     const task=p.resource?undefined:tasks.get(area+'-L'+p.index);
     if(!task)return [p];
+    const a=task.activity;
+    // Earlier creator packages also sealed "place · task" in each of their
+    // three station records. A later live label must never drive this replay.
+    const frozen=/^ACTION-[1-3]$/.test(a.activity_code)?p.label.split(' · ').slice(1).join(' · '):undefined;
+    // Some older generated site names end partway through a duration. Use
+    // the sealed full activity if it matches, retaining the original label.
+    let caption:string|undefined;
+    if(frozen&&/\d-$/.test(frozen)){
+      const full=a.activity_name?.trim();
+      caption=full&&full.length>frozen.length&&full.startsWith(frozen)
+        ?p.label.slice(0,-frozen.length)+full
+        :p.label.replace(/\s+(?:with (?:an? )?)?\d+-$/i,'…');
+    }
     return [{...p,activity:task.activity.activity_code,status:task.state,progress:task.progress,percent:task.percent,
+      work:{kind:activityKind(a.activity_code,a.activity_name??frozen),staff:a.staff,
+        active:task.state==='In progress',finished:task.finished,caption},
       tone:task.finished?'ready':task.state==='In progress'?'working':task.state==='Waiting'?'pending':'warning'}];
   });
 }

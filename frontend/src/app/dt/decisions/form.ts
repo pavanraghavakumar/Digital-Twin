@@ -5,6 +5,7 @@ import { DtStreamService } from '../../core/stream';
 import { FieldErrorComponent, requiredText } from '../../shared/validation';
 import { Action, SubmitProblemComponent, Workspace, toggle } from '../planning/state';
 import { XtPipe, LabelPipe } from '../api';
+import { exerciseLabel } from '../exercise-time';
 import { EffortPipe } from '../../shared/primitives';
 import { ObjectiveOutcomePipe } from '../runs/objective';
 import type { Run } from '../runs/service';
@@ -145,7 +146,7 @@ export class DecisionFormComponent implements OnInit {
       context:exercise.name+' · '+this.comparison().name,
       heading:p.plan_name+' v'+run.version_no+' · '+run.baseline_name,
       metrics:[
-        {label:'Finish (EX)',value:new XtPipe().transform(p.finish_xt)},
+        {label:'Finish (EX)',value:exerciseLabel(p.finish_xt,exercise.feed?.calendar_offset_ms,false,exercise.feed?.calendar_offset_ms!=null)},
         {label:'Staff-minutes',value:String(p.staff_min??'—')},
         {label:'Objective',value:new ObjectiveOutcomePipe().transform(p.objective_met,true)},
       ],

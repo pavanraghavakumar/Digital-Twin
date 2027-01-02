@@ -37,7 +37,7 @@ import { InformationApi } from './service';
               }
             }
           </div>
-          <a class="review" [routerLink]="ws.link('information')" [queryParams]="{generation:ws.scope.generation,forRun:runId()}">
+          <a class="review minor" [routerLink]="ws.link('information')" [queryParams]="{generation:ws.scope.generation,forRun:runId()}">
             Review live records <app-icon name="arrow"/>
           </a>
         </header>
@@ -104,9 +104,7 @@ import { InformationApi } from './service';
     .connection::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
     .connection.connected{background:#e2f6ef;color:#076756}
     .intro-copy p,.quality{color:var(--muted);font-size:.86rem;margin:5px 0 0}
-    .review{justify-content:center;gap:8px;padding:8px 13px;min-height:40px;--icon-size:17px;
-      background:var(--field);border:1px solid var(--line);border-radius:9px;font-size:.86rem}
-    .review:hover{background:var(--selected);border-color:var(--control)}
+    .review{justify-content:center;gap:8px;padding:8px 13px;min-height:40px;--icon-size:17px;font-size:.86rem}
     details{border-top:1px solid var(--line);padding-top:10px}
     details>p{color:var(--muted);margin:6px 0 10px}
     article{border-top:1px solid var(--line);padding:10px 0 0}

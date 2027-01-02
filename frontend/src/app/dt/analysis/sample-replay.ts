@@ -32,4 +32,12 @@ export class SampleReplayComponent {
     const current=this.samples().picks.find(p=>p.cell.run_id===id && p.label===rank);
     return sampleSource(this.study(),id,current?.label);
   });
+  readonly activeRank=computed(()=>{
+    const sample=this.selected();
+    if(!sample || sample.rank)return sample?.rank;
+    // A manually chosen case can represent several percentiles in a small study.
+    // Only mark an unambiguous match. The saved replay keeps its original rank.
+    const matches=this.samples().picks.filter(p=>p.cell.run_id===sample.cell.run_id);
+    return matches.length===1?matches[0]?.label:undefined;
+  });
 }

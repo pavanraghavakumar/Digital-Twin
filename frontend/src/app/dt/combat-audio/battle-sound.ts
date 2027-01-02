@@ -1,3 +1,4 @@
+import { StepControls } from '../../shared/step-controls';
 import { Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import type { Exchange } from '../combat/scenario';
 import type { Simulation } from '../encounters/battles';
@@ -11,7 +12,7 @@ interface Loop {voice:AudioBufferSourceNode;gain:GainNode;level:number;rate:numb
 /** Short local effects, mixed in a separate context owned by the open player.
  * No playback permission, network request or audio graph until user opt-in. */
 @Component({
-  selector:'app-battle-sound',
+  selector:'app-battle-sound', imports:[StepControls],
   template:`
     <button type="button" [attr.aria-label]="message()" [title]="message()" [attr.aria-pressed]="enabled()"
       [disabled]="loading()" (click)="toggle()">
@@ -23,8 +24,10 @@ interface Loop {voice:AudioBufferSourceNode;gain:GainNode;level:number;rate:numb
       @if(!enabled()){<span>{{loading()?'Loading…':failed()?'Retry':'Sound'}}</span>}
     </button>
     @if(enabled()){
-      <input type="range" [attr.aria-label]="story()?'Story volume':'Battle volume'" min="0" max="100" step="5" [value]="volume()"
-        [attr.aria-valuetext]="volume()+'%'" [title]="'Volume '+volume()+'%'" (input)="level(+$any($event.target).value)"/>
+      <app-step-controls [volume]="true"><span>{{volume()}}%</span>
+        <input type="range" [attr.aria-label]="story()?'Story volume':'Battle volume'" min="0" max="100" step="5" [value]="volume()"
+          [attr.aria-valuetext]="volume()+'%'" [title]="'Volume '+volume()+'%'" (input)="level(+$any($event.target).value)"/>
+      </app-step-controls>
     }
     <span class="sr-only" role="status">{{failed()?'Sound unavailable. Retry sound or continue silently.':''}}</span>
   `,
@@ -35,13 +38,14 @@ interface Loop {voice:AudioBufferSourceNode;gain:GainNode;level:number;rate:numb
       border:1px solid #63859d;border-radius:8px;color:#f1faff;font:600 13px/1.2 var(--font);cursor:pointer}
     button[aria-pressed=true],button:enabled:hover{color:#85ecff;background:#164262;border-color:#49cce1}
     button:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:2px}
-    input{width:70px;height:32px;min-width:0;padding:0;margin:0;accent-color:#71e7fb;cursor:pointer}
-    @media(max-width:1040px){input{width:49px}button span{display:none}}
+    app-step-controls span{min-width:3.2em;text-align:center}
+    @media(max-width:1040px){button span{display:none}}
   `,
 })
 export class BattleSoundComponent {
   readonly session=input<{enabled:boolean;volume:number}>();
   readonly scene=input<Simulation|null>();
+  readonly detailed=input(false);
   readonly turn=input<Exchange>();
   readonly story=input<Board|null>();
   readonly frame=input<Frame|null>();
@@ -57,7 +61,7 @@ export class BattleSoundComponent {
   private readonly visible=signal(!document.hidden);
   private readonly cues=computed(()=>{
     const scene=this.scene(),turn=this.turn(),story=this.story();
-    return scene?battleCues(scene):turn?turnCues(turn):story?storyCues(story):[];
+    return scene?battleCues(scene,this.detailed()):turn?turnCues(turn):story?storyCues(story):[];
   });
   private readonly buffers=new Map<Clip,AudioBuffer>();
   private readonly active=new Set<AudioBufferSourceNode>();
@@ -103,7 +107,7 @@ export class BattleSoundComponent {
           this.play(cue.clip,cue.pan,cue.level,pitch);
         }
       }
-      this.mixMotion(scene?battleMotion(scene,time):turn?turnMotion(turn,time):storyMotion(this.frame()),pitch);
+      this.mixMotion(scene?battleMotion(scene,time,this.detailed()):turn?turnMotion(turn,time):storyMotion(this.frame()),pitch);
       this.previous=time;
     });
   }

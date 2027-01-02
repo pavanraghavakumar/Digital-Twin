@@ -3,6 +3,24 @@ import { describe, expect, it } from 'vitest';
 import { names, type Kind } from './battles';
 import { craft, parkedHelicopter } from './models';
 
+it('rolls the wheels and tread links from travelled distance and can rewind',()=>{
+  const tank=craft({id:0,slot:0,side:'Blue',name:'A1',kind:'tank',hull:122,lane:0,lost:Infinity});
+  try{
+    const p=tank.hull.geometry.getAttribute('position');
+    const start=p.array.slice();
+    tank.drive!(1.3);
+    const moving=p.array.slice();
+    expect(moving.some((x,i)=>Math.abs(x-start[i]!)>.01)).toBe(true);
+    tank.drive!(0);
+    expect(p.array.every((x,i)=>Math.abs(x-start[i]!)<.00001)).toBe(true);
+    tank.drive!(1.3);
+    expect(p.array.every((x,i)=>x===moving[i])).toBe(true);
+  }finally{
+    tank.hull.geometry.dispose();
+    tank.hull.material.dispose();
+  }
+});
+
 // Neutral pose in world units, including the group scale. Keep fittings within
 // the same footprint as the model used to lay out each playback lane.
 const limits:Record<Kind,[number,number,number,number,number]>={

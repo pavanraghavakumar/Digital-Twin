@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -11,6 +12,29 @@ import { exerciseDraft } from '../creator/draft.fixture';
 import { directoryEntry, domains, matches, profile, searchTerms } from './catalogue';
 import { ExerciseDashboardComponent } from './dashboard';
 import { ExerciseListPageComponent } from './list';
+import { SceneGalleryComponent } from './scene-gallery';
+
+describe('Exercise gallery',()=>{
+  it.each([
+    ['EX-BRIDGE-01','EX-BRIDGE-01.jpg'],
+    ['other','reference.jpg'],
+  ])('starts with the bundled preview for %s and wraps through each source once',(code,file)=>{
+    TestBed.configureTestingModule({providers:[{provide:MAT_DIALOG_DATA,useValue:code}]});
+    const gallery=TestBed.createComponent(SceneGalleryComponent).componentInstance;
+    const start=gallery.current();
+    expect(start.src).toBe('/exercise-photos/'+file);
+    const sources=new Set<string>();
+    gallery.missing.set(true);
+    for(let i=0;i<gallery.scenes.length;i++){
+      gallery.navigate(1);
+      expect(gallery.missing()).toBe(false);
+      expect(gallery.current().source).toBeTruthy();
+      sources.add(gallery.current().src);
+    }
+    expect(sources.size).toBe(gallery.scenes.length);
+    expect(gallery.current()).toBe(start);
+  });
+});
 
 const collection = [
   ['TRAIL','Ridge Pass convoy','land'],
@@ -69,6 +93,16 @@ function screen(assignments: Exercise[],permissions: string[]=[],management=fals
 }
 
 describe('authorised exercise catalogue',()=>{
+  it('offers the AI creator to an assigned decision owner without package import or administration',()=>{
+    const {host,session,fixture}=screen([authored],['dt.exercise.read','dt.decision.record']);
+    expect(host.querySelector('app-creator-launcher')?.textContent).toContain('Create Exercise with AI');
+    expect(host.textContent).not.toContain('Import package');
+    expect(host.querySelector('.exercise-admin')).toBeNull();
+    session.update(s=>({...s,grants:s.grants.map(g=>({...g,permissions:['dt.exercise.read']}))}));
+    fixture.detectChanges();
+    expect(host.querySelector('app-creator-launcher')).toBeNull();
+  });
+
   it('distinguishes staff limits from effort and shows the current feed when there is no schedule',()=>{
     const pump={...rows[7]!,name:'Alder pump readiness',package_version:'1.1.0'};
     const {cards,fill}=screen([authored,pump,rows[0]!]);

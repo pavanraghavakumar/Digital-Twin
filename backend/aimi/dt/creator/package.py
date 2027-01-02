@@ -448,12 +448,42 @@ def install_uncertainty(db, generation, exercise, actor, now):
     persist(db, generation, actor, now, dataset)
 
 
-def compile_package(draft: Draft, code: str) -> bytes:
+def _date_schedule(documents, origin_ms):
+    """Instantiate the relative training schedule once, including receipts and both story pauses."""
+    ex = documents["exercise"]
+    offset = datetime.fromtimestamp(origin_ms // 1000, UTC) - datetime.fromisoformat(ex["clock_xt"])
+
+    def shift(value):
+        return (datetime.fromisoformat(value) + offset).isoformat().replace("+00:00", "Z")
+
+    def reports(rows):
+        for row in rows:
+            for field in ("observed_xt", "received_xt"):
+                row[field] = shift(row[field])
+
+    ex["clock_xt"] = shift(ex["clock_xt"])
+    ex["pause_points"] = [shift(value) for value in ex["pause_points"]]
+    for objective in documents["objectives"]:
+        objective["deadline_xt"] = shift(objective["deadline_xt"])
+    for event in documents["events"]:
+        event["event_xt"] = shift(event["event_xt"])
+    reports(documents["reports"])
+    for update in documents["updates"]:
+        update["effective_xt"] = shift(update["effective_xt"])
+        reports(update["reports"])
+        for outcome in update.get("outcomes", []):
+            outcome["completed_xt"] = shift(outcome["completed_xt"])
+
+
+def compile_package(draft: Draft, code: str, *, origin_ms: int | None = None) -> bytes:
     if not GENERATED.fullmatch(code):
         raise ValueError("Use an EX-AI exercise code followed by eight uppercase letters or digits.")
     # Revalidate even if an internal caller used model_copy(update=...) to edit a draft.
     draft = Draft.model_validate(draft.model_dump())
-    files = {name + ".json": _json(value) for name, value in _documents(draft, code).items()}
+    documents = _documents(draft, code)
+    if origin_ms is not None:
+        _date_schedule(documents, origin_ms)
+    files = {name + ".json": _json(value) for name, value in documents.items()}
     inventory = {name: dict(bytes=len(body), sha256=sha256(body).hexdigest()) for name, body in files.items()}
     files["manifest.json"] = _json(
         dict(code=code, version=VERSION, format_version="2.4", data_origin="synthetic", files=inventory)

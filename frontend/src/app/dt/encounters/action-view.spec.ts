@@ -1,11 +1,50 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { directorFrame } from './action-view';
-import { battles, extendedBattle, pose, simulate, snapshot, trajectory } from './battles';
+import { battles, durationOf, extendedBattle, pose, simulate, snapshot, trajectory } from './battles';
 import { exchangeAt, nextExchange, picture, previousExchange } from './picture';
 import { snowTracks } from './snow-tracks';
 
 describe('battle playback',()=>{
+  it('eases the camera closer and around the subject, even while the subject is stationary',()=>{
+    for(const id of ['ridge','strait','canyon']){
+      const sim=simulate({...battles.find(b=>b.id===id)!,elimination:true},1,[0,1,2,0]);
+      const offset=(t:number)=>{
+        const {position,target}=directorFrame(sim,t,1.8,46)!;
+        return position.clone().sub(target);
+      };
+      const start=offset(0),near=offset(1.76);
+      expect(near.length()).toBeLessThan(start.length()*.9);
+      expect(start.angleTo(near)).toBeGreaterThan(.1);
+      expect(offset(.01).length()).toBeCloseTo(start.length(),2);
+      expect(offset(1.76)).toEqual(near);
+    }
+  });
+
+  it('tracks a close subject through each full battle and restores the same shot after a seek',()=>{
+    for(const b of battles){
+      const sim=simulate({...b,elimination:true},1,[0,1,2,0]);
+      const opening=directorFrame(sim,0,1.8,46)!;
+      const moments=[0,...sim.events.map(e=>(e.at+e.end)/2),durationOf(sim)];
+      for(const t of moments){
+        const {target,position}=directorFrame(sim,t,1.8,46)!;
+        const subject=sim.units.find(u=>{
+          const p=pose(sim,u,t);
+          return Math.hypot(target.x-p.x,target.z-p.z)<1&&Math.abs(target.y-p.y)<3;
+        });
+        if(!subject)throw Error(b.name+' has no camera subject at '+t);
+        const range=position.distanceTo(target);
+        const limit=subject.kind==='carrier'?29:subject.kind==='bomber'?17.5:
+          subject.kind==='frigate'?16.25:subject.kind==='patrol'?6:12.25;
+        if(range<4||range>limit)throw Error(b.name+' camera range '+range+' at '+t);
+      }
+      const phone=directorFrame(sim,0,.8,46)!;
+      expect(phone.target).toEqual(opening.target);
+      expect(phone.position.distanceTo(phone.target)).toBeGreaterThan(opening.position.distanceTo(opening.target));
+      expect(directorFrame(sim,0,1.8,46)).toEqual(opening);
+    }
+  });
+
   it('opens on the objective and switches to living units between chapters at the same replay time',()=>{
     const subjects=new Set<string>();
     for(const original of battles)for(const b of [original,extendedBattle(original)]){

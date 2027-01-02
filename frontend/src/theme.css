@@ -44,6 +44,15 @@
   --selected: #e7f2ff;
   --selected-line: #367cbb;
   --action-border: var(--navy);
+  --action-primary: var(--navy);
+  --action-primary-hover: #10273d;
+  --action-primary-pressed: var(--nav);
+  --action-primary-text: #fff;
+  --action-secondary: var(--surface);
+  --action-secondary-text: var(--navy);
+  --action-secondary-border: var(--control);
+  --action-tertiary: var(--blue);
+  --action-radius: 9px;
   --warning-bg: #fff6e6;
   --error-bg: #fff0ef;
   --scripted: #594187;
@@ -53,7 +62,7 @@
 /* Keep navigation and imagery on navy, including detached playback dialogs. */
 .side, #sidebar, .info-map, .site-grid, .layers svg, app-geography .stage,
 app-combat .panel, app-battle-hub dialog, app-battle-player, app-fictional-player,
-.mat-mdc-dialog-container:has(app-run-playback, app-fictional-player) {
+.mat-mdc-dialog-container:has(app-run-playback, app-fictional-player, app-exercise-preview) {
   color-scheme: dark;
   --bg: #031b33;
   --surface: #0b2a45;
@@ -74,7 +83,11 @@ app-combat .panel, app-battle-hub dialog, app-battle-player, app-fictional-playe
   --coral: #ffa69f;
   --selected: #0b4160;
   --selected-line: #1886a7;
-  --action-border: #61c7dd;
+  --action-border: #98bad5;
+  --action-secondary: var(--surface);
+  --action-secondary-text: var(--ink);
+  --action-secondary-border: var(--control);
+  --action-tertiary: var(--blue);
   --warning-bg: #352c22;
   --error-bg: #421f2a;
   --scripted: #ccbcff;

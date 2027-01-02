@@ -8,12 +8,18 @@ previous exchange. Both controls work on the enlarged blueprint too.
 They use the current trial and leave your choices intact. A saved schedule
 replay uses its own task times and has no fictional exchanges.
 
-Use **+** and **−** to zoom. Drag to orbit or focus the scene and press the
+Use the wheel or **+** and **−** to zoom while the camera tracks the action.
+Drag to orbit or focus the scene and press the
 left and right arrow keys. **Reset view** or **Home** restores the selected
 camera at the current time. **Director** frames an exchange, **Follow**
 tracks the selected unit, and **Cinema** makes more room for the scene.
 Press Escape to leave Cinema. To review the same moment from above, pause
 playback and choose **Enlarge** on the blueprint, then **Top view**.
+
+Click **Director** again to stop automatic movement and keep the current
+framing. Drag to orbit, drag with the right mouse button to pan, and use
+the wheel or **−** to zoom out. Stepping through exchanges keeps this view.
+Click **Director** to resume automatic tracking.
 
 **Director** opens on the objective unit, follows the exchanges and shows
 other active units between chapters. Try the road convoy in **Dust ridge**,
@@ -65,7 +71,7 @@ fictional game. They do not predict real movement, protection or outcomes.
 
 ## Valley crossing
 
-Open **3D Combat** in an account with exercise read access. The six-turn simulation runs in this tab. It never publishes a report, changes an exercise, or invokes the AI-01 worker. The local game rules are deterministic. Each turn compares the available moves by their next score and uses remaining energy to break ties. The replay shows the same move and response without applying the result twice. Closing the page discards play history.
+Open **3D Combat** in an account with exercise read access. The six-turn simulation runs in this tab. Select a tank to follow it, use the wheel to zoom and press **Home** to see the crossing again. The forest and distant ridges are fictional scenery. The game never publishes a report, changes an exercise, or invokes the AI-01 worker. The local game rules are deterministic. Each turn compares the available moves by their next score and uses remaining energy to break ties. The replay shows the same move and response without applying the result twice. Closing the page discards play history.
 
 ## Map sources
 

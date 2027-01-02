@@ -27,7 +27,7 @@ import {DtPictureService, type PictureRecord} from './service';
       @if (snapshot.value(); as data) {
         <app-plan-totals [items]="totals()"/>
         <div class="heading">
-          <h3>Site picture · {{data.summary.exercise_xt | xt}} UTC</h3>
+          <h3>Site picture · {{data.summary.exercise_xt | xt}} EX</h3>
           <a [routerLink]="ws.link('picture')" [queryParams]="ws.query">View all site records</a>
         </div>
         <ul>

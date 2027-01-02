@@ -1,4 +1,4 @@
-import { simulate, snapshot, seedOf, type Battle, type Simulation } from './battles';
+import { simulate, resultOf, seedOf, type Battle, type Simulation } from './battles';
 import { copyPractice, scenario } from './custom';
 import { createSampler, trialStreams, type SampleRequest, type SampleResult } from './sampling';
 
@@ -15,7 +15,8 @@ export function replaySample(battle:Battle,request:SampleRequest,result:SampleRe
   const {counts,streams,chosen,seed,trials}=result;
   const expected=trialStreams(seed,chosen,request.locked);
   const validCounts=[counts.Blue,counts.Red,counts.Draw].every(n=>Number.isInteger(n)&&n>=0);
-  if(request.battleId!==battle.id || request.extended!==battle.extended || seed!==seedOf(battle,request.run) ||
+  if(request.battleId!==battle.id || request.extended!==battle.extended || request.elimination!==battle.elimination ||
+    (battle.elimination&&counts.Draw!==0) || seed!==seedOf(battle,request.run) ||
     JSON.stringify(scenario(battle))!==JSON.stringify(request.practice===undefined?undefined:copyPractice(request.practice)) ||
     trials!==request.trials || !Number.isInteger(chosen) || chosen<1 || chosen>trials ||
     !validCounts || counts.Blue+counts.Red+counts.Draw!==trials || !counts[result.outcome] ||
@@ -25,9 +26,8 @@ export function replaySample(battle:Battle,request:SampleRequest,result:SampleRe
     result.blue95[1]>1 || result.blue95[0]>result.blue95[1] || result.lead90[0]>result.lead90[1])
     throw new Error('Inconsistent sample.');
   const scene=simulate(battle,request.run,request.orders,streams);
-  const final=snapshot(scene,battle.seconds);
-  const winner=final.blue===final.red?'Draw':final.blue>final.red?'Blue':'Red';
-  if(winner!==result.outcome || final.blue!==result.blue || final.red!==result.red)
+  const final=resultOf(scene);
+  if(final.outcome!==result.outcome || final.blue!==result.blue || final.red!==result.red)
     throw new Error('The sampled game could not be reproduced.');
   return scene;
 }
@@ -37,8 +37,8 @@ export function replaySample(battle:Battle,request:SampleRequest,result:SampleRe
 export function selectTrial(battle:Battle,request:SampleRequest,result:SampleResult,chosen:number){
   if(!Number.isInteger(chosen)||chosen<1||chosen>request.trials)throw new RangeError('Invalid trial.');
   const streams=trialStreams(result.seed,chosen,request.locked);
-  const {blue,red}=snapshot(simulate(battle,request.run,request.orders,streams),battle.seconds);
-  const sample:SampleResult={...result,chosen,streams,blue,red,outcome:blue===red?'Draw':blue>red?'Blue':'Red'};
+  const final=resultOf(simulate(battle,request.run,request.orders,streams));
+  const sample:SampleResult={...result,chosen,streams,...final};
   return {sample,scene:replaySample(battle,request,sample)};
 }
 

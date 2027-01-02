@@ -19,6 +19,7 @@ import { SelectionPickerComponent, type PickerSettings } from '../planning/selec
 import { matchingPlans } from '../runs/selection';
 import { DtSimulationService, type Run } from '../runs/service';
 import { RunInputsComponent } from '../runs/inputs';
+import { ExerciseCalendar, exerciseInput } from '../exercise-time';
 import { PlaybackLauncherComponent } from '../run-playback/launcher';
 import { BasisLabelComponent } from '../../shared/primitives';
 import { DepthBarComponent } from '../../shared/depth-bar';
@@ -103,6 +104,7 @@ export function visibleCells<T extends Pick<Cell,'name'|'sample_id'|'case_no'|'s
   templateUrl:'./analysis.html',styleUrls:['./analysis.css','../planning/picker-choice.css'],
 })
 export class AnalysisPageComponent {
+  private readonly calendar=inject(ExerciseCalendar);
   readonly ws=new Workspace();
   private readonly api=this.ws.api;
   private readonly simulation=inject(DtSimulationService);
@@ -240,7 +242,7 @@ export class AnalysisPageComponent {
       if(data.run){
         const r=data.run;
         input.form.patchValue({baseline_id:r.baseline_id,objective_id:r.objective_id,
-          horizon:duration(r.baseline_xt,r.horizon_xt),deadline:new Date(r.deadline_xt).toISOString().slice(0,-1),
+          horizon:duration(r.baseline_xt,r.horizon_xt),deadline:exerciseInput(r.deadline_xt,this.calendar.offset()),
           staff:r.resources.max_concurrent_staff,unit:'minutes',effort:r.resources.max_staff_min?.toString()??''});
       }
     });

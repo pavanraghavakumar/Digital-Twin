@@ -1,3 +1,5 @@
+import { LiveTime } from '../../shared/live-time';
+import { StepControls } from '../../shared/step-controls';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,7 +19,7 @@ const positive=(min:number,max:number)=>[Validators.required,Validators.min(min)
 
 @Component({
   selector:'app-adversary',host:{class:'planning'},
-  imports:[ReactiveFormsModule, RouterLink, LabelPipe, XtPipe, QueryStatusComponent, SubmitProblemComponent, PlanTotalsComponent, DatePipe, DecimalPipe, PercentPipe],
+  imports:[LiveTime, StepControls,ReactiveFormsModule, RouterLink, LabelPipe, XtPipe, QueryStatusComponent, SubmitProblemComponent, PlanTotalsComponent, DatePipe, DecimalPipe, PercentPipe],
   templateUrl:'./adversary.html',styleUrl:'./adversary.css'
 })
 export class AdversaryPageComponent {

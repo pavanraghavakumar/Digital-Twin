@@ -59,3 +59,36 @@ test('Lantern Basin 3D controls preserve the paused shot and clock',async({page}
   await expect(slider).toHaveValue('7.9');
   await exit(page,'Back');verify();
 });
+
+test('Lantern Basin keeps the playback bar below the yard and the map clear on desktop',async({page})=>{
+  const verify=await start(page,'Geography');
+  const player=await launch(page);
+  await btn(player,'Story A').click();
+  const stage=player.locator('app-story-stage');
+  await expect(stage.locator('canvas')).toHaveAttribute('data-ready','true');
+  await expect(stage.getByLabel('Camera')).toHaveValue('director');
+  await expect(player.getByRole('group',{name:'Story playback'}).getByLabel('Speed')).toHaveValue('1');
+  for(const width of [1280,1536]){
+    await page.setViewportSize({width,height:765});
+    const geometry=await player.evaluate(el=>{
+      const rect=(selector:string)=>el.querySelector(selector)!.getBoundingClientRect();
+      const scene=rect('.scene'),controls=rect('.controls'),map=rect('aside svg');
+      const arch=rect('aside svg text');
+      return {
+        height:scene.height,controls:controls.top>=scene.bottom-1,
+        alongside:map.left>scene.right&&map.top<scene.bottom,
+        clear:[...el.querySelectorAll('aside svg g[transform]')].every(g=>{
+          const r=g.getBoundingClientRect();
+          return r.left>arch.right||r.right<arch.left||r.top>arch.bottom||r.bottom<arch.top;
+        }),
+        overflow:el.scrollWidth-el.clientWidth,
+      };
+    });
+    expect(geometry.height).toBeGreaterThan(360);
+    expect(geometry.overflow).toBeLessThanOrEqual(1);
+    expect(geometry).toMatchObject({controls:true,alongside:true,clear:true});
+  }
+  await btn(player,'Next event').click();
+  await expect(player.getByRole('slider')).toHaveValue('8');
+  await exit(page,'Back');verify();
+});

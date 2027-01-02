@@ -87,8 +87,10 @@ for(const user of ['north-planner','manager','auditor'] as const){
     await expect(list).not.toContainText(user==='manager'?'North Hall':'Users');
     await page.keyboard.press('Escape');
     requests.length=0;
-    const endpoint=operator?'/api/v1/dt/exercises':user==='manager'?'/api/v1/health':'/api/v1/admin/audit';
+    const endpoint='/api/v1/notifications';
+    const refresh=page.waitForResponse(response=>new URL(response.url()).pathname===endpoint&&response.ok());
     await bell(page).click();
+    await refresh;
     const alerts=popup(page);
     await expect(alerts).toBeVisible();
     await expect(alerts.getByRole('status')).toContainText('Checked');
@@ -104,7 +106,7 @@ for(const user of ['north-planner','manager','auditor'] as const){
       await expect(alerts.getByRole('link',{name:/North Hall garrison readiness/})).toContainText('unreported');
       await expect(bell(page)).toHaveAccessibleDescription('1 unread');
     }
-    if(await read.count()){
+    if(await read.count()&&await read.isEnabled()){
       await read.click();
       await expect(bell(page)).toHaveAccessibleDescription('0 unread');
       await expect(read).toBeDisabled();
@@ -115,19 +117,30 @@ for(const user of ['north-planner','manager','auditor'] as const){
     await page.keyboard.press('Escape');
     await expect(bell(page)).toBeFocused();
     await expect(alerts).toHaveCount(0);
+    if(operator){
+      await page.reload();
+      await bell(page).click();
+      await expect(alerts.getByRole('link',{name:/North Hall/})).toBeVisible();
+      await expect(read).toBeDisabled();
+      await expect(bell(page)).toHaveAccessibleDescription('0 unread');
+    }
   });
 }
 
 test('An interrupted notification refresh preserves the last review and recovers to the correct picture',async({page})=>{
-  await signIn(page,'north-planner');
+  await signIn(page,'north-viewer');
   await expect(bell(page)).toHaveAccessibleDescription('1 unread');
-  await page.route('**/api/v1/dt/exercises',route=>route.abort(),{times:1});
+  await expect(page.locator('app-exercise-dashboard .metrics li')).toHaveCount(4);
   await bell(page).click();
   const alerts=popup(page);
+  const refresh=alerts.getByRole('button',{name:'Refresh notifications'});
+  await expect(refresh).toBeEnabled();
+  await page.route('**/api/v1/notifications',route=>route.abort(),{times:1});
+  await refresh.click();
   await expect(alerts.getByRole('status')).toContainText('Refresh failed');
   const review=alerts.getByRole('link',{name:/North Hall garrison readiness/});
   await expect(review).toBeVisible();
-  await alerts.getByRole('button',{name:'Refresh notifications'}).click();
+  await refresh.click();
   await expect(alerts.getByRole('status')).toContainText('Checked');
   const href=await review.getAttribute('href');
   expect(href).toMatch(/\/picture\?generation=/);
@@ -148,4 +161,55 @@ test('An interrupted notification refresh preserves the last review and recovers
   await openExercisePage(page,'Baselines');
   await expect(page).toHaveURL(/\/baselines\?/);
   expect(new URL(page.url()).searchParams.has('selected')).toBe(false);
+});
+
+test('Read one alert, recover from save failure and sync another tab with the bell closed',async({page,context})=>{
+  await signIn(page,'planning-viewer');
+  await expect(bell(page)).toHaveAccessibleDescription('1 unread');
+  const other=await context.newPage();
+  await other.goto('/dt/dashboard');
+  await expect(bell(other)).toHaveAccessibleDescription('1 unread');
+  await page.bringToFront();
+  await bell(page).click();
+  const read=popup(page).getByRole('button',{name:/Mark North Hall .* as read/});
+  await page.route('**/api/v1/notifications/read',route=>route.abort(),{times:1});
+  await read.click();
+  await expect(popup(page)).toContainText('Read status was not saved');
+  await expect(bell(page)).toHaveAccessibleDescription('1 unread');
+  await read.click();
+  await expect(bell(page)).toHaveAccessibleDescription('0 unread');
+  await expect(popup(page)).toContainText('0 unread · 1 active');
+  await other.bringToFront();
+  await expect(bell(other)).toHaveAccessibleDescription('0 unread',{timeout:25_000});
+  await expect(popup(other)).toHaveCount(0);
+});
+
+test('An auditor sees a new event without opening or refreshing the bell',async({page,browser,baseURL})=>{
+  await signIn(page,'auditor');
+  await bell(page).click();
+  const panel=popup(page);
+  await expect(panel.getByRole('status')).toContainText('Checked');
+  const all=panel.getByRole('button',{name:'Mark all as read'});
+  if(await all.count()&&await all.isEnabled())await all.click();
+  await expect(bell(page)).toHaveAccessibleDescription('0 unread');
+  await page.keyboard.press('Escape');
+
+  // A single rejected sign-in in the disposable store creates a real audit
+  // event, independent of the auditor's browser session.
+  const visitor=await browser.newPage({baseURL});
+  try{
+    await visitor.goto('/login');
+    await visitor.getByLabel('Username').fill('notification-test-nonexistent');
+    await visitor.getByLabel('Password').fill('invalid-for-test-only');
+    const result=visitor.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/auth/login');
+    await visitor.getByLabel('Password').press('Enter');
+    expect((await result).status()).toBe(401);
+  }finally{
+    await visitor.close();
+  }
+  await page.bringToFront();
+  await expect(bell(page)).toHaveAccessibleDescription('1 unread',{timeout:25_000});
+  await expect(panel).toHaveCount(0);
+  await bell(page).click();
+  await expect(panel.getByRole('link',{name:/Failed sign-ins/})).toContainText('past 24 hours');
 });

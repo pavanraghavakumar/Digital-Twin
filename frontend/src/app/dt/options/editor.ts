@@ -5,7 +5,8 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { forkJoin, of } from 'rxjs';
 import { FieldErrorComponent, requiredText } from '../../shared/validation';
-import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace, atUTC, wallInput } from '../planning/state';
+import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace } from '../planning/state';
+import { ExerciseCalendar, exerciseInput, inputInstant } from '../exercise-time';
 import { DtSimulationService, Template } from '../runs/service';
 import { VersionActionsComponent, watchEvaluations } from './evaluation';
 import { DtOptionService, Option, Step, Version } from './service';
@@ -51,6 +52,7 @@ export function planErrors(plan:Step[],library:Template[]){
   templateUrl:'./editor.html',
 })
 export class PlanEditorComponent implements OnInit {
+  private readonly calendar=inject(ExerciseCalendar);
   readonly item=input.required<Option|null>();
   readonly templates=input.required<Template[]>();
   readonly ws=new Workspace();
@@ -126,7 +128,7 @@ export class PlanEditorComponent implements OnInit {
     const t=this.template(code);
     const mode=t?.modes.find(m=>m.staff===step?.staff && (step.duration_min==null || step.duration_min===m.duration_min)) ?? t?.modes[0];
     return this.fb.group({code,mode:mode?mode.staff+'/'+mode.duration_min:'',
-      predecessors:(step?.predecessors??t?.predecessors??[]).join(', '),earliest:step?.earliest_xt?wallInput(step.earliest_xt):''});
+      predecessors:(step?.predecessors??t?.predecessors??[]).join(', '),earliest:step?.earliest_xt?exerciseInput(step.earliest_xt,this.calendar.offset()):''});
   }
   change(i:number){
     const group=this.rows.at(i);
@@ -140,7 +142,7 @@ export class PlanEditorComponent implements OnInit {
       const [staff,duration]=row.mode.split('/').map(Number);
       return {code:row.code,staff:staff??0,duration_min:duration??0,
         predecessors:row.predecessors.split(',').map(x=>x.trim()).filter(Boolean),
-        earliest_xt:row.earliest?atUTC(row.earliest):null};
+        earliest_xt:row.earliest?inputInstant(row.earliest,this.calendar.offset()):null};
     });
     const errors=planErrors(plan,this.templates());
     this.validation.set(errors);

@@ -29,16 +29,16 @@
   }
   <div class="actions">
     @if(directory && records.value()?.length){
-      <a class="photo-credit text-link" href="/exercise-photos/credits.txt" target="_blank" rel="noopener"
-        aria-label="Photo credits and 3D scene sources (opens in a new tab)" title="Sources for the fictional training scenes">
-        <app-icon name="photo"/>
-      </a>
+      <button class="quiet photo-credit" type="button" (click)="openGallery()" aria-haspopup="dialog"
+        aria-label="Exercise gallery and photo credits" title="View exercise images and credits">
+        <app-icon name="photo"/><span>Gallery</span>
+      </button>
     }
     <button class="quiet" type="button" (click)="refresh()" [disabled]="records.busy() || !!pending()"><app-icon name="refresh"/>{{ records.problem() ? 'Retry' : 'Refresh' }}</button>
     @if (canImport()) { <button class="primary" type="button" (click)="upload()" [disabled]="!!pending()"><app-icon name="package"/>Import package</button> }
   </div>
 </div>
-@if (canImport() && auth.allowed('core.role.manage')) { <app-creator-launcher [disabled]="!!pending()" (saved)="refresh()"/> }
+@if (canCreate()) { <app-creator-launcher [disabled]="!!pending()" (saved)="clearFilters(); refresh()"/> }
 @if (message()) { <p class="status" role="status">{{ message() }}</p> }
 @if (problem(); as p) { <app-problem-panel [problem]="p"/> }
 @if (!inlineStatus) { <app-load-status [state]="records"/> }
@@ -98,6 +98,7 @@
     [class.list-view]="directory && layout()==='list'">
     @for (entry of visible(); track entry.row.id) {
       @let row = entry.row;
+      @let offset = row.feed ? (row.feed.calendar_offset_ms ?? null) : null;
       @let authored = entry.brief.training?.authored;
       @let schedule = entry.brief.training?.schedule;
       @let deadline = authored?.deadline_minutes ?? schedule?.deadline;
@@ -169,7 +170,7 @@
               <div class="limits" role="group" aria-label="Exercise details">
                 <span class="directory-time">
                   <span>Exercise time</span>
-                  <time [attr.datetime]="row.clock_xt">{{row.clock_xt | xt}} UTC</time>
+                  <time [attr.datetime]="row.clock_xt">{{row.clock_xt | xt:false:offset}} {{offset == null ? 'UTC' : 'local'}}</time>
                 </span>
                 @if (authored || schedule) {
                   <span><span>Deadline</span><strong>{{deadline}} min</strong></span>
@@ -187,7 +188,7 @@
           <dd class="exercise-facts">
             <span class="status" [class.warning]="row.status !== 'open'">{{row.status | label}}</span>
             @if(!covers){
-              <span class="directory-time"><app-icon name="clock"/><span class="sr-only">Exercise time </span><time [attr.datetime]="row.clock_xt">{{row.clock_xt | xt}} UTC</time></span>
+              <span class="directory-time"><app-icon name="clock"/><span class="sr-only">Exercise time </span><time [attr.datetime]="row.clock_xt">{{row.clock_xt | xt:false:offset}} {{offset == null ? 'UTC' : 'local'}}</time></span>
             }
             @if(entry.role){
               <span class="assignment" [title]="entry.role"><app-icon name="user"/>{{entry.role.replaceAll('DT_', '').toLowerCase() | label}}</span>
@@ -209,7 +210,7 @@
             <div class="exercise-meta">
               <span class="status" [class.warning]="row.status !== 'open'">{{row.status | label}}</span>
               <span>{{domains[entry.brief.domain]}}</span>
-              <span>Exercise time <time>{{row.clock_xt | xt}}</time></span>
+              <span>Exercise time <time>{{row.clock_xt | xt:false:offset:(offset != null)}}</time></span>
             </div>
           }
           <div class="actions">

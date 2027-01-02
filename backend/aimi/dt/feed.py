@@ -12,7 +12,7 @@ from fastapi import APIRouter, Request
 
 from aimi.core.archives.files import ArchiveError
 from aimi.core.auth.session import session
-from aimi.core.db import connect, immediate
+from aimi.core.db import audit, connect, immediate
 from aimi.core.http import Problem, Strict
 from aimi.core.http.operations import match_version, utc_iso
 from aimi.core.permissions import SERVICE_ID, access_scope, grants
@@ -157,6 +157,45 @@ def absent(db, b):
     return [i for i in range(1, b["expected_parts"] + 1) if i not in present]
 
 
+def calendar_offset(db, f):
+    """Map immutable exercise instants to the first Start on the local calendar.
+
+    A restored generation carries its original signed batch. Existing stories
+    without an anchor keep their original clock, including on resume.
+    """
+    if not f["scenario_code"].startswith("EX-AI-"):
+        return None
+    g = f["exercise_id"]
+    if f["batch_no"]:
+        first = db.execute(
+            """SELECT json_extract(manifest_json,'$.calendar_offset_ms') FROM core_feed_batch
+               WHERE exercise_id=? AND batch_no=1 AND state='confirmed'""",
+            (g,),
+        ).fetchone()
+        return first[0] if first else None
+    anchor = db.execute(
+        """SELECT occurred_at,exercise_xt FROM core_audit_event
+           WHERE exercise_id=? AND action='dt.feed.calendar' ORDER BY seq LIMIT 1""",
+        (g,),
+    ).fetchone()
+    if anchor:
+        return anchor[0] // 1000 * 1000 - anchor[1]
+    # A newly published exercise has a dated schedule even before its first
+    # feed batch. Opening it or freezing a baseline must not change time zones.
+    dated = db.execute(
+        """SELECT 1 FROM core_audit_event WHERE exercise_id=? AND action='dt.creator.published'
+           AND exercise_xt=? LIMIT 1""",
+        (g, f["start_xt"]),
+    ).fetchone()
+    return 0 if dated else None
+
+
+def pause_times(f):
+    if not f["pause_points_on"]:
+        return []
+    return [int(datetime.fromisoformat(t).timestamp() * 1000) for t in json.loads(f["pause_rules_json"])]
+
+
 def status(db, g, now):
     f = state(db, g)
     b = pending(db, g)
@@ -182,6 +221,8 @@ def status(db, g, now):
         )
     elif f["state"] == "blocked":
         error = "Check scenario and retry"
+    offset = calendar_offset(db, f)
+    stop = min((t for t in pause_times(f) if t > f["clock_xt"]), default=None) if offset is not None else None
     return dict(
         data_origin="synthetic",
         generation=g,
@@ -191,6 +232,8 @@ def status(db, g, now):
         speed=f["speed"],
         pause_points_on=bool(f["pause_points_on"]),
         clock_xt=utc_iso(clock_now(db, g, now)),
+        calendar_offset_ms=offset,
+        next_pause_xt=utc_iso(stop) if stop is not None else None,
         last_contact_at=utc_iso(contact) if contact is not None else None,
         last_confirmed_at=utc_iso(last) if last is not None else None,
         items_sent=f["items_sent"],
@@ -268,6 +311,26 @@ def control(request, xid, command, body):
                 "SCENARIO_GAP",
                 "The manual clock passed scheduled reports. Continue manually or reset this exercise before starting the feed.",
             )
+            if (
+                f["last_contact_real_at"] is None
+                and f["scenario_code"].startswith("EX-AI-")
+                and f["clock_xt"] == f["start_xt"]
+                and not db.execute("SELECT 1 FROM dt_baseline WHERE exercise_id=? LIMIT 1", (g,)).fetchone()
+            ):
+                audit(
+                    db,
+                    action="dt.feed.calendar",
+                    object_type="exercise",
+                    object_id=xid,
+                    actor=s.actor,
+                    role=s.role,
+                    scope_id=xid,
+                    generation=g,
+                    exercise_xt=f["clock_xt"],
+                    now=now,
+                    correlation_id=s.correlation_id,
+                    operation_id=s.operation_id,
+                )
             db.execute(
                 "UPDATE core_feed SET state='running',last_contact_real_at=?,version=version+1 WHERE exercise_id=?",
                 (now, g),
@@ -360,9 +423,30 @@ def get_batch(request: Request, xid: str, bid: str):
     return read(request, xid, lambda db, s: batch_data(db, by_id(db, s.generation, bid)), RUN)
 
 
-def make_manifest(db, f, g, key):
+def make_manifest(db, f, g, key, now):
     start = f["clock_xt"]
-    end = start + 90000 * f["speed"]
+    offset = calendar_offset(db, f)
+    timing = {}
+    if offset is None:
+        end = start + 90000 * f["speed"]
+    else:
+        # Use actual elapsed time between reservations, excluding paused time
+        # and service outages. Transfer latency must not accumulate as drift.
+        previous = db.execute(
+            """SELECT json_extract(b.manifest_json,'$.reserved_at'),r.confirmed_at
+               FROM core_feed_batch b JOIN core_feed_receipt r ON r.batch_id=b.id
+               WHERE b.exercise_id=? AND b.batch_no=? AND b.state='confirmed'""",
+            (g, f["batch_no"]),
+        ).fetchone()
+        since = f["last_contact_real_at"]
+        if previous and previous[1] == since and previous[0] is not None:
+            since = previous[0]
+        elapsed = now - since
+        require(elapsed > 0, "FEED_INTERVAL_PENDING", "Wait for the next exercise clock interval.")
+        if elapsed >= 10_000:
+            elapsed = f["interval_ms"]
+        end = start + elapsed * f["speed"]
+        timing = {"calendar_offset_ms": offset, "reserved_at": now}
     execution = db.execute(
         """SELECT x.id,r.completion_xt FROM dt_execution x JOIN dt_run r ON r.id=x.run_id
                     WHERE x.exercise_id=? AND x.state='active' ORDER BY x.started_xt DESC LIMIT 1""",
@@ -383,10 +467,7 @@ def make_manifest(db, f, g, key):
         _, _, finish = schedule(db, g, execution[0])
         if finish is not None:
             stops.append(finish)
-    if f["pause_points_on"]:
-        stops.extend(
-            int(datetime.fromisoformat(t).timestamp() * 1000) for t in json.loads(f["pause_rules_json"])
-        )
+    stops.extend(pause_times(f))
     old = db.execute(
         """SELECT * FROM core_feed_batch WHERE exercise_id=? AND batch_no=? AND state='cancelled'
                       AND from_xt=? ORDER BY attempt DESC LIMIT 1""",
@@ -397,6 +478,7 @@ def make_manifest(db, f, g, key):
     refs = [r["source"] + "/" + r["external_ref"] for r in rows]
     require(len(set(refs)) == len(refs), "INVALID_MANIFEST")
     return {
+        **timing,
         "generation": g,
         "scenario": f["scenario_code"],
         "version": f["package_version"],
@@ -449,7 +531,7 @@ def reserve(request: Request, xid: str, body: Strict | None = None):
                 )
         else:
             require(f["state"] == "running", "FEED_PAUSED")
-            m = make_manifest(db, f, g, key)
+            m = make_manifest(db, f, g, key, now)
             bid = str(uuid4())
             count = len(m["reports"])
             db.execute(

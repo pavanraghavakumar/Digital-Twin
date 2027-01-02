@@ -66,7 +66,7 @@ describe('Role dashboard',()=>{
     expect(root.textContent).toContain('@demo-operator');
   });
 
-  it('counts readiness overlaps, distinct role holders and restricts operational links',async()=>{
+  it('counts readiness overlaps and distinct role holders',async()=>{
     const grants=['north','south'].map(scope_id=>({
       id:scope_id,scope_id,role_code:'DT_PLANNER',granted_at:'2026-12-20T15:00:00Z',
     }));
@@ -76,17 +76,23 @@ describe('Role dashboard',()=>{
     expect(users).toHaveBeenCalledWith({limit:'200'});
     expect(audit).not.toHaveBeenCalled();
     expect(metrics()).toEqual(['3','1','1','1']);
-    expect(root.querySelector('.metrics a, .metrics button, .tools')).toBeNull();
+    expect(root.querySelector('.metrics a, .metrics button')).toBeNull();
     expect(root.querySelector('.activity li')!.textContent).toContain('pending');
     expect(root.querySelector('dd')!.textContent).toBe('1');
     expect(root.querySelector('dt')!.textContent).toBe('Planner');
   });
 
+  it('omits the exercise shortcuts even for configuration managers',async()=>{
+    const {root}=await open('administration',['core.user.manage','core.config.manage'],[user('complete')]);
+    expect(root.querySelector('a[href="/admin/role-assignments"]')).not.toBeNull();
+    expect(root.querySelector('[aria-label="Exercise administration"]')).toBeNull();
+    expect(root.querySelector('a[href="/admin/exercise-operations"]')).toBeNull();
+    expect(root.querySelector('a[href="/admin/settings/scenarios"]')).toBeNull();
+  });
+
   it('limits the account preview, labels a partial sample and clears it on denial',async()=>{
     const {page,root,render,users}=await open('administration',['core.user.manage','core.config.manage']);
     expect(root.querySelector('.activity .empty')).not.toBeNull();
-    expect(root.querySelector('a[href="/admin/exercise-operations"]')).not.toBeNull();
-    expect(root.querySelector('a[href="/admin/settings/scenarios"]')).not.toBeNull();
     const next=new Subject<{items:User[];total:number}>();
     users.mockReturnValueOnce(next);
     page.refresh();

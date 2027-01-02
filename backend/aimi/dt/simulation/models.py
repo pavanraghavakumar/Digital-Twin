@@ -171,6 +171,11 @@ class Generation(Meta):
 
 class Activity(Strict):
     activity_code: str
+    activity_name: str | None = Field(
+        default=None,
+        description="Original package activity label, when verified for this replay.",
+        exclude_if=lambda name: name is None,
+    )
     status: Literal["completed", "incomplete", "not_started"]
     start_xt: str | None
     end_xt: str | None

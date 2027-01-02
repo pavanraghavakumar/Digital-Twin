@@ -199,16 +199,12 @@
 .welcome .primary {
   min-height:56px;
   margin-top:6px;
-  color:white;
   font-size:16px;
   font-weight:650;
-  background:var(--login-accent);
   border-radius:clamp(10px,.67vw,14px);
   gap:11px;
   text-decoration:none;
-  box-shadow:0 5px 10px #19293928;
 }
-.welcome .primary:enabled:hover, .welcome a.primary:hover { background:var(--login-accent); }
 
 @media(max-width:1240px) {
   .login-screen { gap:3.5vw; }

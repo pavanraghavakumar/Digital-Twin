@@ -72,23 +72,39 @@ export function position(index:number, time:number, turn?:Exchange) {
   const unit = units[index]!;
   const sign = unit.side === 'Blue' ? -1 : 1;
   const move = sign<0 ? turn?.action : turn?.response;
-  const progress = smooth((time-(sign<0?0:1.6))/2.5);
+  // Each crew rolls away separately, then brakes before the return.
+  // The same endpoints keep consecutive saved turns continuous.
+  const lag=((index+(turn?.before.turn??0))%3)*.16;
+  const progress = smooth((time-(sign<0?0:1.6)-lag)/(2.4-lag*.5));
   const advance = (move==='press' ? 8 : move==='rest' ? -4 : 0) * progress * (1-smooth((time-4)/2));
   const shift = (turn?.before.score ?? 0) + ((turn?.after.score ?? 0)-(turn?.before.score ?? 0))*smooth((time-3)/3);
   return {x:sign*(23+unit.offset-advance)+shift*1.3, z:unit.lane};
+}
+
+export const flightTime=.55;
+export const muzzleReach=6.186;
+export function volley(turn:Exchange,red:boolean){
+  const lane=turn.before.turn%3;
+  const index=lane+(red?3:0),start=red?3.15:1.45;
+  const a=position(index,start,turn);
+  const b=position(lane+(red?0:3),start+flightTime,turn);
+  // Put a ground strike on the far shoulder, clear of the other crew's
+  // moving hull. A flash in this exercise never signifies a vehicle loss.
+  const to={x:b.x+(red?6.8:-6.8),z:b.z+(lane===2?4.4:-4.4)};
+  const sign=red?-1:1;
+  const angle=Math.atan2((a.z-to.z)*sign,(to.x-a.x)*sign);
+  const from={x:a.x+sign*muzzleReach*Math.cos(angle),z:a.z-sign*muzzleReach*Math.sin(angle)};
+  return {index,start,angle,from,to};
 }
 
 // Authored visual cues are derived from the cursor, including after a backward seek.
 // Keep the two effects independent when both sides move in the same turn.
 export function cues(turn:Exchange|undefined,time:number) {
   if(!turn) return [];
-  const lane=(turn.after.turn-1)%3;
   return [false,true].flatMap(red=>{
-    const start=red?3.15:1.45, phase=time-start;
+    const {index,start,from,to}=volley(turn,red),phase=time-start;
     if((red?turn.response:turn.action)!=='press' || phase<0 || phase>=3) return [];
-    const a=position(lane+(red?3:0),start,turn);
-    const b=position(lane+(red?0:3),start+.55,turn);
-    return [{red,phase,from:{x:a.x+(red?-6:6),z:a.z},to:{x:b.x+(red?5:-5),z:b.z+2}}];
+    return [{red,phase,index,from,to}];
   });
 }
 

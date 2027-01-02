@@ -41,7 +41,8 @@ test('Page headers stay image-free while scenario previews and the login backdro
   }
   await expect(page.locator('.library .scene img')).toHaveCount(8);
   await page.goto('/');
-  await checkHeading(page,'.service-heading');
+  await expectDashboard(page);
+  await expect(page.locator('app-overview')).toHaveCount(0);
   await page.goto('/denied');
   await checkHeading(page,'.account-banner');
 });

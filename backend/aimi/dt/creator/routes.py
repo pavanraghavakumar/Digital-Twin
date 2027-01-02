@@ -1,4 +1,4 @@
-"""Administrative exercise drafts, scoped previews and explicit create-only publication."""
+"""Exercise drafts, scoped previews and explicit create-only publication."""
 
 import hashlib
 import secrets
@@ -110,9 +110,9 @@ def info(request: Request) -> CreatorInfo:
             ready=ready,
             provider=provider,
             can_save=True,
-            scopes=pub.scopes(db),
+            scopes=pub.scopes(db, actor),
             deepseek_available=vault.configured(),
-            key_management_enabled=vault.managed() and _secure(request),
+            key_management_enabled=actor.global_access and vault.managed() and _secure(request),
         )
 
     return _tx(request, status)
@@ -132,7 +132,7 @@ def _secure(request):
 @router.post("/provider", operation_id="configureExerciseProvider")
 def configure(request: Request, body: ProviderSettings) -> CreatorInfo:
     def change(db):
-        actor = pub.creator(db, request)
+        actor = pub.administrator(db, request)
         if not vault.managed() or not _secure(request):
             raise Problem(
                 403, "PERMISSION_DENIED", "Use the local Windows service or an authorised HTTPS connection."
@@ -235,9 +235,10 @@ def _generate(body):
 def _write(request, body, action):
     now = request.app.state.now
     payload = body.model_dump(mode="json")
+    source = None if action == "generate" else body.scope_id
 
     def check(db):
-        actor = pub.creator(db, request)
+        actor = pub.creator(db, request, source)
         op = Operation(
             actor.user_id, "POST", "/dt/creator/" + action, request.headers.get("Idempotency-Key", "")
         )
@@ -263,14 +264,16 @@ def _write(request, body, action):
             result = _generate(body)
         else:
             code = body.code if action == "save" else "EX-AI-" + secrets.token_hex(4).upper()
-            package = pub.compile_draft(body.draft, code)
+            # Recreate the exact validated calendar even when confirmation takes several minutes.
+            origin = now() if action == "validate" else pub.verify(request, actor, body, None, members, now())
+            package = pub.compile_draft(body.draft, code, origin)
             if action == "validate":
                 pub.trial(package, now())
             else:
                 pub.verify(request, actor, body, package, members, now())
 
         def commit(db):
-            person = pub.creator(db, request)
+            person = pub.creator(db, request, source)
             if person != actor:
                 raise Problem(403, "PERMISSION_DENIED", "Your permissions changed. Sign in again.")
             stamp = now()
@@ -287,7 +290,7 @@ def _write(request, body, action):
                         )
                     if action == "validate":
                         pub.available_code(db, package.code)
-                        receipt = pub.preview(request, actor, body, package, current, stamp)
+                        receipt = pub.preview(request, actor, body, package, current, origin)
                         scope_id, generation = body.scope_id, body.generation
                     else:
                         receipt = pub.publish(db, request, actor, body, package, current, stamp)
@@ -304,6 +307,7 @@ def _write(request, body, action):
                     correlation_id=request.state.correlation_id,
                     scope_id=scope_id,
                     generation=generation,
+                    exercise_xt=origin // 1000 * 1000 if action == "save" else None,
                     new={"code": package.code, "sha256": package.checksum}
                     if package
                     else {"section": body.section},

@@ -8,13 +8,11 @@ a.selected { color:var(--aqua); }
 app-exercises > app-load-status .stamp { margin-left:0; }
 html:has(dialog.guide-panel.reserve-scrollbar[open]) { scrollbar-gutter:stable; }
 .exercise-list .package-version { margin-top:12px; font-size:12px; }
-.exercise-list .minor { border:1px solid var(--control); text-decoration:none; color:var(--ink); }
 .exercise-list .status, .status-strip .status { padding:4px 10px; border-radius:6px; background:color-mix(in srgb,currentColor 9%,transparent); }
 .exercise-list .exercise-meta { font-size:14px; color:var(--muted); align-items:center; }
 .exercise-list .exercise-meta time { margin-left:5px; }
 .exercise-row dt { color:var(--ink); }
 .exercise-row .section-heading { margin-bottom:8px; }
-.exercise-row .actions .quiet { border-color:var(--control); color:var(--ink); }
 .exercise-row .actions .quiet[aria-expanded=true] { color:var(--aqua); background:var(--selected); border-color:var(--selected-line); }
 .records.exercise-list { display:grid; gap:16px; margin-block:14px; }
 .records.exercise-list > .exercise-row {

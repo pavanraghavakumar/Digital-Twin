@@ -1,3 +1,4 @@
+import { LiveTime } from '../../shared/live-time';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
@@ -16,6 +17,7 @@ import { ReplayTimelineComponent } from './timeline';
 import { ObjectiveOutcomePipe } from '../runs/objective';
 import type { ProjectedStage } from './stage';
 import { battles } from '../encounters/battles';
+import { ExerciseCalendar, exerciseLabel, type CalendarOffset } from '../exercise-time';
 import { CombatReplayComponent } from './combat-scene';
 import { defaultScene, siteMarkers } from './scene';
 import { ActivityMapComponent } from './activity-map';
@@ -24,13 +26,13 @@ import { ExerciseReplay } from '../exercise-scene/replay';
 import { WorkflowBattleComponent, canPlayBattle } from './workflow-battle';
 
 /** Use only changes frozen with the projection, never the current event catalogue. */
-export function replayConditions(run:Pick<Run,'conditions'|'case_id'>){
+export function replayConditions(run:Pick<Run,'conditions'|'case_id'>,offset:CalendarOffset=null){
   const conditions=run.conditions;
   const labels:string[]=[];
   const injection=conditions['injection_xt'];
   if(conditions['injection_id']){
     const stamp=typeof injection==='string'?Date.parse(injection):NaN;
-    labels.push(Number.isFinite(stamp)?'Event '+new Date(stamp).toISOString().slice(11,16):'Prepared event');
+    labels.push(Number.isFinite(stamp)?'Event '+exerciseLabel(stamp,offset):'Prepared event');
   }
   const changes=conditions['changes'];
   if(Array.isArray(changes)){
@@ -49,7 +51,7 @@ export function replayConditions(run:Pick<Run,'conditions'|'case_id'>){
 
 @Component({
   selector:'app-run-playback',host:{'[class.planning]':'!activeBattle()','(document:fullscreenchange)':'syncFullscreen()'},
-  imports:[MatDialogModule,XtPipe,EffortPipe,SyntheticBannerComponent,BasisLabelComponent,QueryStatusComponent,
+  imports:[LiveTime, MatDialogModule,XtPipe,EffortPipe,SyntheticBannerComponent,BasisLabelComponent,QueryStatusComponent,
     CombatReplayComponent,ExerciseReplay,ReplayTimelineComponent,ObjectiveOutcomePipe,ActivityMapComponent,WorkflowBattleComponent],
   templateUrl:'./player.html',
   styleUrl:'./player.css',
@@ -75,6 +77,7 @@ export class RunPlaybackComponent {
   readonly showingDetails=signal(false);
   readonly screenNotice=signal('');
   readonly sample=this.data.sample;
+  readonly exerciseTitle=this.data.exerciseTitle;
   private scoped=inject(ScopedApi);
   readonly canPlay=computed(()=>!!this.data.reviewPractice && !this.sample &&
     this.selected()===this.data.id && canPlayBattle(this.scoped));
@@ -116,6 +119,8 @@ export class RunPlaybackComponent {
     if(!run || !run.activities.length || setting==='stations'||this.areaView())return undefined;
     if(setting)return battles.find(b=>b.id===setting);
     if(!run.artwork_available)return undefined;
+    // An exercise launch must never fall through to the library's first battle.
+    if(this.exerciseTitle && run.scene_id!=='cloud-field' && run.scene_id!=='blue-quay')return undefined;
     return defaultScene(run.scene_id);
   });
   readonly window=computed(()=>{
@@ -145,7 +150,8 @@ export class RunPlaybackComponent {
   });
   readonly rates=speeds;
   readonly margin=margin;
-  readonly conditions=replayConditions;
+  private readonly calendar=inject(ExerciseCalendar);
+  readonly conditions=(run:Run)=>replayConditions(run,this.calendar.offset());
   readonly parse=Date.parse;
   constructor(){
     // The title, selectors and timeline can wrap independently at browser zoom.

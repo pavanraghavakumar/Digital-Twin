@@ -7,6 +7,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { InvalidPayload } from '../../core/identity';
 import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
 import { LabelPipe, XtPipe } from '../api';
+import { ExerciseCalendar, wallStamp } from '../exercise-time';
 import { DtOptionService, type Option } from '../options/service';
 import { QueryStatusComponent, SubmitProblemComponent, View, Workspace, duration, exerciseElapsed, margin } from '../planning/state';
 import { PlaybackLauncherComponent } from '../run-playback/launcher';
@@ -25,6 +26,7 @@ import { map, of } from 'rxjs';
   styleUrl:'./result.css',
 })
 export class RunResultPageComponent {
+  private readonly calendar=inject(ExerciseCalendar);
   readonly ws=new Workspace();
   readonly api=inject(DtSimulationService);
   private readonly library=inject(DtOptionService);
@@ -81,8 +83,9 @@ export class RunResultPageComponent {
   readonly duration=duration;
   instant(value:string,baseline?:string){
     if(!Number.isFinite(Date.parse(value)))return 'Unknown';
-    const iso=new Date(value).toISOString();
-    const sameDay=baseline && iso.slice(0,10)===baseline.slice(0,10);
+    const stamp=(input:string)=>new Date(wallStamp(Date.parse(input),this.calendar.offset())).toISOString();
+    const iso=stamp(value);
+    const sameDay=baseline && Number.isFinite(Date.parse(baseline)) && iso.slice(0,10)===stamp(baseline).slice(0,10);
     return iso.slice(sameDay?11:0,iso.endsWith('.000Z')?19:23).replace('T',' ');
   }
   constructor(){

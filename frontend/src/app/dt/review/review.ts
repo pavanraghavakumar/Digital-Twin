@@ -1,33 +1,37 @@
+import { LiveTime } from '../../shared/live-time';
+import { StepControls } from '../../shared/step-controls';
 import { IconComponent } from '../../shared/icon';
 import { ObjectiveOutcomePipe } from '../runs/objective';
 import { PlaybackLauncherComponent } from '../run-playback/launcher';
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { JsonPipe } from '@angular/common';
+import { DatePipe, JsonPipe } from '@angular/common';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { DtStreamService } from '../../core/stream';
 import type { Entry, Note } from '../../core/openapi';
 import { BasisLabelComponent, EffortPipe } from '../../shared/primitives';
-import { FictionalEntryComponent } from '../../shared/playback/fictional/entry';
+import { ExerciseSimulationEntry } from '../run-playback/exercise-entry';
 import { LabelPipe, XtPipe } from '../api';
 import { OriginalReportDialogComponent } from '../fusion/report';
 import { DtDecisionService } from '../decisions/service';
 import { DtSimulationService } from '../runs/service';
-import { QueryStatusComponent, View, Workspace, timeChange, effortChange, atUTC } from '../planning/state';
+import { QueryStatusComponent, View, Workspace, timeChange } from '../planning/state';
+import { ExerciseCalendar, inputInstant, type CalendarOffset } from '../exercise-time';
 import { PlanTotalsComponent, type PlanTotal } from '../planning/totals';
 import { DtReviewService } from './service';
 import { NoteTarget, ReviewNoteDialogComponent } from './note';
 import { OutcomeReportComponent } from './outcome-report';
+import { plannedTeams, teamTime, workChange } from './team-time';
 import { ReceiptVarianceComponent } from './receipt-variance';
 import { manualPackage } from './observation';
 import { TrainingObservationsComponent } from './training-observations';
 import { DeadlineAxisComponent } from '../comparisons/deadline-axis';
 import { axisEnd, axisOffset } from '../comparisons/timeline';
 
-export function timelineBounds(from:string,to:string){
-  const start=from?atUTC(from):null;
-  const end=to?atUTC(to):null;
+export function timelineBounds(from:string,to:string,offset:CalendarOffset=null){
+  const start=from?inputInstant(from,offset):null;
+  const end=to?inputInstant(to,offset):null;
   if ((from&&!start) || (to&&!end))return null;
   const first=start?Date.parse(start):-Infinity;
   const last=end?Date.parse(end):Infinity;
@@ -60,7 +64,7 @@ export function minutesRemaining(value:number|null) {
 
 @Component({
   selector:'app-review-page',host:{class:'planning'},
-  imports:[IconComponent,JsonPipe,RouterLink,LabelPipe,ObjectiveOutcomePipe,XtPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,FictionalEntryComponent,DeadlineAxisComponent,PlanTotalsComponent,OutcomeReportComponent,TrainingObservationsComponent,ReceiptVarianceComponent,PlaybackLauncherComponent],
+  imports:[LiveTime, StepControls,IconComponent,JsonPipe,DatePipe,RouterLink,LabelPipe,ObjectiveOutcomePipe,XtPipe,EffortPipe,BasisLabelComponent,QueryStatusComponent,ExerciseSimulationEntry,DeadlineAxisComponent,PlanTotalsComponent,OutcomeReportComponent,TrainingObservationsComponent,ReceiptVarianceComponent,PlaybackLauncherComponent],
   templateUrl:'./review.html',
   styles:`
     .review-rows {max-height:27rem;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:4px 8px 4px 4px}
@@ -77,6 +81,12 @@ export function minutesRemaining(value:number|null) {
     .history .history-grid {margin-block-start:14px}
     .history .history-grid > div {min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px}
     .review-selection {margin-bottom:16px}
+    .review-selection .verification {grid-column:1/-1;border:0;background:transparent;padding:0;font-size:.875rem;color:var(--muted)}
+    .verification summary {width:fit-content;max-width:100%;min-height:32px;padding:5px 0;line-height:1.5}
+    .verification app-icon {color:#157257;vertical-align:middle;margin-right:5px}
+    .verification time {font-variant-numeric:tabular-nums;white-space:nowrap}
+    .verification-list {display:flex;gap:6px 24px;flex-wrap:wrap}
+    .verification-list span {display:flex;gap:6px;flex-wrap:wrap}
     .review-rows .receipt {font-weight:550;font-variant-numeric:tabular-nums}
     .cursor-controls {justify-content:space-between;margin-top:10px}
     .cursor-controls .quiet {border:1px solid var(--line)}
@@ -86,6 +96,15 @@ export function minutesRemaining(value:number|null) {
     .historical-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(218px,100%),1fr));align-items:end;gap:10px 14px;margin-block:16px}
     .historical-filters button {justify-self:start;min-height:44px}
     .compare-times {margin-block:16px}
+    .work-amount {display:block;font-weight:600}
+    .work-help {color:var(--muted);font-size:.9rem;line-height:1.5}
+    .comparison small,.compare-times small {display:block;color:var(--muted);font-size:.82rem}
+    @media (max-width:759px) {
+      .comparison caption {display:block;width:100%}
+      .comparison td[data-label] {display:grid;grid-template-columns:minmax(0,1fr);justify-items:start}
+      .comparison td[data-label]::before {font-weight:600}
+      .comparison tr th {border-radius:6px;background:var(--field);padding:8px}
+    }
     .time-row {display:grid;grid-template-columns:5.5rem minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
     .time-row .timeline-rail {margin-block:4px}
     .time-row .deadline {transform:translateX(-1px)}
@@ -134,6 +153,16 @@ export class ReviewPageComponent {
   readonly execution=computed(()=>this.params().get('execution')??'');
   readonly attempts=new View(()=>this.id()?this.decisions.attempts(this.id()):of([]),this.id,true);
   readonly review=new View(()=>this.id()?this.service.review(this.id(),this.execution()):of(null),()=>this.id()+'|'+this.execution(),true);
+  readonly checking=computed(()=>this.history.busy() || this.attempts.busy() || this.review.busy());
+  readonly verification=computed(()=>{
+    if(!this.id() || this.review.value()?.decision.id!==this.id() ||
+      [this.history,this.attempts,this.review].some(view=>view.state()!=='ready'))return null;
+    const history=this.history.checked(),attempts=this.attempts.checked(),review=this.review.checked();
+    if(!history || !attempts || !review)return null;
+    const checks=[{label:'Decisions',at:history},{label:'Attempts',at:attempts},{label:'Review',at:review}];
+    const sameTime=checks.every(check=>check.at.toUTCString()===history.toUTCString());
+    return {checks,common:sameTime?history:null};
+  });
   readonly manualStatus=computed(()=>{
     const status=this.stream.status.value();
     return status && status.generation===this.ws.scope.generation && status.id===this.ws.scope.exercise &&
@@ -150,13 +179,21 @@ export class ReviewPageComponent {
   }
   readonly primary=computed(()=>this.review.value()?.decision.primary_run_id??'');
   readonly projection=new View(()=>this.primary()?this.simulation.run(this.primary()):of(null),this.primary);
+  readonly verifiedProjection=computed(()=>this.projection.state()==='ready'?this.projection.value()??null:null);
+  readonly teams=computed(()=>plannedTeams(this.review.value(),this.verifiedProjection()));
+  readonly teamTime=teamTime;
+  readonly workChange=workChange;
   readonly notes=new View(()=>this.service.notes(),undefined,true);
   readonly visibleNotes=computed(()=>this.notes.value()?.filter(note=>!note.decision_id || note.decision_id===this.id()));
   readonly timeline=new View(()=>this.service.timeline(),undefined,true);
   readonly kind=signal('');
   readonly from=signal('');
   readonly to=signal('');
-  readonly skipped=signal(false);
+  readonly simulationRun=computed(()=>{
+    if(this.history.state()!=='ready')return null;
+    if(!this.id())return this.history.value()?.length?null:'';
+    return this.review.state()==='ready' && this.review.value()?.decision.id===this.id()?this.primary()||null:null;
+  });
   readonly at=signal<number|null>(null);
   readonly filterKinds=['report','event','decision','execution','outcome','assumption','note'];
   // The decision and timeline arrive independently. A range first rendered
@@ -166,7 +203,8 @@ export class ReviewPageComponent {
     (first,row)=>Math.min(first,Date.parse(row.receipt_xt)),this.last()));
   readonly first=computed(()=>Math.min(this.firstReceipt(),this.cursor()));
   readonly last=computed(()=>Date.parse(this.stream.status.value()?.clock_xt??''));
-  readonly bounds=computed(()=>timelineBounds(this.from(),this.to()));
+  private readonly calendar=inject(ExerciseCalendar);
+  readonly bounds=computed(()=>timelineBounds(this.from(),this.to(),this.calendar.offset()));
   readonly filtered=computed(()=>{
     const bounds=this.bounds();
     if(!bounds)return [];
@@ -201,7 +239,6 @@ export class ReviewPageComponent {
   readonly deadline=computed(()=>this.width(this.review.value()?.deadline_xt));
   readonly remaining=minutesRemaining;
   readonly time=timeChange;
-  readonly effort=effortChange;
   readonly newer=computed(()=>this.timeline.value()?.some(row=>Date.parse(row.receipt_xt)>this.cursor())??false);
   elapsed(start:string,end:string){return (Date.parse(end)-Date.parse(start))/60_000;}
   readonly string=String;

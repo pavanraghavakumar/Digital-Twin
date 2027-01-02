@@ -148,9 +148,9 @@ export class RecordScene {
     }
     return this.ready;
   }
-  globe(width:number,height:number,view:Centre,zoom:number){
+  globe(width:number,height:number,view:Centre,zoom:number,exercisePoint?:Centre){
     this.resize(width,height);
-    return this.earth!.draw(this.gl,width,height,view,zoom);
+    return this.earth!.draw(this.gl,width,height,view,zoom,exercisePoint);
   }
   place(x:number,y:number){return this.earth?.pick(this.gl.domElement,x,y);}
   async loadAtlas(){

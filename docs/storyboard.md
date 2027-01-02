@@ -8,7 +8,7 @@ Lantern Basin is an optional, self-contained presentation. All places, character
 
 ## Presenter guide
 
-1. Use an account with exercise read access to the starting exercise and to the open Lantern Basin generation. From **Geography** or **Review**, choose **Lantern Basin**. A missing assignment hides entry. The player checks the two run IDs and the local inventory before offering either story. **Skip** returns immediately. The underlying page remains mounted with its evidence cursor, filter and selection. A running Geography tour pauses while the chapter is open.
+1. Open the assigned **Lantern Basin** exercise (EX-LANTERN-01). From its **Area map** or **Decision review**, choose **Lantern Basin**. Other exercises offer their own **View 3D simulation** action. The player checks the two run IDs and the local inventory before offering either story. **Skip** returns immediately. The underlying page keeps its evidence cursor, filter and selection.
 2. Pick **Story A** or **Story B**. These are independent of the Fast and Lean options. Read each run ID under its choice. At normal speed one presentation second is one exercise minute. The shared objective is to bring Luma and Vale to Lantern Hall by minute 40.
 3. Select **Director** for the close views or **Fixed overview** for a consistent view. The map is north up in fictional local metres. L and V mark teams, S and D mark numbered vehicles, and a cross marks scripted damage. Captions, the damage list and **Cast and positions** provide text equivalents. Inspect the two attached crew separately in that list.
 4. Use **Play**, **Pause**, **Reset**, **Previous event**, **Next event**, the time slider, or the speed menu. Use Tab, Enter or Space on buttons and arrows on sliders and menus. **Reduced motion** holds a still between events, suppresses animated effects and locks the wide view. When WebGL fails, use captions, map, cast list and the same event controls. **Retry 3D** recreates graphics at the current cursor.
@@ -47,7 +47,7 @@ The Three.js viewer converts local east, north, up metres to renderer X, negativ
 
 ### Read contract
 
-Each resource is below `/api/v1/dt/exercises/{xid}/scenes/lantern-basin`. Use the Lantern logical exercise ID and its own `X-Generation` header with a session holding `dt.exercise.read`. Never reuse the originating exercise ID for these reads.
+Each resource is below `/api/v1/dt/exercises/{xid}/scenes/lantern-basin`. The active exercise must be Lantern Basin. Use its logical exercise ID and matching `X-Generation` header with a session holding `dt.exercise.read`.
 
 | GET resource | Result |
 | --- | --- |

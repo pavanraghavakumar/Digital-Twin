@@ -56,10 +56,26 @@
   </label>
   </div>
   @if(primary();as p){
+    @let assumptions=run(p.run_id)?.assumptions;
     <details class="assumptions">
-      <summary>{{run(p.run_id)?.assumptions?.length}} working assumptions · Run details</summary>
-      <span class="small-code">Run {{p.run_id}} · Version {{p.option_version_id}}</span>
-      @for(a of run(p.run_id)?.assumptions;track $index){<p>Working assumption · {{a}}</p>}
+      <summary>
+        Run details
+        <span class="assumption-count">
+          @if(assumptions){ {{assumptions.length || 'No'}} working {{assumptions.length===1?'assumption':'assumptions'}} }
+          @else { Assumptions unavailable }
+        </span>
+      </summary>
+      <div class="run-evidence">
+        <dl>
+          <div><dt>Run ID</dt><dd class="small-code">{{p.run_id}}</dd></div>
+          <div><dt>Option version ID</dt><dd class="small-code">{{p.option_version_id}}</dd></div>
+        </dl>
+        @if(assumptions?.length){
+          <ul aria-label="Working assumptions">
+            @for(a of assumptions;track $index){<li>{{a}}</li>}
+          </ul>
+        }
+      </div>
     </details>
   }
   <fieldset class="reviewable">

@@ -7,6 +7,7 @@ import { activityScene, followActivity, groupSize, laneOrder, mapMarkers, mapPat
 import { ActivityMapComponent } from './activity-map';
 import { IconComponent } from '../../shared/icon';
 import { XtPipe } from '../api';
+import { activityLabels } from './activity-kind';
 
 @Component({
   selector:'app-combat-replay',
@@ -20,7 +21,7 @@ import { XtPipe } from '../api';
           <option value="overview">Overview</option>
           <option value="overhead">Overhead</option>
           @for(unit of sim().units;track unit.id){
-            <option [value]="unit.id">Follow {{unit.name}} · {{names[unit.kind]}}</option>
+            <option [value]="unit.id">Follow {{unit.name}} · {{labels[sim().pads[unit.id]?.kind??'travel']}}</option>
           }
         </select>
       </label>
@@ -74,7 +75,9 @@ import { XtPipe } from '../api';
           <button type="button" [class.current]="focusIndex()===unit.id" [class.done]="row.finished"
             [attr.aria-pressed]="view()===unit.id.toString()" (click)="follow(unit.id)">
             <b>{{unit.id+1}}</b>
-            <span class="model"><strong>{{unit.name}}</strong> · {{names[unit.kind]}}</span>
+            <span class="model" [attr.data-activity-kind]="sim().pads[unit.id]?.kind??'travel'">
+              <strong>{{unit.name}}</strong> · {{labels[sim().pads[unit.id]?.kind??'travel']}} · {{names[unit.kind]}}
+            </span>
             <span class="state">{{row.state}}</span>
             <span class="percent">{{row.percent}}%</span>
             <span class="timing">
@@ -95,6 +98,7 @@ export class CombatReplayComponent {
   readonly battle=input.required<Battle>();
   readonly suspended=output<void>();
   readonly names=names;
+  readonly labels=activityLabels;
   readonly wideMap=signal(false);
   readonly pages=computed(()=>{
     const n=this.run().activities.length;
@@ -172,16 +176,19 @@ export class CombatReplayComponent {
             if(last && stamp-last<(viewer.software?80:32)){wake();return;}
             prior=at;last=stamp;
             const elapsed=Math.max(0,(Math.min(horizon,at)-baseline)/60000);
-            const anchors=viewer.render(scene,elapsed,this.reduced,sceneMotion(scene.battle,rows));
+            const motion=sceneMotion(scene.battle,rows).map((clock,i)=>({...clock,finished:rows[i]!.finished}));
+            const anchors=viewer.render(scene,elapsed,this.reduced,motion);
             // Publish percentages and positions together, including on a throttled software frame.
             this.tags.set(replayTags(anchors,rows,focus,canvas.clientWidth,canvas.clientHeight));
             this.state.set(viewer.software?'software':'webgl');
           }
         }catch{recover();}
       };
-      void import('../encounters/viewer').then(({Viewer})=>{
+      void import('../encounters/viewer').then(async({Viewer})=>{
         if(disposed || !canvas.isConnected)return;
-        this.viewer=viewer=new Viewer(canvas,scene,recover,attempt.cpu,wake);
+        this.viewer=viewer=new Viewer(canvas,scene,recover,attempt.cpu,wake,scene.pads);
+        await viewer.loaded;
+        if(disposed)return;
         this.wake=wake;
         wake();
       }).catch(recover);

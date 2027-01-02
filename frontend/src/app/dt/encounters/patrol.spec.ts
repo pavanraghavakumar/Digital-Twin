@@ -1,15 +1,88 @@
-import { Box3, Mesh, Vector3 } from 'three';
+import { Box3, LOD, Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { airborne, battles, extendedBattle, patrolExchange, pose, simulate, snapshot, trajectory, type Simulation } from './battles';
 import { craft } from './models';
 import { animateWalker, coverLayout, coverMesh, patrolCinema, patrolPose, patrolSize } from './patrol';
 import { middleActor, middleBeat, patrolStep, rig, supportBeat } from './patrol-rig';
 import { nextExchange } from './picture';
+import { patrolFire, patrolRun } from './patrol-fire';
+import { animatePatrolMember } from './patrol-movement';
+import { battleCues, battleMotion } from '../combat-audio/cues';
 
 const orchard=battles.find(b=>b.id==='orchard')!;
 const trial=simulate(orchard,1,[0,1,2,0]);
 
 describe('Foot patrol animation',()=>{
+  it('adds facial and equipment detail on zoom without moving the joints or the firing socket',()=>{
+    const actor=trial.units[0]!,shot=trial.events.find(e=>e.source===actor.id)!;
+    const model=craft(actor,8);
+    const walker=model.walkers[0]!,camera=new PerspectiveCamera();
+    const frame=patrolPose(trial,actor,shot.at,0,0,false,true);
+    const close=animateWalker(walker,frame)!;
+    const socket=close.tip.clone(),headPose=walker.head!.quaternion.clone();
+    const sample=(zoom:number)=>{
+      camera.position.z=46;
+      camera.zoom=zoom;
+      camera.updateMatrixWorld();
+      walker.root.updateMatrixWorld();
+      walker.root.traverse(o=>{if(o instanceof LOD)o.update(camera);});
+      let triangles=0,heads=0;
+      walker.root.traverseVisible(node=>{
+        if(!(node instanceof Mesh))return;
+        const g=node.geometry,n=g.getAttribute('position').count;
+        triangles+=n/3;
+        expect(g.getAttribute('finish').count).toBe(n);
+        expect(g.getAttribute('normal').array.every(Number.isFinite)).toBe(true);
+        if(node===walker.head)heads++;
+      });
+      expect(animateWalker(walker,frame)!.tip.distanceTo(socket)).toBeLessThan(1e-6);
+      return {triangles,heads};
+    };
+    try{
+      const far=sample(1),near=sample(3.8);
+      expect(far.heads).toBe(0);
+      expect(near.heads).toBe(1);
+      expect(far.triangles).toBeLessThan(2200);
+      expect(near.triangles).toBeGreaterThan(far.triangles);
+      expect(near.triangles).toBeLessThan(16000);
+      animateWalker(walker,patrolPose(trial,actor,0,0,0,false,true));
+      expect(walker.head!.quaternion.equals(headPose)).toBe(false);
+      expect(sample(1)).toEqual(far);
+      expect(walker.head!.quaternion.equals(headPose)).toBe(true);
+      expect(sample(3.8)).toEqual(near);
+    }finally{
+      model.group.traverse(node=>{
+        if(node instanceof Mesh){node.geometry.dispose();node.material.dispose();}
+      });
+    }
+  });
+
+  it('staggers supporting bursts on both sides without adding impacts, firing after loss or drifting on seek',()=>{
+    const sim=simulate(orchard,1,[0,1,2,0]),saved=structuredClone(sim);
+    const volleys=patrolFire(sim),sounds=battleCues(sim,true);
+    const sides=new Set<string>();
+    for(const [id,series] of volleys){
+      const actor=sim.units[id]!;
+      sides.add(actor.side);
+      for(const {at,spacing,actors} of series){
+        expect(sounds.some(c=>c.at===at&&c.clip==='burst')).toBe(true);
+        expect(new Set(actors).size).toBeGreaterThan(1);
+        for(const [i,index] of actors.entries()){
+          const time=at+i*spacing+.04;
+          expect(time).toBeLessThan(actor.lost);
+          const frame=patrolPose(sim,actor,time,0,index,false,true);
+          expect(frame.burst?.age).toBeCloseTo(.04);
+          expect(frame.present).toBe(1);
+          expect(frame.recoil).toBeGreaterThan(.6);
+          expect(patrolPose(sim,actor,time,0,index,true,true).burst).toBeUndefined();
+          expect(patrolPose(sim,actor,time,0,index,false,true)).toEqual(frame);
+        }
+      }
+    }
+    expect(sides.size).toBe(2);
+    expect(sim).toEqual(saved);
+    expect(patrolFire({...sim,events:[]}).size).toBe(0);
+  });
   it('shows both gestures even when one slow 4× frame would skip the whole exchange',()=>{
     let checked=0;
     for(const b of battles.filter(b=>b.domain==='Land'))for(const game of [b,extendedBattle(b)]){
@@ -82,6 +155,39 @@ describe('Foot patrol animation',()=>{
   });
 
   const footScenes=battles.filter(b=>b.domain==='Land'&&(b.blue.includes('patrol')||b.red.includes('patrol')));
+  it.each(footScenes)('routes the moving group around cover on $name without changing the formation marker',b=>{
+    const sim=simulate(b,1,[0,0,0,0]);
+    for(const u of sim.units.filter(u=>u.kind==='patrol')){
+      const positions=new Set<number>();
+      let clearance=Infinity;
+      for(let index=5;index<patrolSize(sim,u,true);index++){
+        for(let i=0;i<300;i++){
+          const point=patrolRun(sim,u,index,i/20);
+          if(!point)continue;
+          const x=Math.max(0,Math.abs(point.x-1.16)-.4),z=Math.max(0,Math.abs(point.z)-2.2);
+          clearance=Math.min(clearance,Math.hypot(x,z));
+        }
+        positions.add(patrolRun(sim,u,index,15)!.x);
+      }
+      expect(positions.size).toBe(patrolSize(sim,u,true)-5);
+      expect(clearance).toBeGreaterThan(.78);
+      expect(patrolRun(sim,u,0,10)).toBeUndefined();
+    }
+  });
+  it('replays the runners and their footsteps at the same clock position and resets for reduced motion',()=>{
+    const u=trial.units[0]!,model=craft(u,8),runner=model.walkers[5]!;
+    const frame=(t:number,reduced=false)=>{
+      animatePatrolMember(runner,trial,u,5,t,0,reduced,true,()=>0);
+      return runner.root.position.clone();
+    };
+    const ahead=frame(12);
+    expect(ahead.x).toBeGreaterThan(4);
+    expect(frame(4).x).toBeLessThan(ahead.x);
+    expect(battleMotion(trial,4,true).steps).toBeGreaterThan(0);
+    expect(frame(12)).toEqual(ahead);
+    expect(frame(12,true).x).toBeLessThan(0);
+    model.group.traverse(node=>{if(node instanceof Mesh){node.geometry.dispose();node.material.dispose();}});
+  });
   it('exercises both teams, diagonal turns and elevation across the foot patrol scenes',()=>{
     const directions=new Set<string>();
     let diagonal=0,elevated=0;
@@ -335,8 +441,8 @@ describe('Foot patrol animation',()=>{
     expect(new Set(shots.map(s=>s.extra).filter(Boolean)).size).toBeGreaterThan(1);
   });
 
-  it.each(scenes)('keeps steps grounded, lanes clear and firing repeatable in $battle.name',sim=>{
-    for(const wall of coverLayout(sim)){
+  for(const sim of scenes){
+    it.each(coverLayout(sim))(`keeps steps grounded, lanes clear and firing repeatable in ${sim.battle.name} for patrol $owner`,wall=>{
       const actor=sim.units[wall.owner]!,size=patrolSize(sim,actor,true);
       const model=craft(actor,size);
       const events=sim.events.filter(e=>e.source===actor.id);
@@ -392,6 +498,6 @@ describe('Foot patrol animation',()=>{
       model.group.traverse(node=>{
         if(node instanceof Mesh){node.geometry.dispose();node.material.dispose();}
       });
-    }
-  });
+    });
+  }
 });

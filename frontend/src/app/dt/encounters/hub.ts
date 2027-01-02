@@ -139,7 +139,7 @@ import { BattlePlayerComponent } from './player';
             <small>EXERCISE PRACTICE &nbsp; / &nbsp; {{game.domain}} · {{environmentName()}} · {{game.light}} · {{game.seconds}}s</small>
             <h2>{{game.name}}</h2>
             <p><b>{{game.blue.length}} Blue · {{game.red.length}} Red</b> &nbsp; {{game.objective}}</p>
-            <p>Play the four phases from your exercise brief. Fictional scores stay separate from decisions and reports.</p>
+            <p>Play until one team has no active units. Fictional scores stay separate from decisions and reports.</p>
           </div>
           <button #startGame type="button" (click)="open(game,startGame)">
             <app-icon name="package"/>Play exercise battle
@@ -153,7 +153,7 @@ import { BattlePlayerComponent } from './player';
           <h2>{{domain()}} {{practising()?'scenarios':'environments'}}</h2>
           @if(practising()){
             <span class="summary" aria-live="polite">
-              {{durationRange()}} · 4 phases
+              {{durationRange()}} base · 4 phases · Overtime until one team remains
               @if(extended()){<span>More exchanges, half damage per hit. Scores are separate.</span>}
             </span>
           }
@@ -165,7 +165,7 @@ import { BattlePlayerComponent } from './player';
               Standard
             </button>
             <button type="button" [attr.aria-pressed]="extended()" (click)="extended.set(true)"
-              aria-label="Extended" title="Double the duration with more exchanges at normal speed">
+              aria-label="Extended" title="Double the phase length with more exchanges at normal speed">
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4.5 10 10l-8 5.5Zm8 0 8 5.5-8 5.5Z"/></svg>
               Extended <span aria-hidden="true">2×</span>
             </button>

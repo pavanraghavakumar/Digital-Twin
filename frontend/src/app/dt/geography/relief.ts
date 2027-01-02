@@ -9,6 +9,7 @@ import type { Place } from './earth-data';
 import { camps, nearbyCamp, openingOrbit, streetLevels, type Camp } from './camps';
 import type { DistrictFrame } from './district';
 import { layoutFor } from './camp-layouts';
+import { nearExercise, pinName, type ExerciseLocation } from './exercise-location';
 
 export interface PlacedObject {
   key:string; label:string; kind:string; x:number; y:number; visual:Visual|null;
@@ -115,7 +116,7 @@ export function reliefProjection(
           <button type="button" aria-label="Rotate area right" title="Rotate area right" (click)="rotate(1)"><app-icon name="rotate" class="mirror"/></button>
           <button type="button" aria-label="Zoom out of selection" [title]="district()&&currentZoom()===1?'Return to globe':'Zoom out'" [disabled]="!district()&&currentZoom()<=1" (click)="zoom(-1)">−</button>
           <span class="zoom-level" aria-live="polite">{{currentZoom()}}{{district()?'/'+levels:'×'}}</span>
-          <button type="button" aria-label="Zoom into selection" [title]="nextCamp()?'Open '+nextCamp()!.city+' streets':'Zoom in'" [disabled]="currentZoom()>=maxZoom()&&!nextCamp()" (click)="zoom(1)">+</button>
+          <button type="button" aria-label="Zoom into selection" [title]="atExercise()?'Open exercise scene':nextCamp()?'Open '+nextCamp()!.city+' streets':'Zoom in'" [disabled]="currentZoom()>=maxZoom()&&!nextCamp()&&!atExercise()" (click)="zoom(1)">+</button>
           <button type="button" class="reset" aria-label="Reset area camera" (click)="home()"><app-icon name="refresh"/>Reset</button>
           @if(canExpand){
             <button type="button" [attr.aria-label]="expanded()?'Exit full screen':'Full screen'"
@@ -204,6 +205,20 @@ export function reliefProjection(
                 @if(!pin.site){<span>{{camps.length}} camps</span>}
               </button>
             }
+            @if(frame.exercise;as pin){
+              @if(exercise();as active){
+                <svg class="exercise-leader" aria-hidden="true">
+                  <line [attr.x1]="pin.point.x" [attr.y1]="pin.point.y"
+                    [attr.x2]="pin.x+pin.w/2" [attr.y2]="pin.y"/>
+                  <circle [attr.cx]="pin.point.x" [attr.cy]="pin.point.y" r="5"/>
+                </svg>
+                <button class="exercise-pin" type="button" [style.left.px]="pin.x" [style.top.px]="pin.y"
+                  [style.width.px]="pin.w" (click)="enterExercise()" [title]="active.name+' · Fictional location'"
+                  [attr.aria-label]="'Open '+active.name+' in 3D scene'" aria-description="Fictional training location">
+                  <app-icon name="layers"/><span>{{pinName(active.name,pin.w)}}</span>
+                </button>
+              }
+            }
             @for(tag of labels()?frame.tags:[];track tag.name+tag.latitude){
               <button type="button" class="india" [class.left]="tag.left" [style.left.px]="tag.x" [style.top.px]="tag.y"
                 [title]="'Zoom to '+tag.name" (click)="focusPlace(tag)">{{tag.name}}</button>
@@ -277,7 +292,7 @@ export function reliefProjection(
       <div class="record-summary earth-summary">
         <div class="position">
           <strong>Earth · NASA Blue Marble</strong>
-          <span>Satellite composite · Relief amplified 8×</span>
+          <span>{{exercise()?'Fictional pin':'Satellite composite'}} · Relief amplified 8×</span>
         </div>
         <select #places aria-label="Find a place in India" [disabled]="!earthFrame() || unavailable()" (change)="choosePlace(places)">
           <option value="">Find a place in India</option>
@@ -292,7 +307,13 @@ export function reliefProjection(
           }
         </select>
         <button type="button" (click)="focusIndia()">Focus on India</button>
-        <button type="button" (click)="backToExercise()">Back to exercise</button>
+        @if(exercise()){
+          <button type="button" class="find-exercise" [disabled]="!earthFrame() || unavailable()"
+            (click)="focusExercise()">Find exercise</button>
+        }
+        @if(!globeOnly()){
+          <button type="button" (click)="backToExercise()">Back to exercise</button>
+        }
       </div>
     }@else if(records()&&total()){
       <div class="record-summary" aria-live="polite">
@@ -332,6 +353,7 @@ export function reliefProjection(
 })
 export class AreaReliefComponent {
   protected readonly layoutFor=layoutFor;
+  protected readonly pinName=pinName;
   readonly items=input.required<PlacedObject[]>();
   readonly boundary=input.required<number[][]>();
   readonly photo=input<HTMLImageElement>();
@@ -340,6 +362,7 @@ export class AreaReliefComponent {
   readonly emptyArea=input<{name:string;next?:{name:string;record_count:number}}|null>();
   readonly recover=output<void>();
   readonly globeOnly=input(false);
+  readonly exercise=input<ExerciseLocation|null>(null);
   readonly resumeScene=output<void>();
   readonly area=input('');
   readonly full=signal(false);
@@ -379,6 +402,11 @@ export class AreaReliefComponent {
   readonly currentZoom=computed(()=>this.district()?this.orbit().level:this.earth()?this.earthZoom():this.scale());
   readonly maxZoom=computed(()=>this.district()?this.levels:this.earth()?earthLimit:3);
   readonly nextCamp=computed(()=>this.earth()&&!this.district()&&this.earthZoom()===earthLimit?nearbyCamp(this.centre()):null);
+  readonly atExercise=computed(()=>{
+    const active=this.exercise();
+    return !!active&&this.earth()&&!this.district()&&this.earthZoom()===earthLimit&&
+      nearExercise(this.centre(),active.point);
+  });
   readonly coordinates=coordinates;
   private readonly textures=signal(0);
   private readonly angle=signal(startAngle);
@@ -404,6 +432,17 @@ export class AreaReliefComponent {
     if(this.earthStatus()==='failed')this.reload.update(v=>v+1);
   }
   focusIndia(){this.leaveStreets();this.centre.set(india);this.earthZoom.set(4);}
+  focusExercise(){
+    const active=this.exercise();
+    if(!active)return;
+    this.leaveStreets();
+    this.centre.set(active.point);
+    this.earthZoom.set(earthLimit);
+  }
+  enterExercise(){
+    if(!this.exercise())return;
+    this.backToExercise();
+  }
   openCamp(site:Camp,fromDistrictZoom=false){
     this.streetFrame.set(null);
     // A pin selects the compound. Continuous zoom enters at street scale.
@@ -451,6 +490,7 @@ export class AreaReliefComponent {
       else this.orbit.update(v=>({...v,level:Math.max(1,Math.min(this.levels,v.level+direction))}));
       return;
     }
+    if(this.atExercise()&&direction>0){this.enterExercise();return;}
     const site=this.nextCamp();
     if(site&&direction>0){this.openCamp(site,true);return;}
     const step=this.earth()?Math.max(1,Math.round(this.earthZoom()/5)):1;
@@ -617,10 +657,10 @@ export class AreaReliefComponent {
         cleanup(()=>cancelAnimationFrame(frame));return;
       }
       if(this.earth()){
-        const {width,height}=this.size(),centre=this.centre(),zoom=this.earthZoom();
+        const {width,height}=this.size(),centre=this.centre(),zoom=this.earthZoom(),point=this.exercise()?.point;
         if(!width||!height||this.earthStatus()!=='ready')return;
         const frame=requestAnimationFrame(()=>{
-          try{this.earthFrame.set(view.globe(width,height,centre,zoom));}catch{this.earthStatus.set('failed');}
+          try{this.earthFrame.set(view.globe(width,height,centre,zoom,point));}catch{this.earthStatus.set('failed');}
         });
         cleanup(()=>cancelAnimationFrame(frame));return;
       }

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectDashboard } from './landing';
-import { battles, simulate, snapshot, type Battle } from '../src/app/dt/encounters/battles';
+import { battles, durationOf, resultOf, simulate, snapshot, type Battle } from '../src/app/dt/encounters/battles';
 import { createSampler, type SampleResult } from '../src/app/dt/encounters/sampling';
 import { captureScreen } from './screen-capture';
 
@@ -87,13 +87,15 @@ test.describe('normal motion',()=>{
 // Repeat the calculation outside the browser. The score displayed by the player must
 // also be derivable from the actual events in the selected sample, including its bonus.
 function reference(battle:Battle,run=1,orders=[0,0,0,0],locked:number[]=[]){
-  const sampler=createSampler({battleId:battle.id,run,orders,locked,trials:1000});
+  const sampler=createSampler({battleId:battle.id,elimination:true,run,orders,locked,trials:1000});
   expect(sampler.step(1000)).toBe(1000);
   const sample=sampler.finish();
-  const sim=simulate(battle,run,orders,sample.streams);
-  const end=snapshot(sim,battle.seconds);
+  const sim=simulate({...battle,elimination:true},run,orders,sample.streams);
+  const end=snapshot(sim,durationOf(sim));
   expect([sample.blue,sample.red]).toEqual([end.blue,end.red]);
-  expect(sample.outcome).toBe(end.blue===end.red?'Draw':end.blue>end.red?'Blue':'Red');
+  const survivors=sim.units.filter(u=>end.hp[u.id]!>0);
+  expect(new Set(survivors.map(u=>u.side))).toEqual(new Set([sample.outcome]));
+  expect(sample.counts.Draw).toBe(0);
   expect(sample.counts[sample.outcome]).toBeGreaterThan(0);
   expect(sample.counts.Blue+sample.counts.Draw+sample.counts.Red).toBe(1000);
   expect(sample.chosen).toBeGreaterThanOrEqual(1);
@@ -116,9 +118,10 @@ async function verified(player:Locator,result:ReturnType<typeof reference>,engin
 
 async function finalScore(player:Locator,sample:SampleResult,bonus:number){
   await slider(player).press('End');
-  const winner=sample.outcome==='Draw'?'Draw':sample.outcome+' wins';
-  await expect(player.locator('.result strong')).toHaveText(winner+' · '+sample.blue+' – '+sample.red);
-  await expect(player.locator('.result')).toContainText(bonus+' objective points');
+  const loser=sample.outcome==='Blue'?'Red':'Blue';
+  await expect(player.locator('.result strong')).toHaveText(sample.outcome+' wins · '+loser+' has no active units');
+  await expect(player.locator('.map-key')).toContainText(loser+' 0/');
+  await expect(player.locator('.result')).toContainText(bonus+' Blue objective points');
   await expect(player.locator('.teams b')).toHaveText([sample.blue+' pts',sample.red+' pts']);
   await expect(player.locator('.chart time')).toHaveText(await player.locator('.transport time').last().innerText());
 }
@@ -230,7 +233,7 @@ test('mobile practice computes locally without a Worker or WebGL and keeps singl
   await expect(panel).toHaveAttribute('data-status','classic');
   await expect(slider(player)).toHaveValue('0');
   await expect(button(player,'Play')).toBeEnabled();
-  const classic=snapshot(simulate(battle,1,[0,0,0,0]),battle.seconds);
+  const classic=resultOf(simulate({...battle,elimination:true},1,[0,0,0,0]));
   await slider(player).press('End');
   await expect(player.locator('.teams b')).toHaveText([classic.blue+' pts',classic.red+' pts']);
   await expand();
@@ -258,15 +261,15 @@ test('larger samples restart from the start and closing during calculation retir
   await panel.getByRole('combobox').selectOption('5000');
   await expect(panel).toHaveAttribute('data-trials','5000',{timeout:35_000});
   await expect(slider(player)).toHaveValue('0');
-  const sampler=createSampler({battleId:battle.id,run:1,orders:[0,0,0,0],locked:[],trials:5000});
+  const sampler=createSampler({battleId:battle.id,elimination:true,run:1,orders:[0,0,0,0],locked:[],trials:5000});
   sampler.step(5000);
   const expanded=sampler.finish();
   await expect(panel).toHaveAttribute('data-blue-wins',String(expanded.counts.Blue));
   await expect(panel).toHaveAttribute('data-draws',String(expanded.counts.Draw));
   await expect(panel).toHaveAttribute('data-red-wins',String(expanded.counts.Red));
   await expect(panel).toHaveAttribute('data-trial',String(expanded.chosen));
-  const replay=simulate(battle,1,[0,0,0,0],expanded.streams);
-  await finalScore(player,expanded,snapshot(replay,battle.seconds).bonus);
+  const replay=simulate({...battle,elimination:true},1,[0,0,0,0],expanded.streams);
+  await finalScore(player,expanded,snapshot(replay,durationOf(replay)).bonus);
   await panel.getByRole('combobox').selectOption('10000');
   await button(player,'Close battle').click();
   await expect(player).toHaveCount(0);

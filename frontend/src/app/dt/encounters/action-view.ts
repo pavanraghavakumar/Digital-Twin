@@ -1,5 +1,5 @@
-import { Box3, Vector3 } from 'three';
-import { airborne, naval, pose, town, trajectory, type Kind, type Setting, type Simulation, type Unit } from './battles';
+import { Box3, MathUtils, Vector3 } from 'three';
+import { airImpact, airborne, durationOf, naval, pose, town, trajectory, type Kind, type Setting, type Simulation, type Unit } from './battles';
 
 // The opener follows the objective unit. Between chapters, follow other
 // participants in this trial only while the previous exchange has settled.
@@ -35,6 +35,106 @@ const range:Record<Kind,number>={patrol:7.4,tank:13,rover:11,transport:12,helico
 interface Shot { start:number; points:Vector3[]; centre:Vector3; index:number }
 interface Cutaway { start:number; end:number; unit:Unit; chapter:number }
 const reel=new WeakMap<Simulation,{action:Shot[]; close:Cutaway[]}>();
+
+// Distances for a 46° vertical lens. Match the size of the subject in frame
+// across a foot patrol, an aircraft and a full flight deck.
+const trackingDistance:Record<Kind,number>={patrol:5.95,tank:10.6,rover:8.1,transport:8.8,helicopter:12.3,
+  fighter:12.8,interceptor:11.8,bomber:19.5,carrier:30,frigate:16.8,cutter:9.7};
+// The moving camera can frame a single subject more tightly than Follow.
+// Leave room for the patrol, rotor disc and the ends of a long ship.
+export const directorDistance=(kind:Kind)=>kind==='patrol'||kind==='helicopter'?.79:
+  naval(kind)?.77:airborne(kind)?.71:.73;
+const vertical=new Vector3(0,1,0);
+export function trackingFrame(kind:Kind,point:{x:number;y:number;z:number},yaw:number,aspect:number,
+  angle:number,pitch:number,scale=1){
+  const height=kind==='patrol'?.87:kind==='carrier'?2.8:kind==='frigate'?1.75:
+    kind==='cutter'?.94:airborne(kind)?.12:1.24;
+  const lead=kind==='patrol'?-.8:kind==='tank'?.78:kind==='rover'?.48:0;
+  const target=new Vector3(lead,height,0).applyAxisAngle(vertical,yaw);
+  target.x+=point.x;target.y+=point.y;target.z+=point.z;
+  const distance=trackingDistance[kind]*scale*Math.max(1,Math.min(2.4,1.25/aspect));
+  const position=new Vector3(-Math.cos(angle)*Math.cos(pitch),Math.sin(pitch),Math.sin(angle)*Math.cos(pitch))
+    .applyAxisAngle(vertical,yaw).multiplyScalar(distance).add(target);
+  return {target,position};
+}
+
+interface Take {start:number;unit:Unit;impact:boolean}
+const takes=new WeakMap<Simulation,Take[]>();
+
+// Edit on the gaps between exchanges. During a rapid volley, stay with a
+// participant shared by both events when possible. Always show a loss.
+function battleTakes(sim:Simulation){
+  const saved=takes.get(sim);
+  if(saved)return saved;
+  const list:Take[]=[];
+  let holdUntil=0;
+  for(let i=0;i<sim.events.length;i++){
+    const event=sim.events[i]!,previous=sim.events[i-1],next=sim.events[i+1];
+    const cut=previous?previous.end+(event.at-previous.end)*(previous.lost?.72:.54):0;
+    // Follow a falling aircraft from the same angle through contact.
+    if(!event.lost&&event.end<=holdUntil)continue;
+    const start=event.lost?cut:Math.max(cut,Math.min(holdUntil,event.at));
+    let id=event.lost||event.hit&&list.length%3===2?event.target:event.source;
+    if(next&&!event.lost&&!next.lost&&next.at-event.at<1.8){
+      if(next.source===event.source||next.target===event.source)id=event.source;
+      else if(next.source===event.target||next.target===event.target)id=event.target;
+      i++;
+    }
+    const prior=list.at(-1);
+    // Continue the same tracking move if the unit fires twice in succession.
+    if(prior?.unit.id===id&&!event.lost&&start-prior.start<4)continue;
+    const unit=sim.units[id]!;
+    if(event.lost){
+      const landing=airImpact(sim,unit);
+      holdUntil=landing?landing.at+.8:0;
+    }
+    list.push({start,unit,impact:event.lost});
+  }
+  const last=sim.events.at(-1)!;
+  const survivor=sim.units.find(u=>u.lost>durationOf(sim));
+  const closing=Math.max(last.end+1.8,holdUntil);
+  if(survivor&&closing+.7<durationOf(sim))list.push({start:closing,unit:survivor,impact:false});
+  takes.set(sim,list);
+  return list;
+}
+
+function battleFrame(sim:Simulation,t:number,aspect:number){
+  const list=battleTakes(sim);
+  let index=0;
+  while(index+1<list.length&&list[index+1]!.start<=t)index++;
+  const {unit,start,impact}=list[index]!;
+  const [azimuth,lift]=direction[sim.battle.id];
+  const street=town(sim.battle)&&!airborne(unit.kind);
+  const end=list[index+1]?.start??durationOf(sim);
+  // Move the camera in 3D so the foreground slides past the background.
+  // Ease both ends of a take and shorten the travel during quick exchanges.
+  const travel=Math.min(1,(end-start)/2.5);
+  const phase=MathUtils.smoothstep(t,start,end);
+  const sweep=(phase-.5)*travel;
+  const push=Math.sin(Math.PI*phase)*travel;
+  const flying=airborne(unit.kind);
+  const landing=impact&&flying?airImpact(sim,unit):undefined;
+  const fall=landing?MathUtils.smoothstep(t,unit.lost,landing.at):0;
+  const style=index%3;
+  const side=Math.sign(azimuth)*(index%2?-1:1);
+  const arc=style===1?-.54:style===2?.66:.45;
+  const profile=style===2&&!flying&&unit.kind!=='carrier';
+  const angle=side*(street?.31+.2*sweep:profile?1.44+arc*sweep:
+    .49+.26*Math.abs(azimuth)+.1*Math.sin(index*1.7)+arc*sweep);
+  const pitch=(street?.39:(naval(unit.kind)?.24:flying?.14:.2)+lift*.21)
+    +(style===1?.14:-.16)*sweep+.23*fall;
+  // Alternate a dolly in, a pullback and a passing arc. Leave space for
+  // debris when an impact takes over the frame.
+  const scale=impact?1.06+.19*phase:style===0?1.06-.26*sweep-.045*push:
+    style===1?1.06+.23*sweep:1.12-.17*push;
+  const point=pose(sim,unit,t);
+  const distanceScale=scale*directorDistance(unit.kind);
+  // At close range the near edge of a deck or a vehicle fills more of the
+  // lower frame. Tilt down slightly while keeping the camera at eye level.
+  const tilt=naval(unit.kind)?.12:unit.kind==='patrol'?.08:flying?.04:.065;
+  point.y+=fall*1.8-trackingDistance[unit.kind]*distanceScale*tilt*Math.cos(pitch);
+  return trackingFrame(unit.kind,point,point.yaw,aspect,angle,pitch+tilt,distanceScale);
+}
 
 function cutaways(sim:Simulation){
   const b=sim.battle,style=direction[b.id];
@@ -112,6 +212,7 @@ function shots(sim:Simulation){
 
 export function directorFrame(sim:Simulation,t:number,aspect:number,verticalFov:number){
   if(!sim.events.length)return;
+  if(sim.battle.elimination)return battleFrame(sim,t,aspect);
   const {action:list,close}=shots(sim);
   const subject=close.find(s=>t>=s.start&&t<s.end);
   if(subject)return followShot(sim,subject,t,aspect);
@@ -126,6 +227,8 @@ export function directorFrame(sim:Simulation,t:number,aspect:number,verticalFov:
   const field=sim.battle.domain==='Land'&&!town(sim.battle);
   const [angle,lift]=direction[sim.battle.id];
   const beat=angle+shot.index*1.47;
+  // Move through the shot before solving the camera distance. This keeps
+  // both ends of the current exchange framed through every arc.
   const pitch=(town(sim.battle)?.83:field?.48:sim.battle.domain==='Air'?.21:.31)
     +.17*(lift-.4)+.084*Math.sin(beat)+narrow*.28;
   const yaw=(.58*Math.sin(beat)+.18*Math.sin(t*.19+angle))*(1-narrow)+1.16*narrow;

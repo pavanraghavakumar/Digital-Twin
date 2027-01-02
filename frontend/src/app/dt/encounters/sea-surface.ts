@@ -1,21 +1,11 @@
 import * as T from 'three';
-import { randomSource, type Battle } from './battles';
+import type { Battle } from './battles';
+import { tiledRelief } from './surface-textures';
 
 // Tileable slopes at several scales. The CPU bakes this once per sea scene.
 // Mipmapping keeps fine ripples from turning into stripes at grazing angles.
 export function rippleField() {
-  const size=128, sample=randomSource(62831), heights=new Float32Array(size*size);
-  for(const count of [4,8,16,32,64]){
-    const cells=Float32Array.from({length:count*count},()=>sample()-.5);
-    const at=(x:number,z:number)=>cells[(z%count)*count+x%count]!;
-    const smooth=(x:number)=>x*x*(3-2*x);
-    for(let i=0;i<heights.length;i++){
-      const u=i%size*count/size,v=Math.floor(i/size)*count/size;
-      const x=Math.floor(u),z=Math.floor(v),a=smooth(u-x),b=smooth(v-z);
-      const lo=at(x,z)*(1-a)+at(x+1,z)*a,hi=at(x,z+1)*(1-a)+at(x+1,z+1)*a;
-      heights[i]=heights[i]!+((1-b)*lo+b*hi)*Math.pow(8/count,.72);
-    }
-  }
+  const size=128,heights=tiledRelief(size,62831,.72);
   const texels=new Uint8ClampedArray(size*size*4);
   for(let i=0;i<heights.length;i++){
     const x=i%size,z=Math.floor(i/size);
@@ -45,7 +35,7 @@ export function oceanSurface(b:Battle,clock:{value:number},haze:string,ripples:T
   const uniforms={clock,storm:{value:b.id==='storm'?2.8:1},ripples:{value:ripples}};
   const surface=new T.ShaderMaterial({
     uniforms:{...uniforms,
-      deep:{value:new T.Color(night?'#041626':dusk?'#0d3547':'#053d52')},
+      deep:{value:new T.Color(night?'#061522':dusk?'#163443':b.id==='storm'?'#102b38':'#10364a')},
       sky:{value:new T.Color(haze)},sun:{value:new T.Color(night?'#9eb9d7':dusk?'#ffb071':'#fff1d8')},
       sunward:{value:new T.Vector3(-65,dusk?34:75,-54).normalize()},
     },
@@ -81,7 +71,7 @@ export function oceanSurface(b:Battle,clock:{value:number},haze:string,ripples:T
         float sparkle=max(0.,dot(reflect(-v,n),sunward));
         float spec=pow(sparkle,130.)*1.6+pow(sparkle,18.)*.11;
         vec3 reflected=mix(sky*.50,sky,clamp(.37+low.z*.35+fresnel,0.,1.));
-        vec3 rgb=mix(deep*(1.+low.z*.47+wp.y*.23),reflected,.044+.80*fresnel);
+        vec3 rgb=mix(deep*(1.+low.z*.44+wp.y*.19),reflected,.034+.72*fresnel);
         rgb+=sun*spec;
         float foam=smoothstep(.42,.81,wp.y+low.z*.23)*smoothstep(-.15,.29,fine.x);
         rgb=mix(rgb,sky,foam*.74);
@@ -114,7 +104,9 @@ export function oceanSurface(b:Battle,clock:{value:number},haze:string,ripples:T
         float bow=(1.-smoothstep(.06,.46+.03*aft,abs(edge)))*.84;
         float stern=smoothstep(13.,16.,aft)*(1.-smoothstep(.16,2.3+max(0.,aft-15.)*.22,side))*.77;
         float fade=smoothstep(0.,1.6,aft)*(1.-smoothstep(12.,33.,aft));
-        float alpha=max(bow,stern)*fade*smoothstep(.18,.75,noise.g*.56+noise.b*.44);
+        float crest=1.-smoothstep(.07,.31+.02*aft,abs(edge+.78+noise.g*.28));
+        float foamLine=max(bow,crest*.6*smoothstep(2.,7.,aft));
+        float alpha=max(foamLine,stern)*fade*(.29+.71*smoothstep(.21,.69,noise.g*.56+noise.b*.44));
         gl_FragColor=vec4(foam,alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

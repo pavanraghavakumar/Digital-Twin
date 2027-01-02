@@ -40,11 +40,21 @@ export class DtStreamService {
   readonly lastEvent = signal<{topic:string; objectId:string|null}|null>(null);
   readonly transition = signal<string|null>(null);
   private readonly wall = signal(Date.now());
+  // Interpolate the displayed clock for one worker interval only. All records,
+  // freshness calculations and forms continue to use the confirmed snapshot.
+  private followsFeed(current:ExerciseStatus) {
+    return current.clock_state==='feed' && current.feed?.calendar_offset_ms!=null &&
+      current.feed.state==='running' && !current.feed.not_responding && this.connection()==='online';
+  }
   readonly clock = computed(() => {
     const current = this.status.value();
     if (!current) return null;
     const start = Date.parse(current.clock_xt);
-    return current.clock_state==='running' ? start + Math.max(0,this.wall()-(this.status.checked()?.valueOf() ?? this.wall())) : start;
+    if(current.clock_state!=='running' && !this.followsFeed(current))return start;
+    const elapsed=Math.max(0,this.wall()-(this.status.checked()?.valueOf() ?? this.wall()));
+    if(current.clock_state==='running')return start+elapsed;
+    const next=current.feed.next_pause_xt;
+    return Math.min(start+Math.min(elapsed,3000)*current.feed.speed,next?Date.parse(next):Infinity);
   });
   private cursor?: StreamCursor;
   private source?: EventSource;
@@ -67,8 +77,8 @@ export class DtStreamService {
     });
     effect(cleanup => {
       const current = this.status.value();
-      if (current?.clock_state !== 'running' || this.connection()!=='online') return;
-      const boundary = this.transition();
+      if (!current || this.connection()!=='online' || (current.clock_state!=='running' && !this.followsFeed(current))) return;
+      const boundary = current.clock_state==='running'?this.transition():null;
       const start = this.status.checked()?.valueOf() ?? Date.now();
       const clockTimer = setInterval(() => this.wall.set(Date.now()),1000);
       const delay = boundary ? Date.parse(boundary) - Date.parse(current.clock_xt) : NaN;

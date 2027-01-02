@@ -23,6 +23,35 @@ const run=(area:Landscape)=>({
 }) as unknown as GetRunPlaybackResponse;
 
 describe('Exercise map and projected replay',()=>{
+  it('completes a clipped caption only from the matching saved activity',()=>{
+    const records=rows('TRAIL');
+    const fragment='Assign teams to inspect five training vehicles with a 12-';
+    const original=records[0]!.name='Falcon Yard · '+fragment;
+    const draw=(activity_name:string|null)=>{
+      const task={...run('TRAIL').activities[0]!,activity_code:'ACTION-1',activity_name,staff:3};
+      return projectedSites('TRAIL',records as unknown as CapturedRecord[],
+        [project(task,base+60000,base+3600000,base)])[0]!;
+    };
+    expect(draw(fragment+'minute delay').work?.caption).toBe(original+'minute delay');
+    for(const name of [null,fragment,'Brief crews']){
+      const site=draw(name);
+      expect(site.label).toBe(original);
+      expect(site.work?.caption).toBe('Falcon Yard · Assign teams to inspect five training vehicles…');
+    }
+  });
+  it('prefers sealed activity names and uses frozen station labels for older generated runs',()=>{
+    const records=rows('REEF');
+    records[0]!.name='Marble Pier · Prepare safety kits';
+    records[1]!.name='Eagle Pier · Drive a truck';
+    const tasks=run('REEF').activities.slice(0,3).map((a,i)=>({
+      ...a,activity_code:'ACTION-'+(i+1),activity_name:i===1?'Inspect safety kits':null,staff:2,
+    }));
+    const sites=projectedSites('REEF',records as unknown as CapturedRecord[],
+      tasks.map(a=>project(a,base+900000,base+3600000,base)));
+    expect(sites.map(p=>p.work?.kind)).toEqual(['prepare','inspect','progress',undefined,undefined,undefined]);
+    expect(sites[1]!.work).toMatchObject({active:true,finished:false,staff:2});
+    expect(sites[0]!.work?.finished).toBe(true);
+  });
   it.each(['TRAIL','LIFT','REEF','DEPOT','FLOOD','ISLAND'] as const)('renders a bounded generated roster in %s without assigning extra tasks',area=>{
     expect(areaLandscape('EX-AI-ABCD1234',area)).toBe(area);
     expect(areaLandscape('EX-AI-invalid!',area)).toBeNull();

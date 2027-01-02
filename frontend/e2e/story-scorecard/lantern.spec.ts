@@ -6,12 +6,13 @@ test.use({trace:'off',screenshot:'off',video:'off',actionTimeout:10_000});
 
 test('Geography · skip, uncovered seek, complete A then B, replay and leave the original selection intact',async({page})=>{
   const verify=await start(page,'Geography');
-  await btn(page,'Yard tour · Scripted').click();
-  const yard=page.getByRole('slider',{name:'Playback time in seconds'});
-  await yard.press('Home');await yard.press('ArrowRight');
-  const cursor=await yard.inputValue(),origin=page.url();
+  const search=page.getByRole('searchbox',{name:'Find a person, place or item'});
+  await search.fill('LANTERN-STAGE');
+  const item=page.getByRole('group',{name:'Linked area records'}).getByRole('button',{name:/LANTERN-STAGE/});
+  await item.click();
+  const origin=page.url();
   await launch(page);await exit(page,'Skip');
-  await expect(yard).toHaveValue(cursor);
+  await expect(item).toHaveAttribute('aria-pressed','true');
   const player=await launch(page);
   await btn(player,'Story B').click();
   await seek(player,45);
@@ -36,7 +37,8 @@ test('Geography · skip, uncovered seek, complete A then B, replay and leave the
   await expect(player.getByRole('slider')).toHaveValue('0');
   await expect(btn(player,'Compare endings')).toBeEnabled();
   await exit(page,'Back');
-  await expect(yard).toHaveValue(cursor);
+  await expect(search).toHaveValue('LANTERN-STAGE');
+  await expect(item).toHaveAttribute('aria-pressed','true');
   expect(page.url()).toBe(origin);
   await launch(page);await exit(page,'Skip');verify();
 });

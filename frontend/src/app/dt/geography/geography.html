@@ -45,11 +45,12 @@
   }
   @if (snapshot();as snap) {
     <div class="stamp">
-      <span><app-icon name="clock"/> {{snap.records.length}} {{snap.records.length===1?'record':'records'}} · confirmed {{snap.exercise_xt|xt:true}} UTC</span>
+      <span><app-icon name="clock"/> {{snap.records.length}} {{snap.records.length===1?'record':'records'}} · confirmed {{snap.exercise_xt|xt:true}} EX</span>
       @if (scene();as s) { <span><app-icon name="layers"/>{{s.domain|label}} · v{{s.version}} · {{s.actors.length}} placed</span> }
       <span class="generation">Generation {{snap.generation}}</span>
     </div>
   }
+  <app-exercise-simulation (opened)="pause()"/>
   <div class="workspace" [hidden]="!snapshot()">
     <div class="stage">
       @if (scene()) {
@@ -79,10 +80,10 @@
               }@else if(landscape()){
                 Numbers 1–4 mark work sites, 5 tracks the vehicle and 6 marks the reserve site.
                 New reports update this view. A paused feed holds the last confirmed positions.
-              }@else if(area.scene_id==='lantern-basin'){
-                Select Lantern Basin below Linked items to open the separate scenario player.
+              }@else if(stream.status.value()?.code==='EX-LANTERN-01'){
+                Select Lantern Basin above the map to open the two joint muster stories.
               }@else{
-                Drag the 3D map to turn or tilt it. Select a reference below the map to inspect records that share a position. India globe opens a separate geographic reference.
+                Drag the 3D map to turn or tilt it. Select a reference below the map to inspect records that share a position. The globe uses fictional training locations.
               }
             </li>
             @if(scene();as s){
@@ -141,8 +142,9 @@
       }
       <div class="scene-info">
         <span class="view-badge">
-          {{mode()==='scripted'?'Scripted':mode()==='live'?'Live · Recorded':'Recorded replay'}} · {{instant()|xt:true}}
+          {{mode()==='scripted'?'Scripted':mode()==='live'?'Live · Recorded':'Recorded replay'}} · {{instant()|xt:true}} EX
         </span>
+        <app-live-time dark/>
         @if(selected();as row){
           <span class="selection-badge">{{row.key}} · {{row.label}}</span>
           <button type="button" class="inspect" (click)="inspectSelection()" aria-controls="geo-selection">
@@ -151,9 +153,15 @@
         }
       </div>
       @if(landscape();as areaCode){
-        <app-exercise-scene [area]="areaCode" [sites]="fieldSites()" [selected]="selection()" (picked)="select($event)"/>
+        <app-exercise-scene [area]="areaCode" [sites]="fieldSites()" [selected]="selection()"
+          [exerciseName]="stream.status.value()?.name || ''" (picked)="select($event)"/>
       }@else{
-      <div class="viewport" [style.min-height]="scene()?null:'clamp(29rem,56vh,36rem)'">
+      @if(scene() && globeExercise() && !globe()){
+        <button class="earth-link" type="button" (click)="pause();globe.set(true)"><app-icon name="location"/>India globe</button>
+      }
+      <app-exercise-globe [(opened)]="globe" [exercise]="globeExercise()" [detail]="snapshot()?.name || ''"
+        [basis]="mode()==='scripted'?'Scripted':mode()==='track'?'Recorded replay':'Recorded'">
+      <div class="viewport" [class.preview]="globe()" [style.min-height]="scene()?null:'clamp(33rem,62vh,38rem)'">
         @for (surface of surfaces();track surface) {
         <canvas #viewport [hidden]="!graphics()" tabindex="0" role="img"
           aria-label="Interactive local 3D scene. Use the linked records or camera controls below."
@@ -161,28 +169,29 @@
         }
         @if(!graphics() && snapshot() && (!scene() || graphicsError())) {
           <app-area-relief [items]="placed()" [boundary]="snapshot()!.boundary" [selected]="selection()"
+            [exercise]="!scene() && placed().length ? globeExercise() : null"
             [emptyArea]="emptyArea()" (recover)="recoverRecords()"
             [records]="!scene()" [total]="filtered().length" [area]="selectedArea()" (picked)="select($event)"/>
         }
       </div>
+      </app-exercise-globe>
       @if(!scene() && !loading()) {
         <p class="hint">Drag to rotate or tilt. Click to centre the globe or streets. Use the wheel, pinch or + and − to zoom. Arrow keys rotate the view. Home resets it.</p>
-        <p class="hint">Full area shows the recorded grid. Camp layouts are illustrative. On India globe, open a gold pin for local streets and a fictional camp. Select Camp close-up to inspect it.</p>
+        <p class="hint">Full area shows the recorded grid. On India globe, teal opens the exercise and gold opens a separate camp. Pin locations are illustrative.</p>
       }
       }
       @if(scene()) {
         <div class="caption" aria-label="Current activity">
-          <strong>{{time()|number:'1.0-1'}} s</strong>
+          <strong class="playback-clock">{{time()|number:'1.0-1'}} s
+            @if(mode()!=='live'){
+              / {{end()|number:'1.0-1'}} s
+              <input class="sr-only" aria-label="Playback time in seconds" type="range" min="0" [max]="end()" step="0.1" [attr.aria-valuetext]="(time()|number:'1.0-1')+' of '+(end()|number:'1.0-1')+' seconds'" [value]="time()" (input)="seek($any($event.target).valueAsNumber)">
+            }
+          </strong>
           <span>{{selected()?.visual?.caption || 'Select an item for its caption.'}}</span>
         </div>
         @if (mode()!=='live') {
           <div class="player">
-            <div class="timeline"><span>0 s</span>
-              <input aria-label="Playback time in seconds" type="range" min="0" [max]="end()" step="0.1"
-                [attr.aria-valuetext]="(time()|number:'1.0-1')+' of '+(end()|number:'1.0-1')+' seconds'"
-                [value]="time()" (input)="seek($any($event.target).valueAsNumber)">
-              <span>{{end()|number:'1.0-1'}} s</span>
-            </div>
             <div class="actions">
               <button type="button" class="primary" [disabled]="!playing() && time()>=end()" (click)="toggle()">{{playing()?'Pause':'Play'}}</button>
               <button type="button" (click)="step(-1)" [disabled]="time()<=0">Previous event</button>
@@ -433,7 +442,6 @@
       <app-evidence-panel [recordId]="record.id" [mapView]="true" (back)="showEvidence()"/>
     </section>
   }
-  <app-fictional-entry class="map-story" (opened)="pause()"/>
 </section>
 
 <app-synthetic-layers [areaId]="selectedArea()" [instant]="instant()" [historical]="mode()!=='live'"/>

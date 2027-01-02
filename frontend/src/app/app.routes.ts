@@ -5,7 +5,7 @@ import { requireAccess, signedOut } from './core/session';
 const account = () => import('./core/account').then((m) => m.AccountComponent);
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', loadComponent: () => import('./core/overview').then((m) => m.OverviewComponent) },
+  { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: 'login', loadComponent: account, canActivate: [signedOut], data: { title: 'Sign in' } },
   { path: 'account/password', loadComponent: account, canActivate: [requireAccess],
     data: { title: 'Change password', permission: 'signed-in', requiredResetOnly: true } },
@@ -18,5 +18,5 @@ export const routes: Routes = [
     data: { title: 'Access unavailable', permission: 'signed-in' } },
   { path: 'dt', loadChildren: () => import('./dt/routes').then((m) => m.dtRoutes) },
   { path: 'admin', loadChildren: () => import('./admin/routes').then((m) => m.adminRoutes) },
-  { path: '**', redirectTo: '' },
+  { path: '**', redirectTo: 'login' },
 ];

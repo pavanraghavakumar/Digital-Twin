@@ -1,0 +1,46 @@
+<header>
+  <span class="gallery-icon"><app-icon name="photo"/></span>
+  <h2 id="gallery-title">Exercise gallery</h2>
+  <button type="button" class="dismiss" mat-dialog-close aria-label="Close gallery" title="Close gallery">
+    <app-icon name="close"/>
+  </button>
+</header>
+<div class="gallery">
+  <figure>
+    @let scene=current();
+    <div class="frame">
+      @if(missing()){
+        <span role="status"><app-icon name="photo"/> Preview unavailable</span>
+      } @else {
+        <img [src]="scene.src" [alt]="scene.name+' training scene'" (error)="missing.set(true)">
+      }
+    </div>
+    <figcaption>
+      <div aria-live="polite" aria-atomic="true">
+        <div class="metadata"><span>{{scene.domain}}</span>{{scene.code}}</div>
+        <h3>{{scene.name}}</h3>
+        <p>{{scene.source}}</p>
+      </div>
+      <div class="navigation">
+        <button type="button" class="previous" aria-label="Previous image" title="Previous image (←)" (click)="navigate(-1)"><app-icon name="right"/></button>
+        <span>{{index()+1}} / {{scenes.length}}</span>
+        <button type="button" aria-label="Next image" title="Next image (→)" (click)="navigate(1)"><app-icon name="right"/></button>
+      </div>
+    </figcaption>
+  </figure>
+  <div class="scenes" role="group" aria-label="Training scenes"
+    (keydown.arrowup)="navigate(-1,$event)" (keydown.arrowdown)="navigate(1,$event)">
+    @for(item of scenes; track item.code; let i=$index){
+      <button type="button" class="scene" #thumb [attr.aria-pressed]="index()===i" [tabIndex]="index()===i?0:-1"
+        (click)="select(i)" [attr.aria-label]="item.name+' · '+item.code">
+        <img [src]="item.src" alt="" loading="lazy" decoding="async" (error)="thumbImage.hidden=true" #thumbImage>
+        <span>{{item.name}}<small>{{item.domain}} · {{item.code}}</small></span>
+        @if(index()===i){<app-icon name="checkCircle"/>}
+      </button>
+    }
+  </div>
+</div>
+<footer>
+  <app-icon name="layers"/>
+  <p><strong>AIMI Labs Digital Twin</strong> · Original 3D model captures. These fictional scenes illustrate training locations and do not show live positions or results.</p>
+</footer>

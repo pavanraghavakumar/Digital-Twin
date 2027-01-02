@@ -316,7 +316,7 @@ export function model(k:Kit,area:Landscape,site:Site){
   k.box(0,0,9.2,8.7,.31,-.1,concrete);
   k.box(0,0,8.86,8.32,.04,.21,0x858f89);
   k.shadow(0,-.84,8.02,7.13,.26);
-  // The work cart spans local z = 2.72 to 3.66. Its entire lane stays level.
+  // Keep the front apron clear for the activity-specific workbench.
   for(const z of [2.58,3.8])k.box(0,z,8.56,.09,.02,.25,white);
   for(const x of [-4.1,4.1])for(let i=-2;i<=2;i++)
     k.box(x,3.2+i*.21,.29,.1,.015,.25,amber,.42);

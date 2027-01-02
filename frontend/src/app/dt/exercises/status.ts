@@ -1,3 +1,4 @@
+import { LiveTime } from '../../shared/live-time';
 import { Component, inject, signal, ViewEncapsulation } from '@angular/core';
 import { UpdateQueueComponent } from '../update-queue/queue';
 import { DatePipe } from '@angular/common';
@@ -10,12 +11,12 @@ import { JourneyBarComponent } from '../journey/bar';
 
 @Component({
   selector:'app-exercise-status-bar',
-  imports:[DatePipe, XtPipe, LabelPipe, FeedControlComponent, UpdateQueueComponent],
+  imports:[LiveTime, DatePipe, XtPipe, LabelPipe, FeedControlComponent, UpdateQueueComponent],
   template:`
     @if (stream.status.value(); as x) {
       <section class="panel status-strip" aria-label="Exercise status">
         <div class="strip-main">
-          <div class="exercise-clock"><span>Exercise time</span><time class="clock">{{stream.clock() | xt:true}}</time></div>
+          <div class="exercise-clock"><span>Exercise time</span><time class="clock">{{stream.clock() | xt:true:(x.feed.calendar_offset_ms ?? null):(x.feed.calendar_offset_ms != null)}}</time><app-live-time/></div>
           <span>{{x.stale}} stale · {{x.unreported}} unreported</span>
           <span class="status" [class.warning]="stream.connection()!=='online'">{{stream.connection()==='online' ? 'Live updates' : (stream.connection() | label)}}</span>
           <button class="quiet control-toggle" type="button" aria-controls="exercise-controls"

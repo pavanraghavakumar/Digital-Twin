@@ -19,7 +19,9 @@ import { domains, matches, searchTerms, type Domain } from './catalogue';
 import { overview } from './activity';
 import { ExercisePreview } from './preview';
 import { ExerciseGuide } from './guide';
+import { SceneGalleryComponent } from './scene-gallery';
 import { CreatorLauncherComponent } from '../creator/launcher';
+import { canCreateExercise } from '../creator/access';
 import type { ImportPackageResponse } from '../../core/openapi';
 
 type Row = Exercise | Management;
@@ -48,6 +50,7 @@ export class ExerciseListPageComponent implements OnInit {
   readonly pending = signal('');
   readonly focused = signal('');
   readonly canImport = computed(() => this.auth.allowed('dt.exercise.manage'));
+  readonly canCreate = computed(() => canCreateExercise(this.auth));
   readonly domains = domains;
   readonly domainIcons: Record<Domain,IconName> = {
     land:'mountains', air:'plane', maritime:'waves', logistics:'vehicle',
@@ -80,6 +83,15 @@ export class ExerciseListPageComponent implements OnInit {
     this.search.set('');
     this.domain.set('');
     this.status.set('');
+  }
+
+  openGallery() {
+    const active=this.selected();
+    const entry=this.summary().entries.find(({row})=>row.id===active?.id&&row.generation===active.generation);
+    this.dialogs.open(SceneGalleryComponent,{
+      data:entry?.brief.illustration,width:'1040px',maxWidth:'94vw',maxHeight:'92dvh',
+      ariaLabelledBy:'gallery-title',autoFocus:'.dismiss',restoreFocus:true,
+    });
   }
 
   ngOnInit() {

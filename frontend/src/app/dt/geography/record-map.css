@@ -114,6 +114,21 @@
 }
 .earth-summary .position { margin-right:auto; }
 .earth-summary .camp-select { flex:1 1 8.4rem; color:#ffe6aa; }
+.exercise-leader {
+  position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+  stroke:#8dfff2; stroke-width:2; fill:#037973; filter:drop-shadow(0 1px 2px #05242d);
+}
+:host(.record-map) .exercise-pin {
+  position:absolute; transform:translateY(-50%); z-index:1; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:.35rem;
+  min-height:36px; padding:.28rem .5rem; border:2px solid #b9fff5; border-radius:9px;
+  font-size:.8rem; font-weight:700; color:#062c37; background:#6af1dc;
+  box-shadow:0 2px 10px #0515238c; text-transform:none;
+}
+.exercise-pin span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.exercise-pin app-icon { flex:none; }
+:host(.record-map) .exercise-pin:hover { color:#022732; background:#cbfff6; }
+.earth-summary .find-exercise { color:#9ff9e9; border-color:#65baab; }
 .earth-summary select:first-of-type { flex-basis:9.6rem; }
 .camp-pin,.camp-jump {
   position:absolute;
@@ -317,7 +332,17 @@
   .earth-summary select:first-of-type,.earth-summary .camp-select { flex:1 1 38%; min-width:0; width:0; }
   .earth-summary button { padding:.28rem .4rem; font-size:.76rem; }
   .earth-summary { max-height:10rem; gap:.35rem; }
+  .earth-summary:has(.find-exercise) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); max-height:none}
+  .earth-summary:has(.find-exercise) .position {grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:.15rem .6rem}
+  .earth-summary:has(.find-exercise) select {width:100%}
+  .earth-summary:has(.find-exercise) button:last-child:nth-child(even) {grid-column:1/-1}
   .camp-note { top:.42rem; font-size:.68rem; left:.42rem; }
+}
+@container location-map (25rem <= width <= 45rem) {
+  .earth-summary:has(.find-exercise + button) {grid-template-columns:repeat(6,minmax(0,1fr))}
+  .earth-summary:has(.find-exercise + button) select {grid-column:span 3}
+  .earth-summary:has(.find-exercise + button) button,
+  .earth-summary:has(.find-exercise + button) button:last-child:nth-child(even) {grid-column:span 2}
 }
 @container location-map (max-width:23rem) {
   .framing app-icon,.framing svg,.camp-note { display:none; }

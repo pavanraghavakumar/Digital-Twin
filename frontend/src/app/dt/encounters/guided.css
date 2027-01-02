@@ -1,13 +1,22 @@
 .guided-head .title {display:grid;gap:2px}
 .guided-head strong {line-height:1.2}
-.guided-head .tools .exit,.result .finish {background:#79e9fa;color:#03253b}
-.guided-head .tools .exit:hover,.result .finish:hover {background:#c3f7ff;color:#03253b}
+.guided-head .tools .exit {background:var(--action-secondary);border-color:var(--action-secondary-border);color:var(--action-secondary-text)}
+.guided-head .tools .exit:hover {background:var(--hover);color:var(--action-secondary-text)}
 .guided-head .tools button {min-height:36px}
 .guided.cinema .controls select {max-width:15rem}
 .guided .view {border-radius:12px}
 .guided .scene-caption span {font-size:.9rem}
 .guided .play {white-space:nowrap}
-.guided .play:disabled {opacity:1;background:#183f55;color:#c7edf9;border-color:#497084}
+.guided .transport .playback-clock {
+  flex:1 1 20rem; min-width:0; max-width:36rem;
+  flex-wrap:wrap; justify-content:center; gap:.2rem .45rem;
+}
+.guided .transport .playback-clock input[type=range] {
+  flex:1 1 9rem; min-width:min(9rem,100%); height:28px; margin:0;
+  accent-color:#75e8f7; cursor:pointer;
+}
+.guided .transport .playback-clock input:disabled {cursor:default}
+.guided .play:disabled {opacity:1;background:var(--bg);color:var(--muted);border-color:var(--line)}
 .guided .result {z-index:3;max-height:96%;overflow:auto}
 .guided.cinema .playback:has(.turn){grid-template-rows:auto minmax(210px,1fr) auto auto}
 .guided:not(.cinema) .playback:has(.turn){grid-template-rows:auto auto minmax(210px,1fr) auto auto auto}
@@ -21,19 +30,34 @@
 .turn-top {justify-content:space-between;flex-wrap:wrap;font-size:.92rem}
 .turn-top strong span {background:#134461;border-radius:6px;padding:3px 8px;color:#acefff;font-size:.8rem}
 .turn-top>span,.result-moves {color:#b8daee;font-size:.84rem}
+.practice-review {background:#0a2940;border:1px solid #31526a;border-radius:8px;color:#e2f1fb;font-size:.85rem}
+.practice-review summary {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 12px;padding:8px 12px;cursor:pointer;list-style:none}
+.practice-review summary::-webkit-details-marker {display:none}
+.practice-review summary:focus-visible {outline:2px solid #8ceeff;outline-offset:-2px;border-radius:8px}
+.practice-review summary:hover {background:#113a54;border-radius:8px}
+.practice-review strong {color:#90e6d9}
+.review-toggle {color:#bde8ff;font-weight:600}
+.review-toggle::after {content:"";display:inline-block;width:6px;height:6px;margin:0 3px 3px 10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.practice-review[open] .review-toggle::after {transform:rotate(225deg);margin-bottom:0}
+.practice-review dl {display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 12px;padding:7px 0;border-block:1px solid #31526a;font-variant-numeric:tabular-nums}
+.practice-review dt,.practice-review small {color:#bfdbed}
+.practice-review small {display:block;padding:7px 12px}
+.practice-review dd {font-weight:650;color:white;margin:0}
 .moves {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.moves button {display:grid;align-content:start;gap:4px;text-align:left;background:#10364e;border:1px solid #39617a;padding:10px 14px;border-radius:10px}
+.moves button {display:flex;flex-wrap:wrap;align-content:start;align-items:center;justify-content:flex-start;gap:4px 8px;text-align:left;background:#10364e;border:1px solid #39617a;padding:10px 14px;border-radius:10px}
 .moves b {font-size:1rem;color:#bdf4ff}
 .moves svg {flex:none;color:#6cddef}
-.moves button span {color:#d3e9fa;font-size:.81rem;line-height:1.35}
-.moves button.special {background:#123d43;border-color:#36887e}
-.moves .special b,.moves .special svg {color:#8ef7da}
+.moves button span {width:100%;color:#d3e9fa;font-size:.81rem;line-height:1.35}
+.moves .phase-only {color:#b8daee;font-size:.74rem}
 .moves button:disabled {background:#0f293b;border-color:#22435a;cursor:default}
-.moves button:disabled :is(b,span,svg){color:#96aec1}
+.moves button:disabled :is(b,span,svg,small){color:#96aec1}
 .moves button:enabled:hover,.moves button:focus-visible {background:#125675;border-color:#86f2ff}
 .moves button:focus-visible {outline:2px solid #8ceeff;outline-offset:-2px}
 .scene-caption .order-cue {color:#c2f8ff}
 @container (max-width:780px){
+  .practice-review summary {grid-template-columns:1fr auto;padding:6px 9px;font-size:.79rem}
+  .practice-review summary>span:not(.review-toggle) {grid-column:1/-1;grid-row:2}
+  .practice-review dl {font-size:.76rem}
   .moves {grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
   .moves button {padding:7px 9px;gap:2px}
   .moves b,.turn-top {font-size:.88rem}

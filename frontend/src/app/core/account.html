@@ -153,6 +153,10 @@
       <h1>Access unavailable</h1>
     </div>
     <p class="account-note">This page is unavailable for your account. Ask your administrator if you need access.</p>
-    <a class="cta" routerLink="/">Open system overview <app-icon name="arrow"/></a>
+    @if (auth.landing() !== '/denied') {
+      <a class="cta" [routerLink]="auth.landing()">Return to my workspace <app-icon name="arrow"/></a>
+    } @else {
+      <p class="account-note">To switch accounts, sign out from the account menu.</p>
+    }
   </section>
 }

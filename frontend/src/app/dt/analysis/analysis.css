@@ -23,8 +23,6 @@ section > .panel-heading h2 {margin-bottom:0;}
 .batch-progress progress {display:block;accent-color:#1377c2;width:100%;height:17px;margin:10px 0;}
 .study-design app-run-inputs {margin-top:16px;}
 .comparison-setup details[open] .plan-form {margin-top:14px;}
-.comparison-setup .actions button.quiet {background:#f3efff;color:#58429c;border:1px solid #d5cbf0;}
-.comparison-setup .actions button.quiet:enabled:hover {background:#e7e0fd;}
 .comparison-setup .evidence-strip {margin-top:14px;padding:10px 12px;border-radius:9px;border-bottom:none;}
 .study-result,.model-result {font-variant-numeric:tabular-nums;}
 .score-scale {display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;

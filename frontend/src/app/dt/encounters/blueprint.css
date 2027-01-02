@@ -41,10 +41,13 @@
 .chart .symbol:focus-visible {outline:none}
 .chart .symbol:is(:focus-visible,:hover) :is(.ring,rect) {stroke:white;stroke-width:1.8}
 .map-key {color:#acc6d9;font-size:12px;line-height:1.4;text-align:center}
-.map-key span:first-child,.map-key span:last-child {gap:6px;font-weight:650;color:#8bccff;white-space:nowrap}
-.map-key span:last-child {color:#ffa596}
-.map-key span:is(:first-child,:last-child)::before {content:"";width:7px;height:7px;background:currentColor;border-radius:2px}
-.map-key span:last-child::before {transform:rotate(45deg)}
+.map-side {
+  flex:none;gap:5px;padding:2px 6px;border-radius:5px;white-space:nowrap;
+  color:#a2ddff;background:#10395b;box-shadow:inset 0 0 0 1px #286188;font-weight:650;
+}
+.map-side:last-child {color:#ffb3a7;background:#441f2a;box-shadow:inset 0 0 0 1px #813e45}
+.map-side::before {content:"";width:7px;height:7px;background:currentColor;border-radius:2px}
+.map-side:last-child::before {transform:rotate(45deg)}
 .map-key strong {color:#ffda85;font-weight:600}
 :host .chart.large {
   position:fixed;z-index:3;box-shadow:0 0 0 200vmax #030914da;
@@ -55,8 +58,8 @@
 .chart.large .map-key,.chart.large button {font-size:14px}
 .chart.large .row h2 {font-size:1.1rem}
 .chart.large time {font-size:1rem}
-.map-playback {gap:12px}
-.map-playback input {flex:1;min-width:0;accent-color:#70e2fa;cursor:pointer}
+.map-playback {gap:8px;justify-content:center;flex-wrap:wrap}
+.map-playback .playback-clock {font-size:.82rem;margin-inline:4px;color:#cee6f4}
 .map-playback button {min-width:74px;min-height:34px}
 .map-playback button:disabled {opacity:.55}
 .roster {display:none}
@@ -102,8 +105,7 @@
 }
 @media(max-width:570px){
   .chart.large .map-key,.chart.large button {font-size:12px}
-  .map-playback {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-  .map-playback input {grid-column:1/-1;grid-row:1;width:100%;margin:0}
+  .map-playback {gap:6px}
 }
 @media(max-width:380px),(min-width:821px) and (max-width:1050px){
   .chart .row h2,.chart.large .row h2 {font-size:.88rem}

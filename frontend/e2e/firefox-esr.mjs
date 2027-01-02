@@ -68,18 +68,14 @@ try {
   };
   console.log('ESR session ready', capabilities.browserVersion);
   await call(session + '/url', { url });
-  console.log('ESR loaded the loopback overview');
-  await waitFor("document.querySelector('tbody tr')");
+  const loginReady = "location.pathname === '/login' && document.querySelector('.welcome button.primary:enabled') && !document.querySelector('app-overview')";
+  await waitFor(loginReady);
   const text = await run('return document.body.innerText');
-  for (const word of ['System overview', 'Local API', '75 staff-minutes', '120 staff-minutes', 'Unknown']) {
-    assert(text.includes(word), 'Missing ' + word);
-  }
-  await run("document.querySelector('tbody button').click()");
-  await waitFor("document.querySelector('[role=dialog]')?.innerText.includes('1.25 staff-hours')");
+  for (const word of ['Sign in','Username','Password']) assert(text.includes(word), 'Missing ' + word);
   const addresses = await run("return performance.getEntriesByType('resource').map(r => new URL(r.name).origin)");
   assert(addresses.every((origin) => origin === new URL(url).origin));
   assert(await run('return document.documentElement.scrollWidth <= window.innerWidth'));
-  console.log('PASS Firefox ESR', capabilities.browserVersion, 'English shell, null, effort details, loopback-only resources and normal-width layout.');
+  console.log('PASS Firefox ESR', capabilities.browserVersion, 'Direct sign-in, loopback-only resources and normal-width layout.');
 
   // Exercise Firefox's own page zoom in this disposable profile.
   const initial = await run('return [window.innerWidth, window.devicePixelRatio]');
@@ -103,8 +99,8 @@ try {
         await waitFor('Math.abs(window.devicePixelRatio / ' + initial[1] + ' - ' + factor + ') < .02');
         const pixels = await run('return [window.innerWidth, document.documentElement.scrollWidth]');
         assert(Math.abs(pixels[0] * factor - initial[0]) <= 2 && pixels[1] <= pixels[0]);
-        assert(await run("return document.querySelector('[role=dialog]').innerText.includes('1.25 staff-hours')"));
-        console.log('PASS native', factor * 100, '% zoom, dialog and table at', pixels[0], 'CSS px.');
+        await waitFor(loginReady);
+        console.log('PASS native', factor * 100, '% zoom, sign-in at', pixels[0], 'CSS px.');
       } finally {
         await call(session + '/moz/addon/uninstall', {id});
       }
@@ -117,13 +113,8 @@ try {
   const zoomed = await run('return [window.innerWidth, window.devicePixelRatio]');
   assert(Math.abs(zoomed[0] * 2 - initial[0]) <= 2 && Math.abs(zoomed[1] / initial[1] - 2) < .02);
   assert(await run('return document.documentElement.scrollWidth <= window.innerWidth'));
-  assert(await run("return document.querySelector('[role=dialog]').innerText.includes('1.25 staff-hours')"));
-  await call(session + '/actions', {actions: [{type: 'key', id: 'keyboard', actions: [
-    {type: 'keyDown', value: '\uE00C'}, {type: 'keyUp', value: '\uE00C'},
-  ]}]});
-  await waitFor("!document.querySelector('[role=dialog]')");
-  assert(await run('return document.documentElement.scrollWidth <= window.innerWidth'));
-  console.log('PASS native 200% zoom, dialog and table at', initial[0], 'to', zoomed[0], 'CSS px.');
+  await waitFor(loginReady);
+  console.log('PASS native 200% zoom, sign-in at', initial[0], 'to', zoomed[0], 'CSS px.');
 
   if (adminPassword && auditorPassword) {
     // Send credentials as WebDriver field input, never as script text or diagnostics.
@@ -197,7 +188,6 @@ try {
       await waitFor("document.querySelector('.welcome button.primary:enabled')");
       assert(await run("return !document.querySelector('.directory, .audit, app-setting, nav.areas')"));
     };
-    await run("document.querySelector('.sign-in').click()");
     await signIn(fixture ? 'manager' : 'admin', adminPassword);
     await openFromDashboard('/admin/dashboard', '/admin/users');
     await waitFor("document.querySelector('.directory tbody tr')");

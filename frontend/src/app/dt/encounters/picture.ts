@@ -1,4 +1,4 @@
-import { airborne, chapterMoves, naval, plans, pose, sea, simulate, snapshot, terrain, trajectory, type Battle, type Simulation, type Unit } from './battles';
+import { airborne, chapterMoves, durationOf, naval, plans, pose, sea, simulate, snapshot, terrain, trajectory, type Battle, type Simulation, type Unit } from './battles';
 
 // Both views project the trial's same coordinates. Use top view to resolve
 // items on different ground tracks that align in the oblique projection.
@@ -79,6 +79,68 @@ export function exchangeAt(sim:Simulation,time:number){
   return undefined;
 }
 
+function teamStatus(sim:Simulation,hp:readonly number[],side:Unit['side']){
+  const all=sim.units.filter(u=>u.side===side);
+  const total=all.reduce((n,u)=>n+u.hull,0);
+  const remaining=all.reduce((n,u)=>n+hp[u.id]!,0);
+  return {side,active:all.filter(u=>hp[u.id]!>0).length,total:all.length,
+    strength:total?Math.round(remaining/total*100):0};
+}
+
+// Review only the completed phase. Its opening checkpoint precedes any
+// recovery at the phase boundary, just like the previous pause in the player.
+export function practiceReview(sim:Simulation,phase:number,step:number,current:ReturnType<typeof snapshot>){
+  const start=Math.max(0,sim.phases[phase-1]!.at-step);
+  const previous=snapshot(sim,start);
+  const before=teamStatus(sim,previous.hp,'Blue'),after=teamStatus(sim,current.hp,'Blue');
+  const gained=current.blue-previous.blue;
+  const points=(n:number)=>n+' '+(n===1?'point':'points');
+  let tip='Check the phase recap. Blue’s score, active count and displayed strength stayed the same.';
+  if(after.active<before.active){
+    tip=`Review the roster. Blue’s active count fell from ${before.active} to ${after.active}.`;
+  }else if(phase===3&&sim.battle.elimination){
+    tip=`Check the win rule. Blue has ${points(current.blue)}. The last team with active units wins, even with fewer points.`;
+  }else if(phase===2&&after.strength<before.strength&&before.strength<100){
+    const initial=teamStatus(sim,snapshot(sim,0).hp,'Blue');
+    tip=`Compare both phases. Blue’s team strength started at ${initial.strength}%, fell to ${before.strength}% and is now ${after.strength}%.`;
+  }else if(after.strength<before.strength){
+    tip=gained
+      ?`Compare points and strength. Blue gained ${points(gained)} while strength fell from ${before.strength}% to ${after.strength}%.`
+      :`Check team strength. It fell from ${before.strength}% to ${after.strength}% with the same number of active units.`;
+  }else if(after.strength>before.strength){
+    tip=`Review the recovery. Blue’s strength rose from ${before.strength}% to ${after.strength}%.`;
+  }else if(gained){
+    tip=`Check the score change. Blue gained ${points(gained)} with no change in displayed team strength.`;
+  }
+  return {tip,before,after,pointsBefore:previous.blue,pointsAfter:current.blue};
+}
+
+/** Score the actual replay. Keep overtime and the final objective bonus
+ * separate, so the phase totals explain the scoreboard even on an early end. */
+export function practiceDebrief(sim:Simulation){
+  const end=durationOf(sim),final=snapshot(sim,end);
+  const periods=sim.phases.filter(phase=>phase.at<end).map(phase=>({
+    name:phase.name,at:phase.at,move:plans[phase.blue]!.name,
+  }));
+  if(sim.events.some(event=>event.at>=sim.battle.seconds))
+    periods.push({name:'Overtime',at:sim.battle.seconds,move:'Automatic'});
+  let blue=0,red=0;
+  const rows=periods.map((period,i)=>{
+    const next=periods[i+1];
+    const state=next?snapshot(sim,next.at-.001):final;
+    const points=state.blue-(next?0:final.bonus);
+    const row={...period,blue:points-blue,red:state.red-red,active:teamStatus(sim,state.hp,'Blue').active};
+    blue=points;red=state.red;
+    return row;
+  });
+  const best=Math.max(0,...rows.map(row=>row.blue));
+  const high=rows.filter(row=>row.blue===best);
+  const highlight=best===0?'Blue earned no exchange points.':
+    high.length===1?'Blue scored most in '+high[0]!.name+' ('+best+' pts).':
+      high.length+' periods tied for Blue’s highest score ('+best+' pts each).';
+  return {rows,highlight,bonus:final.bonus,blue:teamStatus(sim,final.hp,'Blue'),red:teamStatus(sim,final.hp,'Red')};
+}
+
 export function picture(sim:Simulation,time:number,hp:number[],view:BlueprintView='angled'){
   const displayed=sim.events.filter(e=>e.at<=time&&time<e.end+.75);
   const point=(p:{x:number;y:number;z:number})=>project(p.x,p.y,p.z,view);
@@ -101,12 +163,7 @@ export function picture(sim:Simulation,time:number,hp:number[],view:BlueprintVie
     const arc=path(Array.from({length:13},(_,i)=>point(trajectory(sim,e,Math.min(1,(time-e.at)/(e.end-e.at))*i/12))));
     return {a,head,arc,at:e.at,impact:time>=e.end,hit:!!e.hit};
   });
-  const sides=(['Blue','Red'] as const).map(side=>{
-    const all=units.filter(v=>v.unit.side===side);
-    const total=all.reduce((n,v)=>n+v.unit.hull,0);
-    const strength=all.reduce((n,v)=>n+hp[v.unit.id]!,0);
-    return {side,active:all.filter(u=>u.alive).length,total:all.length,strength:Math.round(strength/total*100)};
-  });
+  const sides=(['Blue','Red'] as const).map(side=>teamStatus(sim,hp,side));
   return {units,exchanges,sides};
 }
 
@@ -118,10 +175,11 @@ export function comparePlans(sim:Simulation,next:number){
   return chapterMoves(sim,next).map(plan=>{
     const index=plan.index;
     const branch=simulate(b,sim.run,orders.map((order,i)=>i===next?index:order),sim.streams);
-    const state=snapshot(branch,stop);
+    const state=snapshot(branch,next===3?durationOf(branch):stop);
     const surviving=branch.units.filter(u=>u.side==='Blue'&&u.kind===b.key&&state.hp[u.id]!>0).length;
     const strength=branch.units.filter(u=>u.side==='Blue').reduce((v,u)=>v+state.hp[u.id]!,0);
     return {plan,index,red:plans[branch.phases[next]!.red]!.name,blueScore:state.blue,redScore:state.red,
-      surviving,strength,value:state.blue-state.red+(next===3?0:state.bonus)};
-  }).sort((a,b)=>Number(a.plan.disabled)-Number(b.plan.disabled)||b.value-a.value||b.strength-a.strength||a.index-b.index);
+      surviving,strength,win:next===3&&branch.finish?.winner==='Blue',value:state.blue-state.red+(next===3?0:state.bonus)};
+  }).sort((a,b)=>Number(a.plan.disabled)-Number(b.plan.disabled)||Number(b.win)-Number(a.win)||
+    b.value-a.value||b.strength-a.strength||a.index-b.index);
 }

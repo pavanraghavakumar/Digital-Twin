@@ -35,7 +35,7 @@
             }
           </select></label>
           <label>Predecessors<input formControlName="predecessors" placeholder="Comma-separated codes"/></label>
-          <label>Earliest start · optional<input formControlName="earliest" type="datetime-local"/></label>
+          <label>Earliest start · optional<input formControlName="earliest" type="datetime-local" step="0.001"/></label>
         </div>
         <div class="wide-link">
           <span class="muted">Required records · {{template(row.controls.code.value)?.required_refs?.join(', ') || 'None'}}</span>

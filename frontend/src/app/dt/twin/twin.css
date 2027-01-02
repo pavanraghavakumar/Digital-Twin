@@ -45,7 +45,7 @@
 .data dd {margin:0; font-variant-numeric:tabular-nums; color:var(--ink); line-height:1.35}
 .data :is(dt,.coverage) app-icon {color:var(--accent)}
 .readings {
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); background:#f4f8fd;
+  display:grid; grid-template-columns:max-content repeat(2,minmax(0,1fr)); background:#f4f8fd;
   border:1px solid #dce7f2; border-radius:11px; padding:14px 0;
 }
 .readings > div {padding-inline:clamp(10px,3cqi,18px)}
@@ -55,7 +55,7 @@
 .source-details {display:grid; gap:12px; padding-block:2px}
 .source-details > div + div {border-top:1px solid #e3ebf4;padding-top:12px}
 .source-details dd {font-weight:550}
-@container source (max-width:420px) {
+@container source (max-width:500px) {
   .readings {grid-template-columns:1fr; padding:0 12px}
   .readings > div {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 10px; padding:10px 0}
   .readings > div + div {border:0; border-top:1px solid #d5e2f1}

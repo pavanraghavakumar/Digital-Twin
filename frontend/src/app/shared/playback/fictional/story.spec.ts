@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LanternStoryboard } from '../../../core/openapi';
 import type { Story } from '../story-scorecard/score';
-import { Viewed, assemble, frameAt, nextStep, type Script } from './story';
+import { Viewed, assemble, cameraCentre, frameAt, nextStep, type Script } from './story';
 import fixture from '../../../../../../fixtures/EX-LANTERN-01/scene.json';
 
 function board(story:Story,vale:number|null=story==='A'?39:null){
@@ -61,6 +61,55 @@ describe('Lantern viewing coverage',()=>{
 
 describe('real Lantern package, sampled without persisted animation state',()=>{
   const a=board('A'),b=board('B'),changed=board('A',41);
+  it.each([a,b])('brings the Director smoothly to each authored shot in $saved.story',source=>{
+    const wide=source.script.camera['wide'];
+    for(const cue of source.script.branch.cues){
+      const at=frameAt(source,cue.at).camera;
+      expect(at).toEqual(source.script.camera[cue.camera]);
+      for(const t of [cue.at-.001,cue.at+.001]){
+        const near=frameAt(source,t).camera;
+        near.forEach((value,i)=>expect(Math.abs(value-at[i]!)).toBeLessThan(.01));
+      }
+    }
+    const halfway=frameAt(source,21.2).camera;
+    expect(halfway[2]).toBeGreaterThan(32);
+    expect(halfway[2]).toBeLessThan(97);
+    expect(frameAt(source,21.2,true).camera).toEqual(wide);
+    expect(frameAt(source,21.2,false,true).camera).toEqual(wide);
+    expect(frameAt(source,21.2).camera).toEqual(halfway);
+  });
+  it.each([a,b])('keeps the close Director on the cast without moving fixed shots in $saved.story',source=>{
+    expect(cameraCentre(frameAt(source,8),4)).toEqual([20,17]);
+    expect(cameraCentre(frameAt(source,12),4)).toEqual([42,38.5]);
+    expect(cameraCentre(frameAt(source,8,true),4)).toEqual([44,28]);
+    expect(cameraCentre(frameAt(source,8,false,true),4)).toEqual([44,28]);
+    expect(cameraCentre(frameAt(source,8),1)).toEqual([44,28]);
+    expect(cameraCentre(frameAt(source,40),4)[0]).toBe(68);
+    for(const t of source.cuts){
+      const [x,y]=cameraCentre(frameAt(source,t-.001),4);
+      const [x2,y2]=cameraCentre(frameAt(source,t+.001),4);
+      expect(Math.hypot(x-x2,y-y2)).toBeLessThan(.035);
+    }
+  });
+  it('ramps travel and wheel rotation together and returns to rest at the recorded positions',()=>{
+    const dusk=(time:number)=>actor('A',time,'dusk-1');
+    expect(dusk(8).pose[1]).toBe(60);
+    expect(dusk(8).speed).toBe(0);
+    expect(dusk(8.1).speed).toBeLessThan(dusk(9).speed);
+    expect(dusk(11.9).speed).toBeLessThan(dusk(11).speed);
+    expect(dusk(12).pose[1]).toBe(37);
+    expect(dusk(18).pose[1]).toBe(34);
+    for(const t of [8,8.1,9,11.9,12,14,17.95,18]){
+      const truck=dusk(t);
+      expect(truck.distance).toBeCloseTo(60-truck.pose[1],8);
+    }
+    const luma=(time:number)=>actor('A',time,'luma-2');
+    expect(luma(30).speed).toBe(0);
+    expect(luma(30.1).speed).toBeLessThan(luma(31).speed);
+    expect(luma(36.9).speed).toBeLessThan(luma(36).speed);
+    expect(luma(37).speed).toBe(0);
+    expect(luma(37).pose.slice(0,2)).toEqual([68,24]);
+  });
   it.each([a,b])('keeps the maintenance drill distinct from an archived battle for story $saved.story',source=>{
     const drill={...source,saved:{...source.saved,package_version:'1.1.0' as const}};
     const original={...source,saved:{...source.saved,package_version:'1.0.0' as const}};

@@ -1,29 +1,37 @@
 import * as T from 'three';
+import { foliage } from '../foliage';
 import { footprintGeometry, footprintMaterial } from '../geography/contact-shadow';
 
-type Shape='block'|'drum'|'roof'|'canopy'|'rock'|'shadow'|'ring';
+type Shape='block'|'drum'|'roof'|'canopy'|'crown'|'rock'|'shadow'|'ring';
 export type Spot=[number,number];
 export const charcoal=0x34464e, steel=0x728d94, white=0xf4f1e6, amber=0xffba39,
   ocean=0x167990, pool=0x5ccfd4, light=0xc5d6ce, orange=0xdf6336, navy=0x19415b;
 
 /** A small palette shared by the instanced landscape, equipment and moving work indicators. */
 export class Materials {
+  // Shared fittings can outlive an individual station when its layout is rebuilt.
+  private readonly fittings=new Set<{dispose():void}>();
+  own<T extends {dispose():void}>(value:T){this.fittings.add(value);return value;}
   readonly paint=new T.MeshStandardMaterial({roughness:.88,flatShading:true});
-  readonly ground=new T.MeshLambertMaterial({vertexColors:true,flatShading:true});
+  readonly ground=new T.MeshLambertMaterial({vertexColors:true});
+  readonly leaves=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   readonly flat=new T.MeshBasicMaterial({side:T.DoubleSide});
   readonly shade=footprintMaterial();
   readonly geometry={
     block:new T.BoxGeometry(),
     drum:new T.CylinderGeometry(.5,.5,1,12),
     roof:new T.CylinderGeometry(.025,.5,1,4).rotateY(Math.PI/4).scale(Math.SQRT2,1,Math.SQRT2),
-    canopy:new T.ConeGeometry(.5,1,7),
+    canopy:foliage(true).scale(.5,.5,.5),
+    crown:foliage().scale(.5,.5,.5),
     rock:new T.IcosahedronGeometry(.5,0),
     shadow:footprintGeometry(),
     ring:new T.RingGeometry(.45,.5,48).rotateX(-Math.PI/2),
   };
   dispose(){
+    for(const item of this.fittings)item.dispose();
+    this.fittings.clear();
     for(const shape of Object.values(this.geometry))shape.dispose();
-    for(const material of [this.paint,this.ground,this.flat,this.shade])material.dispose();
+    for(const material of [this.paint,this.ground,this.flat,this.shade,this.leaves])material.dispose();
   }
 }
 
@@ -65,7 +73,8 @@ export class Kit {
   finish(){
     const group=new T.Group(),color=new T.Color();
     for(const [shape,pieces] of this.objects){
-      const material=shape==='shadow'?this.palette.shade:shape==='ring'?this.palette.flat:this.palette.paint;
+      const material=shape==='shadow'?this.palette.shade:shape==='ring'?this.palette.flat:
+        shape==='crown'||shape==='canopy'?this.palette.leaves:this.palette.paint;
       const mesh=new T.InstancedMesh(this.palette.geometry[shape],material,pieces.length);
       pieces.forEach((piece,i)=>{
         mesh.setMatrixAt(i,piece.matrix);mesh.setColorAt(i,color.setHex(piece.paint));

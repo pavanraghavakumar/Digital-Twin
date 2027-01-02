@@ -102,11 +102,12 @@
         <div id="activity-list">
           @if (visible().length) {
             <div class="activity-row fields" aria-hidden="true">
-              <span>Exercise</span><span class="objective">Objective</span><span>Time (UTC)</span><span>Feed</span><span>Reports</span>
+              <span>Exercise</span><span class="objective">Objective</span><span>Exercise time</span><span>Feed</span><span>Reports</span>
             </div>
             <ul>
               @for (item of shown(); track item.row.id) {
                 @let row = item.row;
+                @let offset = row.feed ? (row.feed.calendar_offset_ms ?? null) : null;
                 <li class="activity-row">
                   <div class="identity">
                     <div class="thumb" aria-hidden="true"><app-exercise-preview [scene]="item.brief.illustration" [setting]="item.brief.training?.authored?.combat?.setting" [name]="row.name"/></div>
@@ -125,7 +126,7 @@
                     {{item.brief.objective}}
                   </span>
                   <span class="clock"><app-icon name="clock"/><span class="sr-only">Exercise time </span>
-                    <time [attr.datetime]="row.clock_xt" [title]="row.clock_xt">{{row.clock_xt | xt}}</time><span class="mobile-label">UTC</span>
+                    <time [attr.datetime]="row.clock_xt" [title]="row.clock_xt | xt:true:offset:true">{{row.clock_xt | xt:false:offset}}</time><span class="mobile-label">{{offset == null ? 'UTC' : 'local'}}</span>
                   </span>
                   <span class="feed" [class.running]="item.running" [class.issue]="item.alert">{{item.state}}</span>
                   <div class="reports">

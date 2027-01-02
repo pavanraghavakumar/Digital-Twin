@@ -74,7 +74,6 @@ export class RoleDashboardComponent {
   readonly view:unknown=inject(ActivatedRoute).snapshot.data['view'];
   readonly permitted=computed(()=>this.view==='administration' ? this.auth.allowed('core.user.manage') :
     this.view==='audit' && this.auth.allowed('core.audit.read'));
-  readonly canManageFeeds=computed(()=>this.view==='administration' && this.auth.allowed('core.config.manage'));
   readonly records=new Snapshot<ReturnType<typeof administration> | ReturnType<typeof audit>>(inject(ProblemHandler));
   readonly initials=initials;
 

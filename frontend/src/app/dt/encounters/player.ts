@@ -1,20 +1,23 @@
-import { afterNextRender, ChangeDetectorRef, Component, computed, DestroyRef, ElementRef, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
-import { airImpact, airborne, chapterMoves, names, phaseAt, plans, simulate, snapshot, validOrder, type Battle, type Simulation } from './battles';
+import { LiveTime } from '../../shared/live-time';
+import { afterNextRender, ChangeDetectorRef, Component, computed, DestroyRef, effect, ElementRef, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { airImpact, airborne, chapterMoves, names, phaseAt, plans, shipCue, simulate, snapshot, validOrder, type Battle, type Simulation } from './battles';
 import { BattleSoundComponent } from '../combat-audio/battle-sound';
 import { scenario } from './custom';
 import { patrolStep } from './patrol-rig';
-import { comparePlans, exchangeAt, exchangeStop, nextExchange, picture, previousExchange, relief, type BlueprintView } from './picture';
+import { comparePlans, exchangeAt, exchangeStop, nextExchange, picture, practiceDebrief, practiceReview, previousExchange, relief, type BlueprintView } from './picture';
+import { forecastGame, type CoachState } from './practice-coach';
 import { sampleScene, selectTrial, type SampleEngine } from './sampling-job';
 import type { SampleRequest, SampleResult } from './sampling';
-import type { Camera, Tag, Viewer } from './viewer';
+import type { Camera, Viewer } from './viewer';
 
 @Component({
-  selector:'app-battle-player',imports:[BattleSoundComponent],templateUrl:'./player.html',styleUrls:['./player.css','./sampling.css','./cinema.css','./blueprint.css','./guided.css'],
+  selector:'app-battle-player',imports:[LiveTime, BattleSoundComponent, NgTemplateOutlet],templateUrl:'./player.html',styleUrls:['./player.css','./sampling.css','./cinema.css','./blueprint.css','./guided.css','./practice-coach.css'],
   host:{'(document:visibilitychange)':'visibility()','(document:keydown.escape)':'escape($event)',
     '(document:fullscreenchange)':'syncScreen()'},
 })
 export class BattlePlayerComponent {
-  readonly battle=input.required<Battle>();
+  readonly battle=input.required<Battle,Battle>({transform:(value:Battle)=>({...value,elimination:true})});
   readonly context=input('');
   readonly hasTimeline=input(true);
   readonly timeline=output<void>();
@@ -40,15 +43,18 @@ export class BattlePlayerComponent {
   readonly rate=signal(1);
   readonly camera=signal<Camera>(this.reduced?'Follow':'Director');
   readonly adjusted=signal(false);
+  readonly manualView=signal(false);
+  readonly directorHeld=computed(()=>this.camera()==='Director'&&this.manualView());
   readonly cinema=linkedSignal(()=>this.guided());
+  readonly inFrame=signal<ReturnType<Viewer['activeInFrame']>|null>(null,{
+    equal:(a,b)=>a?.Blue===b?.Blue&&a?.Red===b?.Red,
+  });
   readonly follow=signal(0);
   readonly orders=signal([0,0,0,0]);
   readonly ready=signal(false);
   readonly error=signal(false);
   readonly software=signal(false);
   readonly recovering=signal(false);
-  readonly labels=signal(false);
-  readonly tags=signal<Tag[]>([]);
   readonly expanded=signal(false);
   private readonly host=inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly mapButton=viewChild.required<ElementRef<HTMLButtonElement>>('mapButton');
@@ -83,6 +89,24 @@ export class BattlePlayerComponent {
     return options.some(row=>!row.plan.disabled)?options:[];
   });
   readonly moves=computed(()=>chapterMoves(this.sim(),this.turn()??0));
+  readonly debrief=computed(()=>practiceDebrief(this.sim()));
+  readonly coachRetry=signal(0);
+  private readonly coachInput=computed(()=>{
+    const sample=this.sample();
+    if(!sample||!this.ready()||this.error()||this.blocked())return null;
+    const phase=this.guided()?this.turn():this.cinema()?null:this.index()+1;
+    if(!phase||phase>3||(!this.guided()&&!this.alternatives().length))return null;
+    return {sim:this.sim(),phase,sample,locked:this.locked(),retry:this.coachRetry()};
+  });
+  readonly coach=linkedSignal<CoachState|null>(()=>this.coachInput()?{status:'working',completed:0,total:0}:null);
+  readonly forecast=computed(()=>{
+    const state=this.coach();
+    return state?.status==='ready'?state.forecast:null;
+  });
+  readonly review=computed(()=>{
+    const phase=this.turn();
+    return phase===null?null:practiceReview(this.sim(),phase,this.step(),this.state());
+  });
   readonly phaseReport=computed(()=>{
     const sim=this.sim(),phase=this.turn();
     if(phase===null)return '';
@@ -93,7 +117,10 @@ export class BattlePlayerComponent {
     return names[sim.battle.key]+' · '+(alive.length?
       (key.length>1?alive.length+'/'+key.length+' active · ':'')+(alive.length>1?'lowest ':'')+strength+'% strength':'out of play');
   });
-  readonly end=computed(()=>this.time()>=this.battle().seconds);
+  readonly duration=computed(()=>this.scene()?.finish?.at??this.battle().seconds);
+  readonly overtime=computed(()=>this.time()>=this.battle().seconds&&
+    (this.sim().events.at(-1)?.at??0)>=this.battle().seconds);
+  readonly end=computed(()=>this.time()>=this.duration());
   readonly last=computed(()=>this.state().impacts.at(-1));
   readonly upcoming=computed(()=>nextExchange(this.sim(),this.time()));
   readonly preceding=computed(()=>previousExchange(this.sim(),this.time()));
@@ -108,6 +135,19 @@ export class BattlePlayerComponent {
     const shots=this.patrolShots(),time=this.time();
     return shots.find(e=>e.at>time)??shots[0];
   });
+  readonly crewCue=computed(()=>{
+    const sim=this.sim();
+    if(sim.battle.domain!=='Sea')return;
+    return shipCue(sim,this.time(),this.camera()==='Follow'?this.follow():undefined);
+  });
+  watchCrew(){
+    const cue=this.crewCue();
+    if(!cue||!this.ready()||this.blocked())return;
+    this.setCamera('Deck',cue.source);
+    const start=this.guided()?this.sim().phases[phaseAt(this.battle(),cue.at)]!.at:0;
+    this.seek(this.reduced?exchangeStop(cue):Math.max(start,Math.floor((cue.at-.98)*10)/10));
+    if(!this.reduced)this.toggle();
+  }
   readonly falls=computed(()=>{
     const sim=this.sim();
     return sim.units.filter(u=>airborne(u.kind)&&Number.isFinite(u.lost)).sort((a,b)=>a.lost-b.lost);
@@ -157,7 +197,7 @@ export class BattlePlayerComponent {
     return {source,target,status};
   });
   readonly current=computed(()=>this.chart().units[this.follow()]!);
-  readonly winner=computed(()=>this.state().blue===this.state().red?'Draw':this.state().blue>this.state().red?'Blue wins':'Red wins');
+  readonly winner=computed(()=>this.sim().finish!.winner);
   private readonly canvas=viewChild.required<ElementRef<HTMLCanvasElement>>('surface3d');
   private readonly playhead=viewChild<ElementRef<HTMLInputElement>>('playhead');
   private readonly mapPlayhead=viewChild<ElementRef<HTMLInputElement>>('mapPlayhead');
@@ -171,6 +211,13 @@ export class BattlePlayerComponent {
   private epoch=0;
 
   constructor(){
+    effect(cleanup=>{
+      const input=this.coachInput();
+      if(!input)return;
+      cleanup(forecastGame(input.sim,input.phase,input.sample,input.locked,state=>{
+        if(!this.destroy.destroyed&&input===this.coachInput())this.coach.set(state);
+      }));
+    });
     afterNextRender(()=>{this.syncScreen();this.calculate(this.orders(),[]);});
     this.destroy.onDestroy(()=>{
       this.cancelJob?.();
@@ -208,10 +255,11 @@ export class BattlePlayerComponent {
   showExchange(back=false){
     const at=back?this.preceding():this.upcoming();
     if(at===null||this.blocked()||!this.ready())return;
-    this.setCamera('Director');
+    if(!this.directorHeld())this.setCamera('Director');
     this.seek(at);
   }
   toggleCinema(){
+    this.inFrame.set(null);
     this.cinema.update(on=>!on);
     this.viewer?.invalidate();
     this.expanded.set(false);
@@ -229,6 +277,7 @@ export class BattlePlayerComponent {
   }
   private show(scene:Simulation,orders:number[]){
     const first=!this.scene();
+    this.inFrame.set(null);
     this.orders.set(orders);
     this.scene.set(scene);
     if(first){
@@ -243,7 +292,7 @@ export class BattlePlayerComponent {
     this.cancelJob?.();
     if(this.scene())this.playing.set(false);
     const practice=scenario(this.battle());
-    const request:SampleRequest={battleId:this.battle().id,run:this.run(),orders:[...orders],locked:[...locked],trials:this.trials(),
+    const request:SampleRequest={battleId:this.battle().id,elimination:true,run:this.run(),orders:[...orders],locked:[...locked],trials:this.trials(),
       ...(this.battle().extended?{extended:true}:{}),
       ...(practice?{practice}:{})};
     this.request=request;
@@ -315,7 +364,6 @@ export class BattlePlayerComponent {
     cancelAnimationFrame(this.frame);this.frame=0;this.viewer?.dispose();this.viewer=undefined;
     this.ready.set(false);this.error.set(false);
     if(cpu || replace){
-      this.tags.set([]);
       this.surface.update(n=>n+1);
       this.ref.detectChanges();
       this.canvas().nativeElement.focus({preventScroll:true});
@@ -328,6 +376,9 @@ export class BattlePlayerComponent {
       },cpu,this.queueFrame);
       this.viewer=viewer;
       this.software.set(viewer.software);
+      // Start the clock with the first textured frame, including paused replays.
+      await viewer.loaded;
+      if(epoch!==this.epoch)return;
       viewer.camera(this.camera(),this.follow());
       this.paint(viewer);
       this.ready.set(true);this.previous=0;
@@ -344,10 +395,10 @@ export class BattlePlayerComponent {
     void this.create(true);
   }
   private paint(viewer:Viewer){
-    const labels=this.labels();
-    const tags=viewer.render(this.sim(),this.time(),this.reduced,undefined,labels,this.cinema());
+    viewer.render(this.sim(),this.time(),this.reduced,undefined,false,this.cinema());
+    if(this.cinema())this.inFrame.set(viewer.activeInFrame(this.sim(),this.state().hp));
     this.adjusted.set(viewer.adjusted);
-    if(labels)this.tags.set(tags);
+    this.manualView.set(viewer.manualView);
   }
   // Paused scenes sleep until a seek, camera move, resize or asset load requests a paint.
   private readonly queueFrame=()=>{
@@ -384,8 +435,8 @@ export class BattlePlayerComponent {
   // Stop on the last frame of the completed phase, before repairs and orders
   // for the next phase take effect. Seeking remains an explicit inspection.
   advance(seconds:number){
-    const next=this.index()+1,now=this.time(),duration=this.battle().seconds;
-    const stop=duration*next/4-this.step();
+    const next=this.index()+1,now=this.time(),duration=this.duration();
+    const stop=this.battle().seconds*next/4-this.step();
     if(this.guided() && next<4 && now<=stop && now+seconds>=stop && chapterMoves(this.sim(),next).some(move=>!move.disabled)){
       this.time.set(stop);
       this.playing.set(false);
@@ -401,11 +452,12 @@ export class BattlePlayerComponent {
     this.time.set(Math.min(duration,now+seconds));
     // The followed model is gone once its impact fades. Resume the action
     // unless the viewer has taken control of the camera or requested less motion.
-    if(this.camera()==='Follow'&&!this.reduced&&!this.adjusted()){
+    if((this.camera()==='Follow'||this.camera()==='Deck')&&!this.reduced&&!this.adjusted()){
       const actor=this.sim().units[this.follow()];
       if(actor&&this.time()>actor.lost){
         const landing=airImpact(this.sim(),actor);
-        if(landing&&this.time()>=landing.at+2.4)this.setCamera('Director');
+        const release=landing?landing.at+2.4:actor.lost+1.4;
+        if(this.time()>=release)this.setCamera('Director');
       }
     }
     if(this.end())this.playing.set(false);
@@ -434,11 +486,6 @@ export class BattlePlayerComponent {
     else if(this.viewer?.dirty)this.queueFrame();
     this.previous=0;
   }
-  toggleLabels(){
-    this.labels.update(on=>!on);
-    if(this.labels())this.viewer?.invalidate();
-    else this.tags.set([]);
-  }
   escape(e:Event){
     if(e.defaultPrevented)return;
     e.preventDefault();
@@ -456,6 +503,7 @@ export class BattlePlayerComponent {
     if(this.playing())this.queueFrame();
   }
   private pauseAt(seconds:number){
+    this.inFrame.set(null);
     this.confirmedPhases.update(previous=>previous.filter(index=>this.battle().seconds*index/4<=seconds));
     this.turn.set(null);
     this.resumePhase=null;
@@ -470,7 +518,7 @@ export class BattlePlayerComponent {
   }
   seek(value:number){
     if(this.blocked()||!Number.isFinite(value))return;
-    this.pauseAt(Math.max(0,Math.min(this.battle().seconds,value)));
+    this.pauseAt(Math.max(0,Math.min(this.duration(),value)));
     this.viewer?.invalidate();
   }
   choose(index:number){
@@ -482,8 +530,18 @@ export class BattlePlayerComponent {
     if(this.status()==='classic')this.show(simulate(this.battle(),this.run(),orders),orders);
     else this.calculate(orders,this.sample()!.streams.slice(0,chapter));
   }
+  chooseView(mode:Camera){
+    if(mode==='Director'&&this.camera()===mode&&!this.manualView()){
+      this.viewer?.holdDirector();
+      this.manualView.set(true);
+      this.adjusted.set(true);
+      return;
+    }
+    this.setCamera(mode);
+  }
   setCamera(mode:Camera,id=this.follow()){
     this.adjusted.set(false);
+    this.manualView.set(false);
     this.camera.set(mode);this.follow.set(id);this.viewer?.camera(mode,id);
   }
   zoom(inward:boolean){

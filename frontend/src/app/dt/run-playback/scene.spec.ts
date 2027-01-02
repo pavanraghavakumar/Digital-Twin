@@ -16,6 +16,20 @@ const task=(code:string,changes:Partial<Activity>={}):Activity=>({
 const sample=(activity:Activity,t:number)=>project(activity,minute(t),minute(60),start);
 
 describe('saved scene motion',()=>{
+  it('keeps work areas fixed and reserves map paths for explicit travel in every environment',()=>{
+    const tasks=[task('SAIL',{activity_name:'Verify delivery receipts'}),
+      task('ACTION-2',{activity_name:'Inspect safety kits'}),task('UNKNOWN'),
+      task('ACTION-4',{activity_name:'Drive the truck to the depot'})];
+    for(const b of battles){
+      const sim=activityScene(b,tasks),paths=mapPaths(sim);
+      expect(sim.pads.map(p=>p?.kind)).toEqual(['review','inspect','progress',undefined]);
+      expect(paths.slice(0,3)).toEqual(['','','']);
+      expect(paths[3]).toBeTruthy();
+      for(const unit of sim.units.slice(0,3)){
+        expect(mapPoint(sim,unit,0)).toEqual(mapPoint(sim,unit,b.seconds));
+      }
+    }
+  });
   it('keeps co-located baseline positions fixed, with separate labels and progress',()=>{
     const sites=Array.from({length:5},(_,i)=>({index:i+1,key:String(i),x:10,y:20,tone:'working',progress:i/5} as Site));
     const markers=siteMarkers(sites,'2');

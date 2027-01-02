@@ -119,6 +119,12 @@ export type Activity = {
      */
     activity_code: string;
     /**
+     * Activity Name
+     *
+     * Original package activity label, when verified for this replay.
+     */
+    activity_name?: string | null;
+    /**
      * Binding
      */
     binding: string | null;
@@ -3408,6 +3414,10 @@ export type FeedStatus = {
      */
     batch_no: number;
     /**
+     * Calendar Offset Ms
+     */
+    calendar_offset_ms?: number | null;
+    /**
      * Clock Xt
      */
     clock_xt: string;
@@ -3435,6 +3445,10 @@ export type FeedStatus = {
      * Last Contact At
      */
     last_contact_at: string | null;
+    /**
+     * Next Pause Xt
+     */
+    next_pause_xt?: string | null;
     /**
      * Not Responding
      */
@@ -5383,6 +5397,32 @@ export type NoteInput = {
      * Supersedes Id
      */
     supersedes_id?: string | null;
+};
+
+/**
+ * NotificationList
+ */
+export type NotificationList = {
+    /**
+     * Actor
+     */
+    actor: string;
+    /**
+     * Checked At
+     */
+    checked_at: string;
+    /**
+     * Data Origin
+     */
+    data_origin?: 'synthetic';
+    /**
+     * Items
+     */
+    items: Array<WorkspaceNotice>;
+    /**
+     * Needs Cleanup
+     */
+    needs_cleanup: boolean;
 };
 
 /**
@@ -7901,6 +7941,16 @@ export type Rationale = {
 };
 
 /**
+ * ReadNotices
+ */
+export type ReadNotices = {
+    /**
+     * Keys
+     */
+    keys: Array<string>;
+};
+
+/**
  * Recommendation
  */
 export type Recommendation = {
@@ -10273,6 +10323,40 @@ export type Winner = {
      * Value
      */
     value: string | number | number;
+};
+
+/**
+ * WorkspaceNotice
+ */
+export type WorkspaceNotice = {
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Generation
+     */
+    generation?: string | null;
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Kind
+     */
+    kind: 'exercise' | 'health' | 'authentication' | 'session';
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Read
+     */
+    read?: boolean;
+    /**
+     * Scope Id
+     */
+    scope_id?: string | null;
 };
 
 /**
@@ -24446,3 +24530,149 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type ListNotificationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/notifications';
+};
+
+export type ListNotificationsErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type ListNotificationsError = ListNotificationsErrors[keyof ListNotificationsErrors];
+
+export type ListNotificationsResponses = {
+    /**
+     * Successful Response
+     */
+    200: NotificationList;
+};
+
+export type ListNotificationsResponse = ListNotificationsResponses[keyof ListNotificationsResponses];
+
+export type MarkNotificationsReadData = {
+    body: ReadNotices;
+    path?: never;
+    query?: never;
+    url: '/api/v1/notifications/read';
+};
+
+export type MarkNotificationsReadErrors = {
+    /**
+     * VALIDATION_FAILED
+     */
+    400: ProblemBody;
+    /**
+     * SESSION_EXPIRED
+     */
+    401: ProblemBody;
+    /**
+     * PERMISSION_DENIED
+     */
+    403: ProblemBody;
+    /**
+     * NOT_FOUND
+     */
+    404: ProblemBody;
+    /**
+     * METHOD_NOT_ALLOWED
+     */
+    405: ProblemBody;
+    /**
+     * VERSION_CONFLICT
+     */
+    409: ProblemBody;
+    /**
+     * FILE_TOO_LARGE
+     */
+    413: ProblemBody;
+    /**
+     * FILE_TYPE_REJECTED
+     */
+    415: ProblemBody;
+    /**
+     * VALIDATION_FAILED
+     */
+    422: ProblemBody;
+    /**
+     * TOO_MANY_ATTEMPTS
+     */
+    429: ProblemBody;
+    /**
+     * INTERNAL_ERROR
+     */
+    500: ProblemBody;
+    /**
+     * DATABASE_BUSY
+     */
+    503: ProblemBody;
+    /**
+     * INSUFFICIENT_STORAGE
+     */
+    507: ProblemBody;
+};
+
+export type MarkNotificationsReadError = MarkNotificationsReadErrors[keyof MarkNotificationsReadErrors];
+
+export type MarkNotificationsReadResponses = {
+    /**
+     * Successful Response
+     */
+    200: NotificationList;
+};
+
+export type MarkNotificationsReadResponse = MarkNotificationsReadResponses[keyof MarkNotificationsReadResponses];

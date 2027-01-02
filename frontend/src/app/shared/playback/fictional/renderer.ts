@@ -7,7 +7,7 @@ import {camp, cargo, guardPost, hangar} from '../../../dt/exercise-scene/grounds
 import {vehicle} from '../../../dt/exercise-scene/transport';
 import {parkedHelicopter} from '../../../dt/encounters/models';
 import {footprintGeometry,footprintMaterial} from '../../../dt/geography/contact-shadow';
-import type { Frame, Instance, Piece } from './story';
+import { cameraCentre, type Frame, type Instance, type Piece } from './story';
 import {StoryResolution} from './resolution';
 import {basinRim,BasinHaze,obscuresView,truckTyre} from './basin-effects';
 
@@ -463,6 +463,18 @@ export class BasinRenderer {
     const amber=actor.model_key==='Sunbird';
     const uniform=actor.model_key==='Vale'?'#786844':'#4a5843';
     const skin=actor.actor_key.endsWith('-2')?'#875239':actor.actor_key.endsWith('-3')?'#c68b61':'#a57250';
+    const phase=actor.actor_key.endsWith('-2')?2.3:actor.actor_key.endsWith('-3')?4.2:0;
+    // The final crossing covers many metres in a few presentation seconds.
+    // Lengthen the stride there instead of speeding up the limbs fivefold.
+    const gait=distance*(t>=30?1.75:4.15)+phase+(actor.model_key==='Vale'?.8:0);
+    const walking=clip==='walk'&&!reduced?Math.min(1,item.speed/1.25):0;
+    const {smoothstep,lerp}=T.MathUtils;
+    const run=walking*smoothstep(item.speed,1.8,4);
+    const breathing=person&&!reduced&&!actor.parent ? .012*Math.sin(Math.min(t,40)*2.6+phase) : 0;
+    const alert=reduced?1:smoothstep(t,23,23.32)*(1-smoothstep(t,29.6,30));
+    const respond=clip==='respond'?(reduced?1:smoothstep(t,24,24.28))*alert:0;
+    const raised=clip==='shelter'||clip==='respond'?alert:0;
+    const crouch=clip==='ride'?1:raised-respond;
     for(const p of model.parts){
       if(set){
         if(p.shape==='cone')continue;
@@ -520,16 +532,17 @@ export class BasinRenderer {
         }
         if(p.joint==='torso'&&p.size[2]<.1)color='#3e4135';
         const side=Math.sign(p.at[0]);
-        const walk=clip==='walk'&&!reduced;
-        const stride=walk?Math.sin(distance*5.4)*side:0;
-        const crouch=clip==='shelter'||clip==='ride';
-        const response=clip==='respond';
+        const stride=-walking*Math.sin(gait)*side;
         if(p.joint==='leg'||p.joint==='boot'){
-          if(crouch){pos.y*=.55;pos.z-=p.joint==='boot'?.32:.17;size.y*=p.joint==='leg'?.65:1;q=rotation(.46);}
-          else {pos.z+=stride*(p.joint==='leg'?.12:.26);pos.y+=walk?Math.max(0,Math.cos(distance*5.4)*side)*.14:0;
-            q=rotation(p.joint==='leg'?stride*.45:0);}
+          const leg=p.joint==='leg';
+          pos.y=pos.y*(1-.45*crouch)+walking*Math.max(0,Math.cos(gait)*side)*(.14+.1*run);
+          pos.z+=stride*(leg?.14:.31)*(1+.25*run)-crouch*(leg?.17:.32);
+          if(leg)size.y*=1-.35*crouch;
+          q=rotation(.46*crouch-(leg?stride*.48:0));
         }else{
-          if(crouch){pos.y-=.38;pos.z-=.15;q=rotation(-.21);}
+          pos.y+=breathing+(.036+.03*run)*walking*Math.cos(gait*2)-.38*crouch;
+          pos.z-=.15*crouch+Math.max(0,pos.y-.8)*.16*run;
+          q=rotation(-.21*crouch-.16*run);
           if(p.joint==='torso'&&p.size[2]>.5){
             // Helmet and shoulder panels retain the authored section colours.
             const vest=actor.model_key==='Vale'?'#867450':'#596349';
@@ -546,15 +559,15 @@ export class BasinRenderer {
               }
             }
           }
-          if(p.joint==='prop'&&response){
-            pos.z=-.84+flash*.13;pos.y=1.39;q=rotation(-Math.PI/2);
+          if(p.joint==='prop'&&respond){
+            pos.z=lerp(pos.z,-.84+flash*.13,respond);pos.y=lerp(pos.y,1.39,respond);
+            q=rotation(-.21*crouch-Math.PI/2*respond);
           }
           if(p.joint==='arm'||p.joint==='hand'){
-            const raised=response||clip==='shelter';
-            if(raised){
-              pos.z-=p.joint==='arm'?.24:.55;pos.y+=p.joint==='arm'?.05:.41;
-              q=rotation(-1.38);pos.z+=flash*.12;
-            }else {pos.z-=stride*.2;q=rotation(-stride*.45);}
+            const arm=p.joint==='arm';
+            pos.z+=flash*.12-stride*(arm?.14:.29)-raised*(arm?.24:.55)-run*(arm?.09:.2);
+            pos.y+=raised*(arm?.05:.41)+run*(arm?.03:.14);
+            q=rotation(-1.38*raised+stride*.45-.43*run);
           }
         }
       }
@@ -609,11 +622,12 @@ export class BasinRenderer {
       this.gl.setDrawingBufferSize(width,height,ratio);
       canvasViewport(this.gl);
     }
-    const [x,y,span]=frame.camera,wide=span>50;
+    const span=frame.camera[2],wide=span>50;
     const aspect=width/height;
-    const [east,north]=view.focus??[x,y];
+    const [east,north]=view.focus??cameraCentre(frame,view.zoom);
     const {angle,pitch,zoom}=view;
-    const focus=vector(east,north,wide?2.2:1.5);
+    const overview=T.MathUtils.smoothstep(span,36,97);
+    const focus=vector(east,north,1.5+.7*overview);
     const eye=this.eye;
     const depth=new T.Vector3().setFromSphericalCoords(1,Math.PI/2-pitch,angle);
     const right=new T.Vector3(Math.cos(angle),0,-Math.sin(angle));
@@ -624,7 +638,7 @@ export class BasinRenderer {
     // corners. Resizing only changes the framing, never the scripted pose.
     let distance=0;
     for(const dx of [-1,1])for(const dz of [-1,1])for(const dy of [-1,1]){
-      const corner=new T.Vector3(dx*span*.463,dy*(wide?4:2.2),dz*span*.301);
+      const corner=new T.Vector3(dx*span*.463,dy*(2.2+1.8*overview),dz*span*.301);
       distance=Math.max(distance,corner.dot(depth)+Math.max(
         Math.abs(corner.dot(right))/aspect,Math.abs(corner.dot(up)))/slope);
     }
@@ -669,7 +683,7 @@ export class BasinRenderer {
       const e=pose[0]+(actor.actor_key==='dusk-1'?2:actor.actor_key==='dusk-2'?-2:0);
       const flag=compact?' ×':frame.safetyDrill?' · check':' · hit';
       add(name+(damaged?flag:''),vector(e,pose[1],team?1.4:4.5),actor.model_key,
-        team?(e<45?1:-1):0);
+        team?1-2*T.MathUtils.smoothstep(e,38,52):0);
     }
     if(span>50&&!compact)for(const [name,[e,n]] of Object.entries(frame.places)) {
       add(name,vector(e+(name==='Glass Yard'?-4:0),n+(name==='Square'?-9:0),name==='Painted arch'?12:5),'place');

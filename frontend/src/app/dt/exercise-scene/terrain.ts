@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { amber, charcoal, Kit, light, Materials, navy, randomFor, steel, white, type Spot } from './kit';
 import { camp, cargo, fence, guardPost, hangar, jetty, waterStore, workYard } from './grounds';
 import { crane, pad, warehouse } from './models';
@@ -15,6 +16,26 @@ const sand=0xd9c58e;
 const floor=-.045,sea=-.125;
 const water=(id:Landscape)=>id==='REEF'||id==='DOCK'||id==='ISLAND';
 const alpine=(id:Landscape)=>id==='LIFT'||id==='TRAIL';
+const relief=new ImprovedNoise();
+
+// Keep the station pads level. Broad, irregular slopes replace the repeating
+// peaks visible at the edges of the valley when the map is rotated.
+function valleyHeight(id:Landscape,x:number,z:number){
+  const distance=max(abs(x)-51,abs(z)-31);
+  if(distance<=0)return floor;
+  const pass=id==='LIFT'?(x<0?22:16):(x<0?6:-5);
+  const opening=T.MathUtils.smoothstep(abs(z-pass),5,18);
+  const offset=id==='LIFT'?17.4:3.7;
+  const hills=relief.noise(x/34,z/30,offset);
+  const crags=relief.noise(x/13,z/11,offset+2);
+  const detail=relief.noise(x/5,z/5,offset+5);
+  const ramp=T.MathUtils.smoothstep(distance,0,24-8*hills);
+  return floor+ramp*opening*max(3,12+14*hills+7*crags+3*detail);
+}
+
+// Extend only the outer vertices so wide replays never expose the cut edge
+// of the mesh. Keep the original spacing throughout the park and its slopes.
+const extend=(v:number,limit:number)=>v+Math.sign(v)*max(0,abs(v)-limit)**2/48;
 
 /** Positive inland, negative over water. Streams and islands have distinct coastlines. */
 export function coast(id:Landscape,x:number,z:number){
@@ -39,14 +60,12 @@ export function rise(id:Landscape,x:number,z:number){
   const shore=coast(id,x,z);
   if(shore<0)return sea;
   if(water(id))return floor;
-  // Leave room for the full outer station pads, including the low detail
-  // mesh's two-unit vertex spacing. Cut a pass through each end of the valley.
-  const pass=id==='LIFT'?(x<0?22:16):(x<0?6:-5);
-  const side=alpine(id)?(abs(x)-51)*T.MathUtils.smoothstep(abs(z-pass),5,13):0;
-  const edge=max(31,(alpine(id)?32:37)-3*sin(x*.15)-1.7*cos(x*.43+z*.1));
-  const ridge=max(0,abs(z)-edge,side);
-  const weight=alpine(id)?1.48:id==='FIRE'?.52:.19;
-  return floor+min(23,ridge*weight)*(.62+.19*sin(x*.17+z*.23)+.17*cos(z*.54-x*.16));
+  if(alpine(id))return valleyHeight(id,x,z);
+  const edge=max(31,37-3*sin(x*.15)-1.7*cos(x*.43+z*.1));
+  const ridge=max(0,abs(z)-edge);
+  const weight=id==='FIRE'?.52:.19;
+  const slope=T.MathUtils.smoothstep(shore,.6,10);
+  return floor+min(23,ridge*weight)*slope*(.62+.19*sin(x*.17+z*.23)+.17*cos(z*.54-x*.16));
 }
 
 // Expose stone on slopes between about 20° and 55°. The height fade leaves
@@ -58,13 +77,20 @@ export function rockExposure(height:number,normalY:number){
 export function surface(area:Landscape,palette:Materials,low:boolean){
   const geo=new T.PlaneGeometry(280,248,low?132:210,low?118:186).rotateX(-Math.PI/2);
   const positions=geo.getAttribute('position'),colors=new Float32Array(positions.count*3);
+  const inland=new Float32Array(positions.count);
   const color=new T.Color(),from=new T.Color(),to=new T.Color();
   const seed=randomFor(area+'-surface');
+  const valley=alpine(area);
   const grass=area==='DEPOT'?0x84977a:area==='FIRE'?0xbba062:area==='FLOOD'?0x799979:alpine(area)?0x77956b:
     area==='DOCK'?0x7e9187:area==='RUNWAY'?0x909f6e:0x90a96f;
   for(let i=0;i<positions.count;i++){
+    if(valley){
+      positions.setX(i,extend(positions.getX(i),80));
+      positions.setZ(i,extend(positions.getZ(i),56));
+    }
     const x=positions.getX(i),z=positions.getZ(i),bank=coast(area,x,z),height=rise(area,x,z);
     positions.setY(i,height);
+    inland[i]=bank;
     const noise=(seed()-.5)*.064+.086*sin(x*.18+z*.17)+.051*cos(x*.42-z*.28);
     if(bank<0){
       const offshore=area==='REEF'||area==='ISLAND';
@@ -90,6 +116,7 @@ export function surface(area:Landscape,palette:Materials,low:boolean){
     }
   }
   geo.setAttribute('color',new T.BufferAttribute(colors,3));
+  geo.setAttribute('inland',new T.BufferAttribute(inland,1));
   return new T.Mesh(geo,palette.ground);
 }
 
@@ -105,6 +132,29 @@ const roads:Partial<Record<Landscape,Spot[]>>={
   FLOOD:[[-68,-1],[-43,-1],[-30,.5],[-15.5,10.5],[-11.5,12],[12.5,12],[17.5,9],[25.5,-6.5],[38,-10],[70,-7]],
   DOCK:[[-64,-34],[72,-34]],
 };
+
+// The preview follows the modelled road. Look a little ahead and behind
+// each axle to ease into bends while keeping both wheels on the deck.
+export function crossingRoute(area:'FLOOD'|'BRIDGE'){
+  const road=roads[area]!;
+  const path=new T.CurvePath<T.Vector3>();
+  for(let i=1;i<road.length;i++){
+    const [x,z]=road[i-1]!,[endX,endZ]=road[i]!;
+    path.add(new T.LineCurve3(new T.Vector3(x,0,z),new T.Vector3(endX,0,endZ)));
+  }
+  const length=path.getLength();
+  const start=path.curves.slice(0,area==='FLOOD'?4:2).reduce((n,p)=>n+p.getLength(),0)
+    +(area==='FLOOD'?11.5:17);
+  return (seconds:number,vehicle:number)=>{
+    const f=T.MathUtils.clamp(seconds/24,0,1);
+    const travel=f-Math.sin(2*Math.PI*f)*.105;
+    const distance=start-22+travel*54-vehicle*7;
+    const before=path.getPoint((distance-1.35)/length),after=path.getPoint((distance+1.35)/length);
+    const yaw=Math.atan2(before.x-after.x,before.z-after.z);
+    const centre=before.lerp(after,.5);
+    return {x:centre.x-.82*Math.cos(yaw),z:centre.z+.82*Math.sin(yaw),yaw};
+  };
+}
 
 function nearest(x:number,z:number,path:Spot[]):Spot {
   let closest:Spot=[999,999];
@@ -165,7 +215,25 @@ function bridges(k:Kit,area:Landscape){
         const count=Math.ceil((b-a)/2);
         for(let n=0;n<=count;n++)k.box(a+(b-a)*n/count,side*2.73,.13,.13,.64,.21,steel);
       }
-      if(!high)continue;
+      if(!high){
+        // The lower crossing carries a pair of weathered steel trusses.
+        // Tie the two sides across the top clear of the vehicle deck.
+        const z=2.62*side;
+        k.box(0,z,23.9,.42,.21,.14,0x414b4a);
+        k.box(0,z,23.4,.38,.22,3.49,0x526570);
+        for(let i=0;i<=8;i++){
+          const x=-11.6+i*2.9;
+          k.box(x,z,.22,.28,3.45,.2,0x667779);
+          if(i<8)k.part('block',x+1.45,z,4.37,.19,.2,1.82,0x4a5b64,0,i%2?-.84:.84);
+          for(const h of [.21,3.25])k.box(x,z,.48,.41,.42,h,0x485351);
+          if(side===1&&i%2===0)k.box(x,0,.21,5.24,.23,3.47,0x677978);
+          if(i===0||i===8){
+            k.box(x,z,.69,.67,1.32,-.35,0x929388);
+            for(let j=0;j<4;j++)k.box(x,z,.38,.4,.23,.98+j*.23,j%2?charcoal:amber);
+          }
+        }
+        continue;
+      }
       for(const x of [-8,8]){
         k.box(x,side*2.62,.52,.54,6.14,.12,white);
         for(let n=-2;n<=2;n++){
@@ -433,7 +501,7 @@ function facilities(plan:Layout){
 
 function canopy(k:Kit,x:number,z:number,y:number,seed:()=>number,area:Landscape){
   const conifer=alpine(area)||area==='FIRE'||area==='DEPOT',h=(1.36+seed()*2.12)*(conifer?1.22:1);
-  const dark=seed()>.4?0x255e4c:0x365f42,bright=seed()>.46?0x477b4c:0x6d9554;
+  const dark=seed()>.4?0x254637:0x3c5031,bright=seed()>.46?0x42623a:0x708145;
   if(area==='ISLAND'||area==='REEF'){
     k.post(x,z,.17,h*.93+.14,y-.14,0x775634);
     for(let i=0;i<5;i++){
@@ -446,20 +514,32 @@ function canopy(k:Kit,x:number,z:number,y:number,seed:()=>number,area:Landscape)
     if(conifer){
       k.part('canopy',x,z,h*.65,h*.65,h*.72,y+h*.17,dark);
       k.part('canopy',x,z,h*.49,h*.49,h*.61,y+h*.39,bright);
-    }else k.part('rock',x,z,h*.83,h*.77,h*.74,y+h*.28,bright);
+    }else{
+      const angle=sin(z*7+x*3)*Math.PI;
+      k.part('crown',x,z,h*.84,h*.79,h*.65,y+h*.23,dark,angle);
+      k.part('crown',x+cos(angle)*h*.11,z+sin(angle)*h*.11,h*.64,h*.6,h*.56,y+h*.5,bright,-angle);
+      k.part('crown',x-cos(angle)*h*.27,z-sin(angle)*h*.27,h*.48,h*.42,h*.47,y+h*.39,bright,angle+.83);
+    }
   }
   if(y===floor)k.shadow(x+.11,z-.36,h*1.04,h*.86,y+.018);
 }
 
 function planting(plan:Layout,low:boolean){
   const {area,kit:k}=plan,seed=randomFor(area+'-scenery');
+  if(area==='FLOOD'||area==='BRIDGE'){
+    const bank=randomFor(area+'-gravel');
+    for(let i=0;i<(low?420:1230);i++){
+      const x=bank()*27-13.5,z=bank()*102-51,d=coast(area,x,z);
+      if(d<-.36||d>1.6||!plan.clear(x,z,1.08,1.08))continue;
+      const h=rise(area,x,z),r=.14+bank()*.79;
+      if(d>.42&&bank()<.42){
+        k.part('crown',x,z,r*1.32,r,r*.83,h-.09,bank()>.45?0x7d7938:0x495735,x);
+      }else k.part('rock',x,z,r,r*.77,r*.52,h-r*.19,bank()<.6?0x706f5c:0x979383,z);
+    }
+  }
   for(let i=0;i<(low?840:1900);i++){
     const x=seed()*156-78,z=seed()*108-54,bank=coast(area,x,z);
     if(!plan.clear(x,z,3.65,3.65))continue;
-    if(bank<-2.8){
-      if(!low&&seed()>.32)k.box(x,z,seed()*1.84+.36,.071,.018,sea-.006,seed()>.73?0x70b5c5:0x438fa7,.16);
-      continue;
-    }
     if(bank<2.1||(area==='RUNWAY'&&abs(z)<18)||(area==='DEPOT'&&abs(z)<31&&abs(x)<52))continue;
     if(area==='DOCK'&&z> -46)continue;
     const h=rise(area,x,z);
@@ -534,6 +614,9 @@ export function landscape(area:Landscape,palette:Materials,sites:Site[],low:bool
   // Keep the valley floor and flight approaches open. These clearings are
   // fixed scenery and do not require, predict or animate a transport report.
   if(valley)plan.reserve(-3,4.5,91,18);
+  // Leave a clear approach in front of the vehicle park's work tables,
+  // including when the camera pulls back for a wider view.
+  if(area==='TRAIL')for(const [x,z] of stations)plan.reserve(x,z+9,10,12);
   planting(plan,low);
   return k.finish();
 }

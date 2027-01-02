@@ -25,10 +25,10 @@
 .number{display:grid;place-items:center;flex:none;width:26px;height:26px;background:var(--bg);border-radius:50%;color:var(--muted);font-size:13px}
 .journey small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
 .journey nav [aria-current=step]{border-color:#96c4ed;background:#e9f4ff;color:#074a81}
-[aria-current=step] .number,.moves .go{color:white;background:#075b91}
+[aria-current=step] .number,.moves .go{color:var(--action-primary-text);background:var(--action-primary)}
 .moves{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
 .journey a:hover,.journey button:hover,.journey [aria-expanded=true]{background:var(--selected);color:#073e70;border-color:#a5c9ed}
-.moves .go:hover{color:white;background:#064675}
+.moves .go:hover{color:var(--action-primary-text);background:var(--action-primary-hover);border-color:var(--action-border)}
 .journey :is(a,button):focus-visible{outline:3px solid #0064b6;outline-offset:1px}
 @container topbar (max-width:1020px){
   .current{display:none}

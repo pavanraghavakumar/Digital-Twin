@@ -3,6 +3,7 @@ import { type Simulation, type Unit, patrolExchange, pose, town, trajectory } fr
 import { type craft, Parts } from './models';
 import { middleActor, middleBeat, placeInPatrol, rig, supportBeat } from './patrol-rig';
 import { markFor } from './staging';
+import { patrolFire } from './patrol-fire';
 
 type Walker=ReturnType<typeof craft>['walkers'][number];
 export function patrolSize(sim:Simulation,u:Unit,webgl=false):3|4|5|7|8 {
@@ -60,7 +61,7 @@ export function patrolPose(sim:Simulation,u:Unit,t:number,pace:number,index:numb
   const phase=u.id*1.89+index*2.4+sim.run*.74;
   const reaction=detailed&&index>=3?.07*((index+sim.run+u.id)%5):0;
   let present=0,shelter=0,recoil=0,heading=0,elevation=0,stepTime=-1;
-  let burst:{age:number;smoke:T.Vector3}|undefined;
+  let burst:{age:number;smoke:T.Vector3;origin:T.Vector3;axis:T.Vector3}|undefined;
   for(const event of sim.events){
     if(event.at>t+.94)break;
     if(event.end<t-1.7)continue;
@@ -88,13 +89,39 @@ export function patrolPose(sim:Simulation,u:Unit,t:number,pace:number,index:numb
       const kick=elapsed/(index===0?.28:.22);
       if(!reduced&&kick>0&&kick<1)recoil=Math.sin(Math.sqrt(kick)*Math.PI);
       if(!reduced&&elapsed>=0&&elapsed<.6){
-        const origin=frames[index]!.tip;
-        const smoke=new T.Vector3().copy(trajectory(sim,event,1)).sub(origin).setLength(.13+elapsed*.73).add(origin);
+        const origin=new T.Vector3().copy(frames[index]!.tip);
+        const axis=new T.Vector3().copy(trajectory(sim,event,1)).sub(origin).normalize();
+        const smoke=origin.clone().addScaledVector(axis,.13+elapsed*.73);
         smoke.y+=elapsed*.58;
-        burst={age:elapsed,smoke};
+        burst={age:elapsed,smoke,origin,axis};
       }
     }else if(event.target===u.id){
       shelter=Math.max(shelter,ease((t-event.at+.18-reaction)/.43)*ease((event.end+.71+reaction-t)/.54));
+    }
+  }
+  if(!reduced&&index<5){
+    for(const volley of patrolFire(sim).get(u.id)??[]){
+      if(volley.at>t+.85)break;
+      if(volley.at<t-1.94)continue;
+      const order=volley.actors.indexOf(index);
+      if(order<0)continue;
+      const elapsed=t-(volley.at+order*volley.spacing);
+      const raised=ease((elapsed+.84)/.62)*(1-ease((elapsed-.33)/.43));
+      const frame=volley.aim[index]!;
+      if(raised>present){
+        present=raised;heading=frame.turn;elevation=frame.elevation;
+        stepTime=Math.max(stepTime,Math.min(elapsed,.36-elapsed));
+      }
+      // A short double pulse from the first rifle, then single responses
+      // from neighbouring actors. Resolve from the clock even after seeking.
+      const age=elapsed-(order===0&&elapsed>=.18?.18:0);
+      if(age<0||age>=.59)continue;
+      recoil=Math.max(recoil,age<.18?.85*Math.sin(Math.sqrt(age/.18)*Math.PI):0);
+      const origin=new T.Vector3().copy(frame.tip);
+      const axis=new T.Vector3().copy(volley.point).sub(origin).normalize();
+      const smoke=origin.clone().addScaledVector(axis,.12+.84*age);
+      smoke.y+=age*.54;
+      burst={age,smoke,origin,axis};
     }
   }
   // Rest with a knee down and a visible helmet. Stagger small changes of
@@ -103,7 +130,7 @@ export function patrolPose(sim:Simulation,u:Unit,t:number,pace:number,index:numb
   const breathing=reduced?0:.024*Math.sin(phase+t*(1.23+.12*index));
   const stride=reduced?0:Math.sin(t*(5.35+.18*index)+phase)*.34*pace;
   const duck=(1-ease(pace*1.54))*(1-present);
-  const rest=1.05-.25*scan;
+  const rest=1.05-(index>=5?.53:.25)*scan;
   const gait=detailed&&!reduced?patrolGait(u.id,index,t,stepTime,phase,shelter):undefined;
   const bend=(rest+(1.31-rest)*shelter)*duck*(1-.51*(gait?.step??0))+.2*recoil;
   return {stride,bend,present,recoil,burst,gait,x:gait?.x??placeInPatrol(u.id,index).x,elevation:elevation*present,
@@ -112,7 +139,9 @@ export function patrolPose(sim:Simulation,u:Unit,t:number,pace:number,index:numb
 }
 
 export interface PatrolBurst {
+  size?:number;
   tip:T.Vector3;direction:T.Vector3;light:number;smoke:T.Vector3;age:number;
+  origin:T.Vector3;axis:T.Vector3;
 }
 
 export function animateWalker(w:Walker,frame:ReturnType<typeof patrolPose>):PatrolBurst|undefined{
@@ -128,6 +157,14 @@ export function animateWalker(w:Walker,frame:ReturnType<typeof patrolPose>):Patr
   w.root.position.x=frame.x;
   w.root.position.y=(height-length)*w.root.scale.y;
   w.chest.rotation.set(0,turn,lean);
+  if(w.head){
+    // Let the chin settle towards the stock while bringing the prop up.
+    // Use the pose only, so pause and reverse seeking give the same gaze.
+    const tuck=present*(1-.17*recoil);
+    w.head.position.set(.04-.029*tuck,1.53-rig.hip-.008-.039*tuck,.073*tuck);
+    w.head.rotation.set(.32*tuck,-turn*.28*(1-present),
+      T.MathUtils.clamp(frame.elevation,-.2,.22)-lean*(.66+.34*present));
+  }
   for(const j of [0,1]){
     const vertical=height-(gait?(j?gait.right:gait.left):0);
     const stance=Math.atan2(j?-spread:spread,vertical);
@@ -137,17 +174,17 @@ export function animateWalker(w:Walker,frame:ReturnType<typeof patrolPose>):Patr
     w.boots[j]!.rotation.z=flex-stance;
     const raised=rig.raise-rig.lean+frame.elevation;
     // Both gloves hold the same prop. Only the legs swing in opposition.
-    w.arms[j]!.rotation.z=.13*(1-present)+raised*present-.22*bend-.27*stride+.066*recoil;
+    w.arms[j]!.rotation.z=.13*(1-present)+raised*present-.22*bend-.27*stride*(1-present)+.066*recoil;
   }
   if(!frame.burst)return;
   // Follow the baked prop through the kick. Smoke stays at its release
   // point when the figure drops back down. No frame history is needed.
-  const {age,smoke}=frame.burst;
+  const {age}=frame.burst;
   const arm=w.arms[1]!;
   const tip=arm.localToWorld(new T.Vector3(rig.reach,rig.lift,rig.offset-arm.position.z)
     .applyAxisAngle(new T.Vector3(0,0,1),-rig.raise));
   const direction=new T.Vector3(Math.cos(rig.raise),-Math.sin(rig.raise),0).transformDirection(arm.matrixWorld);
-  return {tip,direction,light:1-ease((age-.055)/.16),smoke,age};
+  return {tip,direction,light:1-ease((age-.055)/.16),...frame.burst};
 }
 
 export interface Cover {owner:number;x:number;z:number;concrete:boolean}

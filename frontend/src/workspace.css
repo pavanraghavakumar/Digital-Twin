@@ -72,13 +72,6 @@
 }
 .page:not(.login-page) main td.empty { text-align:center; }
 .page:not(.login-page) main :is(td.empty,.empty-result) strong { color:var(--ink); font-weight:600; }
-main :where(.panel,.notice,.plan-stack,.actions) button.primary:enabled,
-main :where(.panel,.actions) a.cta {
-  border-radius:9px; background-color:var(--navy); border-color:var(--navy);
-  box-shadow:0 2px 5px #102d4915;
-}
-main :where(.panel,.notice,.plan-stack,.actions) button.primary:enabled:hover,
-main :where(.panel,.actions) a.cta:hover { box-shadow:0 3px 9px #102d492e; }
 .mat-mdc-dialog-container .mat-mdc-dialog-surface .mat-mdc-dialog-title {
   letter-spacing:-.02em; font-size:22px; font-weight:640;
 }
@@ -112,15 +105,22 @@ app-exercise-shell,app-exercises,app-information,app-unresolved,app-picture { di
   gap:8px; flex-wrap:wrap;
 }
 .authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) :is(button,a:not(.text-link)) {
-  color:#113754; border:1px solid #d9edfb; background:#fff; box-shadow:0 2px 8px #021d392b;
+  color:var(--action-secondary-text); border:1px solid var(--action-secondary-border);
+  background:var(--action-secondary); box-shadow:none;
   font-weight:600; border-radius:9px; line-height:1.25; font-size:14px;
   padding:9px 15px; min-height:40px; text-align:center; text-decoration:none;
 }
 .authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) :is(a:not(.text-link),button:enabled):hover {
-  color:#0c406d; background:#dff3ff;
+  color:var(--action-secondary-text); background:var(--hover);
 }
 .authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) :is(button.primary:enabled,a.cta) {
-  color:white; background:#183148; border-color:#8de7ff;
+  color:var(--action-primary-text); background:var(--action-primary); border-color:#98bad5;
+}
+.authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) :is(button.primary:enabled,a.cta):hover {
+  color:var(--action-primary-text); background:var(--action-primary-hover);
+}
+.authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) button:disabled {
+  background:var(--bg); color:var(--muted); border-color:var(--line);
 }
 .authenticated :is(app-exercises,app-exercise-shell,app-information) .intro:has(h1) :is(a,button):focus-visible {
   outline:3px solid #7ee9ff; outline-offset:3px;

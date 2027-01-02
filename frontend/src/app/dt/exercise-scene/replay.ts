@@ -4,6 +4,7 @@ import type { Projection } from '../run-playback/projection';
 import { DtSimulationService, type Run } from '../runs/service';
 import { projectedSites, sameBaseline, type Landscape } from './locations';
 import { ExerciseScene } from './view';
+import { ExerciseMenu } from '../../core/exercise-menu';
 
 /** A saved projection is only drawn over its own sealed baseline. Missing or
  * inaccessible positions stay on the activity timeline, with no live lookup. */
@@ -12,7 +13,7 @@ import { ExerciseScene } from './view';
   imports:[ExerciseScene],
   template:`
     @if(sites().length){
-      <app-exercise-scene [area]="area()" [sites]="sites()" [projected]="true" [selected]="selected()"
+      <app-exercise-scene [area]="area()" [sites]="sites()" [projected]="true" [selected]="selected()" [exerciseName]="exerciseName()"
         (picked)="focus.set($event)" (suspended)="suspended.emit()"/>
       <div role="group" aria-label="Inspect saved locations">
         <button type="button" class="quiet" (click)="focus.set(null)" [attr.aria-pressed]="!focus()">Follow task</button>
@@ -40,6 +41,13 @@ export class ExerciseReplay {
   private readonly api=inject(DtSimulationService);
   readonly area=input.required<Landscape>();
   readonly run=input.required<Run>();
+  // The replay dialog lives outside the route that owns the live feed.
+  // Use verified navigation metadata only. Positions always come from the run.
+  private readonly menu=inject(ExerciseMenu);
+  readonly exerciseName=computed(()=>{
+    const status=this.menu.current();
+    return status?.generation===this.run().run_generation?status.name:this.run().baseline_name;
+  });
   readonly rows=input.required<Projection[]>();
   readonly suspended=output<void>();
   readonly focus=signal<string|null>(null);

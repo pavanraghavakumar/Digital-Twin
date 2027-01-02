@@ -15,6 +15,8 @@ export interface Battle {
   practiceSeed?:number;
   /** Longer, separately sampled library variant. Never applied to an exercise or a saved run. */
   extended?:true;
+  /** Practice players finish on elimination. Stored task replays keep their own clock. */
+  elimination?:true;
 }
 export function extendedBattle(b:Battle):Battle {
   if(b.practiceSeed!==undefined)throw new RangeError('Exercise practice uses its saved duration.');
@@ -66,7 +68,7 @@ export const battles:Battle[]=[
     chapters:['Blackout','Checkpoint contact','Searchlights','Square at dawn'],
     blue:['patrol','rover','tank','rover','patrol'],red:['tank','patrol','rover','rover']},
   {id:'mesa',name:'Red mesa',domain:'Land',light:'Dusk',seconds:90,key:'tank',bonus:2,
-    objective:'Finish the armoured contest with the most points. Each active Blue tank earns two extra points.',
+    objective:'Keep your armour in play. Each active Blue tank earns two extra points.',
     chapters:['Open desert','Dust settles','Second column','Mesa edge'],
     blue:['tank','tank','tank','rover','tank'],red:['tank','rover','tank','tank','helicopter']},
   {id:'snow',name:'White valley',domain:'Land',light:'Day',seconds:86,key:'transport',bonus:5,
@@ -136,6 +138,11 @@ export function validOrder(order:number,phase:number){
 }
 export const airborne=(kind:Kind)=>['fighter','interceptor','bomber','helicopter'].includes(kind);
 export const naval=(kind:Kind)=>['cutter','frigate','carrier'].includes(kind);
+export const deckDelay=(index:number)=>.08+(index%4)*.13;
+export const shipCue=(sim:Simulation,t:number,id?:number)=>{
+  const shots=sim.events.filter(e=>naval(sim.units[e.source]!.kind));
+  return shots.find(e=>e.source===id&&e.at>t)??shots.find(e=>e.at>t)??shots[0];
+};
 export const sea=(b:Battle)=>b.domain==='Sea'||['sunset','moon','coast'].includes(b.id);
 export const town=(b:Battle)=>b.id==='town'||b.id==='station';
 export function randomSource(seed:number) {
@@ -149,7 +156,11 @@ export type Side='Blue'|'Red';
 export interface Unit {id:number; side:Side; name:string; kind:Kind; slot:number; hull:number; lost:number; lane:number}
 export interface Event {at:number; end:number; source:number; target:number; hit:number; lost:boolean; effect:'burst'|'trail'|'spray'}
 export interface Phase {at:number; name:string; blue:number; red:number; reason:string; suggestion:number; repaired:number[]}
-export interface Simulation {battle:Battle; run:number; units:Unit[]; events:Event[]; phases:Phase[]; streams?:readonly number[]}
+export interface Simulation {
+  battle:Battle; run:number; units:Unit[]; events:Event[]; phases:Phase[]; streams?:readonly number[];
+  finish?:{winner:Side;at:number};
+}
+export const durationOf=(sim:Simulation)=>sim.finish?.at??sim.battle.seconds;
 export const phaseAt=(b:Battle,t:number)=>Math.max(0,Math.min(3,Math.floor(t*4/b.seconds)));
 
 function supportUnit(active:Unit[],hp:number[],key:Kind,escort:boolean){
@@ -179,12 +190,13 @@ export function chapterMoves(sim:Simulation,phase:number){
   const hasFire=blue.some(canFire),hasOpposition=red.some(canFire);
   const scale=battle.extended?2:1;
   const detail=[
-    hasFire?'+'+2*scale+' exchanges · +12% power':'No active firing unit',
-    !hasOpposition?'No incoming fire':keyCount?'−52% to '+names[battle.key].toLowerCase()+' · −25% to others':'−25% damage to all',
-    repair?'+'+repair+' strength across damaged units':'All active units at full strength',
-    hasOpposition?unit.name+' · '+names[unit.kind]+' · −75% damage':'No incoming fire',
-    unit.name+' · +'+extra+' strength · −25% damage',
-    hasFire?'+'+3*scale+' exchanges · +25% damage taken':'No active firing unit',
+    hasFire?2*scale+' extra exchanges with 12% more game power.':'No active firing unit',
+    !hasOpposition?'No incoming fire':keyCount?names[battle.key]+' units take 52% less damage.'+(keyCount<blue.length?' Others take 25% less.':''):'All Blue units take 25% less damage.',
+    repair?'Restore '+repair+' strength '+(repair===1?'point':'points')+' in total across damaged units.':'All active units at full strength',
+    hasOpposition?unit.name+' · '+names[unit.kind]+' takes 75% less damage.':'No incoming fire',
+    extra?unit.name+' recovers '+extra+' strength '+(extra===1?'point':'points')+' and takes 25% less damage.':
+      hasOpposition?unit.name+' is at full strength and takes 25% less damage.':'Full strength and no incoming fire',
+    hasFire?3*scale+' extra exchanges. Blue takes 25% more damage.':'No active firing unit',
   ];
   const disabled=[!hasFire,!hasOpposition,!repair,!hasOpposition,!extra&&!hasOpposition,!hasFire];
   return [0,1,2,phase+2].map(index=>({index,name:plans[index]!.name,detail:detail[index]!,disabled:disabled[index]!}));
@@ -204,11 +216,25 @@ export function simulate(battle:Battle,run:number,orders:readonly number[],strea
     });
   }
   const hp=units.map(unit=>unit.hull);
+  // Small flights get as much screen time as larger formations. Scale
+  // endurance by the starting roster, never by how many units remain.
+  const strength=(side:Side)=>units.reduce((n,u)=>n+(u.side===side?u.hull:0),0);
+  const resistance=battle.domain==='Air'?1170:1040;
+  const damageScale={Blue:Math.min(.68,strength('Blue')/resistance),Red:Math.min(.68,strength('Red')/resistance)};
+  const damage=(u:Unit,n:number)=>Math.round(n*(battle.elimination?damageScale[u.side]:1)/(battle.extended?2:1));
   // In scenes with aircraft, give every active participant a turn before
   // repeating one. One draw still selects the source, so the score, target
   // and timing streams stay exactly where they were for a given sample.
   const turns=battle.extended||units.some(u=>airborne(u.kind))?new Uint8Array(units.length):null;
   const living=(side:Side)=>units.filter(unit=>unit.side===side&&hp[unit.id]!>0);
+  const exchange=(shooter:Unit,target:Unit,at:number,end:number,damage:number,n:number)=>{
+    const hit=Math.min(damage,hp[target.id]!);
+    hp[target.id]=hp[target.id]!-hit;
+    const lost=hp[target.id]===0;
+    if(lost)target.lost=end;
+    events.push({at,end,source:shooter.id,target:target.id,hit,lost,
+      effect:airborne(shooter.kind)||(shooter.kind!=='patrol'&&n%3===0)?'trail':naval(shooter.kind)?'spray':'burst'});
+  };
   for(let chapter=0;chapter<4;chapter++) {
     // Lanes and camera paths belong to the variation. Only a chapter's game events
     // and Red preset vary across Monte Carlo trials.
@@ -226,13 +252,15 @@ export function simulate(battle:Battle,run:number,orders:readonly number[],strea
       'Red’s preset for this phase is '+plans[red]!.name+'. '+plans[red]!.detail;
     const suggestion=hurt('Blue')>=2?2:living('Blue').some(u=>u.kind===battle.key&&hp[u.id]!<u.hull*.8)?1:0;
     const support=(blue===3||blue===4)?supportUnit(living('Blue'),hp,battle.key,blue===3):undefined;
-    const repaired=units.filter(u=>hp[u.id]!>0&&hp[u.id]!<u.hull&&
+    const over=battle.elimination&&(!living('Blue').length||!living('Red').length);
+    const repaired=over?[]:units.filter(u=>hp[u.id]!>0&&hp[u.id]!<u.hull&&
       ((u.side==='Blue'?blue:red)===2||(blue===4&&u===support))).map(u=>u.id);
     for(const id of repaired){
       const unit=units[id]!;
       hp[id]=Math.min(unit.hull,hp[id]!+repairAmount(unit.side==='Blue'?blue:red));
     }
     phases.push({at,name:battle.chapters[chapter]!,blue,red,reason,suggestion,repaired});
+    if(over)continue;
     let first=random()<.5;
     const base=battle.domain==='Air'?3:2;
     let blueLeft=base+(blue===0?2:blue===5?3:0)+(first?1:0), redLeft=base+(red===0?2:0)+(first?0:1);
@@ -262,16 +290,42 @@ export function simulate(battle:Battle,run:number,orders:readonly number[],strea
       const factor=shield?(target.kind===battle.key?.48:.75):target===support?(blue===3?.25:.75):
         side==='Red'&&blue===5?1.25:1;
       const amount=random()<.19?0:Math.round((26+random()*32)*(power?1.12:1)*factor);
-      const hit=Math.min(battle.extended?Math.round(amount/2):amount,hp[target.id]!);
-      const end=fire+.56+random()*.52;
-      hp[target.id]=hp[target.id]!-hit;
-      const lost=hp[target.id]===0;
-      if(lost)target.lost=end;
-      events.push({at:fire,end,source:shooter.id,target:target.id,hit,lost,
-        effect:airborne(shooter.kind)||(shooter.kind!=='patrol'&&n%3===0)?'trail':naval(shooter.kind)?'spray':'burst'});
+      exchange(shooter,target,fire,fire+.56+random()*.52,damage(target,amount),n);
     }
   }
-  return {battle,run,units,events,phases,...(streams?{streams:[...streams]}:{})};
+  const sim:Simulation={battle,run,units,events,phases,...(streams?{streams:[...streams]}:{})};
+  if(battle.elimination){
+    // Use an independent stream after the four timed phases. Each exchange
+    // resolves before the next launch, with at most one miss in succession.
+    // Support units still count, but can never fire. The last shooter survives
+    // its own exchange, so at least one shooter is always available.
+    const random=randomSource(seedOf(battle,streams?.[3]??run)+4*104729);
+    let blue=living('Blue'),red=living('Red'),blueTurn=random()<.5;
+    let at=battle.seconds+.32,missed=false;
+    const previous={Blue:-1,Red:-1};
+    const pick=(pool:Unit[])=>pool[Math.floor(random()*pool.length)]!;
+    while(blue.length&&red.length){
+      const a=blue.filter(canFire),r=red.filter(canFire);
+      if(!a.length&&!r.length)throw new RangeError('A battle needs a firing unit.');
+      const fromBlue=!!a.length&&(!r.length||blueTurn);
+      const team=fromBlue?'Blue':'Red',available=fromBlue?a:r;
+      const shooter=pick(available.length>1?available.filter(u=>u.id!==previous[team]):available);
+      previous[team]=shooter.id;
+      const target=pick(fromBlue?red:blue);
+      const end=at+.62+random()*.38;
+      missed=!missed&&random()<.16;
+      exchange(shooter,target,at,end,missed?0:damage(target,22+random()*29),events.length);
+      blueTurn=!fromBlue;
+      at=end+.76+random()*.89;
+      if(fromBlue)red=living('Red');else blue=living('Blue');
+    }
+    // Hold for the last impact and any aircraft still falling. Round up to
+    // a reachable slider tick, including odd-duration authored scenarios.
+    let stop=events.at(-1)!.end+1.7;
+    for(const u of units)if(airborne(u.kind)&&Number.isFinite(u.lost))stop=Math.max(stop,u.lost+4.2);
+    sim.finish={winner:blue.length?'Blue':'Red',at:Math.ceil(stop)};
+  }
+  return sim;
 }
 
 export function snapshot(sim:Simulation,time:number) {
@@ -285,7 +339,7 @@ export function snapshot(sim:Simulation,time:number) {
       hp[id]=Math.min(unit.hull,hp[id]!+repairAmount(unit.side==='Blue'?phase.blue:phase.red));
     }
     for(const e of sim.events){
-      if(e.at<phase.at||e.at>=phase.at+sim.battle.seconds/4||e.end>time)continue;
+      if(e.at<phase.at||(phase!==sim.phases[3]&&e.at>=phase.at+sim.battle.seconds/4)||e.end>time)continue;
       impacts.push(e);hp[e.target]=hp[e.target]!-e.hit;
       if(e.hit>0) {
         const points=e.lost?3:1;
@@ -294,8 +348,14 @@ export function snapshot(sim:Simulation,time:number) {
     }
   }
   const bonus=sim.units.filter(u=>u.side==='Blue'&&u.kind===sim.battle.key&&hp[u.id]!>0).length*sim.battle.bonus;
-  if(time>=sim.battle.seconds)blue+=bonus;
+  if(time>=durationOf(sim))blue+=bonus;
   return {hp,blue,red,bonus,impacts,phase:sim.phases[phaseAt(sim.battle,time)]!};
+}
+
+export function resultOf(sim:Simulation){
+  const {blue,red}=snapshot(sim,durationOf(sim));
+  const outcome=sim.finish?.winner??(blue===red?'Draw':blue>red?'Blue':'Red');
+  return {blue,red,outcome} as const;
 }
 
 export interface Pose {x:number;y:number;z:number;yaw:number;bank:number;pitch:number;pace:number}
@@ -330,7 +390,7 @@ export function airImpact(sim:Simulation,u:Unit){
   if(previous)return previous;
   const start=pose(sim,u,u.lost),b=sim.battle;
   const wet=sea(b),rotor=u.kind==='helicopter';
-  const duration=Math.max(.1,Math.min(b.seconds-u.lost-.68,Math.sqrt(Math.max(1,start.y)/5.4)));
+  const duration=Math.max(.1,Math.min(durationOf(sim)-u.lost-.68,Math.sqrt(Math.max(1,start.y)/5.4)));
   const at=u.lost+duration;
   const before=pose(sim,u,Math.max(0,u.lost-.05));
   const drift=duration*.76/.05;
@@ -489,6 +549,9 @@ function trace(sim:Simulation,e:Event):Trace {
   }else if(actor.kind==='patrol'){
     patrol=patrolFrames(actor.id,from,to);
     Object.assign(from,patrol[0]!.tip);
+  }else if(sim.battle.elimination&&(actor.kind==='frigate'||actor.kind==='cutter')){
+    const scale=actor.kind==='frigate'?.96:.55;
+    localTip(6.325*scale,1.73*scale,0);
   }else from.y+=airborne(actor.kind)?0:1.8;
   const result={from,to,swivel,patrol};
   cache.set(e,result);

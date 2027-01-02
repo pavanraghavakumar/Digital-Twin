@@ -1,4 +1,5 @@
-import type { Simulation } from '../encounters/battles';
+import { airImpact, deckDelay, naval, type Simulation } from '../encounters/battles';
+import { patrolFire, patrolRun } from '../encounters/patrol-fire';
 import { advanceAt } from '../encounters/staging';
 import { position, type Exchange } from '../combat/scenario';
 import type { Board, Frame } from '../../shared/playback/fictional/story';
@@ -12,7 +13,7 @@ export interface Cue {at:number;clip:Clip;pan:number;level:number}
 // One loop per moving group, regardless of formation size. Ground units
 // use the same stop/start windows as their wheels, wakes and strides.
 export type Motion=Partial<Record<MotionClip,number>>;
-export function battleMotion(scene:Simulation,time:number):Motion{
+export function battleMotion(scene:Simulation,time:number,detailed=false):Motion{
   const motion:Motion={};
   for(const unit of scene.units){
     if(time>=unit.lost)continue;
@@ -25,7 +26,11 @@ export function battleMotion(scene:Simulation,time:number):Motion{
         motion.rotor=.09;
         break;
       default:{
-        const pace=advanceAt(scene,unit,time).pace;
+        let pace=advanceAt(scene,unit,time).pace;
+        if(unit.kind==='patrol'&&detailed){
+          const count=scene.battle.id==='orchard'||(unit.id+scene.run)%2===0?8:7;
+          for(let i=5;i<count;i++)pace=Math.max(pace,patrolRun(scene,unit,i,time)?.pace??0);
+        }
         if(!pace)break;
         if(unit.kind==='patrol')motion.steps=.15;
         else motion.engine=Math.max(motion.engine??0,.05+.055*pace);
@@ -50,7 +55,7 @@ export function storyMotion(frame:Frame|null|undefined):Motion{
 }
 
 /** All sounds are derived from existing simulated events. No new draws, hits or points. */
-export function battleCues(scene:Simulation):Cue[]{
+export function battleCues(scene:Simulation,includePatrols=false):Cue[]{
   const events:Cue[]=[];
   for(const event of scene.events){
     const source=scene.units[event.source]!, target=scene.units[event.target]!;
@@ -59,9 +64,25 @@ export function battleCues(scene:Simulation):Cue[]{
     const ship=['frigate','carrier','cutter'].includes(target.kind);
     const firing=cannon?'cannon':event.effect==='trail'?'sweep':'burst';
     events.push({at:event.at,clip:firing,pan,level:cannon?1:.93});
+    if(includePatrols&&scene.battle.elimination&&naval(source.kind)){
+      for(const i of [0,2]){
+        const at=event.at+deckDelay(i);
+        if(at<source.lost)events.push({at,clip:'burst',pan,level:.4});
+      }
+    }
     if(event.lost)events.push({at:event.end,clip:'blast',pan:-pan,level:.95});
     else if(event.hit)events.push({at:event.end,clip:'hit',pan:-pan,level:.42});
+    if(event.lost){
+      const landing=airImpact(scene,target);
+      if(landing&&landing.at>event.end)events.push({
+        at:landing.at,clip:landing.water?'splash':'blast',pan:-pan,level:.87,
+      });
+    }
     if(ship&&(event.lost||!event.hit))events.push({at:event.end,clip:'splash',pan:-pan,level:.68});
+  }
+  if(includePatrols)for(const [id,volleys] of patrolFire(scene)){
+    const pan=scene.units[id]!.side==='Blue'?-.54:.54;
+    for(const {at} of volleys)events.push({at,clip:'burst',pan,level:.46});
   }
   return events.sort((a,b)=>a.at-b.at);
 }

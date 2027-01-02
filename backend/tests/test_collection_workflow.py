@@ -107,7 +107,10 @@ def exercise_to_debrief(collection, code, *, late=False):
     assert set(viewed["bindings"].values()) == {f"{slug}-L{n}" for n in range(1, 5)}
     other = scopes[CODES[(CODES.index(code) + 1) % len(CODES)]]
     d.call(playback, client=d.reviewer, exercise=other, code=404)
-    uncertain = json.loads((folder / "activities.json").read_bytes())[0]["code"]
+    tasks = json.loads((folder / "activities.json").read_bytes())
+    labels = {task["code"]: task["name"] for task in tasks}
+    assert {a["activity_code"]: a["activity_name"] for a in viewed["activities"]} == labels
+    uncertain = tasks[0]["code"]
     draw = dict(
         name="Traffic variation",
         seed=meta["scenario_seed"],
@@ -125,6 +128,8 @@ def exercise_to_debrief(collection, code, *, late=False):
     assert jobs == 10
     result = d.call("/batches/" + batch["id"] + "/analysis", client=d.reviewer)
     assert result["finished"] and result["evaluated"] == jobs and len(result["alternatives"]) == 2
+    sampled = d.call(f"/runs/{result['cells'][0]['run_id']}/playback", client=d.reviewer)
+    assert {a["activity_code"]: a["activity_name"] for a in sampled["activities"]} == labels
     advice = d.call("/recommendations", study)
     assert advice["recommended_option_version_id"] in ids and advice["approval_required"]
     assert "Unvalidated" in advice["validation_state"] and advice["case_count"] == 5

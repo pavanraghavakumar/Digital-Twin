@@ -32,7 +32,7 @@ p,.count {margin-top:6px;font-size:.9rem;color:var(--muted)}
 }
 .guide p + p,.warning p + p {margin-top:12px}
 .example-art {display:block;width:100%;height:clamp(80px,13vh,115px);object-fit:cover;border-radius:8px;margin-bottom:12px}
-.guide button {margin:12px 0 4px;min-height:40px;color:var(--teal);border-color:#89adba}
+.guide button {margin:12px 0 4px;min-height:40px}
 .practice-info {display:flex;align-items:flex-start;gap:9px;color:var(--teal);margin-top:12px;font-size:.86rem;
   border:1px solid #a8d8d2;background:#eaf7f5;border-radius:10px;padding:10px 12px}
 .practice-info app-icon {flex:none;--icon-size:18px;margin-top:1px}
@@ -99,8 +99,6 @@ ul {list-style:none;padding:0;margin-top:12px;font-size:.88rem}
 .code {user-select:all}
 footer {justify-content:flex-end;flex-wrap:wrap;gap:8px;padding-block:13px;border-top:1px solid var(--line)}
 footer button,footer a.cta {min-height:44px}
-footer .primary,footer a.cta {background:var(--teal);border-color:var(--teal)}
-footer .primary:enabled:hover,footer a.cta:hover {background:#084a4a}
 footer .message,.progress {flex:1;min-width:min(270px,100%);font-size:.86rem;color:var(--teal)}
 .progress progress {accent-color:var(--teal);display:block;width:100%;height:5px;margin-bottom:5px}
 .message button {padding:2px 4px}

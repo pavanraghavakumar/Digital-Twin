@@ -54,7 +54,9 @@ describe('Sample replay selection',()=>{
     const host=fixture.nativeElement as HTMLElement;
     expect(host.querySelector('.pick')).toBeNull();
     expect(host.querySelector('app-playback-launcher')).toBeNull();
-    const select=host.querySelector<HTMLSelectElement>('.selection select')!;
+    const label=Array.from(host.querySelectorAll('label')).find(item=>item.textContent?.trim().startsWith('Saved sample'));
+    const select=label!.querySelector('select')!;
+    expect(select.options[1]?.textContent).toContain('Incomplete');
     select.value='a0';
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();

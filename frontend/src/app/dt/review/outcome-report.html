@@ -24,27 +24,45 @@
         <header>
           <div class="eyebrow">AIMI Labs · Synthetic exercise · After-action report</div>
           <h3>{{report.exercise}} · {{d.plan_name}}</h3>
-          <p>{{d.current?'Current approval':'Superseded approval'}} · {{d.decided_by}} · Approved {{d.decided_xt}}</p>
-          <p>Exercise time {{r.exercise_xt}} · Evidence through {{r.at}} · Receipt {{r.committed_seq}}</p>
+          <p>{{d.current?'Current approval':'Superseded approval'}} · {{d.decided_by}} · Approved {{clock(d.decided_xt)}}</p>
+          <p>Exercise time {{clock(r.exercise_xt)}} · Evidence through {{clock(r.at)}} · Receipt {{r.committed_seq}}</p>
           @if(r.execution;as a){
-            <p>Attempt {{a.attempt_no}} · {{a.state}} · Started {{a.started_xt}} by {{a.started_by}}</p>
+            <p>Attempt {{a.attempt_no}} · {{a.state}} · Started {{clock(a.started_xt)}} by {{a.started_by}}</p>
             @if(a.reason){<p>{{a.reason}}</p>}
           }
         </header>
         <section class="report-summary" [class.partial]="report.gaps.length>0">
           <strong>{{report.gaps.length?'Incomplete evidence':'Outcome recorded'}}</strong>
-          <p>Recorded objective · {{r.objective_met==null?'Undetermined':r.objective_met?'Met':'Missed'}} · Deadline {{r.deadline_xt}}</p>
+          <p>Recorded objective · {{r.objective_met==null?'Undetermined':r.objective_met?'Met':'Missed'}} · Deadline {{clock(r.deadline_xt)}}</p>
           @for(gap of report.gaps;track $index){<p>{{gap}}</p>}
         </section>
         <h4>Projected and recorded outcomes</h4>
         <dl class="report-grid">
-          <div><dt>Projected finish</dt><dd>{{r.projected_finish_xt ?? 'Unavailable'}}</dd></div>
-          <div><dt>Recorded finish</dt><dd>{{r.actual_finish_xt ?? 'Unobserved'}}</dd></div>
+          <div><dt>Projected finish</dt><dd>{{clock(r.projected_finish_xt) ?? 'Unavailable'}}</dd></div>
+          <div><dt>Recorded finish</dt><dd>{{clock(r.actual_finish_xt) ?? 'Unobserved'}}</dd></div>
           <div><dt>Finish variance</dt><dd>{{time(r.delta_min)}}</dd></div>
-          <div><dt>Projected staff-minutes</dt><dd>{{r.projected_staff_min ?? 'Unavailable'}}</dd></div>
-          <div><dt>Recorded staff-minutes</dt><dd>{{r.actual_staff_min ?? 'Unobserved'}}</dd></div>
-          <div><dt>Effort variance</dt><dd>{{effort(r.delta_staff_min)}}</dd></div>
+          <div><dt>Projected combined work</dt><dd>{{teamTime(r.projected_staff_min)}}</dd></div>
+          <div><dt>Recorded combined work</dt><dd>{{teamTime(r.actual_staff_min)}}</dd></div>
+          <div><dt>Work difference</dt><dd>{{workChange(r.delta_staff_min)}}</dd></div>
         </dl>
+        <p class="work-note">Combined work adds up each person’s time. Recorded reports give the total work and finish time only.</p>
+        @if(report.checks.length){
+          <section aria-label="Suggested follow-ups">
+            <h4>Suggested follow-ups</h4>
+            <p class="work-note">These suggestions come from local rules applied to this exercise. The reviewer decides what to record.</p>
+            <ul class="report-checks">
+              @for(check of report.checks;track check.topic){
+                <li>
+                  <strong>{{check.topic}}</strong>
+                  <p>{{check.action}}</p>
+                  <p class="work-note">{{check.reason}}</p>
+                </li>
+              }
+            </ul>
+          </section>
+        }@else if(report.gaps.length){
+          <p class="work-note">Suggestions require a completed attempt. Review the evidence gaps above before drawing conclusions.</p>
+        }
         <h4>Decision rationale</h4>
         <p class="report-text">{{d.rationale}}</p>
         <p><b>Reconsideration condition</b> · {{d.reconsider_condition}}</p>
@@ -54,18 +72,28 @@
         @for(activity of r.activities;track activity.activity_code){
           <section class="report-item">
             <strong>{{activity.activity_code}} · {{activity.observation}}</strong>
-            <p>Projected {{activity.projected_finish_xt ?? 'Unavailable'}} · {{activity.projected_staff_min ?? 'Unknown'}} staff-minutes</p>
-            <p>Recorded {{activity.actual_finish_xt ?? 'Unobserved'}} · {{activity.actual_staff_min ?? 'Unknown'}} staff-minutes</p>
-            <p>Outcome {{activity.outcome_id ?? 'Unlinked'}} · Source report {{activity.source_report_id ?? 'Unavailable'}}</p>
+            <dl class="report-work">
+              <div><dt>Projected</dt>
+                <dd>Combined work · {{teamTime(activity.projected_staff_min)}}</dd>
+                @if(report.teams.get(activity.activity_code);as team){<dd class="work-note">{{team}}</dd>}
+                <dd class="work-note">Finish · {{clock(activity.projected_finish_xt) ?? 'Unavailable'}}</dd>
+              </div>
+              <div><dt>Recorded</dt>
+                <dd>Combined work · {{teamTime(activity.actual_staff_min)}}</dd>
+                <dd class="work-note">Finish · {{clock(activity.actual_finish_xt) ?? 'Unobserved'}}</dd>
+              </div>
+            </dl>
+            @if(activity.delta_staff_min!=null){<p>{{workChange(activity.delta_staff_min)}}</p>}
+            <p class="work-note">Outcome {{activity.outcome_id ?? 'Unlinked'}} · Source report {{activity.source_report_id ?? 'Unavailable'}}</p>
           </section>
         } @empty {<p>No linked activity evidence.</p>}
         @for(source of r.sources;track $index){
-          @if(source['supersedes_id']){<p>{{source['activity_code']}} · Correction to {{source['supersedes_id']}} · Received {{source['received_xt']}}</p>}
+          @if(source['supersedes_id']){<p>{{source['activity_code']}} · Correction to {{source['supersedes_id']}} · Received {{clock(source['received_xt'])}}</p>}
         }
         <h4>Lessons and follow-ups</h4>
         @for(note of report.related;track note.id){
           <section class="report-item">
-            <strong>{{note.kind==='follow_up'?'Follow-up':'Lesson'}} · {{note.created_by}} · {{note.created_xt}}</strong>
+            <strong>{{note.kind==='follow_up'?'Follow-up':'Lesson'}} · {{note.created_by}} · {{clock(note.created_xt)}}</strong>
             <p>{{note.decision_id?'Selected decision':'Exercise event · '+note.event_entity_id}} · Note {{note.id}}</p>
             <p class="report-text">{{note.body}}</p>
             @if(note.kind==='follow_up'){
@@ -74,6 +102,10 @@
           </section>
         } @empty {<p>No current lessons or follow-ups.</p>}
         <h4>Source references</h4>
+        <p>Combined work in staff-minutes · Projected {{r.projected_staff_min ?? 'Unknown'}} · Recorded {{r.actual_staff_min ?? 'Unknown'}}</p>
+        @for(activity of r.activities;track activity.activity_code){
+          <p>{{activity.activity_code}} · Projected {{activity.projected_staff_min ?? 'Unknown'}} · Recorded {{activity.actual_staff_min ?? 'Unknown'}}</p>
+        }
         <p>Generation {{r.generation}} · Decision {{d.id}}</p>
         @if(d.supersedes_decision_id){<p>Previous decision {{d.supersedes_decision_id}}</p>}
         <p>Comparison {{d.comparison_id}} · Option version {{d.option_version_id}}</p>

@@ -19,8 +19,7 @@ import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace }
     .decision-card h2 {margin:.45rem 0}
     .decision-card details {border-top:1px solid var(--line);padding-top:.6rem;margin-top:10px}
     .decision-card summary {cursor:pointer;font-weight:600;color:#095492}
-    .decision-card .review {display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:9px;padding:10px 14px}
-    .selected-card .review {background:#07568d;color:white}
+    .decision-card .review {padding:10px 14px}
     .recent {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:12px;padding:0;margin:12px 0 0;list-style:none}
     .recent li {min-width:0;container-type:inline-size}
     .recent a {
@@ -52,7 +51,7 @@ import { Action, QueryStatusComponent, SubmitProblemComponent, View, Workspace }
             <div class="secondary"><strong class="state-pill" [class.neutral]="!d.current">{{d.current?'Current':'Superseded'}}</strong> · {{d.decided_xt|xt}} EX · {{d.decided_by}}</div>
             <h2><a [routerLink]="ws.link('decisions',d.id)" [queryParams]="ws.query">{{d.plan_name}}</a></h2>
           </div>
-          <a class="review" [routerLink]="ws.link('review')" [queryParams]="{generation:ws.scope.generation,decision:d.id}">Review this decision</a>
+          <a class="review" [class.cta]="d.current" [class.minor]="!d.current" [routerLink]="ws.link('review')" [queryParams]="{generation:ws.scope.generation,decision:d.id}">Review this decision</a>
         </div>
         <details>
           <summary>Rationale and conditions · {{d.run_ids.length}} {{d.run_ids.length===1?'run':'runs'}}</summary>

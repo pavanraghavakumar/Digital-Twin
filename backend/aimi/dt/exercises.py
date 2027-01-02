@@ -83,13 +83,21 @@ def listing(request, limit, cursor, management):
             if user != actor.user_id or not scopes:
                 raise Problem(403, "PERMISSION_DENIED", "Access changed. Sign in again.")
             secret = request.app.state.cursor_key
-            last = decode_cursor(cursor, permission, user, secret)
+            order = permission + ":created-desc"
+            last = decode_cursor(cursor, order, user, secret)
+            # Use the first activation, not the last reset, the simulated clock,
+            # or the random suffix on a creator code. A new insert ahead of a
+            # cursor must not repeat a row on the following page.
             visible = [
                 r
-                for r in db.execute("SELECT id,code,active_id FROM dt_exercise_scope ORDER BY code")
+                for r in db.execute(
+                    """SELECT s.id,s.active_id,min(a.seq) AS created
+                       FROM dt_exercise_scope s JOIN dt_activation a ON a.scope_id=s.id
+                       GROUP BY s.id ORDER BY created DESC"""
+                )
                 if (management and None in scopes) or r["id"] in scopes
             ]
-            remaining = [r for r in visible if r["code"] > last]
+            remaining = [r for r in visible if r["created"] < int(last)] if last else visible
             now = request.app.state.now()
             items = [details(db, r["active_id"], now, management=management) for r in remaining[:limit]]
             if not management:
@@ -98,7 +106,9 @@ def listing(request, limit, cursor, management):
                     if item["code"].startswith("EX-AI-"):
                         item.update(saved_brief(db, item["generation"]))
             next_cursor = (
-                encode_cursor(permission, user, items[-1]["code"], secret) if len(remaining) > limit else None
+                encode_cursor(order, user, str(remaining[limit - 1]["created"]), secret)
+                if len(remaining) > limit
+                else None
             )
             return {"items": items, "total": len(visible), "next_cursor": next_cursor}
         finally:

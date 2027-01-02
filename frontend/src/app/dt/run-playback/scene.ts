@@ -3,6 +3,7 @@ import type { Activity } from '../runs/service';
 import type { Projection } from './projection';
 import type { Tag } from '../encounters/viewer';
 import type { Site } from '../exercise-scene/locations';
+import { activityKind, type ActivityKind } from './activity-kind';
 
 // A projected point can be in frame while its text falls outside the canvas.
 // Keep each label anchored to its own model. Crowded units stay in the legend.
@@ -50,12 +51,23 @@ export function laneOrder(activities:Activity[]){
   return activities.map((_,i)=>i).sort((a,b)=>activities[a]!.activity_code.localeCompare(activities[b]!.activity_code));
 }
 
-export function activityScene(battle:Battle,activities:Activity[]):Simulation {
+export interface WorkPad {x:number;z:number;kind:Exclude<ActivityKind,'travel'>;staff:number}
+type ProjectedScene=Simulation & {pads?:readonly (WorkPad|null)[]};
+
+export function activityScene(battle:Battle,activities:Activity[]){
   const units:Unit[]=activities.map((a,i)=>({
     id:i,slot:i,kind:battle.blue[i%battle.blue.length]!,side:'Blue',
     name:a.activity_code,hull:100,lost:Infinity,lane:(i-(activities.length-1)/2)*16,
   }));
-  return {battle,run:1,units,events:[],phases:[]};
+  const kinds=activities.map(a=>activityKind(a.activity_code,a.activity_name));
+  const count=kinds.filter(kind=>kind!=='travel').length;
+  // Keep the workstations beside any transport corridors. The blueprint
+  // consumes the very same fixed anchors as the 3D camera and actors.
+  let n=0;
+  const pads=kinds.map((kind,i):WorkPad|null=>kind==='travel'?null:{
+    kind,staff:activities[i]!.staff,x:(n++-(count-1)/2)*17,z:count===kinds.length?0:32,
+  });
+  return {battle,run:1,units,events:[],phases:[],pads} satisfies ProjectedScene;
 }
 
 export function sceneMotion(battle:Battle,rows:Projection[]){
@@ -65,13 +77,13 @@ export function sceneMotion(battle:Battle,rows:Projection[]){
 
 // Top-down view of the same local model paths used by the renderer. There is
 // deliberately no geographic scale or recorded position implied by this chart.
-export function mapPoint(sim:Simulation,unit:Unit,time:number){
-  const point=pose(sim,unit,time);
+export function mapPoint(sim:ProjectedScene,unit:Unit,time:number){
+  const point=sim.pads?.[unit.id]??pose(sim,unit,time);
   return {x:160+point.x*2.2,y:78+point.z*1.4};
 }
 
-export function mapPaths(sim:Simulation){
-  return sim.units.map(unit=>Array.from({length:33},(_,i)=>{
+export function mapPaths(sim:ProjectedScene){
+  return sim.units.map(unit=>sim.pads?.[unit.id]?'':Array.from({length:33},(_,i)=>{
     const p=mapPoint(sim,unit,sim.battle.seconds*i/32);
     return p.x.toFixed(2)+','+p.y.toFixed(2);
   }).join(' '));
@@ -97,7 +109,7 @@ function placeMarkers(points:MapPoint[]){
   return markers;
 }
 
-export function mapMarkers(sim:Simulation,rows:Projection[],focus:number){
+export function mapMarkers(sim:ProjectedScene,rows:Projection[],focus:number){
   const times=sceneMotion(sim.battle,rows);
   return placeMarkers(sim.units.map(unit=>({
     ...mapPoint(sim,unit,times[unit.id]!.time),id:unit.id,done:rows[unit.id]!.finished,

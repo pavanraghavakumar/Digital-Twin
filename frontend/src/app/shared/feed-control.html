@@ -31,7 +31,7 @@
     @if(manualClock() && (f.state==='paused' || f.state==='blocked')){
       <strong>Pause the manual clock first.</strong>
     } @else if(f.state==='paused' && started() && !f.pending && target().status==='open'){
-      <strong>Paused at {{f.clock_xt | xt:true}} EX@if(f.pause_points_on){ · Story pauses on}</strong>
+      <strong>Paused at {{f.clock_xt | xt:true:(f.calendar_offset_ms ?? null)}} EX@if(f.pause_points_on){ · Story pauses on}</strong>
     } @else if(f.state==='running' && !lost() && !f.pending){
       <strong>Waiting for batch {{f.batch_no+1}}</strong>
     }

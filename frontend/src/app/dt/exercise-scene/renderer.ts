@@ -1,10 +1,13 @@
 import * as T from 'three';
 import { canvasViewport } from '../../shared/webgl-viewport';
 import { CameraGesture } from '../geography/viewport';
-import { amber, charcoal, discard, Kit, Materials, navy, white } from './kit';
+import { discard, Kit, Materials } from './kit';
+import { taskModel } from './task-model';
 import { arrangePins, distinctSites, type Landscape, type Site, type Tag } from './locations';
 import { model, rosterModel } from './models';
-import { east, landscape, south, surface } from './terrain';
+import { crossingRoute, east, landscape, south, surface } from './terrain';
+import { vehicle } from './transport';
+import { detailSurfaces } from './surfaces';
 
 export type Move='overview'|'above'|'focus'|'left'|'right'|'closer'|'farther';
 const up=new T.Vector3(0,1,0);
@@ -15,7 +18,7 @@ const heading=(p:Site)=>p.index===5||p.resource==='transport'?-(p.yaw??90)*Math.
 interface Station {
   centre:T.Vector3;
   height:number;
-  cart?:T.Group;
+  task?:ReturnType<typeof taskModel>;
   size:number;
 }
 
@@ -27,6 +30,8 @@ export class ExerciseRenderer {
   private renderer:T.WebGLRenderer;
   private sun=new T.DirectionalLight(0xffefd7,2.4);
   private terrain:ReturnType<typeof surface>;
+  private surfaces:ReturnType<typeof detailSurfaces>;
+  private convoy?:{groups:T.Group[];position:ReturnType<typeof crossingRoute>};
   private furniture=new T.Group();
   private buildings=new T.Group();
   private flags=new T.Group();
@@ -43,6 +48,9 @@ export class ExerciseRenderer {
   private width=0;
   private height=0;
   private zoom=1;
+  private workView=true;
+  private inset=false;
+  private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   private yaw=.14;
   private pitch=.73;
   private dirty=true;
@@ -59,22 +67,9 @@ export class ExerciseRenderer {
     const light=this.sun;
     light.position.set(-68,96,47);
     this.terrain=surface(area,this.palette,low);
-    if(area==='DEPOT' || area==='TRAIL' || area==='LIFT'){
-      // Keep the procedural relief usable while the local meadow tile
-      // loads and if it is unavailable. No requests beyond this install.
-      void new T.TextureLoader().loadAsync('/battles/aerial_grass_rock_diff_1k.jpg').then(tile=>{
-        if(this.disposed){tile.dispose();return;}
-        tile.wrapS=tile.wrapT=T.RepeatWrapping;
-        tile.colorSpace=T.NoColorSpace;
-        tile.repeat.set(6.7,5.9);
-        tile.anisotropy=low?1:4;
-        this.palette.ground.map=tile;
-        this.palette.ground.needsUpdate=true;
-        this.request();
-      }).catch(()=>{ /* The vertex-coloured ground is always available. */ });
-    }
+    this.surfaces=detailSurfaces(area,this.palette,low,()=>this.request(false));
     if(!low){
-      // Cache the static installation. Replaying a task moves only its cart.
+      // Cache the static installation. Task props move independently.
       gl.shadowMap.enabled=true;
       gl.shadowMap.type=T.PCFShadowMap;
       gl.shadowMap.autoUpdate=false;
@@ -124,60 +119,75 @@ export class ExerciseRenderer {
     },{passive:false,signal});
   }
 
+  private closeUp(station?:Station){
+    return !!station?.task && this.workView && !this.inset;
+  }
+
+  private aim(station:Station){
+    if(this.closeUp(station)){
+      this.centre.copy(station.task!.root.position).addScaledVector(up,1.04*station.size);
+    }else if(this.zoom>1){
+      this.centre.copy(station.centre).addScaledVector(up,station.height*.43);
+    }else this.centre.set(0,0,0);
+  }
+
   move(action:Move){
     const station=this.markers.get(this.selected??'');
     switch(action){
-      case 'overview':this.zoom=1;this.yaw=.14;this.pitch=.73;this.centre.set(0,0,0);break;
+      case 'overview':this.workView=false;this.zoom=1;this.yaw=.14;this.pitch=.73;this.centre.set(0,0,0);break;
       case 'above':this.pitch=Math.PI/2-.001;this.yaw=0;break;
       case 'focus':
         if(!station)return;
-        this.zoom=3.8;this.pitch=.54;
-        this.centre.copy(station.centre).addScaledVector(up,station.height*.43);
+        this.workView=!!station.task;
+        this.zoom=station.task?1:3.8;this.pitch=station.task ? .36 : .54;
+        if(station.task)this.yaw=.16;
+        this.aim(station);
         break;
       case 'closer':case 'farther':
-        this.zoom=T.MathUtils.clamp(this.zoom*(action==='closer'?1.38:1/1.38),1,6);
-        if(this.zoom===1)this.centre.set(0,0,0);
-        else if(station)this.centre.copy(station.centre).addScaledVector(up,station.height*.43);
+        this.zoom=T.MathUtils.clamp(this.zoom*(action==='closer'?1.38:1/1.38),
+          this.closeUp(station) ? .42 : 1,this.closeUp(station)?2.5:6);
+        if(station)this.aim(station);
+        else if(this.zoom===1)this.centre.set(0,0,0);
         break;
       default:this.yaw+=action==='left'?-.32:.32;
     }
     this.request();
   }
 
-  update(sites:Site[],selected:string|null){
+  update(sites:Site[],selected:string|null,inset=false){
     if(this.disposed)return;
     const objects=distinctSites(sites,selected);
-    const sceneID=JSON.stringify([this.area,objects.map(p=>[p.key,p.x,p.y,p.height,p.yaw,p.activity])]);
-    const status=JSON.stringify([selected,objects.map(p=>[p.key,p.tone])]);
+    const sceneID=JSON.stringify([this.area,objects.map(p=>[p.key,p.x,p.y,p.height,p.yaw,p.activity,p.work?.kind,p.work?.staff,
+      p.work?.kind==='brief'?p.label:null])]);
+    const status=JSON.stringify([selected,inset,objects.map(p=>[p.key,p.tone])]);
     this.points=objects;
     if(sceneID!==this.sceneID){
+      if(!this.markers.size && this.workView && objects.some(p=>p.work)){
+        this.workView=!this.reduced;
+        if(this.workView)this.pitch=.36;
+      }
       this.sceneID=sceneID;this.signalID='';this.build();
       this.dirty=true;
     }
     if(status!==this.signalID){
-      this.signalID=status;
-      if(this.zoom>1){
+      if(!this.signalID || selected!==this.selected || inset!==this.inset){
+        this.inset=inset;
         const next=this.markers.get(selected??'');
-        if(next)this.centre.copy(next.centre).addScaledVector(up,next.height*.43);
+        if(next)this.aim(next);
       }
+      this.signalID=status;
       this.selected=selected;
       this.indicate();this.dirty=true;
     }
     for(const p of this.points){
       const station=this.markers.get(p.key)!;
-      if(station.cart){
-        // Illustrate work inside the bound site. No travel between sites or
-        // execution outcome is inferred. Scrubbing reproduces the same pose.
-        station.cart.position.copy(station.centre);
-        station.cart.position.x+=((p.progress??0)-.5)*6.6*station.size;
-      }
+      if(p.work)station.task?.seek(p.progress??0,p.work.active,p.work.finished,this.reduced);
     }
     this.request(false);
   }
 
   private build(){
     discard(this.buildings);
-    for(const m of this.markers.values())if(m.cart)discard(m.cart);
     this.markers.clear();
     const locations=this.points.filter(p=>p.index!==5);
     const fixed=locations.filter(p=>!p.resource);
@@ -222,18 +232,10 @@ export class ExerciseRenderer {
       }
       this.buildings.add(group);
       const station:Station={centre,height,size};
-      if(p.activity){
-        const rider=new Kit(this.palette);
-        rider.shadow(-.31,2.86,1.85,.94,.28);
-        rider.box(0,3.19,1.42,.81,.28,.43,navy);
-        rider.box(-.29,3.19,.75,.73,.23,.71,amber);
-        rider.box(-.29,3.19,.65,.68,.46,.94,0x45636e);
-        rider.box(-.29,3.19,.79,.79,.09,1.4,amber);
-        rider.box(.43,3.19,.5,.74,.4,.72,white);
-        for(const z of [2.85,3.53])rider.box(.14,z,.07,.07,.88,.71,charcoal);
-        for(const x of [-.46,.46])for(const z of [2.79,3.59])
-          rider.part('drum',x,z,.46,.46,.14,.41,charcoal,Math.PI/2,Math.PI/2);
-        station.cart=rider.finish();station.cart.scale.setScalar(size);this.scene.add(station.cart);
+      if(p.work){
+        const task=station.task=taskModel(this.palette,p.work.kind,p.work.staff,p.label);
+        task.root.position.set(centre.x,centre.y+.265*size,centre.z+3.19*size);
+        task.root.scale.setScalar(size);
       }
       this.markers.set(p.key,station);
     }
@@ -241,14 +243,41 @@ export class ExerciseRenderer {
     this.scene.add(this.buildings);
     if(!this.low){
       for(const group of [this.furniture,this.buildings])group.traverse(mesh=>{
-        if(mesh instanceof T.InstancedMesh && mesh.material===this.palette.paint)
+        if(mesh instanceof T.InstancedMesh && (mesh.material===this.palette.paint||mesh.material===this.palette.leaves))
           mesh.castShadow=mesh.receiveShadow=true;
       });
       this.renderer.shadowMap.needsUpdate=true;
     }
+    for(const station of this.markers.values())if(station.task)this.buildings.add(station.task.root);
   }
 
   showMarkers(visible:boolean){this.flags.visible=visible;this.request(false);}
+
+  previewCrossing(seconds:number|null){
+    if(this.area!=='FLOOD'&&this.area!=='BRIDGE')return;
+    if(!this.convoy&&seconds!==null){
+      const groups=(['rescue','truck'] as const).map(type=>{
+        const k=new Kit(this.palette);
+        vehicle(k,type);k.shadow(-.35,-.3,3.2,type==='truck'?7.8:5.72,.055);
+        const model=k.finish();model.scale.setScalar(.57);this.scene.add(model);
+        return model;
+      });
+      this.convoy={groups,position:crossingRoute(this.area)};
+    }
+    const convoy=this.convoy;
+    if(!convoy)return;
+    for(const [i,model] of convoy.groups.entries()){
+      model.visible=seconds!==null;
+      if(seconds===null)continue;
+      const {x,z,yaw}=convoy.position(seconds,i);
+      model.position.set(x,.012,z);model.rotation.y=yaw;
+      // Never draw illustrative traffic through a reported vehicle.
+      model.visible=!this.points.some(p=>(p.index===5||p.resource==='transport')&&
+        Math.hypot(east(p.x)-x,south(p.y)-z)<4.1);
+    }
+    this.surfaces.time.value=seconds??0;
+    this.request(false);
+  }
 
   private indicate(){
     const visible=this.flags.visible;
@@ -288,11 +317,23 @@ export class ExerciseRenderer {
       this.dirty=true;
     }
     if(this.dirty){
-      const {camera,centre,yaw,pitch}=this;
+      const {camera}=this,centre=this.inset?new T.Vector3():this.centre;
+      const yaw=this.inset ? .14 : this.yaw,pitch=this.inset ? .73 : this.pitch;
+      const focus=this.markers.get(this.selected??''),close=this.closeUp(focus);
       const c=Math.cos(yaw),s=Math.sin(yaw),ratio=w/h;
       const side=51*Math.abs(c)+35*Math.abs(s),near=35*Math.abs(c)+51*Math.abs(s);
-      const half=Math.max(side/ratio,(near*Math.sin(pitch)+6*Math.cos(pitch)))*1.036/this.zoom;
-      camera.position.set(s*Math.cos(pitch),Math.sin(pitch),c*Math.cos(pitch)).multiplyScalar(228).add(centre);
+      const wide=Math.max(side/ratio,(near*Math.sin(pitch)+6*Math.cos(pitch)))*1.036;
+      const briefing=close&&focus?.task?.root.name==='task-brief';
+      const framing=briefing?Math.max(2.45/ratio,1.55):Math.max(4.32/ratio,2.14);
+      const half=this.inset?wide:close?framing*focus!.size/this.zoom:wide/this.zoom;
+      // The orthographic camera sits far outside the valley. Cut away foreground
+      // ridges and trees in work views while keeping the whole apron in frame.
+      const distance=228;
+      // As the user zooms out, admit enough of the ground for the lower
+      // edge of the viewport. The selected task sits 1.04 units below aim.
+      const groundDepth=(half*Math.cos(pitch)-1.04*(focus?.size??1))/Math.sin(pitch);
+      camera.near=close?Math.max(.2,distance-Math.max(3.6*focus!.size,groundDepth)):.2;
+      camera.position.set(s*Math.cos(pitch),Math.sin(pitch),c*Math.cos(pitch)).multiplyScalar(distance).add(centre);
       camera.lookAt(centre);camera.left=-half*ratio;camera.right=half*ratio;camera.top=half;camera.bottom=-half;
       camera.updateProjectionMatrix();camera.updateMatrixWorld();
       const pixels=h/(half*2);
@@ -307,7 +348,7 @@ export class ExerciseRenderer {
       });
       // Avoid a wall of numbers at overview scale. Every model stays pickable
       // through the canvas and linked list, including when its number is hidden.
-      const visible=pins.filter(p=>p.index<=6 || this.selected===p.key || this.zoom>=2.5);
+      const visible=pins.filter(p=>!(close&&this.selected===p.key) && (p.index<=6 || this.selected===p.key || this.zoom>=2.5));
       this.labels(arrangePins(visible,w,h,this.selected).slice(0,Math.min(14,Math.max(6,Math.floor(w*h/18000)))));
       this.dirty=false;
     }
@@ -318,10 +359,10 @@ export class ExerciseRenderer {
     if(this.disposed)return;
     this.disposed=true;
     this.controller.abort();this.resize.disconnect();cancelAnimationFrame(this.frame);
-    for(const m of this.markers.values())if(m.cart)discard(m.cart);
     this.markers.clear();
     for(const group of [this.buildings,this.furniture,this.flags])discard(group);
-    this.palette.ground.map?.dispose();
+    if(this.convoy)for(const group of this.convoy.groups)discard(group);
+    this.surfaces.dispose();
     this.sun.shadow.dispose();this.terrain.geometry.dispose();this.palette.dispose();this.scene.clear();
     this.renderer.dispose();this.renderer.forceContextLoss();
   }

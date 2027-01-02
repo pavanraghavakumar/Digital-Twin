@@ -13,6 +13,21 @@ async function approve(browser:Browser,comparison:string,run:Run,revision=false)
     await owner.goto(comparison);
     const form=owner.locator('app-decision-form');
     await field(form,'primary_run_id').selectOption(run.id);
+    const details=form.locator('details.assumptions');
+    await details.locator('summary').press('Enter');
+    await expect(details.locator('dd')).toHaveText([run.id,run.option_version_id]);
+    await expect(details.locator('li')).toHaveCount(run.assumptions.length);
+    const viewport=owner.viewportSize()!;
+    await owner.setViewportSize({width:360,height:800});
+    await expect.poll(()=>details.evaluate(panel=>{
+      const box=panel.getBoundingClientRect();
+      return box.left>=0 && box.right<=innerWidth && panel.scrollWidth<=panel.clientWidth+1 &&
+        [...panel.querySelectorAll('dd')].every(el=>el.scrollWidth<=el.clientWidth+1 &&
+          el.getBoundingClientRect().left>=box.left+10);
+    })).toBe(true);
+    await owner.setViewportSize(viewport);
+    await details.locator('summary').press('Space');
+    await expect(details.locator('dd').first()).toBeHidden();
     await field(form,'rationale').fill(run.option_name==='Lean'
       ?'Keep staff available for the next shift.':'Leave more time for the handover.');
     await field(form,'assumptions').fill(assumption);

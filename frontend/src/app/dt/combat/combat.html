@@ -13,7 +13,7 @@
   <ol>
     <li><strong>Choose a move.</strong> Advance costs 2 energy. Defend costs 1. Regroup restores up to 2, with a limit of 4. Both sides start with 4.</li>
     <li><strong>Watch Red respond.</strong> Advance scores 2 against Regroup. Defend scores 1 against Advance. All other pairs score zero. A tied final score is a draw.</li>
-    <li><strong>Review the result.</strong> Pause or drag the time slider to inspect a turn. Skip shows its result immediately. Replaying a turn never spends energy or changes the score.</li>
+    <li><strong>Review the result.</strong> Pause to inspect a turn or use the arrow keys on the clock. Skip shows its result immediately. Replaying a turn never spends energy or changes the score.</li>
   </ol>
   <p>Red follows local game rules. The suggested move maximises Blue’s score this turn, then favours remaining energy. Your choices stay in this tab and clear when you leave.</p>
 </details>
@@ -26,7 +26,7 @@
         <span>Software 3D · WebGL 2 unavailable</span>
         <button type="button" class="outline" (click)="open()">Retry 3D</button>
       } @else { @for (viewName of views; track viewName) {
-        <button type="button" [attr.aria-pressed]="!focus() && camera()===viewName" (click)="view(viewName)" [disabled]="!ready()">{{viewName}}</button>
+        <button type="button" [attr.aria-pressed]="!manual() && !focus() && camera()===viewName" (click)="view(viewName)" [disabled]="!ready()">{{viewName}}</button>
       } }
       <app-battle-sound [turn]="turn()" [time]="time()" [rate]="rate()" [playing]="playing() && ready()"/>
       @if(fullscreenAvailable) {
@@ -66,9 +66,10 @@
     @if (turn()) {
       <div class="timeline">
         <button type="button" class="quiet" [disabled]="!ready()" (click)="toggle()">{{playing()?'Pause':settled()?'Replay':'Play'}}</button>
-        <input type="range" aria-label="Turn playback in seconds" [value]="time()" [max]="duration" min="0" step=".1"
-          (input)="seek($any($event.target).valueAsNumber)"/>
-        <span>{{time().toFixed(1)}} s</span>
+        <span class="playback-clock">{{time().toFixed(1)}} / {{duration}} s
+          <app-live-time dark/>
+          <input class="sr-only" type="range" aria-label="Turn playback in seconds" [value]="time()" [max]="duration" min="0" step=".1" (input)="seek($any($event.target).valueAsNumber)"/>
+        </span>
         <select aria-label="Turn playback speed" [value]="rate()" (change)="rate.set(+$any($event.target).value)">
           @for(speed of [0.5,1,2]; track speed){<option [value]="speed" [selected]="speed===rate()">{{speed}}×</option>}
         </select>
@@ -93,6 +94,8 @@
     }
     <p class="credit" id="combat-camera-help">
       @if (simplified()) { Select a vehicle, then use the camera controls to rotate or zoom. }
+      @else if (camera()==='Cinema' && !manual() && !focus()) { Cinema follows the action. Drag or zoom to take control, or choose Valley to see all six vehicles. }
+      @else if (camera()==='Aerial' && !manual() && !focus()) { Aerial follows the clearing from above. Drag or zoom to take control, or choose Valley to see the vehicle names. }
       @else { Select a vehicle name to inspect it. Drag to rotate and pinch or scroll to zoom. Use ← / →, + / − and Home to reset the view. }
       <span>USGS 3DEP and NAIP · Wyoming. All vehicles, buildings, roads and events are fictional.</span>
     </p>

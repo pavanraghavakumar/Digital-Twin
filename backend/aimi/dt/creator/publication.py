@@ -33,21 +33,39 @@ _REQUIRED = {
 }
 
 
-def creator(db, request):
+def administrator(db, request):
     actor = principal(db, request, "core.role.manage")
     if not actor.global_access or actor.role != ADMIN:
-        raise Problem(403, "PERMISSION_DENIED", "Only a platform administrator may create an exercise.")
+        raise Problem(403, "PERMISSION_DENIED", "Platform administrator access required.")
     authorize(db, actor.user_id, "dt.exercise.manage", role=ADMIN)
     return actor
 
 
-def scopes(db):
+def creator(db, request, source=None):
+    """An owner can reuse an assigned team only through the create-only draft pipeline."""
+    try:
+        return administrator(db, request)
+    except Problem as exc:
+        if exc.code != "PERMISSION_DENIED":
+            raise
+    # Only the decision owner has this effective scoped grant. Never grant
+    # exercise management, ZIP import, provider changes or role administration.
+    actor = principal(db, request, "dt.decision.record")
+    if actor.role != OWNER or not actor.scopes or "dt.exercise.read" not in actor.permissions:
+        raise Problem(403, "PERMISSION_DENIED", "An active decision owner assignment is required.")
+    if source is not None and source not in actor.scopes:
+        missing()
+    return actor
+
+
+def scopes(db, actor):
     return [
         dict(row)
         for row in db.execute(
             """SELECT s.id,s.code,e.name,s.active_id AS generation FROM dt_exercise_scope s
         JOIN dt_exercise e ON e.id=s.active_id AND e.scope_id=s.id ORDER BY s.code"""
         )
+        if actor.global_access or row["id"] in actor.scopes
     ]
 
 
@@ -97,10 +115,10 @@ def team(db, body, now):
     return selected
 
 
-def compile_draft(draft, code):
+def compile_draft(draft, code, origin_ms):
     from .package import compile_package
 
-    package = packages.unpack(compile_package(draft, code))
+    package = packages.unpack(compile_package(draft, code, origin_ms=origin_ms))
     if package.code != code or package.content["exercise"].get("creator") != draft.model_dump(mode="json"):
         invalid("Compiled exercise differs from the validated draft.", "draft", "INVALID_PACKAGE")
     return package
@@ -139,15 +157,14 @@ def available_code(db, code):
         )
 
 
-def _binding(actor, body, package, members):
-    return "creator.preview.v1:" + checksum(
+def _binding(actor, body, code, members):
+    return "creator.preview.v2:" + checksum(
         [
             actor.user_id,
             body.scope_id,
             body.generation,
             body.draft.model_dump(mode="json"),
-            package.code,
-            package.checksum,
+            code,
             members,
         ]
     )
@@ -155,7 +172,10 @@ def _binding(actor, body, package, members):
 
 def preview(request, actor, body, package, members, now):
     token = encode_cursor(
-        _binding(actor, body, package, members), body.generation, str(now), request.app.state.cursor_key
+        _binding(actor, body, package.code, members),
+        body.generation,
+        f"{now}:{package.checksum}",
+        request.app.state.cursor_key,
     )
     return dict(
         code=package.code,
@@ -168,16 +188,16 @@ def preview(request, actor, body, package, members, now):
 
 def verify(request, actor, body, package, members, now):
     try:
-        issued = int(
-            decode_cursor(
-                body.token,
-                _binding(actor, body, package, members),
-                body.generation,
-                request.app.state.cursor_key,
-            )
+        signed = decode_cursor(
+            body.token,
+            _binding(actor, body, body.code, members),
+            body.generation,
+            request.app.state.cursor_key,
         )
-        if not 0 <= now - issued < PREVIEW_MS:
+        issued, digest = signed.split(":", 1)
+        if not 0 <= now - int(issued) < PREVIEW_MS or (package is not None and digest != package.checksum):
             raise ValueError
+        return int(issued)
     except Problem, ValueError:
         raise Problem(
             409,
@@ -190,7 +210,12 @@ def publish(db, request, actor, body, package, members, now):
     """One write transaction for the exercise, feed, grants, audit and caller receipt."""
     verify(request, actor, body, package, members, now)
     available_code(db, package.code)
-    if packages.authorize_import(db, request, package) != actor:
+    if actor.role == ADMIN:
+        if packages.authorize_import(db, request, package) != actor:
+            raise Problem(403, "PERMISSION_DENIED", "Refresh your permissions.")
+    elif actor.role != OWNER or body.scope_id not in actor.scopes or not any(
+        member["user_id"] == actor.user_id and member["role"] == OWNER for member in members
+    ):
         raise Problem(403, "PERMISSION_DENIED", "Refresh your permissions.")
     op, cid = operation(request), request.state.correlation_id
     saved = packages.publish(db, package, actor.user_id, actor.role, now, op, cid, opened=True)
@@ -234,5 +259,5 @@ def publish(db, request, actor, body, package, members, now):
         generation=generation,
         code=saved["code"],
         name=saved["name"],
-        can_open=any(m["user_id"] == actor.user_id and m["role"] == PLANNER for m in members),
+        can_open=any(m["user_id"] == actor.user_id and m["role"] in (PLANNER, OWNER) for m in members),
     )

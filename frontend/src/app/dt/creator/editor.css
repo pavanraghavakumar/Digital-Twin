@@ -19,7 +19,7 @@ textarea.short {min-height:42px}
 .hint {margin:0 0 8px}
 .error {color:var(--coral);margin:4px 0 0}
 [aria-invalid="true"] {border-color:var(--coral)}
-.regen,.add {gap:5px;--icon-size:15px;padding:4px 7px;color:#07625f;min-height:38px;font-size:.8rem}
+.regen,.add {gap:5px;--icon-size:15px;padding:4px 7px;color:var(--action-tertiary);min-height:38px;font-size:.8rem}
 .regen {margin-right:-6px}
 .add {margin-bottom:-8px}
 @container(max-width:32rem){.fields{grid-template-columns:minmax(0,1fr)}section{padding:12px}}

@@ -1,6 +1,6 @@
-<header>
+<header [class.showing]="current()">
   <div>
-    <div class="eyebrow">SYNTHETIC DATA · TRAINING ONLY <span> / </span> SYNTHETIC DATA · FICTIONAL SCENARIO</div>
+    <div class="eyebrow" [class.sr-only]="current()">SYNTHETIC DATA · TRAINING ONLY <span> / </span> SYNTHETIC DATA · FICTIONAL SCENARIO</div>
     <h1 tabindex="-1">Lantern Basin</h1>
     <div class="notice">{{banner}}</div>
   </div>
@@ -10,7 +10,7 @@
     <button type="button" (click)="close()"><app-icon name="close"/>{{active()||comparison()?'Back':'Skip'}}</button>
   </nav>
 </header>
-<main>
+<main [class.showing]="current()">
   @if (loading()) {<p role="status">Verifying both saved schedules and local 3D content…</p>}
   @if (unavailable()) {
     <p role="alert">The story pair could not be verified. No score is available. Choose Retry to check both stories again or Skip to return to your previous view.</p>
@@ -21,18 +21,18 @@
     @if(disconnected()){<p role="alert">Connection interrupted at {{time().toFixed(1)}} s. Showing the last verified snapshot. Controls will return after an automatic access check. Playback stays paused until you resume.</p>}
     <fieldset [disabled]="disconnected()">
       <legend>Story selection</legend>
-      <div [class.opening]="opening">
+      <div [class.opening]="opening" [class.session]="current()">
         <div class="selection">
           <div class="brief">
-            @if(opening){
-              <div class="kicker"><app-icon name="location"/> Shared objective</div>
-              <h2>Two stories, one opening</h2>
-            }
-            <p class="objective">{{opening?'':'Shared objective · '}}Luma and Vale must both reach <strong>Lantern Hall</strong> by exercise <strong>minute 40</strong>.</p>
+            <div class="kicker"><app-icon name="location"/> Shared objective</div>
+            @if(opening){<h2>Two stories, one opening</h2>}
+            <p class="objective">Luma and Vale must both reach <strong>Lantern Hall</strong> by exercise <strong>minute 40</strong>.</p>
             @if(changed()){<p class="notice">Changed A · Saved schedule variant</p>}
           </div>
           <div class="selection-actions">
-            <p class="guidance" id="lantern-guidance" role="status" aria-atomic="true">{{disconnected()?'':guidance()}}</p>
+            @if(!current()){
+              <p class="guidance" id="lantern-guidance" role="status" aria-atomic="true">{{disconnected()?'':guidance()}}</p>
+            }
             <div class="options">
               @for(board of [pair.A,pair.B];track board.saved.run_id){
                 @let key = board.saved.story;
@@ -51,77 +51,103 @@
             </div>
           </div>
         </div>
-        @if(current()){
-          <div class="controls">
-            <button class="primary" (click)="playing()?pause():play()">{{playing()?'Pause':time()===45?'Replay':'Play'}}</button>
-            <button (click)="step(-1)" [disabled]="time()<=0">Previous event</button>
-            <button (click)="step(1)" [disabled]="time()>=45">Next event</button>
-            <button (click)="reset()">Reset</button>
-            <label>Speed
-              <select [value]="rate()" (change)="speed(+$any($event.target).value)">
-                @for(s of speeds;track s){<option [value]="s" [selected]="s===rate()">{{s}}×</option>}
-              </select>
-            </label>
-            <label>Camera
-              <select [value]="fixed()||reduced()?'wide':'director'" [disabled]="reduced()" (change)="fixed.set($any($event.target).value==='wide')">
-                <option value="director" [selected]="!fixed()&&!reduced()">Director</option><option value="wide" [selected]="fixed()||reduced()">Fixed overview</option>
-              </select>
-            </label>
-            <label><input type="checkbox" [checked]="reduced()" (change)="reduced.set($any($event.target).checked)"> Reduced motion</label>
-            <app-battle-sound [story]="current()" [frame]="frame()" [time]="time()" [rate]="rate()" [playing]="playing()"/>
-          </div>
-          <div class="scrub">
-            <output aria-live="off">{{time().toFixed(1)}} / 45 s</output>
-            <input #scrub type="range" min="0" max="45" step="0.1" [value]="time()" aria-label="Story time in seconds"
-              aria-describedby="lantern-seek-help"
-              [attr.aria-valuetext]="time().toFixed(1)+' seconds, exercise minute '+time().toFixed(1)" (input)="seek(scrub.valueAsNumber)">
-            <span>Minute {{time().toFixed(1)}}</span>
-          </div>
-        }
         @if(frame();as scene){
           <div class="theatre" [attr.role]="opening?'region':null" [attr.aria-label]="opening?'Opening preview':null">
             <div class="view">
-              <app-story-stage #stage [frame]="scene" [playing]="playing()" (lost)="pause()"/>
+              <app-story-stage #stage [frame]="scene" [playing]="playing()" (lost)="pause()">
+                @if(current()){
+                  <div class="camera-settings">
+                    <label [hidden]="stage.failed()">Camera
+                      <select [value]="fixed()||reduced()?'wide':'director'" [disabled]="reduced()" (change)="fixed.set($any($event.target).value==='wide')">
+                        <option value="director" [selected]="!fixed()&&!reduced()">Director</option><option value="wide" [selected]="fixed()||reduced()">Fixed overview</option>
+                      </select>
+                    </label>
+                    <label class="motion"><input type="checkbox" [checked]="reduced()" (change)="reduced.set($any($event.target).checked)"> Reduced motion</label>
+                  </div>
+                }
+              </app-story-stage>
               @if(opening){
                 <div class="preview-caption">
                   <strong><app-icon name="clock"/> Minute 0 · Scripted opening</strong>
                   <p>{{scene.caption}}</p>
                 </div>
               }@else{
+                <div class="controls" role="group" aria-label="Story playback">
+                  <div class="transport">
+                    <button class="primary" (click)="playing()?pause():play()">
+                      <span [class]="playing()?'pause-symbol':'play-symbol'" aria-hidden="true"></span>{{playing()?'Pause':time()===45?'Replay':'Play'}}
+                    </button>
+                    <div class="events">
+                      <button (click)="step(-1)" [disabled]="time()<=0" title="Previous event" aria-label="Previous event">
+                        <app-icon class="back" name="right"/><span>Previous</span>
+                      </button>
+                      <button (click)="step(1)" [disabled]="time()>=45" title="Next event" aria-label="Next event">
+                        <span>Next event</span><app-icon name="right"/>
+                      </button>
+                    </div>
+                    <button class="restart" (click)="reset()" title="Reset story" aria-label="Reset"><app-icon name="rotate"/></button>
+                  </div>
+                  <span class="scrub playback-clock">
+                    <output aria-live="off"><b>{{time().toFixed(1)}}</b> / 45 s</output>
+                    <app-live-time dark/>
+                    <input class="sr-only" #scrub type="range" min="0" max="45" step="0.1" [value]="time()" aria-label="Story time in seconds" aria-describedby="lantern-seek-help" [attr.aria-valuetext]="time().toFixed(1)+' seconds, exercise minute '+time().toFixed(1)" (input)="seek(scrub.valueAsNumber)">
+                  </span>
+                  <div class="settings">
+                    <label><span>Speed</span>
+                      <select aria-label="Speed" [value]="rate()" (change)="speed(+$any($event.target).value)">
+                        @for(s of speeds;track s){<option [value]="s" [selected]="s===rate()">{{s}}×</option>}
+                      </select>
+                    </label>
+                    <app-battle-sound [story]="current()" [frame]="frame()" [time]="time()" [rate]="rate()" [playing]="playing()"/>
+                  </div>
+                </div>
                 <p role="status" class="caption"><strong>{{time()<30?'Scripted':'Simulated schedule'}}</strong> · {{scene.caption}}</p>
               }
             </div>
             @if(current();as board){
-              <aside [hidden]="stage.failed()&&!scene.forecast&&!scene.verdict&&time()<30">
-                @if(!stage.failed()){<app-story-map [frame]="scene"/>}
-                <div aria-live="polite" class="cue">
-                  @if(scene.forecast){<p><strong>Scripted forecast</strong> · {{scene.forecast}}</p>}
-                  @if(scene.verdict){<p><strong>Scripted event</strong> · {{scene.verdict}}</p>}
-                  @if(scene.count!==null){
-                    <p class="deadline">Simulated schedule<br>Projected · {{scene.count===2?'Met':'Missed'}}, {{scene.count}} of 2 arrived.</p>
-                    <p>Deadline held at minute 40</p>
-                  }
-                </div>
-                @if(time()>=30){
-                  <div class="timeline"><strong>Simulated schedule · Timeline</strong>
-                    @for(m of board.saved.milestones;track m.team){
-                      <div>{{m.team}} ·
-                        @if(m.completed_min!==null&&m.completed_min<=time()){
-                          {{m.completed_min>40?'Late arrival':'Arrived'}} at minute {{m.completed_min}}
-                        }@else if(time()===45){Incomplete at minute 45}
-                        @else{Awaiting arrival}
-                      </div>
-                    }
-                  </div>
+              <aside aria-label="Story details">
+                @if(!stage.failed()){
+                  <section class="map-panel">
+                    <h3>Area map <span>↑ N</span></h3>
+                    <app-story-map [frame]="scene"/>
+                  </section>
                 }
+                <div class="updates">
+                  <p class="guidance" id="lantern-guidance" role="status" aria-atomic="true">{{disconnected()?'':guidance()}}</p>
+                  @if(time()>=30){
+                    <section class="timeline" aria-live="polite">
+                      @if(scene.count!==null){
+                        <p class="deadline">Projected · {{scene.count===2?'Met':'Missed'}}, {{scene.count}} of 2 arrived.</p>
+                        <p>Deadline held at minute 40</p>
+                      }@else{<strong>Simulated schedule · Timeline</strong>}
+                      @for(m of board.saved.milestones;track m.team){
+                        <div><b>{{m.team}}</b>
+                          @if(m.completed_min!==null&&m.completed_min<=time()){
+                            {{m.completed_min>40?'Late arrival':'Arrived'}} at minute {{m.completed_min}}
+                          }@else if(time()===45){Incomplete at minute 45}
+                          @else{Awaiting arrival}
+                        </div>
+                      }
+                    </section>
+                  }
+                  <details class="history" [open]="time()<30">
+                    <summary [hidden]="time()<30">Forecast and earlier events</summary>
+                    <div aria-live="polite" class="cue">
+                      @if(scene.forecast){<p><strong>Scripted forecast</strong> · {{scene.forecast}}</p>}
+                      @if(scene.verdict){<p><strong>Scripted event</strong> · {{scene.verdict}}</p>}
+                    </div>
+                    <div class="damages">
+                      <strong>{{scene.safetyDrill?'Scripted vehicle checks':'Scripted damage'}}</strong>
+                      @for(item of damagedActors();track item.actor.actor_key){
+                        <span>{{item.actor.label}} · {{item.clip}}</span>
+                      }@empty{<small>None at this point in the story.</small>}
+                    </div>
+                  </details>
+                </div>
               </aside>
             }
           </div>
           @if(current()){
-            <div class="damages">
-              <strong>{{scene.safetyDrill?'Scripted vehicle checks':'Scripted damage'}}</strong>
-              @for(item of damagedActors();track item.actor.actor_key){<span>{{item.actor.label}} · {{item.clip}}</span>}@empty{<small>None at this point in the story.</small>}
-            </div>
             <details>
               <summary>Cast and positions · Local metres east and north</summary>
               <div class="cast">
@@ -133,12 +159,13 @@
                 }
               </div>
             </details>
-            <p class="hint" id="lantern-seek-help">Moving the slider pauses the story. Skipped time does not count. Reset starts at 0 and keeps credit. Back closes the player and clears credit.</p>
+            <p class="hint" id="lantern-seek-help">Skipping through time pauses the story. Skipped time does not count. Reset starts at 0 and keeps credit. Back closes the player and clears credit.</p>
             <details>
               <summary>Playback and keyboard controls</summary>
               <p>Use Tab to move between controls, Enter or Space to activate buttons and the arrow keys to change the time, speed or camera.</p>
               <p>At 1×, one second represents one exercise minute. Next event counts the interval you step through. Previous event takes you back without removing credit.</p>
               <p>Director follows the action. Fixed overview keeps the entire scene in view. Reduced motion uses that overview and holds a still image between events.</p>
+              <p>Drag to orbit or select a point to focus on it. Use the wheel or the zoom buttons to move closer. Reset view returns to the story camera.</p>
               <p>Sound starts off. Select the speaker to hear movement during playback, then adjust Story volume or select the speaker again to mute.</p>
               <p>The map stops at minute 40. Keep watching through second 45 for late arrivals on the timeline. Only arrivals by minute 40 earn points.</p>
             </details>
@@ -155,7 +182,7 @@
             <details>
               <summary>Timing and viewing progress</summary>
               <p>At 1×, one second represents one exercise minute. The map holds the minute 40 view for the final five seconds.</p>
-              <p>Moving the slider pauses playback. Skipped time does not count. Reset and switching stories keep your progress.</p>
+              <p>Skipping through time pauses playback. Skipped time does not count. Reset and switching stories keep your progress.</p>
               <p>Skip or Back returns to your previous view and clears progress.</p>
             </details>
           </section>

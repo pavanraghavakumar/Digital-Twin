@@ -204,12 +204,13 @@
     @if (packages.snapshot.value()) {
       @for(item of filteredFeeds(); track item.row.id) {
         @let row = item.row;
+        @let offset = row.feed ? (row.feed.calendar_offset_ms ?? null) : null;
         @let key = row.id+'/'+row.generation;
         <article>
           <div class="row">
             <div class="identity">
               <app-exercise-preview [scene]="item.brief.illustration" [name]="row.name"/>
-              <div><h3>{{row.name}}</h3><small>{{row.code}} · {{row.clock_xt | xt:true}} XT</small></div>
+              <div><h3>{{row.name}}</h3><small>{{row.code}} · {{row.clock_xt | xt:true:offset:(offset != null)}} XT</small></div>
             </div>
             <div class="checks">
               <span class="badge" [class.attention]="item.alert" [class.good]="item.running">{{item.state}}</span>

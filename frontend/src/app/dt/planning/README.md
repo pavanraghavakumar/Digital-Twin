@@ -51,7 +51,9 @@ Open Review, select a decision revision and execution attempt, and compare the o
 
 Show evidence at approval, step through receipts, or use the evidence slider. The known picture at 09:30 excludes the 09:26 observation until receipt at 09:40. Check again at 09:45 for conflict closure. Event type and time filters restrict the timeline and stepping. New observations do not move a manually selected instant. The original rationale and latest outcome summary remain available above the cursor.
 
-Add a lesson to the decision or to a timeline event. A follow-up also needs an assigned owner and due date. Correct note creates a linked correction and keeps the earlier text. Return to picture restores the active exercise. The optional Lantern Basin chapter is separate. Close it to resume review or choose Skip.
+Add a lesson to the decision or to a timeline event. A follow-up also needs an assigned owner and due date. Correct note creates a linked correction and keeps the earlier text. Return to picture restores the active exercise.
+
+**View 3D simulation** replays the selected decision's saved plan. Before a decision exists, this opens the latest matching projection or a walkthrough of the exercise objective. Only **EX-LANTERN-01** offers the separate **Lantern Basin** stories and scorecard.
 
 When a field is missing, the note dialog focuses it and keeps the other entries. If a previous owner is no longer assigned, select an available owner. Escape dismisses an unfinished note and keeps its draft in memory for that decision or event. **Cancel** discards it. Select a particular execution attempt before reloading if you need to remain on the same attempt while a new one starts.
 

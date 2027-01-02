@@ -4,7 +4,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { Problem } from '../../core/api';
 import { FieldErrorComponent } from '../../shared/validation';
 import { XtPipe } from '../api';
-import { Workspace, atUTC, wallInput } from '../planning/state';
+import { Workspace } from '../planning/state';
+import { ExerciseCalendar, exerciseInput, inputInstant } from '../exercise-time';
 import { Catalog, Inputs } from './service';
 
 const maxResource=2_147_483_647;
@@ -69,6 +70,7 @@ export function parseEffort(value:string,unit:string) {
     </div>`,
 })
 export class RunInputsComponent implements OnInit {
+  private readonly calendar=inject(ExerciseCalendar);
   readonly catalog=input.required<Catalog>();
   readonly problem=input<Problem|null>(null);
   readonly initial=input('');
@@ -110,7 +112,7 @@ export class RunInputsComponent implements OnInit {
     this.form.patchValue({baseline_id:baseline.id,objective_id:saved.objective_id,horizon});
     this.defaults();
     const time=saved.deadline_xt && new Date(saved.deadline_xt).toISOString();
-    if(time)this.form.controls.deadline.setValue(time.endsWith(':00.000Z')?wallInput(time):time.slice(0,-1));
+    if(time)this.form.controls.deadline.setValue(exerciseInput(time,this.calendar.offset()));
     if(saved.max_concurrent_staff!=null)this.form.controls.staff.setValue(saved.max_concurrent_staff);
     if(saved.max_staff_min!=null){
       const hours=saved.max_staff_min%3===0;
@@ -126,7 +128,7 @@ export class RunInputsComponent implements OnInit {
     const minutes=objective.max_staff_min;
     const hours=minutes!=null && minutes%3===0;
     const iso=new Date(objective.deadline_xt).toISOString();
-    const deadline=iso.endsWith(':00.000Z')?wallInput(iso):iso.slice(0,-1);
+    const deadline=exerciseInput(iso,this.calendar.offset());
     this.form.patchValue({deadline,staff:objective.max_concurrent_staff,
       unit:hours?'hours':'minutes',effort:minutes==null?'':String(hours?minutes/60:minutes)});
   }
@@ -138,7 +140,7 @@ export class RunInputsComponent implements OnInit {
   }
   minutes(){const {effort,unit}=this.form.getRawValue();return parseEffort(effort,unit);}
   earlyDeadline(){
-    const deadline=atUTC(this.form.controls.deadline.value);
+    const deadline=inputInstant(this.form.controls.deadline.value,this.calendar.offset());
     const baseline=this.baseline();
     return !!deadline && !!baseline && Date.parse(deadline)<Date.parse(baseline.baseline_xt);
   }
@@ -161,7 +163,7 @@ export class RunInputsComponent implements OnInit {
     // The initial form patch in ngOnInit also invalidates this dependency.
     if(!this.edits())return null;
     const {baseline_id,objective_id,deadline,staff,effort}=this.form.getRawValue();
-    const deadline_xt=atUTC(deadline);
+    const deadline_xt=inputInstant(deadline,this.calendar.offset());
     const horizon_xt=this.end();
     const budget=this.minutes();
     if(!this.objective() || !horizon_xt || !deadline_xt || this.earlyDeadline() || this.form.invalid || (effort.trim() && budget==null))return null;

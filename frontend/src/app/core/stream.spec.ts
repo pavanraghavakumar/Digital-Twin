@@ -58,6 +58,31 @@ describe('Stream lifetime',()=>{
     vi.stubGlobal('EventSource',Transport);
   });
   afterEach(()=>{vi.unstubAllGlobals();vi.useRealTimers();});
+  it('ticks at the selected feed speed, stops at a story pause and keeps the confirmed time intact',()=>{
+    const updates=new Subject<ExerciseStatus>();
+    TestBed.configureTestingModule({providers:[DtStreamService,{provide:DtExerciseService,useValue:{status:()=>updates}}]});
+    const store=TestBed.inject(SessionStore);
+    store.establish({actor:'u',csrf:'csrf',expiresAt:Date.now()+30_000,permissions:[],
+      grants:[{exercise:'x',generation:'g',version:'1',options:[],decisions:[],permissions:['dt.exercise.read'],links:{}}]});
+    store.select('x','g');
+    const stream=TestBed.inject(DtStreamService);
+    TestBed.tick();
+    const start=Date.parse(clock);
+    const stop=new Date(start+6_000).toISOString();
+    const feed={state:'running',speed:4,calendar_offset_ms:0,next_pause_xt:stop} as ExerciseStatus['feed'];
+    updates.next({...snapshot(10),clock_state:'feed',feed});
+    Transport.recent.onopen?.();
+    TestBed.tick();
+    vi.advanceTimersByTime(1000);
+    expect(stream.clock()).toBe(start+4000);
+    vi.advanceTimersByTime(3000);
+    expect(stream.clock()).toBe(start+6000);
+    expect(stream.status.value()?.clock_xt).toBe(clock);
+    updates.next({...snapshot(11),clock_xt:stop,feed:{...feed,state:'paused'}});
+    TestBed.tick();
+    vi.advanceTimersByTime(6000);
+    expect(stream.clock()).toBe(start+6000);
+  });
   it('keeps a confirmed command usable on its late echo and re-reads time-only expiry even in a mixed burst',()=>{
     const requests:Subject<ExerciseStatus>[]=[];
     const status=vi.fn(()=>{const call=new Subject<ExerciseStatus>();requests.push(call);return call;});

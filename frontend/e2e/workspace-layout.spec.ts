@@ -65,11 +65,7 @@ async function checkComparisonReadiness(page: Page) {
 }
 
 async function inspect(page:Page, name:string) {
-  if(name==='overview') {
-    await expect.poll(async()=> (await (await page.request.get('/api/v1/health')).json()).worker)
-      .toBe('running');
-    await expect(page.locator('app-service-map')).toContainText(/Running/i);
-  }
+  await expect(page.locator('app-overview')).toHaveCount(0);
   await expect(page.locator('main h1,main h2').first()).toBeVisible();
   await expect.soft(page.locator('main h1')).toHaveCount(1,{timeout:2000});
   await expect(page.locator('main app-problem-panel [role="alert"]')).toHaveCount(0);
@@ -121,7 +117,7 @@ async function inspect(page:Page, name:string) {
       await expect(page.locator('.current-exercise')).toHaveCSS('border-top-color','rgb(223, 227, 232)');
       const banner=page.locator('.directory-heading');
       const filters=page.getByRole('search',{name:'Exercise filters'});
-      await expect(banner.getByRole('link',{name:/Photo credits/})).toHaveAttribute('href','/exercise-photos/credits.txt');
+      await expect(banner.getByRole('button',{name:'Exercise gallery and photo credits'})).toHaveAttribute('aria-haspopup','dialog');
       await expect(page.locator('.photo-note')).toHaveCount(0);
       const [header,toolbar]=await Promise.all([banner.boundingBox(),filters.boundingBox()]);
       expect(toolbar!.y).toBeGreaterThan(header!.y+header!.height);
@@ -141,11 +137,6 @@ async function inspect(page:Page, name:string) {
   }
   for (const [width,height] of viewports) {
     await page.setViewportSize({width,height});
-    if(name==='overview' && width===360) {
-      const runtime=page.locator('.details dl');
-      const rows=await runtime.locator('div').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().top));
-      expect(new Set(rows).size).toBe(rows.length);
-    }
     if(name==='exercises' && width===1366) {
       const card=page.locator('.exercise-row:only-child');
       const [preview,actions]=await Promise.all([card.locator('.exercise-identity').boundingBox(),card.locator('.card-controls').boundingBox()]);
@@ -177,7 +168,7 @@ async function inspect(page:Page, name:string) {
 
 for(const [actor, screens] of [
   ['north-planner', ['picture','unresolved','baselines','options','runs','comparisons','decisions','review','analysis','adversary','information']],
-  ['manager',['/','/admin/users','/admin/settings','/admin/settings/scenarios']],
+  ['manager',['/admin/dashboard','/admin/users','/admin/settings','/admin/settings/scenarios']],
   ['auditor',['/admin/audit']],
 ] as const) {
   test('R5 · accessible responsive workspace · '+actor,async({page})=>{
@@ -218,7 +209,7 @@ for(const [actor, screens] of [
         await page.locator('nav.areas a[href*="/'+path+'?"]').click();
       }
       await expect(page).toHaveURL(new RegExp('/'+path.replace(/^\//,'')+'([?]|$)'));
-      await inspect(page,path==='/'?'overview':path.replace(/^\//,'').replaceAll('/','-'));
+      await inspect(page,path.replace(/^\//,'').replaceAll('/','-'));
       if (path==='picture') {
         const changes=page.locator('app-area-changes');
         await changes.locator('summary').press('Enter');

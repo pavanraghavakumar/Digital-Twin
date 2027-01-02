@@ -95,15 +95,27 @@ def _wire(value):
     return value
 
 
-def _artwork(db, row, data):
-    from ..scenes import bytes_for
+def _playback_metadata(db, g, row, data):
+    from ..scenes import bytes_for, pinned
 
-    package = one(db, "SELECT * FROM dt_package WHERE id=?", row["package_id"])
+    # A restored or archived run may share its activity codes with today's
+    # exercise. Use the package pinned to that run, never the live templates.
+    package = pinned(db, g, row["id"])
+    artwork = False
     try:
         bytes_for(db, package, "scene.json" if row["scene_id"] else "areas.json")
-        return bool(row["scene_id"] or data["bindings"])
+        artwork = bool(row["scene_id"] or data["bindings"])
     except Problem:
-        return False
+        pass
+    names = {}
+    if row["status"] == "succeeded" and data["conditions"].get("package_sha256") == package["sha256"]:
+        try:
+            raw, _ = bytes_for(db, package, "activities.json")
+            names = {task["code"]: task["name"] for task in json.loads(raw)}
+        except Problem, ValueError, TypeError, KeyError:
+            # A missing or damaged catalogue cannot invalidate saved timings.
+            pass
+    return artwork, names
 
 
 def _historical_inputs(db, row):
@@ -175,6 +187,10 @@ def projection(db, g, row, *, playback=False):
         c["case_set_id"] = one(db, "SELECT case_set_id FROM dt_case WHERE id=?", c["case_id"])[0]
     option = one(db, "SELECT option_id FROM dt_option_version WHERE id=?", row["option_version_id"])[0]
     status = row["status"]
+    artwork = bool(row["scene_id"] or data["bindings"])
+    names = {}
+    if playback:
+        artwork, names = _playback_metadata(db, g, row, data)
     activities = []
     if status == "succeeded":
         for r in db.execute(
@@ -182,7 +198,10 @@ def projection(db, g, row, *, playback=False):
         ):
             item = dict(r)
             item.pop("run_id")
-            activities.append(dict(_wire(item), binding=data["bindings"].get(item["activity_code"])))
+            code = item["activity_code"]
+            activities.append(
+                dict(_wire(item), binding=data["bindings"].get(code), activity_name=names.get(code))
+            )
     progress = {
         "queued": "Waiting for a worker",
         "running": "Simulating activities",
@@ -250,7 +269,7 @@ def projection(db, g, row, *, playback=False):
         scene_revision=c["scene_revision"],
         bindings=data["bindings"],
         assumptions=data["assumptions"],
-        artwork_available=_artwork(db, row, data) if playback else bool(row["scene_id"] or data["bindings"]),
+        artwork_available=artwork,
         horizon_xt=iso(row["horizon_xt"]),
         deadline_xt=iso(c["deadline_xt"]),
         resources={"max_concurrent_staff": None, "max_staff_min": None, **json.loads(row["resources_json"])},

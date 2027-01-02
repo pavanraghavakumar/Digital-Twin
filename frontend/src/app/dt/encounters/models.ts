@@ -1,5 +1,7 @@
-import { placeInPatrol, rig } from './patrol-rig';
+import { makeSoldier, type SoldierKits } from './soldier';
+import { facePigment } from './soldier-head';
 import { bakeSkyOcclusion } from './sky-occlusion';
+import { RunningGear } from './running-gear';
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -33,6 +35,14 @@ export class Parts {
   tube(c:string,x:number,y:number,z:number,r:number,h:number,axis:'x'|'y'|'z'='y',r2=r){
     this.put(new T.CylinderGeometry(r2,r,h,10),c,x,y,z,axis==='z'?Math.PI/2:0,0,axis==='x'?-Math.PI/2:0);
   }
+  // Leave off the cap buried in the next hub section. The saved triangles
+  // pay for the fittings on top of the hull, visible from the air.
+  hub(c:string,x:number,z:number,r:number,depth:number,side:number){
+    const part=new T.CylinderGeometry(r,r,depth,10);
+    const inward=part.groups.find(g=>g.materialIndex===2)!;
+    part.setIndex(new T.BufferAttribute(part.index!.array.slice(0,inward.start),1));
+    this.put(part,c,x,.6,z,side*Math.PI/2);
+  }
   plate(c:string,outline:[number,number][],depth:number,y:number,z:number,tilt:number){
     const path=new T.Shape(outline.map(([u,v])=>new T.Vector2(u,v)));
     const panel=new T.ExtrudeGeometry(path,{depth,bevelEnabled:false});
@@ -54,84 +64,135 @@ export class Parts {
     geometry.computeVertexNormals();
     this.put(geometry,c,0,0,0);
   }
-  mesh(finish:'fabric'|'armour'|'metal'|'plain'='plain') {
+  mesh(finish:'armour'|'metal'|'plain'='plain') {
     const merged=mergeGeometries(this.pieces)!;
     this.pieces.forEach(piece=>piece.dispose());
     if(finish==='metal'||finish==='armour')bakeSkyOcclusion(merged,new T.Color(glass));
-    const mesh=new T.Mesh(merged,new T.MeshStandardMaterial({vertexColors:true,roughness:.64,metalness:.23,side:T.DoubleSide}));
-    if(finish!=='plain'){
-      const material=mesh.material;
-      const cloth=finish==='fabric',camouflage=finish!=='metal';
-      const pane=new T.Color(glass).toArray().join(',');
-      material.metalness=cloth?.03:.28;material.roughness=cloth?.93:.68;
-      material.customProgramCacheKey=()=>finish;
-      material.onBeforeCompile=shader=>{
-        // Identify the glass from the unlit vertex palette. The merged model
-        // keeps its single draw call, including windows and recessed details.
-        shader.vertexShader='varying vec3 modelPoint; varying float windowPane;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-          `#include <begin_vertex>\n modelPoint=position;
-           windowPane=1.-step(.0001,distance(color.rgb,vec3(${pane})));`);
-        shader.fragmentShader=`
-          varying vec3 modelPoint;
-          varying float windowPane;
-          float fleck(vec3 p){
-            p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);
-          }
-          float field(vec3 p){
-            vec3 cell=floor(p),u=fract(p);u=u*u*(3.-2.*u);
-            return mix(mix(mix(fleck(cell),fleck(cell+vec3(1,0,0)),u.x),
-              mix(fleck(cell+vec3(0,1,0)),fleck(cell+vec3(1,1,0)),u.x),u.y),
-              mix(mix(fleck(cell+vec3(0,0,1)),fleck(cell+vec3(1,0,1)),u.x),
-              mix(fleck(cell+vec3(0,1,1)),fleck(cell+vec3(1,1,1)),u.x),u.y),u.z);
-          }
-        `+shader.fragmentShader.replace('#include <color_fragment>',`
-          #include <color_fragment>
-          vec3 q=modelPoint*${cloth?'9.0':'1.45'};
-          float chip=field(q)*.58+field(q*2.7)*.29+field(q*7.)*.13;
-          // Fade fine speckle before it becomes smaller than a pixel, keeping
-          // the surface stable while the follow camera travels.
-          float detail=1.-smoothstep(.009,.056,length(fwidth(modelPoint)));
-          float grain=(fleck(floor(modelPoint*76.))-.5)*detail;
-          diffuseColor.rgb*=.98+.16*grain;
-          ${camouflage?`
-            // Keep the coloured identification stripes and lights readable.
-            float chroma=max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b)-min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b);
-            float paint=smoothstep(.105,.14,diffuseColor.r+diffuseColor.g+diffuseColor.b)*(1.-smoothstep(.23,.36,chroma));
-            vec3 pattern=mix(vec3(.42,.45,.38),vec3(.95),smoothstep(.408,.424,chip));
-            pattern=mix(pattern,vec3(1.4,1.32,1.08),smoothstep(.579,.60,chip));
-            diffuseColor.rgb*=mix(vec3(1.),pattern,paint);
-          `:`
-            // Sheet metal in local coordinates. Suppress the axis normal to
-            // each panel and fade the joints when they approach a pixel.
-            vec3 sheets=modelPoint*vec3(.86,1.43,1.28)+vec3(.12,.23,.36);
-            vec3 span=fwidth(sheets);
-            vec3 joint=abs(fract(sheets+.5)-.5);
-            vec3 coverage=(1.-smoothstep(vec3(.004),vec3(.012)+span,joint))
-              *smoothstep(vec3(.001),vec3(.014),span)
-              *(1.-smoothstep(vec3(.03),vec3(.125),span));
-            float seam=max(coverage.x,max(coverage.y,coverage.z));
-            float alloy=.81+chip*.38+(fleck(floor(sheets))-.5)*.06*detail;
-            diffuseColor.rgb*=mix(alloy*(1.-.21*seam),1.,windowPane);
-          `}
-          ${finish==='armour'?`
-            float dust=(1.-smoothstep(.12,1.19,modelPoint.y+chip*.48))*.28;
-            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.156,.083),dust);
-          `:''}
-          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.24,1.44,1.56),windowPane);
-        `).replace('#include <roughnessmap_fragment>',`
-          #include <roughnessmap_fragment>
-          roughnessFactor=mix(clamp(roughnessFactor+(chip-.5)*.19,.3,1.),.18,windowPane);
-        `);
-      };
-    }
+    if(finish==='armour')merged.setAttribute('paintPosition',merged.getAttribute('position').clone());
+    const mesh=new T.Mesh(merged,modelMaterial(finish));
     mesh.castShadow=mesh.receiveShadow=true;
     return mesh;
   }
 }
 
+export function modelMaterial(finish:'fabric'|'armour'|'metal'|'plain'){
+  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.64,metalness:.23,side:T.DoubleSide});
+  if(finish!=='plain'){
+    const cloth=finish==='fabric',camouflage=finish==='armour';
+    const pane=new T.Color(glass).toArray().join(',');
+    material.metalness=cloth?.03:.28;material.roughness=cloth?.93:.68;
+    material.customProgramCacheKey=()=>finish;
+    material.onBeforeCompile=shader=>{
+      // Identify the glass from the unlit vertex palette. The merged model
+      // keeps its single draw call, including windows and recessed details.
+      const layers=cloth?'varying float layer;':'';
+      // Store camouflage in rest coordinates so it follows the moving parts.
+      const attributes=cloth?'attribute float finish;'+layers:camouflage?'attribute vec3 paintPosition;':'';
+      shader.vertexShader=attributes+'varying vec3 modelPoint; varying float windowPane;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+        `#include <begin_vertex>\n modelPoint=${camouflage?'paintPosition':'position'}; ${cloth?'layer=finish;':''}
+         windowPane=1.-step(.0001,distance(color.rgb,vec3(${pane})));`);
+      shader.fragmentShader=layers+`
+        varying vec3 modelPoint;
+        varying float windowPane;
+        float fleck(vec3 p){
+          p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);
+        }
+        float field(vec3 p){
+          vec3 cell=floor(p),u=fract(p);u=u*u*(3.-2.*u);
+          return mix(mix(mix(fleck(cell),fleck(cell+vec3(1,0,0)),u.x),
+            mix(fleck(cell+vec3(0,1,0)),fleck(cell+vec3(1,1,0)),u.x),u.y),
+            mix(mix(fleck(cell+vec3(0,0,1)),fleck(cell+vec3(1,0,1)),u.x),
+            mix(fleck(cell+vec3(0,1,1)),fleck(cell+vec3(1,1,1)),u.x),u.y),u.z);
+        }
+      `+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec3 q=modelPoint*${cloth?'17.0':'1.45'};
+        float chip=field(q)*.58+field(q*2.7)*.29+field(q*7.)*.13;
+        // Fade fine speckle before it becomes smaller than a pixel, keeping
+        // the surface stable while the follow camera travels.
+        float detail=1.-smoothstep(.009,.056,length(fwidth(modelPoint)));
+        float grain=(fleck(floor(modelPoint*76.))-.5)*detail;
+        diffuseColor.rgb*=1.+.07*grain;
+        ${cloth?`
+          // Print only the cloth. Webbing has a much finer woven rib, while
+          // the uncovered face, gloves and optics retain their own pigments.
+          float textile=1.-step(.5,abs(layer-1.));
+          float web=step(4.5,layer);
+          float metal=1.-step(.5,abs(layer-2.));
+          float lens=1.-step(.5,abs(layer-3.));
+          float skin=1.-step(.5,abs(layer-4.));
+          float mottling=chip*.77+.23*field(q*.38+vec3(.4,1.1,2.7));
+          vec3 print=mix(vec3(.34,.37,.33),vec3(.84,.9,.83),smoothstep(.407,.45,mottling));
+          print=mix(print,vec3(1.16,.98,.78),smoothstep(.514,.537,mottling));
+          print=mix(print,vec3(1.7,1.54,1.38),smoothstep(.58,.607,mottling));
+          float weave=(sin(1780.*(modelPoint.x+modelPoint.y-modelPoint.z))*.055+grain*.21)
+            *(1.-smoothstep(.0008,.0032,length(fwidth(modelPoint))));
+          diffuseColor.rgb*=mix(vec3(1.),print,textile);
+          diffuseColor.rgb*=1.+(textile+web)*(weave+grain*.21);
+          ${facePigment}
+        `:camouflage?`
+          // Keep the coloured identification stripes and lights readable.
+          float chroma=max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b)-min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b);
+          float paint=smoothstep(.105,.14,diffuseColor.r+diffuseColor.g+diffuseColor.b)*(1.-smoothstep(.23,.36,chroma));
+          vec3 pattern=mix(vec3(.42,.45,.38),vec3(.95),smoothstep(.408,.424,chip));
+          pattern=mix(pattern,vec3(1.4,1.32,1.08),smoothstep(.579,.60,chip));
+          diffuseColor.rgb*=mix(vec3(1.),pattern,paint);
+        `:`
+          // Sheet metal in local coordinates. Suppress the axis normal to
+          // each panel and fade the joints when they approach a pixel.
+          vec3 sheets=modelPoint*vec3(.86,1.43,1.28)+vec3(.12,.23,.36);
+          vec3 span=fwidth(sheets);
+          vec3 joint=abs(fract(sheets+.5)-.5);
+          vec3 coverage=(1.-smoothstep(vec3(.004),vec3(.012)+span,joint))
+            *smoothstep(vec3(.001),vec3(.014),span)
+            *(1.-smoothstep(vec3(.03),vec3(.125),span));
+          float seam=max(coverage.x,max(coverage.y,coverage.z));
+          float alloy=.94+chip*.12+(fleck(floor(sheets))-.5)*.046*detail;
+          diffuseColor.rgb*=mix(alloy*(1.-.16*seam),1.,windowPane);
+        `}
+        ${finish==='armour'?`
+          // Dirt collects behind the running gear. Keep the livery and
+          // markings clean at the top and break the edge up with splatter.
+          float mud=field(modelPoint*vec3(4.,5.5,4.))*.54+chip*.46;
+          float dust=1.-smoothstep(.16,1.47,modelPoint.y+(mud-.46)*1.82);
+          vec3 clay=mix(vec3(.053,.033,.018),vec3(.25,.172,.093),mud);
+          diffuseColor.rgb=mix(diffuseColor.rgb,clay,dust*(.22+grain*.12));
+          diffuseColor.rgb*=.92+.16*mud;
+        `:''}
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.24,1.44,1.56),windowPane);
+      `).replace('#include <roughnessmap_fragment>',`
+        #include <roughnessmap_fragment>
+        // Satin paint keeps its original hue. Fine grain changes how it
+        // catches the light without exposing strips of bright bare metal.
+        roughnessFactor=mix(clamp(roughnessFactor+(chip-.5)*.13+.035*grain,.3,1.),.18,windowPane);
+        ${cloth?'roughnessFactor=.9-.39*metal-.72*lens-.23*skin+.06*grain;':''}
+      `).replace('#include <metalnessmap_fragment>',`
+        #include <metalnessmap_fragment>
+        ${cloth?'metalnessFactor=.03+.41*metal+.13*lens;':''}
+      `).replace('#include <opaque_fragment>',`
+        ${cloth?`
+          vec3 eye=normalize(vViewPosition);
+          float rim=pow(1.-clamp(dot(normal,eye),0.,1.),3.);
+          float sky=clamp(inverseTransformDirection(reflect(-eye,normal),viewMatrix).y*.63+.42,0.,1.);
+          outgoingLight+=vec3(.79,.87,1.)*sky*(.03+rim*.125)*(metal+lens*2.4);
+          outgoingLight+=diffuseColor.rgb*skin*(.14+.16*rim);
+        `:`
+          // Cool reflected sky across grazing angles on glass and steel.
+          vec3 V=normalize(vViewPosition);
+          float glint=pow(1.-clamp(dot(normal,V),0.,1.),3.);
+          float sky=clamp(inverseTransformDirection(reflect(-V,normal),viewMatrix).y*.58+.45,0.,1.);
+          outgoingLight+=vec3(.42,.64,.91)*(.02+.12*glint)*sky*(.45+windowPane*3.);
+        `}
+        #include <opaque_fragment>
+      `);
+    };
+  }
+  return material;
+}
+
 // Keep one draw per vehicle. Both renderers read the same moving vertices.
 // Always transform the neutral pose so a rewind never accumulates rotation.
-function movingMount(geometry:T.BufferGeometry,first:number){
+function movingMount(geometry:T.BufferGeometry,first:number,barrel:number){
   const position=geometry.getAttribute('position') as T.BufferAttribute;
   const normal=geometry.getAttribute('normal') as T.BufferAttribute;
   const start=first*3,rest=position.array.slice(start),normals=normal.array.slice(start);
@@ -141,7 +202,7 @@ function movingMount(geometry:T.BufferGeometry,first:number){
     lastAngle=angle;lastRecoil=recoil;
     const cos=Math.cos(angle),sin=Math.sin(angle);
     for(let i=0;i<rest.length;i+=3){
-      const x=rest[i]!-recoil,z=rest[i+2]!,nx=normals[i]!,nz=normals[i+2]!;
+      const x=rest[i]!-(start+i>=barrel*3?recoil:0),z=rest[i+2]!,nx=normals[i]!,nz=normals[i+2]!;
       position.array[start+i]=x*cos+z*sin;
       position.array[start+i+2]=z*cos-x*sin;
       normal.array[start+i]=nx*cos+nz*sin;
@@ -224,171 +285,24 @@ export function wingTip(kind:Unit['kind']){
   return {x:-1.01,z:3.66};
 }
 
-export function craft(unit:Unit,teamSize:3|4|5|7|8=3) {
+export function craft(unit:Unit,teamSize:3|4|5|7|8=3,kits:SoldierKits|undefined=teamSize>5?new Map():undefined) {
   const p=new Parts(), blue=unit.side==='Blue',kind=unit.kind;
-  let mountStart:number|undefined;
-  const trim=blue?'#318bca':'#d0503a', dark='#242a2a',pale='#dbe2dc';
-  const body=blue?'#6b7c87':'#968476',deck=blue?'#455968':'#635c56';
+  let mountStart:number|undefined,barrelStart=0;
+  let running:RunningGear|undefined;
+  const trim=blue?'#397ba7':'#ba5340', dark='#222827',pale='#cbd2d1';
+  const body=blue?'#677781':'#827d77',deck=blue?'#445461':'#5a5753';
   const group=new T.Group();
   let rotor:T.Group|undefined;
-  const walkers:{root:T.Group;chest:T.Group;legs:T.Group[];knees:T.Group[];boots:T.Group[];arms:T.Group[]}[]=[];
+  const walkers:ReturnType<typeof makeSoldier>[]=[];
   if(kind==='patrol'){
-    const practice=teamSize>3;
-    const uniforms=blue?['#586244','#606746','#4a553f']:['#837357','#78684e','#917c57'];
-    const packs=blue?['#353e30','#424936','#313931']:['#544a3c','#5c523d','#4a4436'];
-    for(let index=0;index<teamSize;index++) {
-      const kit=teamSize>5?(unit.id+index*5)%3:0;
-      const cloth=uniforms[kit]!,gear=packs[kit]!;
-      const root=new T.Group(),chest=new T.Group(),suit=new Parts(),legs:T.Group[]=[],knees:T.Group[]=[],boots:T.Group[]=[],arms:T.Group[]=[];
-      if(practice){
-        // Staggered ranks within the width of the front row.
-        const {x,z,scale}=placeInPatrol(unit.id,index);
-        root.position.set(x,0,z);
-        root.scale.setScalar(scale);
-      }else root.position.set(index===0?0:-1.68,0,index===0?0:index===1?-1.57:1.57);
-      // The chest rotates at the hip. The feet stay on the ground as the
-      // knees bend. Saved activity models retain their original three figures.
-      chest.position.y=rig.hip;root.add(chest);
-      suit.put(new T.CapsuleGeometry(.225,.31,2,7).scale(.8,1,1.1),cloth,0,1.16,0);
-      suit.soft(gear,.018,1.19,0,.365,.49,.462,.076);
-      suit.soft('#424634',-.216,1.219,0,.21,.436,.386,.074);
-      suit.soft(cloth,-.278,1.226,0,.156,.272,.303,.036);
-      suit.soft(gear,-.233,1.411,0,.226,.123,.386,.044);
-      suit.box(trim,-.361,1.324,0,.014,.052,.265);
-      suit.soft(gear,-.175,1.007,0,.273,.118,.424,.047);
-      for(const sign of [-1,1]){
-        suit.box(gear,-.349,1.238,sign*.086,.019,.305,.027);
-        suit.box('#24261f',-.362,1.176,sign*.086,.019,.044,.041);
-        suit.box(cloth,-.169,1.244,sign*.192,.139,.245,.068);
-        suit.box(gear,-.031,1.409,sign*.16,.265,.078,.058);
-        suit.tube('#33352a',.019,1.645,sign*.134,.057,.054,'z');
-      }
-      if(kit===1){
-        suit.tube(cloth,-.238,1.445,0,.076,.48,'z');
-        for(const side of [-1,1])suit.tube('#303226',-.238,1.445,side*.15,.08,.042,'z');
-      }else if(kit===2){
-        for(const side of [-1,1])suit.box(gear,-.214,1.14,side*.236,.17,.23,.095);
-      }else suit.tube('#393f2e',-.227,1.577,.145,.008,.294);
-      suit.tube('#c19876',.028,1.51,0,.092,.18);
-      suit.put(new T.SphereGeometry(.149,8,6).scale(.94,1.12,.88),'#9b7659',.057,1.66,0);
-      suit.put(new T.SphereGeometry(.182,10,5,0,Math.PI*2,0,1.71).scale(1,.82,.96),gear,.036,1.69,0);
-      suit.box(glass,.183,1.674,0,.06,.074,.235);
-      suit.box('#77929a',.214,1.698,0,.008,.013,.204);
-      suit.box(gear,.186,1.727,0,.136,.028,.247);
-      suit.soft(cloth,.1,1.54,0,.19,.118,.25,.04);
-      suit.box('#554c35',.149,1.702,0,.15,.026,.282);
-      for(let i=0;i<4;i++)suit.box(cloth,.246,1.15,-.177+i*.117,.076,.19,.098);
-      for(const sign of [-1,1]){
-        const arm=new T.Group(),leg=new T.Group(),a=new Parts(),l=new Parts();
-        arm.position.set(0,rig.shoulder,.267*sign);
-        if(practice){
-          // Both hands meet the same prop. Bake its fittings into the
-          // right sleeve so recoil and lowering it cost no extra draw calls.
-          const detailed=teamSize>5;
-          const elbow=sign===1?new T.Vector3(.066,-.265,-.025):new T.Vector3(.214,-.182,.134);
-          // Build gloves and prop in the same raised frame, then bake each
-          // into its sleeve. Both shoulders rotate around the same axis.
-          const c=Math.cos(rig.raise),s=Math.sin(rig.raise);
-          const wrist=sign===1?.205:.393,level=sign===1?.015:.046;
-          const at=(x:number,y:number,z=0)=>new T.Vector3(c*x+s*y,c*y-s*x,rig.offset+z-arm.position.z);
-          const hand=at(wrist,level,sign*.018);
-          const fitting=(colour:string,x:number,y:number,length:number,h:number,w:number,z=0,angle=0)=>{
-            const p=at(x,y,z);
-            a.box(colour,p.x,p.y,p.z,length,h,w,0,0,angle-rig.raise);
-          };
-          const sleeve=(start:T.Vector3,end:T.Vector3,r:number)=>{
-            const mid=start.clone().lerp(end,.5),axis=end.clone().sub(start);
-            const part=new T.CapsuleGeometry(r,axis.length()-.06,2,6);
-            part.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize()));
-            a.put(part,cloth,mid.x,mid.y,mid.z);
-          };
-          sleeve(new T.Vector3(),elbow,.079);sleeve(elbow,hand,.064);
-          if(detailed){
-            const glove=kit===1?'#594f3d':'#343931';
-            const pad=kit===1?'#35362f':'#1c2323';
-            const cuff=hand.clone().lerp(elbow,.33);
-            a.put(new T.IcosahedronGeometry(.074,0),pad,cuff.x,cuff.y,cuff.z);
-            a.soft(glove,hand.x,hand.y,hand.z,.124,.106,.106,.028);
-            fitting(pad,wrist-.01,level,.081,.069,.017,sign*.069);
-            // Fold the fingers around the opposite side of the grip.
-            for(let j=0;j<4;j++){
-              const dx=sign===1?.04:(j-1.5)*.024;
-              const dy=sign===1?(1.5-j)*.021:.028;
-              fitting(glove,wrist+dx,level+dy,sign===1?.039:.02,sign===1?.018:.074,.049,-sign*.038);
-            }
-            fitting(glove,wrist-.012,level+.048,.078,.033,.035,sign*.04,.39);
-            fitting(pad,wrist-.053,level-.011,.024,.112,.104,sign*.018);
-          }else a.box(gear,hand.x,hand.y,hand.z,.119,.111,.109);
-          a.box(trim,elbow.x*.42,elbow.y*.42,elbow.z*.42+sign*.072,.119,.067,.018);
-          if(sign===1){
-            const graphite='#20292c',edge='#596062',black='#101719';
-            const panel=kit===1?'#74684d':'#404a3f';
-            fitting(panel,.079,.087,.209,.084,.068);
-            fitting(graphite,.247,.099,.206,.093,.077);
-            fitting(panel,.414,.101,.171,.068,.076);
-            fitting(black,.292,.005,.066,.14,.051,0,.14);
-            fitting(graphite,.214,.014,.044,.096,.049,0,.22);
-            if(detailed){
-              // Low facets and narrow highlights preserve the silhouette
-              // in a tracking shot without another mesh per accessory.
-              const round=(colour:string,x:number,y:number,r:number,width:number)=>{
-                const p=at(x,y);
-                a.put(new T.CylinderGeometry(r,r,width,8),colour,p.x,p.y,p.z,0,0,-rig.raise-Math.PI/2);
-              };
-              fitting(black,-.021,.073,.022,.127,.078);
-              fitting(edge,.088,.113,.123,.014,.073);
-              fitting(black,.318,.15,.346,.014,.062);
-              fitting(graphite,.26,.17,.095,.035,.04);
-              round(black,.262,.201,.039,.123);
-              round(edge,.209,.201,.043,.014);
-              round('#4a8b9a',.323,.201,.029,.006);
-              fitting(edge,.305,-.058,.075,.018,.058,0,.14);
-              for(const side of [-1,1]){
-                fitting(edge,.257,.129,.148,.009,.006,side*.039);
-                fitting(black,.255,.101,.074,.021,.006,side*.04);
-                for(let j=0;j<5;j++)fitting(black,.348+j*.032,.117,.019,.014,.006,side*.039);
-              }
-              round(black,.54,rig.lift,.017,.093);
-              round(edge,.501,rig.lift,.024,.024);
-              round(graphite,rig.reach-.027,rig.lift,.023,.054);
-              round(black,rig.reach-.003,rig.lift,.018,.006);
-            }else{
-              fitting(black,.545,rig.lift,.094,.031,.034);
-              fitting(graphite,rig.reach-.023,rig.lift,.046,.043,.042);
-              fitting(black,.26,.157,.094,.035,.042);
-            }
-          }
-        }else{
-          a.put(new T.CapsuleGeometry(.081,.182,2,6),cloth,.044,-.156,0,0,0,.25);
-          a.put(new T.CapsuleGeometry(.063,.209,2,6),cloth,.209,-.264,-sign*.069,sign*.5,0,1.38);
-          a.box(gear,.36,-.22,-sign*.134,.115,.103,.118);
-          a.box(trim,.043,-.087,sign*.078,.122,.078,.015);
-        }
-        arm.add(a.mesh('fabric'));chest.add(arm);arms.push(arm);
-        leg.position.set(0,.91,sign*.117);
-        l.put(new T.CapsuleGeometry(.099,.269,2,6),cloth,.029,-.213,0,0,0,.13);
-        const shin=practice?new Parts():l;
-        shin.put(new T.CapsuleGeometry(.079,.265,2,6),gear,.015,-.633,0,0,0,-.18);
-        const shoe=practice?new Parts():l;
-        shoe.box('#302c26',.057,-.84,0,.28,.136,.165);
-        shoe.box('#1d1b17',.052,-.901,0,.279,.034,.169);
-        if(practice){
-          const knee=new T.Group(),lower=shin.mesh('fabric');
-          knee.position.y=-.423;lower.position.y=.423;
-          knee.add(lower);leg.add(knee);knees.push(knee);
-          const boot=new T.Group(),sole=shoe.mesh('fabric');
-          boot.position.y=-.423;sole.position.y=.846;
-          boot.add(sole);knee.add(boot);boots.push(boot);
-        }
-        l.box(cloth,-.026,-.207,.068*sign,.156,.17,.086);
-        l.box(gear,.118,-.42,0,.093,.142,.16);
-        leg.add(l.mesh('fabric'));root.add(leg);legs.push(leg);
-      }
-      const torso=suit.mesh('fabric');torso.position.y=-.91;chest.add(torso);
-      group.add(root);walkers.push({root,chest,legs,knees,boots,arms});
+    const material=modelMaterial('fabric');
+    for(let i=0;i<teamSize;i++){
+      const walker=makeSoldier(unit.id,i,blue,teamSize>3,material,kits);
+      group.add(walker.root);
+      walkers.push(walker);
     }
     // Keep the neutral root mesh inside the outfit, even at a deep crouch.
-    p.box(packs[0]!,0,.005,0,.005,.005,.005);
+    p.box(blue?'#353e30':'#544a3c',0,.005,0,.005,.005,.005);
   }else if(naval(kind)){
     const carrier=kind==='carrier', boat=kind==='cutter';
     p.hull(deck,carrier?
@@ -535,7 +449,8 @@ export function craft(unit:Unit,teamSize:3|4|5|7|8=3) {
     }
     group.scale.setScalar(heavy?1.34:fast?.83:.96);
   } else {
-    const tracked=kind==='tank', truck=kind==='transport', paint=blue?'#596d54':'#977352';
+    const tracked=kind==='tank', truck=kind==='transport', paint=blue?'#56654a':'#92775a';
+    running=new RunningGear();
     p.hull(paint,[[-3.18,1.4,.59,1.78],[2,1.5,.65,1.76],[3.53,1.25,.64,1.14]]);
     const wheels=tracked?[-3.06,-2.04,-1.02,0,1.02,2.04,3.06]:truck?[-2.38,-1.04,2.07]:[-2.04,2.04];
     // Recess the chassis and link both wheels at each axle. These details
@@ -549,19 +464,18 @@ export function craft(unit:Unit,teamSize:3|4|5|7|8=3) {
       const z=side*1.39;
       if(tracked){
         p.box('#191a16',0,.63,z,6.18,.99,.71);
-        for(let j=-14;j<=14;j++){
-          for(const level of [.058,1.141])p.box('#383932',j*.217,level,z,.181,.115,.791);
-        }
-        for(const end of [-1,1])for(let i=-5;i<=5;i++){
-          const angle=i*Math.PI/11;
-          p.box('#3a3a35',end*(3.02+.54*Math.cos(angle)),.61+.54*Math.sin(angle),z,.11,.137,.8,0,0,angle*end);
-        }
+        running.belt(p,z);
         for(let j=-3;j<=3;j++){
           p.box(paint,j*.896,1.31,side*1.687,.854,.54,.23);
           p.box('#353d2d',j*.896,1.493,side*1.81,.336,.064,.05);
           p.box('#414734',j*.896,1.576,side*1.498,.852,.095,.548);
+          p.box('#858370',j*.896,1.606,side*1.785,.815,.034,.042);
         }
-        for(let i=-2;i<=2;i++)p.box(paint,-.65+i*.473,2.166,side*1.087,.422,.56,.28,.22*side);
+        p.box(deck,2.73,1.49,side*.61,1.06,.068,.7,0,0,-.385);
+        p.box(dark,3.35,1.29,side*.78,.11,.1,.43,0,0,-.38);
+        p.box('#6e7059',2.46,1.65,side*.67,.14,.092,.28,0,0,-.38);
+        p.box(dark,-2.64,1.793,side*.265,.94,.049,.47);
+        for(let i=0;i<6;i++)p.box(deck,-3.01+.15*i,1.832,side*.265,.066,.047,.45);
         p.box('#394232',-2.18,2.08,side*.73,.47,.69,.61);
         p.tube('#34372b',-2.82,1.89,side*.84,.24,1.33,'z');
         for(const z of [.396,1.234])p.tube('#62674e',-2.82,1.89,side*z,.252,.087,'z');
@@ -571,11 +485,30 @@ export function craft(unit:Unit,teamSize:3|4|5|7|8=3) {
         for(let i=0;i<6;i++)p.box('#2a2c21',-3.187,1.03+i*.111,side*.41,.068,.043,.72);
       }
       for(const x of wheels) {
+        const first=p.vertexCount;
         p.tube(dark,x,.6,z,.59,.71,'z');
-        p.tube('#596055',x,.6,z+side*.38,.39,.09,'z');
-        p.tube('#30352d',x,.6,z+side*.431,.279,.049,'z');
-        p.tube(paint,x,.6,z+side*.47,.141,.047,'z');
+        p.hub('#596055',x,z+side*.38,.39,.09,side);
+        p.hub('#30352d',x,z+side*.431,.279,.049,side);
+        p.hub(paint,x,z+side*.47,.141,.047,side);
+        for(const sign of [-1,1])p.box('#878277',x+sign*.207,.6,z+side*.46,.053,.05,.032);
+        if(!tracked)for(let k=0;k<10;k++){
+          const a=(k+.5)*Math.PI/5;
+          p.box('#303331',x+.565*Math.sin(a),.6-.565*Math.cos(a),z,.175,.052,.742,0,0,a);
+        }
+        running.wheel(first,p.vertexCount,x);
         if(!tracked)p.box(paint,x,1.261,z,1.38,.125,.75);
+      }
+      if(!tracked&&!truck){
+        p.box('#383e37',0,.986,z,2.61,.195,.35);
+        for(let j=-1;j<=1;j++){
+          p.box(paint,j*.83,1.293,z,.797,.55,.25);
+          p.box('#535344',j*.83,1.542,z,.805,.068,.277);
+          p.box(dark,j*.83,1.426,z+side*.136,.154,.056,.037);
+        }
+        p.box('#3e453e',-3.156,1.248,side*.53,.161,.46,.91);
+        for(let j=-1;j<=1;j++)p.box('#1d2523',-3.244,1.25+j*.114,side*.53,.064,.053,.79);
+        p.box(deck,-2.61,1.848,side*.66,.813,.196,.694);
+        for(let j=-2;j<=2;j++)p.box(dark,-2.61+j*.14,1.95,side*.66,.081,.026,.585);
       }
       p.box(trim,-1.6,1.41,side*(tracked?1.807:1.45),.62,.25,tracked?.058:.17);
       p.box('#c64e36',-3.182,1.004,side*.837,.081,.171,.31);
@@ -610,28 +543,42 @@ export function craft(unit:Unit,teamSize:3|4|5|7|8=3) {
     }else{
       mountStart=p.vertexCount;
       p.hull(paint,[[-1.94,1.07,1.63,2.57],[.48,1.3,1.69,2.68],[1.85,.78,1.85,2.23]]);
-      p.tube(deck,3.54,2.16,0,.12,tracked?5.2:2.72,'x');
       p.tube(dark,-.46,2.73,-.2,.48,.17);
       p.tube(paint,-.46,2.838,-.2,.422,.091);
-      p.tube(paint,1.88,2.16,0,.254,.86,'x',.181);
       if(tracked){
-        p.tube('#393c32',6.065,2.16,0,.158,.204,'x');
-        p.tube('#171b19',6.175,2.16,0,.111,.022,'x');
+        for(const side of [-1,1]){
+          for(let i=-2;i<=2;i++)p.box(paint,-.65+i*.473,2.166,side*1.087,.422,.56,.28,.22*side);
+          p.box(deck,-.72,2.522,side*.91,1.96,.048,.049);
+          for(const x of [-1.55,.08])p.box(deck,x,2.437,side*.91,.049,.18,.049);
+        }
+        p.box(deck,.56,2.71,-.49,.43,.32,.37);
+        p.box(glass,.784,2.739,-.49,.033,.14,.292);
+        p.box(paint,.583,2.89,-.49,.51,.058,.44);
+        p.box(dark,1.69,2.21,.38,.32,.21,.21);
         p.tube('#343927',-.47,2.909,-.2,.288,.058);
         for(const z of [-.41,.014])p.box(dark,-.48,2.961,z,.234,.055,.062);
         p.box('#303831',-.57,3.004,-.2,.071,.054,.468);
       }
-      for(const x of tracked?[2.52,4.15,5.88]:[2.52,3.57,4.76])p.tube('#35372e',x,2.16,0,.144,.174,'x');
       p.soft(paint,.26,2.735,.59,.63,.27,.44,.051);
       p.box(glass,.58,2.78,.59,.048,.12,.29);
       for(let i=-1;i<=1;i++)p.box('#343824',-1.18,2.63,i*.28,.61,.069,.15);
       p.tube(dark,-1.52,3.19,.69,.032,2.3);
       p.box(trim,-1.1,2.68,0,.36,.07,1.74);
+      // Recoil travels along the bore. Keep the turret ring, antenna and
+      // crew optics on the rotating mount while the tube slides back.
+      barrelStart=p.vertexCount;
+      p.tube(paint,1.88,2.16,0,.254,.86,'x',.181);
+      p.tube(deck,3.54,2.16,0,.12,tracked?5.2:2.72,'x');
+      for(const x of tracked?[2.52,4.15,5.88]:[2.52,3.57,4.76])p.tube('#35372e',x,2.16,0,.144,.174,'x');
+      if(tracked){
+        p.tube('#393c32',6.065,2.16,0,.158,.204,'x');
+        p.tube('#171b19',6.175,2.16,0,.111,.022,'x');
+      }
     }
     if(!tracked)group.scale.setScalar(truck?.96:.79);
   }
   const hull=p.mesh(airborne(kind)||naval(kind)?'metal':'armour');
   group.add(hull);
-  const mount=mountStart===undefined?undefined:movingMount(hull.geometry,mountStart);
-  return {group,rotor,hull,walkers,mount};
+  const mount=mountStart===undefined?undefined:movingMount(hull.geometry,mountStart,barrelStart);
+  return {group,rotor,hull,walkers,mount,drive:running?.bind(hull.geometry)};
 }

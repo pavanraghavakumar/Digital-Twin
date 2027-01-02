@@ -77,37 +77,29 @@
         }
       </section>
 
-      <div class="summary">
-        <section class="panel chart-card" aria-labelledby="breakdown-title">
-          <div class="panel-heading">
-            <h2 id="breakdown-title">{{admin ? 'Accounts by role' : 'Activity by action'}}</h2>
-            @if (admin) { <a routerLink="/admin/role-assignments">View assignments <app-icon name="arrow"/></a> }
-            @else { <a routerLink="/admin/audit/activity">View trends <app-icon name="arrow"/></a> }
-          </div>
-          @if (data.groups.length) {
-            <dl>
-              @for (group of data.groups; track group.key) {
-                <div>
-                  <dt>{{group.label}}</dt>
-                  <dd><span>{{group.count | number}}</span><app-depth-bar [value]="group.count" [max]="data.sample"/></dd>
-                </div>
-              }
-            </dl>
-            <p class="caption">
-              @if (admin) { Each checked account counts once per role, even across several exercises. }
-              @else { Most frequent actions in the latest {{data.sample | number}} of {{data.total | number}} events. }
-            </p>
-          } @else {
-            <p class="empty">{{admin ? 'No roles assigned to the checked accounts.' : 'No actions to summarise.'}}</p>
-          }
-        </section>
-        @if (canManageFeeds()) {
-          <section class="panel tools" aria-label="Exercise administration">
-            <a routerLink="/admin/exercise-operations"><app-icon name="pulse"/>Check feeds</a>
-            <a routerLink="/admin/settings/scenarios"><app-icon name="layers"/>Manage scenarios</a>
-          </section>
+      <section class="panel chart-card" aria-labelledby="breakdown-title">
+        <div class="panel-heading">
+          <h2 id="breakdown-title">{{admin ? 'Accounts by role' : 'Activity by action'}}</h2>
+          @if (admin) { <a routerLink="/admin/role-assignments">View assignments <app-icon name="arrow"/></a> }
+          @else { <a routerLink="/admin/audit/activity">View trends <app-icon name="arrow"/></a> }
+        </div>
+        @if (data.groups.length) {
+          <dl>
+            @for (group of data.groups; track group.key) {
+              <div>
+                <dt>{{group.label}}</dt>
+                <dd><span>{{group.count | number}}</span><app-depth-bar [value]="group.count" [max]="data.sample"/></dd>
+              </div>
+            }
+          </dl>
+          <p class="caption">
+            @if (admin) { Each checked account counts once per role, even across several exercises. }
+            @else { Most frequent actions in the latest {{data.sample | number}} of {{data.total | number}} events. }
+          </p>
+        } @else {
+          <p class="empty">{{admin ? 'No roles assigned to the checked accounts.' : 'No actions to summarise.'}}</p>
         }
-      </div>
+      </section>
     </div>
   }
 } @else {

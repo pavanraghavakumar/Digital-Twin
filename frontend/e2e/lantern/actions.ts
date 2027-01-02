@@ -43,7 +43,7 @@ export async function start(page:Page,origin:Origin,username='story-viewer'){
   await btn(page,'Sign in').click();
   await openAssignedExercises(page);
   const review=origin==='Review';
-  await page.locator('.exercise-row').filter({hasText:review?'EX-NORTH-01':'EX-YARD-01'})
+  await page.locator('.exercise-row').filter({hasText:username==='yard-viewer'?'EX-YARD-01':'EX-LANTERN-01'})
     .getByRole('link',{name:review?'Open picture':'Training areas'}).click();
   if(review)await openExercisePage(page,'Decision review');
   return ()=>{expect(outside).toEqual([]);expect(changes).toEqual([]);expect(exceptions).toEqual([]);};
